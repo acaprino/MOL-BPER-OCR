@@ -24,12 +24,13 @@
   "Seventh change, 2026-11-28 (seed 9): the invented personal loans (practice type BPI Privati, code BPS) of the practices i % 8 == 7 became broker mortgages (BPI Mutui / Med. Creditizi, codes BMM and BMB with evidence BM; sim-008, sim-016, sim-024, sim-032, sim-040, sim-048, sim-056, sim-064): all three digests recomputed. Four of them were pensioners and are no longer; sim-023, sim-031, sim-034 and sim-050 became pensioners instead and keep their stale screens digest. The 13 practices of one real typology each (tip-01 ... tip-13, bper_synthetic_db.TYPOLOGIES) were added with their current digests.",
   "Eighth change, 2026-11-28 (seed 10): the request note follows the channel (docs/guida-pef.md 4.5): a practice with a B evidence opens with the ten lines of the BStore template, the others with none, where every practice had a four-line header before. note_except_applicant and screens were recomputed (pensioners keep their stale screens digest); rows_except_note is unchanged.",
   "Ninth change, 2026-11-28 (seed 11): the real vocabulary of credits and subjects: first-line descriptions M.FOND.PRIVATI or the invented M. IPOTECARIO in place of M. CASA, M. SURROGA and the others, the personal guarantee FID LIM INATTO in place of GAR. PERS., guarantors as Nuovo Garante/nuovo Datore Di Pegno and joint applicants as a last Cointestazione row with the joint heading. rows_except_note and screens recomputed (pensioners keep their stale screens digest); note_except_applicant is unchanged.",
-  "Tenth change, 2026-11-28 (seed 12): the list's selection checkbox follows the archive (approved rows, and worked rows in Proposta or Delibera; no longer abandoned ones), which moves the identity columns of screens 1-3 in 5 practices; tip-14, the practice In Attesa, was added. rows_except_note and screens recomputed (pensioners keep their stale screens digest); note_except_applicant is unchanged."
+  "Tenth change, 2026-11-28 (seed 12): the list's selection checkbox follows the archive (approved rows, and worked rows in Proposta or Delibera; no longer abandoned ones), which moves the identity columns of screens 1-3 in 5 practices; tip-14, the practice In Attesa, was added. rows_except_note and screens recomputed (pensioners keep their stale screens digest); note_except_applicant is unchanged.",
+  "Eleventh change, 2026-11-28: the other marks of an invented practice's Evidenze cell follow its state, phase and codes as in the 18 training and control rows (clip past Verifica Preliminare, note bubble on approved rows, pink P with the checkbox or a returned practice, loop arrow on BStore rows) instead of being drawn from shares; this changes how many marks widen the cell, and so screens 1-3, in 19 practices. rows_except_note and screens recomputed (pensioners keep their stale screens digest); note_except_applicant is unchanged."
  ],
  "practices": {
   "demo": {
-   "screens": "4118f1418a3081c3f0ca0e079e0dfa64d3af1f79df6cca2079c8dc57538c5258",
-   "rows_except_note": "915302d4977dff24dafab378b3520735343b44b5a34e0a372c818e4337a7afc6",
+   "screens": "b4ca4cff5f96bb6e46c9e9e0a13f1dcbfae00dd16390b8ee14052a0fba99a206",
+   "rows_except_note": "a982a6e64d014da8ab9f88c60a4360d2f21799957c0b353fd62bb0b3fb532ea8",
    "note_except_applicant": "7d083b6176f0b5b286e467c3e0177cece17c9bbb9cba0fc72fe97807c765b909"
   },
   "sim-002": {
@@ -53,8 +54,8 @@
    "note_except_applicant": "6239471a42aa0324ed36546146e5e0f0969cbbe533abbedb901234906b08828f"
   },
   "sim-006": {
-   "screens": "0ed921a5f60e3d6e5309e6c7fbab3d8efe0c3a3cf7a6c5c462f8a6e568142a05",
-   "rows_except_note": "435a1b86186c9dab9533271024b0bf9af958364977b80763f657bf1c15f741a1",
+   "screens": "64cdcf1988e8e1749a9333bfc12815b287ca0bdc665703604c7fe54dd4859179",
+   "rows_except_note": "7884a2442d99229805b6dba6d30eff0804ca0b9317d999bc22e21e7e15408aba",
    "note_except_applicant": "ec719bbd88fcb0deb4cf25e316f554ea1efa32a5aabeccee556d15556d805dfe"
   },
   "sim-007": {
@@ -78,8 +79,8 @@
    "note_except_applicant": "bae74e7531b1dce8b63b8c048d6d1dba36eef289c346f7d7461d30bb6d73fdfe"
   },
   "sim-011": {
-   "screens": "bdceb9d22a355839cfd20e5b25c063c0b4892f699be469567a7e7141d340f36e",
-   "rows_except_note": "034d327bb732ad89e3c04f02011d60954f26d0664b49c3935d090803092320ab",
+   "screens": "909562b82deefa06e24fe7d0253c611f020b384fcf527cc6f55d934ccebffa5a",
+   "rows_except_note": "79bfb4a40c798241adddd63d7ff8b415fa59fc1be7075207911e17828aa2e0be",
    "note_except_applicant": "600c60f88305ae3f9cc0c582fa1e50db61883a21f82f6b04d65f4af1f3dfd4ed"
   },
   "sim-012": {
@@ -114,7 +115,7 @@
   },
   "sim-018": {
    "screens": "0516d3eb3d870ae385fc6c5a8fe387738ee4ff4abdfcf00d98d9b8f931a7b419",
-   "rows_except_note": "d1b8d33f3cc8b648cd089fbea7bce6fb96ec4cf37e266260beea6cc85a0eb30c",
+   "rows_except_note": "af0496304aff1390cfbed71de62bb76006a04c96eb898f3bdb3e9f5515d9201f",
    "note_except_applicant": "45384f479ea7a703b2f3845ba5bdfdb04bdd37f817c4ae9fac44e1f8dba1a5a8"
   },
   "sim-019": {
@@ -153,8 +154,8 @@
    "note_except_applicant": "57b943162799fe043fab03e7a76ad35076ab6fe3fbb8fe44a59c4ccdcee13071"
   },
   "sim-026": {
-   "screens": "30f4075b97294d529838c2b0844df30712a24a79855ab5004d3b5532d28cdf9e",
-   "rows_except_note": "e9760541f359227aed6ea723274f4f405adcf3b0270bf518cac539b62d57607c",
+   "screens": "44a568a17686b0b8072f808152861840539b19067508919064d8308ffad6afee",
+   "rows_except_note": "cfaa45091295cb8a77b56ce42f8d454f93f1c0fd1c500da29a517d411d3789d0",
    "note_except_applicant": "ec59d77de15aaf8c99cf8aa9dc3074b421c1453b63456de67f415d7e8a46878e"
   },
   "sim-027": {
@@ -203,8 +204,8 @@
    "note_except_applicant": "513000f4f3608374585f8382aa758d8bc00f4563b33d152c62c6d2f2a196007f"
   },
   "sim-036": {
-   "screens": "9c96f7fa2911cf085d2467d2faa80e088d39bfab4bf967c80d44ea88ba9412e5",
-   "rows_except_note": "2f003a3aae0d682a91e11a182fdaea375b33f101a55ef63dbe60cf3764583f83",
+   "screens": "b427fc11ef8f47dee5d890000457cc41e8be1695916f7b31864fd671f1ef01a4",
+   "rows_except_note": "b4aeb8aeb63f1fe628f32cfdb9eb76e54935ad3cb2af9c06467df9e01d175b97",
    "note_except_applicant": "ce54892ab044d5055ecb28372a5d83e6c3370600dcd3e7a019643798db0d5b2f"
   },
   "sim-037": {
@@ -213,8 +214,8 @@
    "note_except_applicant": "0b85b9232eb13de8608ed764dd30a65815a5900fce669b3920cfae5f4b1b23fc"
   },
   "sim-038": {
-   "screens": "5e1e3e6154ae960fcd9b9836db45c3e7ce9fde6d729fe2ca80f43025bb408ff5",
-   "rows_except_note": "77f2d7eca5da57fef284632e08618bb9ce5df44ee42bce80da9e1248ea10f455",
+   "screens": "7dc597eb071b634374b16ff15b8d7af6a56d813ea37035c5074bcda1027ceaf1",
+   "rows_except_note": "8f69b79d03e41d43ca7acdc459a32c0c0457652794d3115d51bf22ba92e1a028",
    "note_except_applicant": "048261aa8689e34fb514f5671eac7b13a1774ff411c4ef91b0dd4c83e44396da"
   },
   "sim-039": {
@@ -238,13 +239,13 @@
    "note_except_applicant": "baa3753882166df8d36137a9183d93ca08d68fee4ff7a07c846f794941605ab1"
   },
   "sim-043": {
-   "screens": "9488b0731aeed5f1133379519414faff89da39809fdf817e7076f1ae66b2a1e7",
-   "rows_except_note": "c91e728063358e20b94c825323518ee52ea9ea1df3814389afe32049d87aaaaa",
+   "screens": "dab59d7f0575f32c457f410baffd3c71b2644225faf8420be2851807a09a5a8a",
+   "rows_except_note": "2d339410e34613b3a33003dad828428e820f9759b3e3b9b34725b1e19aba541f",
    "note_except_applicant": "a82d17f63a64a7c2b2ae22ee646c4514280a259631d5c848b9452284c468f5df"
   },
   "sim-044": {
-   "screens": "6e2205c6739b6ac37f92443266810ecc6789eba7b2b68ba5c5ce927d5529cbfa",
-   "rows_except_note": "ce84d82b76763dda66c29378460359dded135f48a51d356a25bd011a43768d59",
+   "screens": "d42707528c5d3e0264b71441997e47166bf5d4844a40b06752d94bdc2d50e855",
+   "rows_except_note": "79abc61cb27fd1f97585bdba1698121ef75b5a537fa118dc6313dfe20df61f20",
    "note_except_applicant": "3a4e3e55de3f9f5fac20004b409c2af7e34b3b6b315e6ea016c35653ac4a1fac"
   },
   "sim-045": {
@@ -253,8 +254,8 @@
    "note_except_applicant": "c8f51b2796f66bcff946301dbba273ccc407c07a725cf68316c53c9d1a23d822"
   },
   "sim-046": {
-   "screens": "e397286e3985ed5d7d86dfef023eadb56bb16d0f88e820b766f046a2d1f2b08e",
-   "rows_except_note": "44a9594ab6a04cd3ff9fef332d5f824af7a403aab7d8258a5412bfc4ebf1960d",
+   "screens": "8a86b39a63b82e59aea6a96b16535e418168d6af19891c85ec9170909d2be1f7",
+   "rows_except_note": "fbcc94df028570d4163503a021f302a00e9aebdef28426b157e60b4add022504",
    "note_except_applicant": "54610abdbf8ce80bf139f899302b8283ae485c0871f78257262591c1139a69a0"
   },
   "sim-047": {
@@ -278,8 +279,8 @@
    "note_except_applicant": "2bc00adcaa0ee370ae90e0bd344e306d5d62c457a7dcbeb256b1318fad4049a3"
   },
   "sim-051": {
-   "screens": "7b785b3f7a2e9ac508c54c28418c42b2767598e471e04d3b9f71489c5a42bb8b",
-   "rows_except_note": "74db799c4b9fd41e688bcbdbd1b062c99b60300af9069310437a0a05eddfbc97",
+   "screens": "fc49393f109073c1a37f524461edbbb4b43c98b757a8be1d513e5a8afd73ccdd",
+   "rows_except_note": "ac3ce919694fca00347e97620385dc2014f7117657191fca59042ad2a820a09c",
    "note_except_applicant": "c66e03392876dfc70956680524fb9d805cada83013a53202b2c8b879788873a5"
   },
   "sim-052": {
@@ -288,13 +289,13 @@
    "note_except_applicant": "83d0eca28900f4bb2ffddace4cc2234f0ed78dac1362750735c69fe2497ebf9b"
   },
   "sim-053": {
-   "screens": "d94cc4468c55dc3cbb3ef4ca4ebad557337ec54134a145fa6eb575586f251a2c",
-   "rows_except_note": "a29496b99b1809957ec17da7d28ef26f78fd790b53ed00e9c02adafaf2be6bbc",
+   "screens": "0e791bae5c2209489e00be122bf4b94f6312bd1a4c26919de682a4933846404a",
+   "rows_except_note": "d2d91729b3241badff81a715b3c3734939cc4e83c92851e787dab8908579b849",
    "note_except_applicant": "a7479f4be8c98260828ccb8d93a141a5dc59ea27c8a8bf172b1590c79d1809f3"
   },
   "sim-054": {
-   "screens": "c1fa4e09c38d5fd119b4f685109a02278c15b1df43249c4ca172d6799b4621ce",
-   "rows_except_note": "df7bd08b806cc0a8e9b5ca6aeec186dc6fcbce25ece9b0b88c7f9ebba1e00854",
+   "screens": "de36ef77c391b3c90668914c3b515c78da32eef9b06523754ce672b60f859ebd",
+   "rows_except_note": "372cf1e677cd461567b5d2b0b587887c5eb52979dda7f0a77f1a72c2cd2e1b6f",
    "note_except_applicant": "80af2bd2cc8d19d7466683bf904c583af325ec3e67d03fe4ee1b6d1d4f2d1cb5"
   },
   "sim-055": {
@@ -328,8 +329,8 @@
    "note_except_applicant": "221c6383c7853c71d0d1e6200ee3848f36d876267c9f04dac0f98fbd1a720965"
   },
   "sim-061": {
-   "screens": "813fcdb25254b146ec0da139348329456754c4b84c2f4fe3d1e46a604086a72e",
-   "rows_except_note": "91adf3f156e2481316f335bb6878862998bbe8e7fa75173d564a93f78b0dacb4",
+   "screens": "befea19e25cf3c0c136bcbe16832832345264e50ec3ae77b31b687ae12d33c3a",
+   "rows_except_note": "e5d997f209e734edd6eb185161c7df011fe38a4372d0cbc96961ab9b2b578834",
    "note_except_applicant": "d94675159485ab78bc6a0504da1e3722fcfbc983a26b3ca2f70ee84a1db54b96"
   },
   "sim-062": {
@@ -348,8 +349,8 @@
    "note_except_applicant": "6b8f880b647f7bb14d8176adcdc33eb31947c97d2f3c9fc373547b6d14c7dbcc"
   },
   "tip-01": {
-   "screens": "d70802804f7618924fc2288820c0b8d6d838d055578d9913564e253a741351bf",
-   "rows_except_note": "1ec2e3ca190a7146e664062507bc3b25ef1b70d30621e6461c29a1cf4c1203ad",
+   "screens": "97a626e47dab8b149c2e2e52323b42501438d8592a25f8471952705a2be21050",
+   "rows_except_note": "5a09556a265464bba6a8afe5669d64873557cc1267399893b901b41aadd9bee2",
    "note_except_applicant": "0cf5e3d4a60b0a23909f9d9e082d8f9ba02735fe19a9463063fa82ee4ee98647"
   },
   "tip-02": {
@@ -358,18 +359,18 @@
    "note_except_applicant": "7fcd7b3eaac9839b7333ed3737ad8b53ebde9379b90f033e97cf6e34e525a3e4"
   },
   "tip-03": {
-   "screens": "e01c91a11f48f4b0bda437797fea3ebe9335e9d9d932109d60da95958eec178a",
-   "rows_except_note": "308c762df59c967afa414af7b54a97d4505e2855d1406ff2a60c49f941e98efb",
+   "screens": "f9ce7f90c85bfd17d34aeeaab311a0d9ed9b024e072e1bbc5b058719600d9a57",
+   "rows_except_note": "ef80ca2a38de8a6cd390faa3ad29b22f8136b80bfc446d97504ef21df946c73b",
    "note_except_applicant": "1056b5e5e9a37d1f79bde806554ef87444e5936d59aa6837294822b82007f2b7"
   },
   "tip-04": {
-   "screens": "8401a13cdf0a76d95f798e606b1f512c4a11d4a99e586db30411d0750f57c890",
-   "rows_except_note": "7b261600e8eee95843a080e353b5618c8ea53b82b2bc6c4a9962be519117285b",
+   "screens": "b16a197184f6c9c5a9ee3f32ad194bbba59b9104822a8f7f8aaac2ab3508106d",
+   "rows_except_note": "168895e24e0e446cbbf2201986194150775f93868f07f8e69a263cc28fa458df",
    "note_except_applicant": "30a55aca8b90b7db1332d218f6ac61bc39e33c05afaaeb4a910a4c0d4c654cf6"
   },
   "tip-05": {
-   "screens": "67451ad00484a02e5acb3b7fa5431d4bd9ea98ceff4381d9d1513894f531a15c",
-   "rows_except_note": "17fe6aa53c497e26fe0c268790ecd3c5bcb54c2058298cc7253e5de3b47971bd",
+   "screens": "5f6160300412764e9e7ac7192fb9bdb26e7fac449b6d89aaadfa1cab08b92d9a",
+   "rows_except_note": "ea30ace863035b27587c56c8b42bed6b7f2beb28e6c56c9faa4327fd9867a607",
    "note_except_applicant": "d48793c4e4d70ea7375384a9b14b8b837e27d3e0879816890f6817c3531d7a97"
   },
   "tip-06": {
@@ -408,8 +409,8 @@
    "note_except_applicant": "ab4d8cc29da8f0184eb39050f9821dddbca6dcf57e5e7ae195ac66969b2bb3cb"
   },
   "tip-13": {
-   "screens": "83d7b6077bc2f52ac68da9a5ac9a0543b401d7c44bdc30ab8b089dfa7a99c54b",
-   "rows_except_note": "66ce6f875b201d529cf88b23aaacbda18cd3533c63e202b74a807dd9868541c3",
+   "screens": "8eecd19df1fb1a7800bfa1b68b5dfe8f6816f8ff89d586519f29e2ddc82887dc",
+   "rows_except_note": "4fd789d10472f1b8480ed1f25904c554e3c6d9ae855948213514fdec8fb5e028",
    "note_except_applicant": "07a59720bc2769070bf439fae63a86a70a3c291f1fc117b82522448d2dcf928b"
   },
   "tip-14": {

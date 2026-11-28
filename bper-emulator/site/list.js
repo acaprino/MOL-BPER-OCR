@@ -34,11 +34,15 @@
   const selectable = p => selectableRule.states.includes(p.state)
     || (p.state === "LAV" && selectableRule.worked.includes(p.phase));
   // The Evidenze cell's other marks, in the real cell's order around the codes: clip, note bubble, (B, BC or BM),
-  // diamond, (V), loop arrow, pink P. Their meaning is unknown, so only an invented (sintetica) practice gets them, each
-  // picked from its key with the share of the 12 calibration rows showing it; archive practices and the reference show
-  // their codes alone. bper_simulator_truth.evidence_slots counts them the same way for the end-of-scroll geometry.
-  // shortcut: marks drawn from the shares of 12 rows (clip 11, note 4, diamond 3, loop 6, P 6), replace when a practice's data says which it has
-  const markShare = { clip: 11 / 12, note: 4 / 12, diamond: 3 / 12, loop: 6 / 12, p: 6 / 12 };
+  // diamond, (V), loop arrow, pink P. The 18 training and control rows tie them to the practice (docs/guida-pef.md
+  // 2.5): the clip (Allegati) on every row past Verifica Preliminare (17 of 18), the note bubble on approved rows (6 of
+  // 7, none elsewhere), the pink P (Segmento Rischio Privati) where the checkbox is, or on a returned practice (10 of 10,
+  // none elsewhere), the loop arrow (Restituita da Bstore) on BStore rows, B or BC, past Verifica Preliminare (6 of 6
+  // worked or approved, 4 of 6 abandoned). Only an invented (sintetica) practice gets them; archive practices and the
+  // reference show their codes alone. bper_simulator_truth.evidence_slots counts them the same way.
+  // shortcut: the diamond (Pratica restituita, 4 of 18 whatever the state) and an abandoned row's loop are drawn from
+  // the key, replace when a practice's data says it was returned
+  const markRule = { diamond: 4 / 18, abandonedLoop: 4 / 6 };
   // Each code is a mark with a tooltip of its own (the lead's screens of 27/11/2026, docs/guida-pef.md 2.5): the texts
   // of «Legenda Icone». B's is the practice's own (the extracted tooltip_evidenze_b, real or invented); only it is that
   // field and only it is capture state 3.
@@ -144,8 +148,18 @@
   const maxMarks = 6;
   function otherMarks(p, codes) {
     if (p.role !== "sintetica") return new Set();
-    const drawn = Object.keys(markShare).filter((mark) => draw(p.key + "|" + mark) < markShare[mark]);
-    return new Set(drawn.sort((a, b) => markShare[b] - markShare[a]).slice(0, Math.max(0, maxMarks - codes)));
+    const started = p.phase !== "VEP";
+    const returned = draw(p.key + "|diamond") < markRule.diamond;
+    const bstore = codes.some((code) => code === "B" || code === "BC");
+    // In the order they give way when the row is full: the rarest last.
+    const kept = [
+      started && "clip",
+      (selectable(p) || returned) && "p",
+      started && bstore && (p.state !== "ABB" || draw(p.key + "|loop") < markRule.abandonedLoop) && "loop",
+      p.state === "APP" && "note",
+      returned && "diamond",
+    ].filter(Boolean);
+    return new Set(kept.slice(0, Math.max(0, maxMarks - codes.length)));
   }
   // The empty BStore table has no "N°" column. Its actions column is not pinned, so right of the
   // pinned Evidenze header the scrolling header row shows through: the tail of "Data Ass./Del.".
@@ -622,7 +636,7 @@
       evidence.className = "bl-codes";
       evidence.dataset.field = "evidenze";
       const codes = code.split(/\s+/).filter(Boolean);
-      const others = otherMarks(p, codes.length);
+      const others = otherMarks(p, codes);
       const marks = [];
       const place = (kind, text = "") => {
         const mark = document.createElement("span");
@@ -882,8 +896,8 @@
     }
   }
 
-  // nameLimit, settled, selectable, markShare, maxMarks and startingOffset are read by measure_list_font.cjs for the truth
+  // nameLimit, settled, selectable, markRule, maxMarks and startingOffset are read by measure_list_font.cjs for the truth
   // (bper_simulator_truth.py).
   window.BperList = { render, directory, show: (step) => showCurrent(step), nameLimit, settled,
-    selectable: selectableRule, markShare, maxMarks, startingOffset };
+    selectable: selectableRule, markRule, maxMarks, startingOffset };
 })();

@@ -126,13 +126,18 @@ def _draw(text: str) -> float:
 
 
 def evidence_slots(practice: dict) -> int:
-    """How many marks the list's Evidenze cell draws: one per code, plus the other marks list.js picks from an
-    invented practice's key (end["markShare"]), at most end["maxMarks"] in all; a real practice's other marks are
-    unknown and not drawn."""
-    count = len(practice.get("evidence", "").split())
+    """How many marks the list's Evidenze cell draws: one per code, plus the other marks list.js gives an invented
+    practice by its state, phase and codes (end["markRule"] for the two drawn from its key), at most end["maxMarks"] in
+    all; a real practice's other marks are not drawn."""
+    codes = practice.get("evidence", "").split()
+    count = len(codes)
     if practice.get("role") == "sintetica":
-        share = LIST_FONT["end"]["markShare"]
-        drawn = sum(1 for mark in share if _draw(f"{practice['key']}|{mark}") < share[mark])
+        rule, key = LIST_FONT["end"]["markRule"], practice["key"]
+        started = practice["phase"] != "VEP"
+        returned = _draw(f"{key}|diamond") < rule["diamond"]
+        loop = started and any(code in ("B", "BC") for code in codes) and (
+            practice["state"] != "ABB" or _draw(f"{key}|loop") < rule["abandonedLoop"])
+        drawn = sum((started, has_checkbox(practice) or returned, loop, practice["state"] == "APP", returned))
         count += min(drawn, max(0, LIST_FONT["end"]["maxMarks"] - count))
     return count
 

@@ -338,7 +338,7 @@ async function cellMarks(t, practices) {
 
 const ORDER = ['clip', 'note', 'B', 'diamond', 'V', 'loop', 'p'];
 const invented = Array.from({ length: 240 }, (_, i) => ({
-    ...profiles[0], key: 'sim-' + String(i + 1).padStart(3, '0'), role: 'sintetica', evidence: 'B V' }));
+    ...profiles[0], key: 'sim-' + String(i + 1).padStart(3, '0'), role: 'sintetica', state: 'APP', phase: '', evidence: 'B V' }));
 
 test('an invented practice shows the other marks of the real cell around its codes, in the real order', async t => {
     // Calibration fold, 12 list rows: clip, note bubble, the B code, diamond, V, loop arrow, pink P, always in this order.
@@ -348,15 +348,32 @@ test('an invented practice shows the other marks of the real cell around its cod
     }
 });
 
-test('the other marks show about as often as in the calibration fold, the same for the same practice', async t => {
-    // Rows with the mark in the 12 calibration rows: clip 11, note 4, diamond 3, loop 6, P 6.
-    const expected = { clip: 11 / 12, note: 4 / 12, diamond: 3 / 12, loop: 6 / 12, p: 6 / 12 };
-    const first = await cellMarks(t, invented);
-    for (const [kind, share] of Object.entries(expected)) {
-        const seen = first.filter(cell => cell.marks.includes(kind)).length / first.length;
-        assert.ok(Math.abs(seen - share) <= 0.08, `${kind}: ${seen.toFixed(2)} of the rows, expected ${share.toFixed(2)}`);
-    }
-    assert.deepEqual(await cellMarks(t, invented.slice(0, 20)), first.slice(0, 20));
+// The 18 training and control rows (docs/guida-pef.md 2.5): the clip on every row past Verifica Preliminare, the note
+// bubble on approved rows, the pink P where the checkbox is (or on a returned practice), the loop arrow on BStore rows
+// (B or BC) past Verifica Preliminare. sim-001 draws no diamond and no loop when abandoned.
+for (const [state, phase, evidence, expected] of [
+    ['APP', '', '', ['clip', 'note', 'p']], ['LAV', 'DEL', 'B', ['clip', 'B', 'loop', 'p']],
+    ['LAV', 'PRO', '', ['clip', 'p']], ['LAV', 'VEP', 'B', ['B']], ['ABB', 'IST', 'BM', ['clip', 'BM']],
+    ['ABB', 'IST', 'B', ['clip', 'B']]]) {
+    test(`an invented ${state} ${phase || '-'} row with "${evidence}" shows ${expected.join(' ')}`, async t => {
+        const [cell] = await cellMarks(t, [{ ...profiles[0], key: 'sim-001', role: 'sintetica', state, phase, evidence }]);
+        assert.deepEqual(cell.marks, expected);
+    });
+}
+
+test('a returned practice shows the diamond and the P on about 4 invented rows of 18', async t => {
+    // The diamond (Pratica restituita) is on 4 of the 18 rows whatever their state; the abandoned one also has the P.
+    const cells = await cellMarks(t, invented.map(p => ({ ...p, state: 'ABB', phase: 'IST', evidence: '' })));
+    const returned = cells.filter(cell => cell.marks.includes('diamond'));
+    assert.ok(Math.abs(returned.length / cells.length - 4 / 18) <= 0.08, `${returned.length} of ${cells.length}`);
+    assert.ok(returned.every(cell => cell.marks.includes('p')));
+});
+
+test('an abandoned BStore row shows the loop arrow on about 4 invented rows of 6', async t => {
+    const cells = await cellMarks(t, invented.map(p => ({ ...p, state: 'ABB', phase: 'IST', evidence: 'B' })));
+    const share = cells.filter(cell => cell.marks.includes('loop')).length / cells.length;
+    assert.ok(Math.abs(share - 4 / 6) <= 0.08, share.toFixed(2));
+    assert.deepEqual(await cellMarks(t, invented.slice(0, 20)), (await cellMarks(t, invented)).slice(0, 20));
 });
 
 test('an archive practice and the reference show their codes alone', async t => {
@@ -366,14 +383,14 @@ test('an archive practice and the reference show their codes alone', async t => 
 });
 
 test('an invented practice draws the marks the truth counts for it', async t => {
-    // bper_simulator_truth.evidence_slots counts six for sim-029 (tests/test_bper_simulator_truth.py): the list's
-    // geometry at the end of the scroll depends on it.
-    const [cell] = await cellMarks(t, [{ ...profiles[0], key: 'sim-029', role: 'sintetica', evidence: 'B' }]);
+    // bper_simulator_truth.evidence_slots counts six for sim-029 approved with B (tests/test_bper_simulator_truth.py):
+    // the list's geometry at the end of the scroll depends on it. sim-029 draws the diamond.
+    const [cell] = await cellMarks(t, [{ ...profiles[0], key: 'sim-029', role: 'sintetica', state: 'APP', phase: '', evidence: 'B' }]);
     assert.deepEqual(cell.marks, ['clip', 'note', 'B', 'diamond', 'loop', 'p']);
 });
 
 test('a row draws at most six marks, the most a calibration row shows', async t => {
-    // gen2-024 would draw seven: the rarest other mark (the diamond) is left out.
-    const [cell] = await cellMarks(t, [{ ...profiles[0], key: 'gen2-024', role: 'sintetica', evidence: 'B V' }]);
+    // sim-029 approved with B V would draw seven: the rarest mark (the diamond) is left out.
+    const [cell] = await cellMarks(t, [{ ...profiles[0], key: 'sim-029', role: 'sintetica', state: 'APP', phase: '', evidence: 'B V' }]);
     assert.deepEqual(cell.marks, ['clip', 'note', 'B', 'V', 'loop', 'p']);
 });

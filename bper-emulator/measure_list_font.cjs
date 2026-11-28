@@ -66,7 +66,7 @@ async function main() {
             const shift = name => parseFloat(table.style.getPropertyValue(name)) - scroll.scrollLeft;
             const round = value => Math.round(value * 10000) / 10000;
             // The Evidenze column: as wide as its label, or as its marks and chip need (an invented practice's other
-            // marks, BperList.markShare): its width now, the label's, the cell without marks and one mark's slot.
+            // marks, BperList.markRule): its width now, the label's, the cell without marks and one mark's slot.
             const heads = table.tHead.rows[0].cells, cells = table.tBodies[0].rows[0].cells;
             const evidenceHead = heads[heads.length - 2], evidenceCell = cells[cells.length - 2];
             const cellStyle = getComputedStyle(evidenceCell);
@@ -102,7 +102,7 @@ async function main() {
                 label: round(labelWidth + parseFloat(getComputedStyle(icon).marginRight)),
                 ndg: round(textLeft(ndgCell) - shift('--bl-pin-ndg')), name: round(textLeft(nameCell) - shift('--bl-pin-name')),
                 settle: BperList.settled.slice(2), ...evidence, checkbox, selectable: BperList.selectable,
-                markShare: BperList.markShare, maxMarks: BperList.maxMarks, columns, actions: round(heads[heads.length - 1].getBoundingClientRect().width),
+                markRule: BperList.markRule, maxMarks: BperList.maxMarks, columns, actions: round(heads[heads.length - 1].getBoundingClientRect().width),
                 start: BperList.startingOffset,
             };
         });

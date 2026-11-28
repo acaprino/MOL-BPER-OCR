@@ -204,13 +204,17 @@ def test_a_checkbox_takes_a_name_off_screen_3_sooner(practice: dict, tmp_path: P
 
 
 def test_an_invented_practice_counts_the_marks_its_list_cell_draws() -> None:
-    # list.js draws sim-029's cell as clip, note bubble, B, diamond, loop arrow, pink P (bper_directory.cjs pins the
-    # same); an archive practice shows its codes alone.
-    assert evidence_slots({"key": "sim-029", "role": "sintetica", "evidence": "B"}) == 6
-    assert evidence_slots({"key": "sim-029", "role": "addestramento", "evidence": "B V"}) == 2
-    assert evidence_slots({"key": "sim-029", "evidence": ""}) == 0
-    # At most six, the most a calibration row shows: gen2-024 would draw seven.
-    assert evidence_slots({"key": "gen2-024", "role": "sintetica", "evidence": "B V"}) == 6
+    # list.js draws sim-029 approved with B as clip, note bubble, B, diamond, loop arrow, pink P (bper_directory.cjs pins
+    # the same); an archive practice shows its codes alone.
+    approved = {"key": "sim-029", "role": "sintetica", "state": "APP", "phase": ""}
+    assert evidence_slots({**approved, "evidence": "B"}) == 6
+    assert evidence_slots({**approved, "role": "addestramento", "evidence": "B V"}) == 2
+    assert evidence_slots({"key": "sim-029", "state": "APP", "phase": "", "evidence": ""}) == 0
+    # At most six, the most a calibration row shows: approved with B V it would draw seven.
+    assert evidence_slots({**approved, "evidence": "B V"}) == 6
+    # sim-001 draws neither diamond nor, abandoned, the loop: in Verifica Preliminare only the code, abandoned the clip too.
+    assert evidence_slots({"key": "sim-001", "role": "sintetica", "state": "LAV", "phase": "VEP", "evidence": "B"}) == 1
+    assert evidence_slots({"key": "sim-001", "role": "sintetica", "state": "ABB", "phase": "IST", "evidence": "B"}) == 2
 
 
 def test_marks_that_widen_evidenze_take_a_name_off_screen_3_sooner(practice: dict, tmp_path: Path) -> None:
@@ -222,10 +226,11 @@ def test_marks_that_widen_evidenze_take_a_name_off_screen_3_sooner(practice: dic
 
 def test_marks_that_widen_evidenze_cover_creazione_on_screen_1(practice: dict, tmp_path: Path) -> None:
     # At the capture window's start offset Creazione ends close to the pinned Evidenze: beside a 110 px name, a cell of
-    # six marks covers it.
+    # six marks (sim-029 approved with B) covers it.
     practice["name"] = "CONTI ALESSANDRA"
     assert loaded(practice, tmp_path)["screen 1"]["creazione"] == "10/02/2025"
-    assert "creazione" not in loaded({**practice, "key": "sim-029", "role": "sintetica"}, tmp_path)["screen 1"]
+    invented = {**practice, "key": "sim-029", "role": "sintetica", "state": "APP", "phase": ""}
+    assert "creazione" not in loaded(invented, tmp_path)["screen 1"]
 
 
 def test_a_request_note_too_long_for_the_page_is_not_asserted_on_screen_9(practice: dict, tmp_path: Path) -> None:
