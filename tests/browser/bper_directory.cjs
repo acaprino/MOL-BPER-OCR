@@ -369,10 +369,10 @@ test('a returned practice shows the diamond and the P on about 4 invented rows o
     assert.ok(returned.every(cell => cell.marks.includes('p')));
 });
 
-test('an abandoned BStore row shows the loop arrow on about 4 invented rows of 6', async t => {
+test('an abandoned BStore row shows the loop arrow on about 3 invented rows of 5', async t => {
     const cells = await cellMarks(t, invented.map(p => ({ ...p, state: 'ABB', phase: 'IST', evidence: 'B' })));
     const share = cells.filter(cell => cell.marks.includes('loop')).length / cells.length;
-    assert.ok(Math.abs(share - 4 / 6) <= 0.08, share.toFixed(2));
+    assert.ok(Math.abs(share - 3 / 5) <= 0.08, share.toFixed(2));
     assert.deepEqual(await cellMarks(t, invented.slice(0, 20)), (await cellMarks(t, invented)).slice(0, 20));
 });
 

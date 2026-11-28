@@ -38,11 +38,11 @@
   // 2.5): the clip (Allegati) on every row past Verifica Preliminare (17 of 18), the note bubble on approved rows (6 of
   // 7, none elsewhere), the pink P (Segmento Rischio Privati) where the checkbox is, or on a returned practice (10 of 10,
   // none elsewhere), the loop arrow (Restituita da Bstore) on BStore rows, B or BC, past Verifica Preliminare (6 of 6
-  // worked or approved, 4 of 6 abandoned). Only an invented (sintetica) practice gets them; archive practices and the
+  // worked or approved, 3 of 5 abandoned). Only an invented (sintetica) practice gets them; archive practices and the
   // reference show their codes alone. bper_simulator_truth.evidence_slots counts them the same way.
   // shortcut: the diamond (Pratica restituita, 4 of 18 whatever the state) and an abandoned row's loop are drawn from
   // the key, replace when a practice's data says it was returned
-  const markRule = { diamond: 4 / 18, abandonedLoop: 4 / 6 };
+  const markRule = { diamond: 4 / 18, abandonedLoop: 3 / 5 };
   // Each code is a mark with a tooltip of its own (the lead's screens of 27/11/2026, docs/guida-pef.md 2.5): the texts
   // of «Legenda Icone». B's is the practice's own (the extracted tooltip_evidenze_b, real or invented); only it is that
   // field and only it is capture state 3.
