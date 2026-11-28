@@ -76,3 +76,31 @@ for (const [key, mark, text, field] of MARKS) {
         assert.equal(await tooltip.getAttribute('data-field'), field ? 'tooltip_evidenze_b' : null);
     });
 }
+
+// Note a Istruttoria (the lead's screens of 27/11/2026, docs/guida-pef.md 4.5): its note starts with the request note
+// and goes on with "Note BPI Mutui:"; the active tab and the box title tell it from Note da Richiesta, and no
+// extracted field is on it.
+test('the Note a Istruttoria tab opens its own page, which carries no extracted field', async t => {
+    const page = await open(t, 'tip-01', 9);
+    const request = await page.locator('[data-field="note_della_richiesta"]').innerText();
+    await page.locator('.pd-worktabs').getByRole('button', { name: 'Note a Istruttoria' }).click();
+    const panel = page.locator('[data-panel="istruttoria"]');
+    await panel.waitFor({ timeout: 4000 });
+    assert.equal(await page.locator('.pd-worktabs .pd-selected-tab').innerText(), 'Note a Istruttoria');
+    const titles = await panel.locator('.pd-bar').allInnerTexts();
+    assert.deepEqual(titles.slice(0, 2).map(s => s.trim()), ['Precedente nota all\'Istruttoria', 'Nota all\'istruttoria']);
+    const note = await panel.locator('.ni-body').innerText();
+    assert.ok(note.startsWith(request.split('\n')[0]), 'the note starts with the request note');
+    assert.ok(note.includes('Note BPI Mutui:'), 'and goes on with the BPI Mutui notes');
+    assert.equal(await panel.locator('[data-field]').count(), 0);
+    assert.equal(await page.locator('[data-field="note_della_richiesta"]').isVisible(), false);
+});
+
+test('Note da Richiesta brings the request note back after Note a Istruttoria', async t => {
+    const page = await open(t, 'tip-01', 9);
+    await page.locator('.pd-worktabs').getByRole('button', { name: 'Note a Istruttoria' }).click();
+    await page.locator('[data-panel="istruttoria"]').waitFor({ timeout: 4000 });
+    await page.locator('.pd-worktabs').getByRole('button', { name: 'Note da Richiesta' }).click();
+    await page.locator('[data-field="note_della_richiesta"]').waitFor({ timeout: 4000 });
+    assert.equal(await page.locator('[data-panel="istruttoria"]').isVisible(), false);
+});

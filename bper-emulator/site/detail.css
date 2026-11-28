@@ -140,8 +140,8 @@
 .pd-bar { margin: 0; padding: 3px 8px; height: 18px; color: white; border-radius: 4px 4px 0 0; background: var(--pd-blue); font: bold 7.5px/12px Arial, sans-serif; }
 .pd-identity { height: 17px; padding: 2px 8px; }
 /* Foldable panels show a white chevron before their title. */
-.pd-identity, .pd-fold { position: relative; padding-left: 21px; }
-.pd-identity::before, .pd-fold::before { content: ""; position: absolute; left: 8px; top: 5px; width: 9px; height: 6px; background: var(--pd-chevron-white); }
+.pd-identity, .pd-fold, .ni-open { position: relative; padding-left: 21px; }
+.pd-identity::before, .pd-fold::before, .ni-open::before { content: ""; position: absolute; left: 8px; top: 5px; width: 9px; height: 6px; background: var(--pd-chevron-white); }
 .pd-identity-details { display: grid; grid-template-columns: repeat(4, 1fr); height: 47px; color: #555; font-size: 7.2px; line-height: 11px; border-bottom: 1px solid #b6b5b2; }
 /* In visualizzazione it grows with the legal form of a joint account and the segment (detail.js). */
 .pd-identity-details.pd-grown { height: auto; min-height: 47px; }
@@ -222,5 +222,14 @@
 .pd-notes { margin-top: 14px; }
 .pd-note-card { border: 1px solid var(--pd-line); padding: 2px 2px 0; min-height: 182px; }
 .pd-note-card .pd-bar { height: 17px; background: linear-gradient(#c6c5c4, #8d8b88); font-size: 7px; }
-.pd-byline { height: 12px; border: 1px solid #cecbc8; padding-right: 3px; text-align: right; font-size: 7px; }
+.pd-byline, .ni-byline { height: 12px; border: 1px solid #cecbc8; padding-right: 3px; text-align: right; font-size: 7px; }
 .pd-note-body { padding: 1px 1px 6px; color: #171717; white-space: pre-wrap; font: 8.6px/9.85px Arial, sans-serif; }
+
+/* Note a Istruttoria (docs/guida-pef.md 4.5): grey areas of the previous note, blue headings of the current one. */
+.ni-page .pd-note-card { min-height: 0; margin-bottom: 6px; }
+.ni-label { padding: 3px 4px; border: 1px solid #cecbc8; border-top: 0; background: #f4f3f2; color: #555; font: bold 7px Arial, sans-serif; }
+.ni-label.ni-blue { background: #3c64a8; color: #fff; }
+.ni-label i { display: inline-block; width: 8px; height: 8px; border: 1px solid #fff; border-radius: 50%; font: bold 6px/8px Arial, sans-serif; text-align: center; font-style: normal; }
+.ni-box { height: 20px; border: 1px solid #cecbc8; border-top: 0; background: #fff; }
+.ni-box.ni-tall { height: 60px; }
+.ni-current .pd-bar { background: var(--pd-blue, #012461); }

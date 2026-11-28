@@ -231,6 +231,36 @@
     </section>`;
   }
 
+  // Note a Istruttoria (the lead's screens of 27/11/2026, docs/guida-pef.md 4.5): the previous note's three empty areas,
+  // then the istruttoria note, whose quadro fidi e garanzie starts with the request note and goes on with the BPI Mutui
+  // notes. No extracted field is here: a grabber that took this page for Note da Richiesta would read a longer note.
+  function istruttoriaNote(p) {
+    const due = p.fidi[0]?.due ?? "";
+    const months = /(\d+) mesi/.exec(due)?.[1] ?? (due ? 12 * (Number(due.slice(-4)) - Number(p.created.slice(-4))) : "");
+    const value = /Valore immobile presunto: ([\d.]+),\d\d/.exec(p.notes)?.[1];
+    const money = text => Number(String(text).replace(/\./g, "").replace(",", "."));
+    const ltv = value ? (100 * money(p.creditTotal) / money(value)).toFixed(2).replace(".", ",") : "";
+    return [p.notes, "------------------------", "Note BPI Mutui:",
+      `Mutuo ${p.fidi[0]?.description ?? ""} da rimborsare in ${months} rate mensili`,
+      ...(ltv ? [`LTV presunto: ${ltv}%`] : [])].join("\n");
+  }
+
+  function istruttoriaPanel(p) {
+    const area = label => `<div class="ni-area"><div class="ni-label">${label}</div><div class="ni-box"></div></div>`;
+    const heirs = ["Note al quadro fidi e garanzie", "Patrimonio Responsabile/Patrimonio Netto Tangibile Richiedente/i",
+      "Patrimonio Responsabile/Patrimonio Netto Tangibile Garante/i"];
+    return `<section data-panel="istruttoria" class="pd-notes ni-page" hidden>
+      <div class="pd-note-card"><h2 class="pd-bar pd-fold">Precedente nota all'Istruttoria</h2>${heirs.map(area).join("")}</div>
+      <div class="pd-note-card ni-current"><h2 class="pd-bar ni-open">Nota all'istruttoria</h2>
+      <div class="ni-byline">${escapeText(p.operatorName)}　del ${escapeText(p.assigned ?? p.created)}</div>
+      <div class="ni-label ni-blue">Note al quadro fidi e garanzie</div>
+      <div class="pd-note-body ni-body">${escapeText(istruttoriaNote(p))}</div>
+      ${heirs.slice(1).map(label => `<div class="ni-label ni-blue">${label} <i aria-hidden="true">?</i></div><div class="ni-box ni-tall"></div>`).join("")}</div>
+      <div class="pd-actions"><span class="pd-bluebtn" role="button" aria-disabled="${viewOnly}">Procedi</span></div>
+      <div class="pd-actions"><span class="pd-bluebtn" role="button" aria-disabled="${viewOnly}">Avvia Step Succ. &gt;</span></div>
+    </section>`;
+  }
+
   function longDate(value) {
     const [day, month, year] = value.split("/").map(Number);
     const date = new Date(Date.UTC(year, month - 1, day));
@@ -266,8 +296,8 @@
       <div class="pd-work"><h2 class="pd-bar pd-identity" data-field="ndg denominazione" data-template="NDG: {ndg} - {denominazione}">NDG: ${escapeText(p.ndg)} - ${escapeText(p.name)}</h2>
       <div class="pd-identity-details${head.legalForm || head.segment ? " pd-grown" : ""}"><div>Natura Giuridica: <b>${escapeText(head.legalForm || "PF PERSONA FISICA")}</b><br>Segmento Comportamentale:${head.segment ? ` <b>${escapeText(head.segment)}</b>` : ""}<br>Referente: <b> Non Disponibile</b><br>Cross Selling ABI: <b>5 su 16</b></div><div>Gruppo:<br><b>DE ST. NUOVA PRIVACY 02/2024</b></div><div>Classificazione: <b>VERDE - BONIS</b></div><div>Banca leader: <b>BPER</b><br>Filiale relazione: <b data-field="filiale_relazione">${branch}</b></div></div>
       ${subjectsPanel(p)}
-      <div class="pd-worktabs" data-panel="tabs">${tab("Gestione Fidi e Garanzie", 5)}<span>Note a Istruttoria</span>${tab("Note da Richiesta", 9)}<span>Dettaglio BPI</span></div>
-      ${financesPanel(p)}${notesPanel(p)}
+      <div class="pd-worktabs" data-panel="tabs">${tab("Gestione Fidi e Garanzie", 5)}<button type="button" data-page="istruttoria">Note a Istruttoria</button>${tab("Note da Richiesta", 9)}<span>Dettaglio BPI</span></div>
+      ${financesPanel(p)}${notesPanel(p)}${istruttoriaPanel(p)}
       <section class="gd-page" data-panel="docs" aria-label="Gestione Documentale" hidden></section>
       <section class="rs-page" data-panel="segnalazioni" aria-label="Recupero Segnalazioni" hidden></section>
       <section class="nd-page" data-panel="delibere" aria-label="Note Delibere Precedenti" hidden></section></div>
@@ -293,6 +323,7 @@
       const data = target?.dataset ?? {};
       // An inner tab is a PEF 2.0 request (loading.js); a description's tooltip opens at once.
       if (data.step) request(window.BperLoading?.TIMES.innerTab, () => navigate(Number(data.step)));
+      if (data.page === "istruttoria") request(window.BperLoading?.TIMES.innerTab, showIstruttoria);
       if (data.tooltipStep) navigate(Number(data.tooltipStep), target, event.detail ? event : null);
       if (data.group) toggleGroup(data.group);
       if (data.nav) openItem(data.nav);
@@ -454,6 +485,17 @@
     showExtra("delibere");
   }
 
+  // Note a Istruttoria: not one of the nine views, so the capture state stays the last one shown.
+  function showIstruttoria() {
+    showExtra("istruttoria");
+    root.querySelectorAll(".pd-worktabs > *").forEach(node => {
+      const selected = node.dataset.page === "istruttoria";
+      node.classList.toggle("pd-selected-tab", selected);
+      if (tabsTicked() && !selected) node.dataset.status = "done";
+      else delete node.dataset.status;
+    });
+  }
+
   // A page of pef-extra.js in the work area (or, for the logout, in place of the whole PEF 2.0 page).
   function showExtra(page) {
     setPage(page);
@@ -467,9 +509,11 @@
     window.BperDocs?.close();
     if (frame.dataset.page !== page) frame.scrollTo(0, 0);
     frame.dataset.page = page;
-    root.querySelector("time").textContent = page === "subjects" ? "12:17" : page === "notes" ? "12:22" : "12:20";
+    root.querySelector("time").textContent = page === "subjects" ? "12:17" : page === "notes" ? "12:22"
+      : page === "istruttoria" ? "12:24" : "12:20";
     root.querySelectorAll("[data-panel]").forEach(node => {
-      node.hidden = node.dataset.panel === "tabs" ? !["credit", "notes"].includes(page) : node.dataset.panel !== page;
+      node.hidden = node.dataset.panel === "tabs" ? !["credit", "notes", "istruttoria"].includes(page)
+        : node.dataset.panel !== page;
     });
   }
 

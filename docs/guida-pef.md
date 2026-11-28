@@ -561,7 +561,7 @@ Viste ma senza campi da estrarre.
 | Decalage, Note alle Politiche Creditizie | blocchi di pagina | **[V]** | sì, righe inventate |
 | Gestione Documentale, con visualizzatore PDF | Funzioni | **[V]** | sì, documenti inventati |
 | Analisi Soggetti, con la scheda «Privati» | Istruttoria | **[V]** 2025; esiste ancora (dichiarato **[O]**) | no ([5.3](#53-la-scheda-dentro-pef)) |
-| Note a Istruttoria | scheda interna di Gestione Fidi e Garanzie | **[O]** | solo la linguetta ([4.5](#45-note-da-richiesta)) |
+| Note a Istruttoria | scheda interna di Gestione Fidi e Garanzie | **[O]** | sì ([4.5](#45-note-da-richiesta)) |
 | Dettaglio fido in modifica (Fido › Dettaglio Fido › Garanzie › Covenant, con «Nota al Fido») | lavorazione | **[V]**, solo PEF 2.0 da sola | no |
 | Situazione Banche, Controlli di Fine Fase, Iter e Chiusura, Dati Riepilogo, Delibera Pratica | voci del Navigatore | nomi **[A][V]** | solo le voci |
 
@@ -773,12 +773,12 @@ Ordinati per effetto sulla fedeltà. «Grabber» è l’edge-agent che riconosce
 | 12 | **Legenda Icone** e **filtri** | la legenda mostra una riga; le icone di filtro non aprono nulla | finestra con le 53 voci; «Applicazione Filtro» con le voci di Tipo, Stato, Fase, Evidenze | [2.5](#25-evidenze), [3.3](#33-elenco-pratiche) |
 | 13 | Menu ⋮: voce **Assegna** | cinque voci | sei, con Assegna fra Sospendi e Abbandona; la voce è per gli utenti autorizzati, quindi può mancare a un operatore | [3.3](#33-elenco-pratiche) |
 | 14 | **Icona della scheda** e fumetto delle righe ABB | sempre ingranaggio; nessun fumetto | occhio in visualizzazione, se la lettura di [3.4](#34-schede-in-alto-e-finestre) regge; fumetto dopo ABB | [3.4](#34-schede-in-alto-e-finestre), [2.3](#23-stato) |
-| 15 | Scheda **Note a Istruttoria** | solo la linguetta, non si apre | pagina con i suoi riquadri e una nota che inizia come quella della richiesta; provare che il riconoscitore non la prenda per la vista 9 | [4.5](#45-note-da-richiesta) |
+| 15 | Scheda **Note a Istruttoria** | **corretto il 28/11/2026**: la scheda si apre con «Precedente nota all’Istruttoria» (tre aree vuote) e «Nota all’istruttoria», la cui nota comincia con quella della richiesta e prosegue con «Note BPI Mutui:»; nessun campo estratto, e lo stato di cattura resta l’ultima vista. Manca ancora la prova che il riconoscitore dell’edge-agent non la scambi per la vista 9 | — | [4.5](#45-note-da-richiesta) |
 | 16 | Etichetta di **APP** | «Approvata», scelta come ipotesi | nessuna modifica: «Approvata» è fra i sei stati del filtro | [2.3](#23-stato) |
 | 17 | Apertura della **Scheda Privati** | pulsante nella console | pagina BSpace «Le mie procedure» con le due voci. Bassa priorità: in fase Checklist la Scheda non si apre | [capitolo 5](#5-scheda-privati) |
 | 18 | **Fidi e ruoli** delle pratiche inventate | **corretto il 28/11/2026**: primo fido «M.FOND.PRIVATI» (o l’inventato «M. IPOTECARIO» per i mutui su casa già posseduta), garanzia personale «FID LIM INATTO», garanti come «Nuovo Garante/nuovo Datore Di Pegno», cointestatari come ultima riga «Cointestazione» con il nome congiunto. Restano inventati i tooltip dei fidi diversi da M.CONSAP e la seconda linea «P. SPESE» | — | [2.6](#26-soggetti-e-ruoli), [2.7](#27-fidi-e-garanzie) |
 
-Il prossimo per rapporto fra costo ed effetto è lo scarto 15, la scheda **Note a Istruttoria**: oggi non si apre, e nel vero applicativo la sua nota comincia come quella della richiesta. Il carattere **Lato** dell’Elenco Pratiche (ticket del 28/11/2026) chiede una ritaratura a due grandezze: nelle schermate reali le intestazioni sono circa il 15% più alte del testo delle righe, mentre il simulatore le disegna uguali **[O]**.
+Il prossimo per rapporto fra costo ed effetto è lo scarto 14 con il 13, l’**apertura dal menu**: «Avvia Lavorazione» e «Visualizza Pratica» aprono ancora la pratica allo stesso modo. Il carattere **Lato** dell’Elenco Pratiche chiede una ritaratura a due grandezze: nelle schermate reali le intestazioni sono circa il 15% più alte del testo delle righe, mentre il simulatore le disegna uguali **[O]**.
 
 **Rischio di scheda sbagliata.** «Note a Istruttoria» sta accanto a «Note da Richiesta», ha la stessa cornice e una nota che comincia con le stesse righe e prosegue con altre («Note BPI Mutui:»). Se il grabber la prende per la vista 9, `note_della_richiesta` riceve un testo credibile e più lungo del vero: un errore che a colpo d’occhio non si vede. Oggi nessuna prova lo copre (scarto 15).
 
