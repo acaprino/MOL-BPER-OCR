@@ -34,6 +34,10 @@
   // their codes alone. bper_simulator_truth.evidence_slots counts them the same way for the end-of-scroll geometry.
   // shortcut: marks drawn from the shares of 12 rows (clip 11, note 4, diamond 3, loop 6, P 6), replace when a practice's data says which it has
   const markShare = { clip: 11 / 12, note: 4 / 12, diamond: 3 / 12, loop: 6 / 12, p: 6 / 12 };
+  // Each code is a mark with a tooltip of its own (the lead's screens of 27/11/2026, docs/guida-pef.md 2.5): the texts
+  // of «Legenda Icone». B's is the practice's own (the extracted tooltip_evidenze_b, real or invented); only it is that
+  // field and only it is capture state 3.
+  const codeTooltips = { V: "Prodotto Voucher", BM: "Origination BSTORE Mediatori", BC: "Origination BSTORE Comparatori" };
   // FNV-1a of "<key>|<mark>" as a fraction of 2^32.
   function draw(text) {
     let hash = 0x811c9dc5;
@@ -412,7 +416,8 @@
       const date = p.date;
       const code = p.evidence ?? "";
       const description = p.evidenceTooltip ?? "";
-      const hasTooltip = Boolean(code && description);
+      const hasTooltip = Boolean(code.split(/\s+/).includes("B") && description);
+      const tipOf = (mark) => (mark === "B" ? description : codeTooltips[mark] ?? "");
       const values = [
         "", p.abi, p.ndg, p.name, p.number, p.typeCode ?? p.type,
         synthetic ? p.creditTotal : "", p.state, p.phase, date, p.assigned ?? date,
@@ -485,20 +490,28 @@
       kebab.setAttribute("aria-expanded", "false");
       cells[18].append(kebab);
       kebab.addEventListener("click", () => (menu.hidden || menuFor?.kebab !== kebab ? openMenu(kebab, p) : closeMenu(true)));
-      if (hasTooltip) {
-        const show = () => {
-          tooltip.textContent = description;
+      if (codes.some(tipOf)) {
+        // The code under the pointer (or, from the keyboard, B, else the first code with a tooltip) shows its own text.
+        const first = codes.includes("B") && description ? "B" : codes.find(tipOf);
+        const show = (mark = first) => {
+          tooltip.textContent = tipOf(mark);
+          if (mark === "B") tooltip.dataset.field = "tooltip_evidenze_b";
+          else delete tooltip.dataset.field;
           displayTooltip(true);
         };
+        const pointed = (event) => event.target.closest?.(".bl-mark")?.textContent || "";
         evidence.type = "button";
         evidence.classList.add("bl-evidence");
         evidence.setAttribute("aria-label", "Evidenze " + code);
         evidence.setAttribute("aria-describedby", "bper-evidence-tooltip");
-        evidence.addEventListener("pointerenter", (event) => {
+        const hover = (event) => {
+          const mark = pointed(event);
+          if (!tipOf(mark)) return displayTooltip(false);
           follow(tooltip, event);
-          show();
-        });
-        evidence.addEventListener("pointermove", (event) => follow(tooltip, event));
+          if (tooltip.hidden || tooltip.textContent !== tipOf(mark)) show(mark);
+        };
+        evidence.addEventListener("pointerenter", hover);
+        evidence.addEventListener("pointermove", hover);
         evidence.addEventListener("pointerleave", () => displayTooltip(false));
         // Without a pointer the box takes the place reference 3 shows beside the B mark.
         evidence.addEventListener("focus", () => {
@@ -506,7 +519,7 @@
           show();
         });
         evidence.addEventListener("blur", () => displayTooltip(false));
-        evidence.addEventListener("click", show);
+        evidence.addEventListener("click", (event) => show(tipOf(pointed(event)) ? pointed(event) : first));
         evidence.addEventListener("keydown", (event) => {
           if (event.key === "Escape") displayTooltip(false);
         });
@@ -555,7 +568,8 @@
     const queue = scroller(get(".bl-empty-wrap"), get(".bl-empty-bar"), empty, still, () => {});
 
     function publish() {
-      const next = !tooltip.hidden ? 3 : offset >= (start + extendedOffset) / 2 ? 2 : 1;
+      // Only the B code's tooltip is capture state 3; another code's leaves the list in its scroll state.
+      const next = !tooltip.hidden && tooltip.dataset.field ? 3 : offset >= (start + extendedOffset) / 2 ? 2 : 1;
       if (next !== currentState) {
         currentState = next;
         onState(next);
@@ -680,7 +694,12 @@
       tooltip.hidden = step !== 3 || !rows[0]?.hasTooltip;
       resting = null;
       tooltip.style.left = tooltip.style.top = "";
-      if (!tooltip.hidden) rest(rows[0].anchor);
+      if (!tooltip.hidden) {
+        // State 3 is the B code's tooltip, whatever another code's hover left in the box.
+        tooltip.textContent = rows[0].description;
+        tooltip.dataset.field = "tooltip_evidenze_b";
+        rest(rows[0].anchor);
+      }
       hint.hidden = true;
       closeMenu();
       // Reference states 1 and 2 were captured while the bar was being dragged, so there it shows its held look.

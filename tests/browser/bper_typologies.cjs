@@ -57,3 +57,22 @@ for (const [key, [code, name, kind, evidence, state, phase]] of Object.entries(O
         assert.equal(await page.locator('.pd-context [data-field="tipo"]').innerText(), kind);
     });
 }
+
+// Each evidence code has its own tooltip (the lead's screens of 27/11/2026); only B's is the extracted field.
+const MARKS = [
+    ['tip-05', 'B', 'Origination BSTORE', true],
+    ['tip-05', 'V', 'Prodotto Voucher', false],
+    ['tip-08', 'BC', 'Origination BSTORE Comparatori', false],
+    ['tip-09', 'BM', 'Origination BSTORE Mediatori', false],
+];
+for (const [key, mark, text, field] of MARKS) {
+    test(`${key}: pointing at ${mark} shows «${text}»${field ? ' as the B tooltip field' : ', which is no field'}`, async t => {
+        const page = await open(t, key, 1);
+        await page.getByRole('scrollbar', { name: /Scorri le colonne/ }).press('End');
+        await page.locator('.bl-scroll .bl-mark', { hasText: new RegExp(`^${mark}$`) }).first().hover();
+        const tooltip = page.locator('#bper-evidence-tooltip');
+        await tooltip.waitFor({ timeout: 3000 });
+        assert.equal(await tooltip.innerText(), text);
+        assert.equal(await tooltip.getAttribute('data-field'), field ? 'tooltip_evidenze_b' : null);
+    });
+}

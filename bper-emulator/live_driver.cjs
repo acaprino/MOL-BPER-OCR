@@ -22,7 +22,8 @@ const now = () => Date.now() / 1000;
 const emit = (event, data = {}) => process.stdout.write(JSON.stringify({ event, t: now(), ...data }) + '\n');
 
 const HOVER = {
-    evidence: '#list-view .bl-evidence',
+    // The B mark, as the operator points at it: each code of the cell has its own tooltip (list.js codeTooltips).
+    evidence: '#list-view .bl-evidence .bl-mark[data-mark="B"]',
     tipo: '#list-view .bl-results tbody [data-field="tipo"]',
     fido: '#detail-view [data-tooltip-step="6"]',
     'guarantee-1': '#detail-view [data-tooltip-step="7"]',

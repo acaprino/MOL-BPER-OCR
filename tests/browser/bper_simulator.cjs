@@ -92,7 +92,8 @@ test('scrolling the list reveals assignment columns and the evidence tooltip', a
     await bar.focus();
     await bar.press('End');
     await expectStep(page, 2);
-    await page.getByRole('button', { name: 'Evidenze B' }).hover();
+    // The B mark itself: since each code has its own tooltip, a point between the marks shows none.
+    await page.getByRole('button', { name: 'Evidenze B' }).locator('.bl-mark[data-mark="B"]').hover();
     await expectStep(page, 3);
     assert.equal(await page.getByRole('tooltip').innerText(), 'Origination BSTORE');
 });
