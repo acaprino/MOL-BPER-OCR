@@ -6,8 +6,9 @@
   height: calc(100% - 1px);
   background: #fefcfa;
   color: #5d6061;
-  /* Lato, the face of the real PEF 3.0 pages (site/fonts.css), embedded so that every Chrome draws the same widths. */
-  font: 12px "Lato", Arial, sans-serif;
+  /* The table and its menu are in Lato (below); the counts, legend link, buttons and titles around it keep the Segoe UI
+     their positions were fitted with: in Lato they sit 1 px off on reference screens 1-3 (measure_fidelity.py). */
+  font: 12px "Segoe UI", Arial, sans-serif;
   text-align: left;
 }
 .bl-content *, .bl-content *::before, .bl-content *::after { box-sizing: border-box; }
@@ -59,7 +60,8 @@
   border-spacing: 0;
   table-layout: fixed;
   color: inherit;
-  /* Two sizes, as in the real list (header capitals 15 px, row digits 13 px in the lead's screens of 27/11/2026):
+  /* Lato, the face of the real PEF 3.0 pages (site/fonts.css), embedded so that every Chrome draws the same widths.
+     Two sizes, as in the real list (header capitals 15 px, row digits 13 px in the lead's screens of 27/11/2026):
      bold 12.4 px labels and 11.5 px values, fitted on Modal to the frame widths of bper_list_columns.cjs. */
   font: 11.5px "Lato", Arial, sans-serif;
 }

@@ -10,6 +10,7 @@ scrolled as in the screenshot, and compares the visible page area:
 """
 
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -40,6 +41,7 @@ LEFT, RIGHT = 4, 1886  # page columns visible in all five screenshots
 # Windows Task View overlay covering the note in screenshot 5 (page coordinates).
 MASKS = {5: (718, 760, 1246, 935)}
 CHROME_CANDIDATES = (
+    os.environ.get("CHROME_PATH", ""),
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -50,9 +52,9 @@ SEARCH = 6
 
 def browser() -> str:
     for candidate in CHROME_CANDIDATES:
-        if Path(candidate).exists():
+        if candidate and Path(candidate).exists():
             return candidate
-    raise SystemExit("Chrome or Edge not found")
+    raise SystemExit("Chrome or Edge not found: set CHROME_PATH")
 
 
 def render(exe: str, port: int, scroll: int, note: int, target: Path) -> Image.Image:
