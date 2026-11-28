@@ -284,7 +284,8 @@
     const branch = escapeText([p.branch, p.branchName].filter(Boolean).join(" - "));
     // In visualizzazione the header may name Istruttore and Proponente, each in a box that wraps on its own lines, and
     // state the legal form and the segment (pef-extra.js, headerOf).
-    const head = extra()?.headerOf(p, viewOnly) ?? { instructor: "", proposer: "", legalForm: "", segment: "" };
+    const head = extra()?.headerOf(p, viewOnly) ?? { instructor: "", proposer: "", legalForm: "", segment: "",
+      group: "DE ST. NUOVA PRIVACY 02/2024", crossSelling: "5 su 16", stopwatch: false };
     const person = name => `<b class="pd-person">${escapeText(name)}</b>`;
     const names = (head.instructor ? ` - Istruttore:${person(head.instructor)}` : "")
       + (head.proposer ? `</span><span class="pd-proposer">Proponente:${person(head.proposer)}` : "");
@@ -295,7 +296,8 @@
       <div class="pd-context${names ? " pd-named" : ""}"><span>Filiale: ${escapeText([p.branch, p.branchName].filter(Boolean).join("-"))}${names}</span><span>Abi: ${escapeText(p.abi)} - Tipo Pratica: <b data-field="tipo">${escapeText(p.type)}</b> - N° Pratica: ${escapeText(p.number)}</span></div>
       <aside class="pd-sidebar"></aside>
       <div class="pd-work"><h2 class="pd-bar pd-identity" data-field="ndg denominazione" data-template="NDG: {ndg} - {denominazione}">NDG: ${escapeText(p.ndg)} - ${escapeText(p.name)}</h2>
-      <div class="pd-identity-details${head.legalForm || head.segment ? " pd-grown" : ""}"><div>Natura Giuridica: <b>${escapeText(head.legalForm || "PF PERSONA FISICA")}</b><br>Segmento Comportamentale:${head.segment ? ` <b>${escapeText(head.segment)}</b>` : ""}<br>Referente: <b> Non Disponibile</b><br>Cross Selling ABI: <b>5 su 16</b></div><div>Gruppo:<br><b>DE ST. NUOVA PRIVACY 02/2024</b></div><div>Classificazione: <b>VERDE - BONIS</b></div><div>Banca leader: <b>BPER</b><br>Filiale relazione: <b data-field="filiale_relazione">${branch}</b></div></div>
+      <div class="pd-identity-details${head.legalForm || head.segment ? " pd-grown" : ""}"><div>Natura Giuridica: <b>${escapeText(head.legalForm || "PF PERSONA FISICA")}</b><br>Segmento Comportamentale:${head.segment ? ` <b>${escapeText(head.segment)}</b>` : ""}<br>Referente: <b> Non Disponibile</b><br>Cross Selling ABI: <b>${escapeText(head.crossSelling)}</b></div><div>Gruppo:<br><b>${escapeText(head.group)}</b></div><div>Classificazione: <b>VERDE - BONIS</b></div><div>Banca leader: <b>BPER</b><br>Filiale relazione: <b data-field="filiale_relazione">${branch}</b>${head.stopwatch
+        ? '<br><span class="pd-evidence-line">Evidenze: <i class="pd-stopwatch" aria-label="cronometro"></i></span>' : ""}</div></div>
       ${subjectsPanel(p)}
       <div class="pd-worktabs" data-panel="tabs">${tab("Gestione Fidi e Garanzie", 5)}<button type="button" data-page="istruttoria">Note a Istruttoria</button>${tab("Note da Richiesta", 9)}<span>Dettaglio BPI</span></div>
       ${financesPanel(p)}${notesPanel(p)}${istruttoriaPanel(p)}

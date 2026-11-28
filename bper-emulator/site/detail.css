@@ -233,3 +233,7 @@
 .ni-box { height: 20px; border: 1px solid #cecbc8; border-top: 0; background: #fff; }
 .ni-box.ni-tall { height: 60px; }
 .ni-current .pd-bar { background: var(--pd-blue, #012461); }
+
+/* «Evidenze:» in the header, with the yellow stopwatch of the lead's screen of 27/11/2026 (practice 51185037). */
+.pd-stopwatch { display: inline-block; position: relative; width: 6px; height: 6px; margin-left: 3px; border: 1px solid #e8d24a; border-radius: 50%; vertical-align: -1px; }
+.pd-stopwatch::before { content: ""; position: absolute; left: 2px; top: -3px; width: 2px; height: 2px; background: #e8d24a; }

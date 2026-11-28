@@ -116,11 +116,28 @@
   const SEGMENTS = ["FARES ENTITA' RESIDUALE FAMILY", "FAIMP FAMILY A VALORE FOCUS IMPIEGHI", "FACOR FAMILY CORE"];
   const JOINT = "CO COINTESTAZIONE FRA PERSONE FISICHE (PF)";
 
+  // The rest of the identity box varies from practice to practice (docs/guida-pef.md 4.1): Gruppo is empty, the privacy
+  // mailing or a UNIPOL offer; Cross Selling ABI is "N su 16" or "Non Disponibile" (16 practices of 33); a few
+  // practices show "Evidenze:" with a yellow stopwatch under Filiale relazione (2 of 16, the lead's 51185037).
+  // shortcut: drawn from an invented practice's key with those shares, the cause of each unknown; replace when the
+  // archive records them per practice. A real practice keeps the reference's box.
+  const GROUPS = [["", 0.55], ["DEST. NUOVA PRIVACY 02/2024", 0.3], ["UNIPOL: OFFERTA COMMERCIALE LIMITATA PROMOZIONATO ASSURBANCA", 0.15]];
+
+  function boxOf(practice) {
+    if (!invented(practice)) return { group: "DE ST. NUOVA PRIVACY 02/2024", crossSelling: "5 su 16", stopwatch: false };
+    const next = random(practice.key + "|testata");
+    let roll = next();
+    const group = GROUPS.find(([, share]) => (roll -= share) < 0)?.[0] ?? "";
+    const crossSelling = next() < 0.5 ? "Non Disponibile" : `${1 + Math.floor(next() * 6)} su 16`;
+    return { group, crossSelling, stopwatch: next() < 0.12 };
+  }
+
   function headerOf(practice, viewOnly) {
     const legalForm = viewOnly && String(practice.name).includes(",") ? JOINT : "";
+    const box = boxOf(practice);
     // shortcut: a real practice shows no names nor segment, valori.csv has none and the profile format no field for
     // them; add them to both once the archive records them.
-    if (!viewOnly || !invented(practice)) return { instructor: "", proposer: "", legalForm, segment: "" };
+    if (!viewOnly || !invented(practice)) return { instructor: "", proposer: "", legalForm, segment: "", ...box };
     const next = random(practice.key + "|intestazione");
     const pick = list => list[Math.floor(next() * list.length)];
     const [proposed, numbered, proposer, instructor, id, segment] = [next() < 0.86, next() < 0.6, pick(STAFF), pick(STAFF),
@@ -129,7 +146,7 @@
     return {
       instructor: past ? (numbered ? id : instructor) : "",
       proposer: past || (practice.phase === "IST" && proposed) ? proposer : "",
-      legalForm, segment,
+      legalForm, segment, ...box,
     };
   }
 

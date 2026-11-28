@@ -1014,3 +1014,28 @@ test('at capture scale the frame keeps the box of the reference screenshots', as
         .map(selector => Object.values(document.querySelector(selector).getBoundingClientRect().toJSON()).slice(0, 4)));
     assert.deepEqual(box, [[89, 129, 719, 451], [808, 131, 9, 446], [90, 580, 715, 9]]);
 });
+
+// The identity box varies like the real one (docs/guida-pef.md 4.1): Gruppo empty, the privacy mailing or a UNIPOL
+// offer; Cross Selling "N su 16" or "Non Disponibile"; now and then "Evidenze:" with a stopwatch. A real practice keeps
+// the reference's box.
+test('the identity box of invented practices takes every real variant, a real one keeps the reference box', async t => {
+    const seen = { groups: new Set(), cross: new Set(), stopwatch: 0 };
+    for (let n = 0; n < 40; n++) {
+        const page = await openAlone(t, { role: 'sintetica', key: `gen-testata-${n}` });
+        const [group, cross, stopwatch] = await page.locator('.pd-identity-details').evaluate(node => [
+            node.children[1].querySelector('b').textContent,
+            /Cross Selling ABI: (.*)/.exec(node.children[0].innerText)[1].trim(),
+            node.querySelectorAll('.pd-stopwatch').length]);
+        seen.groups.add(group);
+        seen.cross.add(/^\d su 16$/.test(cross) ? 'N su 16' : cross);
+        seen.stopwatch += stopwatch;
+        await page.close();
+    }
+    assert.deepEqual([...seen.groups].sort(), ['', 'DEST. NUOVA PRIVACY 02/2024',
+        'UNIPOL: OFFERTA COMMERCIALE LIMITATA PROMOZIONATO ASSURBANCA']);
+    assert.deepEqual([...seen.cross].sort(), ['N su 16', 'Non Disponibile']);
+    assert.ok(seen.stopwatch > 0 && seen.stopwatch < 15, `${seen.stopwatch} stopwatches in 40`);
+    const real = await openAlone(t);
+    assert.match(await real.locator('.pd-identity-details').innerText(), /Cross Selling ABI: 5 su 16[\s\S]*DE ST\. NUOVA PRIVACY 02\/2024/);
+    assert.equal(await real.locator('.pd-stopwatch').count(), 0);
+});
