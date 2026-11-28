@@ -72,7 +72,8 @@ test('a dossier without evidence shows its real amount and no evidence tooltip',
     }, profiles[0]);
     assert.match(await page.getByRole('table', { name: 'Elenco pratiche' }).innerText(), /180\.020,35/);
     assert.equal(await page.getByRole('tooltip').count(), 0);
-    assert.equal(await page.getByRole('button', { name: /Evidenze/ }).count(), 0);
+    // The evidence button is named "Evidenze <codes>"; the columns' "Filtra Evidenze" funnels are no evidence.
+    assert.equal(await page.getByRole('button', { name: /^Evidenze / }).count(), 0);
 });
 
 async function renderList(t, practice = profiles[0]) {

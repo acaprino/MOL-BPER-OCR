@@ -38,6 +38,97 @@
   // of «Legenda Icone». B's is the practice's own (the extracted tooltip_evidenze_b, real or invented); only it is that
   // field and only it is capture state 3.
   const codeTooltips = { V: "Prodotto Voucher", BM: "Origination BSTORE Mediatori", BC: "Origination BSTORE Comparatori" };
+  // ---- Legenda Icone and Applicazione Filtro (the lead's screens of 27/11/2026, docs/guida-pef.md 2.2-2.5) ----
+  // A legend row: [kind, text, colour, description]. kind "code" is coloured text, "mark" one of the cell's marks,
+  // "glyph" a character standing in for an icon the list never draws.
+  const G = "#16a07a", R = "#e0286e", Y = "#f2b705", K = "#3a3a3a", B = "#1d6fd1";
+  const LEGEND = [
+    ["code", "DS", G, "Delibera Semplificata"], ["code", "DA", G, "Delibera Automatica Positiva"],
+    ["code", "DA", R, "Delibera Automatica Negativa"], ["code", "F", Y, "Forzato esame manuale dopo Delibera Automatica Negativa"],
+    ["mark", "clip", "", "Allegati generici"], ["mark", "clip", G, "Allegati per Fideiussioni o Finanziamenti"],
+    ["code", "W", R, "Creato Waiver sulla pratica"], ["code", "D", R, "Delibera con modifiche"],
+    ["code", "P", G, "Modello di Servizio Cesare Ponti"], ["mark", "note", "", "Nota Commerciale in delibera"],
+    ["mark", "note", "", "Note in Delibera"], ["code", "B", G, "Origination BSTORE"], ["code", "C", G, "Pratica in Convenzione"],
+    ["code", "FC", R, "Pratica fuori Convenzione"], ["code", "G", Y, "Presenza soggetti con rischio alto GIANOS"],
+    ["mark", "diamond", "", "Pratica restituita"], ["mark", "loop", "", "Restituita da Bstore"],
+    ["glyph", "◷", K, "Pratiche con Erogazione Fast"], ["glyph", "◷", G, "Pratiche in linea con le tempistiche (Small Business)"],
+    ["glyph", "◷", Y, "Pratiche in giacenza da meno di 2 giorni (Small Business)"],
+    ["glyph", "◷", R, "Pratiche in giacenza da più di 2 giorni (Small Business)"], ["glyph", "▣", Y, "Pratica in scadenza"],
+    ["glyph", "▣", R, "Pratica in abbandono"], ["glyph", "▲", Y, "Pratica proveniente da Ente incorporato"],
+    ["code", "T", K, "Cliente oggetto di prevalutazione Credito Intenzionale"],
+    ["code", "T", G, "Richiesta coerente con prevalutazione Credito Intenzionale"],
+    ["code", "T", Y, "Richiesta parzialmente coerente con prevalutazione Credito Intenzionale"],
+    ["code", "T", R, "Richiesta non coerente con prevalutazione Credito Intenzionale"], ["mark", "p", "", "Segmento Rischio Privati"],
+    ["glyph", "Ⓢ", R, "Segmento Rischio Small"], ["glyph", "Ⓡ", R, "Segmento Rischio PMIRE"], ["glyph", "Ⓒ", R, "Segmento Rischio PMICO"],
+    ["glyph", "Ⓘ", R, "Segmento Rischio PMIIM"], ["glyph", "Ⓛ", R, "Segmento Rischio Large"], ["glyph", "Ⓗ", R, "Segmento Rischio Holding"],
+    ["glyph", "Ⓕ", R, "Segmento Rischio Finanziarie"], ["code", "R", R, "Processo unificato con sola revisione"],
+    ["code", "LT", K, "Leveraged Transactions"], ["glyph", "▤", K, "Pratica Digital Imprese Anticipo Transato Pos"],
+    ["glyph", "▤", K, "Pratica Digital Imprese Anticipo Fattura"], ["code", "S", B, "Canale Chiamante Self"],
+    ["code", "B", G, "Canale Chiamante BStore"], ["code", "V", G, "Prodotto Voucher"], ["code", "BM", G, "Origination BSTORE Mediatori"],
+    ["code", "BC", G, "Origination BSTORE Comparatori"], ["code", "BFOL", G, "Origination BStore canale Filiali On Line"],
+    ["glyph", "»", B, "Fast Track Corporate"], ["glyph", "»", R, "Fast Track Retail"], ["glyph", "»", K, "Fast Track"],
+    ["code", "OMR", B, "Possibile Operazione di Maggiore Rilevanza"], ["code", "LE", Y, "Large Exposures"],
+    ["code", "OAD", K, "Offerta A Distanza"], ["code", "OFS", K, "Offerta Fuori Sede"],
+  ];
+  const MCP = "(Mutui Casa Privati)";
+  // Column: [title, [label, code or null] in the filter's order, what a row offers]. Tipo matches the long name,
+  // Stato and Fase their codes, Evidenze the description of each of the row's codes.
+  const FILTERS = {
+    Tipo: ["Tipo Pratica", ["Nuova/Modifica", "PEF Fuori Filiale", "BPI Mutui Standard", "BPI Mutui Origination Bstore",
+      "BPI Mutui Mediatori Creditizi", "PEF Leasing", "Credito Strutturato (PECS)", "Credit Lombard", "Rinnovo Rating/Override",
+      "Rating Review", "PEF a Banche", "Carte di Credito Privati", "Digital Imprese", "Digital Business"].map(l => [l, l]),
+      p => [p.typeName]],
+    Stato: ["Stato di lavorazione della Pratica", [["In Lavorazione", "LAV"], ["In Attesa", "ATT"], ["Sospesa", "SOSP"],
+      ["Respinta", null], ["Approvata", "APP"], ["Abbandonata", "ABB"]], p => [p.state]],
+    Fase: ["Fase in cui è la Pratica", [["Verifica Preliminare", "VEP"], ["Richiesta", "RIC"], ["Preistruttoria", null],
+      ["Istruttoria", "IST"], ["Proposta", "PRO"], ["Valutazione", null], ["Parere", "PAR"], ["Delibera", "DEL"],
+      ["Completamento", null]], p => [p.phase]],
+    Evidenze: ["Evidenze Pratica", [
+      "Allegati per Fideiussioni o Finanziamenti", "Large Exposures", "Possibile Operazione di Maggiore Rilevanza",
+      "Allegati generici", "Modello di Servizio Cesare Ponti", `Pratiche in giacenza da meno di 2 giorni ${MCP}`,
+      `Pratiche in linea con le tempistiche ${MCP}`, `Pratiche in giacenza da più di 2 giorni ${MCP}`,
+      "Pratiche in giacenza da meno di 2 giorni (Small Business)", "Pratiche in giacenza da più di 2 giorni (Small Business)",
+      "Pratiche in linea con le tempistiche (Small Business)",
+      "Delibera Semplificata", "Delibera con modifiche", "Pratica in Convenzione", "Pratica fuori Convenzione",
+      "Note in Delibera", "Nota Commerciale in delibera", "Origination BSTORE", "Pratica in abbandono", "Pratica in scadenza",
+      "Pratica proveniente da Ente incorporato", "Pratica restituita", "Processo unificato con sola revisione",
+      "Restituita da Bstore", "Pratiche con Erogazione Fast", "Presenza soggetti con rischio alto GIANOS",
+      "Segmento Rischio Finanziarie", "Segmento Rischio Holding", "Segmento Rischio PMIIM", "Segmento Rischio Large",
+      "Segmento Rischio Privati", "Segmento Rischio PMIRE", "Segmento Rischio Small", "Segmento Rischio PMICO",
+      "Richiesta non coerente con prevalutazione Credito Intenzionale",
+      "Richiesta parzialmente coerente con prevalutazione Credito Intenzionale",
+      "Cliente oggetto di prevalutazione Credito Intenzionale", "Richiesta coerente con prevalutazione Credito Intenzionale",
+      "Creato Waiver sulla pratica", "Leveraged Transactions", "Pratica Digital Imprese Anticipo Transato Pos",
+      "Canale Chiamante BStore", "Canale Chiamante Self", "Pratica Digital Imprese Anticipo Fattura", "Prodotto Voucher",
+      "Origination BSTORE Mediatori", "Origination BSTORE Comparatori", "Origination BStore canale Filiali On Line",
+      "Fast Track Corporate", "Fast Track Retail", "Fast Track", "Delibera Automatica Positiva", "Delibera Automatica Negativa",
+      "Forzato esame manuale dopo Delibera Automatica Negativa", "Offerta A Distanza", "Offerta Fuori Sede",
+    ].map(l => [l, l]), p => String(p.evidence ?? "").split(/\s+/).filter(Boolean)
+      .map(code => code === "B" ? "Origination BSTORE" : codeTooltips[code])],
+  };
+
+  function modal(content, title, onClose) {
+    const back = document.createElement("div");
+    back.className = "bl-modal-back";
+    back.innerHTML = `<div class="bl-modal" role="dialog" aria-modal="true" aria-label="${title}">
+      <div class="bl-modal-head"><h2>${title}</h2><button type="button" class="bl-modal-close" aria-label="Chiudi">✕</button></div>
+      <div class="bl-modal-body"></div></div>`;
+    back.querySelector(".bl-modal-body").append(content);
+    const close = () => { back.remove(); onClose?.(); };
+    back.querySelector(".bl-modal-close").addEventListener("click", close);
+    back.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
+    return [back, close];
+  }
+
+  function legendTable() {
+    const table = document.createElement("table");
+    table.className = "bl-legend-table";
+    table.innerHTML = `<thead><tr><th>Icona</th><th>Descrizione</th></tr></thead><tbody>${LEGEND.map(([kind, text, color, label]) =>
+      `<tr><td>${kind === "mark" ? `<span class="bl-mark" data-mark="${text}"${color ? ' data-tint="green"' : ""}></span>`
+        : `<span class="bl-legend-${kind}" style="color:${color}">${text}</span>`}</td><td>${label}</td></tr>`).join("")}</tbody>`;
+    return table;
+  }
+
   // FNV-1a of "<key>|<mark>" as a fraction of 2^32.
   function draw(text) {
     let hash = 0x811c9dc5;
@@ -90,7 +181,18 @@
       th.scope = "col";
       th.textContent = name;
       if (name && name !== "Evidenze") th.append(icon("sort"));
-      if (filters.has(name)) th.append(icon("filter"));
+      if (filters.has(name)) {
+        const funnel = icon("filter");
+        // Tipo, Stato, Fase and Evidenze open their Applicazione Filtro; the others were never seen open.
+        if (FILTERS[name]) {
+          funnel.removeAttribute("aria-hidden");
+          funnel.setAttribute("role", "button");
+          funnel.tabIndex = 0;
+          funnel.setAttribute("aria-label", "Filtra " + name);
+          funnel.dataset.filter = name;
+        }
+        th.append(funnel);
+      }
       row.append(th);
     });
     table.prepend(group);
@@ -348,7 +450,7 @@
           <div>NDG <span class="bl-filter-value" data-field="ndg"></span></div>
         </details>
         <div class="bl-result-count"></div>
-        <details class="bl-legend"><summary>Legenda Icone</summary><div><b></b> <span></span></div></details>
+        <button type="button" class="bl-legend">Legenda Icone</button>
         <div class="bl-scroll" id="bl-results-scroll"><table class="bl-results" aria-label="Elenco pratiche"></table></div>
         <div class="bl-bar bl-results-bar" role="scrollbar" tabindex="0" aria-orientation="horizontal"
           aria-controls="bl-results-scroll" aria-label="Scorri le colonne dell’elenco pratiche"><div class="bl-thumb"></div></div>
@@ -403,8 +505,55 @@
     const legend = rows.find((row) => row.hasTooltip);
     // Every calibration screen with a row shows the link, with or without an evidence code.
     get(".bl-legend").hidden = !rows.length;
-    get(".bl-legend b").textContent = legend?.code ?? "";
-    get(".bl-legend span").textContent = legend?.description ?? "";
+    const counter = get(".bl-result-count");
+    // Values ticked per column; none ticked shows every row, as the dialog opens with none ticked.
+    const chosen = {};
+    function applyFilters() {
+      let shown = 0;
+      rows.forEach(({ row, practice: p }) => {
+        row.hidden = Object.entries(chosen).some(([column, picked]) =>
+          picked.size && !FILTERS[column][2](p).some(value => picked.has(value)));
+        shown += !row.hidden;
+      });
+      counter.textContent = shown + " risultati";
+    }
+    function openDialog(body, title) {
+      const [back, close] = modal(body, title);
+      body.querySelector(".bl-apply")?.addEventListener("click", () => { close(); applyFilters(); });
+      body.querySelectorAll("[data-all]").forEach(link => link.addEventListener("click", () =>
+        body.querySelectorAll("input").forEach(box => { box.checked = link.dataset.all === "1"; })));
+      content.append(back);
+      back.querySelector(".bl-modal-close").focus();
+    }
+    get(".bl-legend").addEventListener("click", () => openDialog(legendTable(), "Legenda Icone"));
+    // Enter or Space opens a focused funnel from the keyboard.
+    table.addEventListener("keydown", event => {
+      if ((event.key === "Enter" || event.key === " ") && event.target.dataset.filter) {
+        event.preventDefault();
+        event.target.click();
+      }
+    });
+    table.addEventListener("click", event => {
+      const funnel = event.target.closest("[data-filter]");
+      if (!funnel) return;
+      const [title, options] = FILTERS[funnel.dataset.filter];
+      const offered = new Set(options.map(([, value]) => value));
+      const form = document.createElement("div");
+      form.className = "bl-filter-form";
+      form.innerHTML = `<h3>${title}</h3><ul>${options.map(([label], i) =>
+        `<li><label><input type="checkbox" data-i="${i}"> ${label}</label></li>`).join("")}</ul>
+        <div class="bl-filter-actions"><button type="button" class="bl-link" data-all="1">Seleziona Tutti</button>
+        <button type="button" class="bl-link" data-all="0">Deseleziona Tutti</button>
+        <button type="button" class="bl-apply">APPLICA FILTRO</button></div>`;
+      const column = funnel.dataset.filter;
+      const picked = chosen[column] ?? new Set();
+      form.querySelectorAll("input").forEach(box => { box.checked = picked.has(options[box.dataset.i][1]); });
+      form.querySelector(".bl-apply").addEventListener("click", () => {
+        chosen[column] = new Set([...form.querySelectorAll("input:checked")].map(box => options[box.dataset.i][1])
+          .filter(value => value !== null && offered.has(value)));
+      });
+      openDialog(form, "Applicazione Filtro");
+    });
     tooltip.textContent = legend?.description ?? "";
     // Each further row moves what follows the table 36 px down, and the page scrolls (spec section 5).
     const extra = Math.max(listed.length - 1, 0) * 36;
@@ -537,7 +686,7 @@
         });
         cell.addEventListener("pointerleave", () => { hint.hidden = true; });
       }
-      return { code, description, hasTooltip, anchor };
+      return { code, description, hasTooltip, anchor, row, practice: p };
     }
 
     const empty = get(".bl-empty-wrap .bl-empty");

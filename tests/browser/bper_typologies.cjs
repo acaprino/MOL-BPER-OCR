@@ -133,3 +133,43 @@ for (const [item, mode, disabled, icon] of [
         assert.equal(await page.locator(`#practice-tab ${icon}`).isVisible(), true);
     });
 }
+
+// Legenda Icone and Applicazione Filtro (the lead's screens of 27/11/2026, docs/guida-pef.md 2.2-2.5).
+test('Legenda Icone opens a dialog with the 53 icons of the real legend, and closes', async t => {
+    const page = await open(t, 'tip-05', 1);
+    await page.getByRole('button', { name: 'Legenda Icone' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Legenda Icone' });
+    await dialog.waitFor({ timeout: 3000 });
+    const rows = await dialog.locator('tbody tr').allInnerTexts();
+    assert.equal(rows.length, 53);
+    assert.ok(rows.some(r => r.includes('Prodotto Voucher')) && rows.some(r => r.includes('Offerta Fuori Sede')));
+    await dialog.getByRole('button', { name: 'Chiudi' }).click();
+    assert.equal(await page.getByRole('dialog').count(), 0);
+});
+
+for (const [column, title, count, first] of [['Tipo', 'Tipo Pratica', 14, 'Nuova/Modifica'],
+    ['Stato', 'Stato di lavorazione della Pratica', 6, 'In Lavorazione'],
+    ['Fase', 'Fase in cui è la Pratica', 9, 'Verifica Preliminare'],
+    ['Evidenze', 'Evidenze Pratica', 56, 'Allegati per Fideiussioni o Finanziamenti']]) {
+    test(`the ${column} filter opens Applicazione Filtro with its ${count} real values`, async t => {
+        const page = await open(t, 'tip-05', 1);
+        const bar = page.getByRole('scrollbar', { name: /Scorri le colonne/ });
+        await bar.press(column === 'Evidenze' ? 'End' : 'Home');
+        await page.getByRole('button', { name: 'Filtra ' + column }).first().click();
+        const dialog = page.getByRole('dialog', { name: 'Applicazione Filtro' });
+        await dialog.waitFor({ timeout: 3000 });
+        assert.equal(await dialog.locator('h3').innerText(), title);
+        const labels = await dialog.locator('label').allInnerTexts();
+        assert.deepEqual([labels.length, labels[0].trim()], [count, first]);
+    });
+}
+
+test('a Stato filter without the row\'s state hides it and counts 0 results', async t => {
+    const page = await open(t, 'tip-05', 1);
+    await page.getByRole('button', { name: 'Filtra Stato' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Applicazione Filtro' });
+    await dialog.getByLabel('In Lavorazione').check();
+    await dialog.getByRole('button', { name: 'APPLICA FILTRO' }).click();
+    assert.equal(await page.locator('.bl-result-count').innerText(), '0 risultati');
+    assert.equal(await page.locator('.bl-scroll tbody tr').first().isVisible(), false);
+});
