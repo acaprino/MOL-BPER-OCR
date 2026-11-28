@@ -6,7 +6,8 @@
   height: calc(100% - 1px);
   background: #fefcfa;
   color: #5d6061;
-  font: 12px "Segoe UI", Arial, sans-serif;
+  /* Lato, the face of the real PEF 3.0 pages (site/fonts.css), embedded so that every Chrome draws the same widths. */
+  font: 12px "Lato", Arial, sans-serif;
   text-align: left;
 }
 .bl-content *, .bl-content *::before, .bl-content *::after { box-sizing: border-box; }
@@ -58,7 +59,9 @@
   border-spacing: 0;
   table-layout: fixed;
   color: inherit;
-  font: 12px "Segoe UI", Arial, sans-serif;
+  /* Two sizes, as in the real list (header capitals 15 px, row digits 13 px in the lead's screens of 27/11/2026):
+     bold 12.4 px labels and 11.5 px values, fitted on Modal to the frame widths of bper_list_columns.cjs. */
+  font: 11.5px "Lato", Arial, sans-serif;
 }
 /* A table with rows is as wide as its columns, each the width of its widest label or value plus the padding (spec
    19.3). Fitted on video 18:10 at scroll 0 and on reference screens 1-3: 8.3 px a side (11.5 CSS px at 100%: 25-26
@@ -77,7 +80,7 @@
   vertical-align: middle;
 }
 .bl-results :is(th, td) { padding: 0 var(--bl-pad); }
-.bl-content th { height: 38px; background: #fefcfa; text-align: left; font-weight: 650; }
+.bl-content th { height: 38px; background: #fefcfa; text-align: left; font-weight: 700; }
 .bl-results td { background: #f6f6f5; text-align: center; font-weight: 400; }
 .bl-content .bl-pin, .bl-content .bl-pin-end { position: relative; z-index: 1; }
 .bl-content .bl-pin { transform: translateX(var(--bl-pin, 0px)); }
@@ -86,7 +89,7 @@
 .bl-content .bl-pin-end { transform: translateX(var(--bl-last, 0px)); }
 /* An empty table has no actions to pin: its last header scrolls and leaves a gap right of Evidenze. */
 .bl-empty .bl-pin-end:last-child { position: static; transform: none; }
-.bl-results th { padding-top: 4px; }
+.bl-results th { padding-top: 4px; font-size: 12.4px; }
 /* The first cell is narrow and its checkbox (APP and ABB rows) overflows it. */
 .bl-results :is(th, td):first-child { width: 16px; padding: 0; overflow: visible; }
 /* Only the narrow first cell is opaque: the scrolled columns show through the 20 px left of ABI. */
@@ -158,7 +161,7 @@
   background: none;
   /* Sampled alike in the video, the menu ink matches the row text. */
   color: inherit;
-  font: 11px "Segoe UI", Arial, sans-serif;
+  font: 11px "Lato", Arial, sans-serif;
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
@@ -199,7 +202,7 @@
   padding: 4px 0;
   background: transparent;
   color: #16896f;
-  font: 600 9px "Segoe UI", Arial, sans-serif;
+  font: 700 9px "Lato", Arial, sans-serif;
 }
 .bl-evidence { cursor: help; }
 .bl-mark { width: 18.5px; text-align: center; }

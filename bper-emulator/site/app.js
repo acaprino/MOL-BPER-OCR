@@ -471,6 +471,8 @@
       await wait(times.home);
       setPhase(null);
     }
+    // The list's widths are measured in Lato: ready only once its faces are decoded.
+    await Promise.all([document.fonts.load('400 12px "Lato"'), document.fonts.load('700 12px "Lato"')]);
     frame.dataset.ready = "true";
   }
 

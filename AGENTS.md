@@ -123,7 +123,7 @@ dedicated regressions in `test_pipeline_retry_subjects.py`, `test_page_metadata.
 `test_gui_config.py`. The offline LiLT training and evaluation package (`src/training/`) is covered by
 `test_training_alignment.py`, `test_training_dataset.py`, `test_training_model.py` and
 `test_training_evaluation.py` and `test_training_ocr_runner.py`. Archive coverage lives in
-`test_dataset_archive.py`. Tests run on Modal, not on this machine (owner's rule of 28/11/2026): `tools/modal_tests.py` is the runner. It uploads the code, the practice archive `data/dataset` (its values included) and `tests/fixtures`. `tools/modal_browser_tests.py` runs the browser tests of `tests/browser/` there, with Node, Playwright and Chrome in the container and Selawik drawn in place of Segoe UI; baseline of 28/11/2026: 203 of 206 pass (two failures attributed to the font: they measure a name against Segoe UI metrics; one reload is intermittent).
+`test_dataset_archive.py`. Tests run on Modal, not on this machine (owner's rule of 28/11/2026): `tools/modal_tests.py` is the runner. It uploads the code, the practice archive `data/dataset` (its values included) and `tests/fixtures`. `tools/modal_browser_tests.py` runs the browser tests of `tests/browser/` there, with Node, Playwright and Chrome in the container. The Elenco Pratiche draws the Lato embedded in `bper-emulator/site/fonts.css`, so it measures there as on Windows; the other pages ask for Segoe UI, which the container draws with Selawik. `--measure` re-measures `bper-emulator/list_font_metrics.json` there. Baseline of 28/11/2026: 256 of 256 pass.
 
 `test_page_classifier.py` needs torch and runs DINOv2 on CPU (~20s) against the prototypes the app
 ships; it skips via `pytest.importorskip` where torch is absent. It rebuilds the

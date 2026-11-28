@@ -2431,7 +2431,7 @@
   {
    "key": "gen-025",
    "ndg": "95938206",
-   "name": "BACIGALUPO STEFANO",
+   "name": "BACIGALUPO SIMONE",
    "number": "99107316",
    "scenario": "Acquisto seconda casa",
    "branch": "9112",
@@ -2456,12 +2456,12 @@
    "subjects": [
     {
      "ndg": "95938206",
-     "name": "BACIGALUPO STEFANO",
+     "name": "BACIGALUPO SIMONE",
      "role": "Richiedente"
     },
     {
      "ndg": "96385740",
-     "name": "BACIGALUPO STEFANO TASSARA ELENA",
+     "name": "BACIGALUPO SIMONE TASSARA ELENA",
      "role": "Cointestazione"
     }
    ],
@@ -2496,7 +2496,7 @@
    "scheda": {
     "ndg": "95938206",
     "schedaId": "00088500025",
-    "name": "BACIGALUPO STEFANO",
+    "name": "BACIGALUPO SIMONE",
     "operator": {
      "code": "901500 - 09001",
      "name": "Nora Bellariva"

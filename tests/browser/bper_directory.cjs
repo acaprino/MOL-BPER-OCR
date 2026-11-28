@@ -19,7 +19,9 @@ async function load(t) {
     const page = await browser.newPage({ viewport: { width: 848, height: 515 } });
     t.after(() => page.close());
     await page.setContent('<section id="list-view"></section><div id="selection"></div>');
-    await page.addStyleTag({ path: path.join(assets, 'list.css') });
+    // The list's font (fonts.css) is decoded before list.js measures a name with it.
+    for (const name of ['fonts.css', 'list.css']) await page.addStyleTag({ path: path.join(assets, name) });
+    await page.evaluate(() => Promise.all(['400 12px "Lato"', '700 12px "Lato"'].map(face => document.fonts.load(face))));
     await page.addScriptTag({ path: path.join(assets, 'list.js') });
     return page;
 }
@@ -161,10 +163,11 @@ async function nameColumn(t, name) {
 }
 
 test('a name up to 127 px shows whole and sizes its column; a wider one is cut and the column keeps the label width', async t => {
-    // The same boundary as the truth (bper_simulator_truth.list_name_fits): 126.06 px fits, 127.24 px is cut.
-    const fits = await nameColumn(t, 'ROCCAFORTE ROSALBA');
+    // The same boundary as the truth (bper_simulator_truth.list_name_fits): in 11.5 px Lato 125.87 px fits, 127.41 px
+    // is cut.
+    const fits = await nameColumn(t, 'ROCCAFORTE ROSALIA');
     const shorter = await nameColumn(t, 'VERDI GIOVANNI');
-    const cut = await nameColumn(t, 'BELLAVISTA BENEDETTA');
+    const cut = await nameColumn(t, 'BELLAVISTA GIOVANNA');
     const longer = await nameColumn(t, 'BELLAVISTA BENEDETTA MARIA ANTONIETTA ROSALBA');
     assert.deepEqual([fits.whole, shorter.whole], [true, true]);
     // The column follows the text: the same padding around either name.

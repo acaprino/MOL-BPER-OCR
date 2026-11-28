@@ -153,19 +153,19 @@ def list_name_profile(key: str) -> dict:
 
 
 def test_a_list_name_just_narrower_than_its_cell_is_asserted_on_the_list(tmp_path: Path) -> None:
-    # 126.06 px of the cell's 127 px (Chrome): it shows whole.
+    # 125.87 px of the cell's 127 px (11.5 px Lato in Chrome): it shows whole.
     profile = list_name_profile("fittizia-sotto")
     truth = loaded(profile, tmp_path)
-    assert truth["screen 1"]["denominazione"] == truth["screen 2"]["denominazione"] == "ROCCAFORTE ROSALBA"
+    assert truth["screen 1"]["denominazione"] == truth["screen 2"]["denominazione"] == "ROCCAFORTE ROSALIA"
 
 
 def test_a_list_name_just_wider_than_its_cell_is_left_out_of_the_list(tmp_path: Path) -> None:
-    # 127.24 px: Chrome cuts it with an ellipsis, so the list states do not assert it; the detail header shows it whole.
+    # 127.41 px: Chrome cuts it with an ellipsis, so the list states do not assert it; the detail header shows it whole.
     profile = list_name_profile("fittizia-sopra")
     truth = loaded(profile, tmp_path)
     assert "denominazione" not in truth["screen 1"] and "denominazione" not in truth["screen 2"]
     assert truth["screen 1"]["ndg"] == profile["ndg"]
-    assert truth["screen 4"]["denominazione"] == "BELLAVISTA BENEDETTA"
+    assert truth["screen 4"]["denominazione"] == "BELLAVISTA GIOVANNA"
 
 
 # The list's columns follow their content (spec 19.3), so how far the identity columns have left at the end of the
@@ -193,12 +193,12 @@ def test_a_name_nearly_as_wide_as_the_cell_leaves_screen_3_with_its_ndg(tmp_path
 
 
 def test_a_checkbox_takes_a_name_off_screen_3_sooner(practice: dict, tmp_path: Path) -> None:
-    # 100 px: a row in Istruttoria, worked or abandoned, still shows it at the end of the scroll; an approved row's
+    # 95 px: a row in Istruttoria, worked or abandoned, still shows it at the end of the scroll; an approved row's
     # checkbox, or that of a worked row in Proposta or Delibera, widens NDG by 21.7 px (list.js), and the name leaves
     # with the identity columns.
-    practice["name"] = "FERRARI ANTONIO"
+    practice["name"] = "FERRARI ANGELO"
     for state in ("LAV", "ABB"):
-        assert loaded({**practice, "state": state, "phase": "IST"}, tmp_path)["screen 3"]["denominazione"] == "FERRARI ANTONIO"
+        assert loaded({**practice, "state": state, "phase": "IST"}, tmp_path)["screen 3"]["denominazione"] == "FERRARI ANGELO"
     for state, phase in (("APP", ""), ("LAV", "PRO"), ("LAV", "DEL")):
         assert "denominazione" not in loaded({**practice, "state": state, "phase": phase}, tmp_path)["screen 3"]
 
@@ -218,10 +218,12 @@ def test_an_invented_practice_counts_the_marks_its_list_cell_draws() -> None:
 
 
 def test_marks_that_widen_evidenze_take_a_name_off_screen_3_sooner(practice: dict, tmp_path: Path) -> None:
-    # Six marks need more than the Evidenze label's width: the table grows and the name leaves at the end of the scroll.
-    practice["name"] = "FERRARI ANTONIO"
-    assert loaded(practice, tmp_path)["screen 3"]["denominazione"] == "FERRARI ANTONIO"
-    assert "denominazione" not in loaded({**practice, "key": "sim-029", "role": "sintetica"}, tmp_path)["screen 3"]
+    # Six marks (sim-029 approved with B) need more than the Evidenze label's width: the table grows and the name leaves
+    # at the end of the scroll.
+    practice["name"] = "FERRARI ANGELO"
+    assert loaded(practice, tmp_path)["screen 3"]["denominazione"] == "FERRARI ANGELO"
+    invented = {**practice, "key": "sim-029", "role": "sintetica", "state": "APP", "phase": ""}
+    assert "denominazione" not in loaded(invented, tmp_path)["screen 3"]
 
 
 def test_marks_that_widen_evidenze_cover_creazione_on_screen_1(practice: dict, tmp_path: Path) -> None:

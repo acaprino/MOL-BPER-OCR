@@ -15,7 +15,7 @@
   // this limit from list_font_metrics.json: measure_list_font.cjs takes it from BperList.nameLimit).
   // shortcut: 127 px chosen inside the 123-217 px the video allows (pixels or characters unknown), replace when a frame shows a name of 19-32 characters in the list
   const nameLimit = 127;
-  const nameFont = '12px "Segoe UI", Arial, sans-serif'; // the row font of list.css
+  const nameFont = '11.5px "Lato", Arial, sans-serif'; // the row font of list.css
   // Once scrolled, the identity columns stick a little left of where they start: NDG 4.75 and Denom. 12.4 CSS px at
   // 100%, ABI not at all (spec 19.4: 5 and 13 video px in each of MOL 04 00:46, MOL 06 37:45, MOL 10 00:56, MOL 11 01:09
   // against 18:10; reference screens 1-2, scrolled at 110%, put the two labels as close together). How the real table

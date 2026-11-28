@@ -1,15 +1,15 @@
 {
  "format": "bper-emulator-profiles/1",
  "_comment": [
-  "Two invented practices around the width of the list's Denom. cell (127 px of 12 px Segoe UI): ROCCAFORTE ROSALBA",
-  "measures 126.06 px in Chrome and fits; BELLAVISTA BENEDETTA measures 127.24 px and is cut with an ellipsis.",
+  "Two invented practices around the width of the list's Denom. cell (127 px of 11.5 px Lato): ROCCAFORTE ROSALIA",
+  "measures 125.87 px in Chrome and fits; BELLAVISTA GIOVANNA measures 127.41 px and is cut with an ellipsis.",
   "Widths from bper-emulator/list_font_metrics.json (measure_list_font.cjs), confirmed by audit_truth.cjs."
  ],
  "profiles": [
   {
    "key": "fittizia-sotto",
    "ndg": "97100001",
-   "name": "ROCCAFORTE ROSALBA",
+   "name": "ROCCAFORTE ROSALIA",
    "number": "97100001",
    "scenario": "Surroga",
    "branch": "9102",
@@ -34,7 +34,7 @@
    "subjects": [
     {
      "ndg": "97100001",
-     "name": "ROCCAFORTE ROSALBA",
+     "name": "ROCCAFORTE ROSALIA",
      "role": "Richiedente"
     }
    ],
@@ -69,7 +69,7 @@
    "scheda": {
     "ndg": "97100001",
     "schedaId": "00088000002",
-    "name": "ROCCAFORTE ROSALBA",
+    "name": "ROCCAFORTE ROSALIA",
     "operator": {
      "code": "901500 - 09001",
      "name": "Nora Bellariva"
@@ -127,7 +127,7 @@
   {
    "key": "fittizia-sopra",
    "ndg": "97100002",
-   "name": "BELLAVISTA BENEDETTA",
+   "name": "BELLAVISTA GIOVANNA",
    "number": "97100002",
    "scenario": "Surroga",
    "branch": "9102",
@@ -152,7 +152,7 @@
    "subjects": [
     {
      "ndg": "97100002",
-     "name": "BELLAVISTA BENEDETTA",
+     "name": "BELLAVISTA GIOVANNA",
      "role": "Richiedente"
     }
    ],
@@ -187,7 +187,7 @@
    "scheda": {
     "ndg": "97100002",
     "schedaId": "00088000002",
-    "name": "BELLAVISTA BENEDETTA",
+    "name": "BELLAVISTA GIOVANNA",
     "operator": {
      "code": "901500 - 09001",
      "name": "Nora Bellariva"

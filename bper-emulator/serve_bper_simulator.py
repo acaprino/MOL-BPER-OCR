@@ -27,7 +27,7 @@ ROUTES = {
     },
     **{
         f"/{name}.css": (SIMULATOR_DIR / f"{name}.css", "text/css; charset=utf-8")
-        for name in ("app", "list", "detail", "docs", "home", "search", "loading", "pef-extra")
+        for name in ("fonts", "app", "list", "detail", "docs", "home", "search", "loading", "pef-extra")
     },
     SCHEDA_PAGE: (SIMULATOR_DIR / "scheda" / "index.html", "text/html; charset=utf-8"),
     SCHEDA_PAGE + "scheda.css": (SIMULATOR_DIR / "scheda" / "scheda.css", "text/css; charset=utf-8"),

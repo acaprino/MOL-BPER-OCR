@@ -26,6 +26,8 @@ async function main() {
         const page = await browser.newPage({ viewport: { width: 842, height: 617 }, deviceScaleFactor: 1, offline: true });
         await page.goto(pathToFileURL(path.resolve(values.html)).href + '?capture=1&practice=demo#1');
         await page.waitForFunction(() => document.querySelector('.bl-results td[data-field="denominazione"]'));
+        // The canvas measures with the webfont only once it is decoded (site/fonts.css).
+        await page.evaluate(() => document.fonts.ready);
         const metrics = await page.evaluate(characters => {
             const td = document.querySelector('.bl-results td[data-field="denominazione"]');
             const style = getComputedStyle(td);

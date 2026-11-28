@@ -50,12 +50,11 @@ NOTE_LINE_CHARS = 170
 REQUEST_NOTE_LINES, REQUEST_NOTE_LINE_CHARS = 26, 135
 
 
-# The list shows a name of up to 127 px (12 px Segoe UI) whole and cuts a wider one with an ellipsis (list.js
+# The list shows a name of up to 127 px (11.5 px Lato, embedded in site/fonts.css) whole and cuts a wider one with an ellipsis (list.js
 # nameLimit, kept in list_font_metrics.json as innerWidth). A name's width is the sum of Chrome's glyph advances plus
 # its pair kerning, measured by measure_list_font.cjs into list_font_metrics.json; calibrated against the audit
-# (audit_truth.cjs): on the 64 synthetic practices it cuts exactly the 11 names Chrome cuts (126.18 px fits,
-# 127.25 px is cut), and the archive's nearest name is 2.9 px from the edge.
-# shortcut: Windows' Segoe UI as Chrome draws it, unknown characters taken at the mean advance; re-measure when
+# (audit_truth.cjs). The font is embedded, so the container that measures it draws the same glyphs as Windows.
+# shortcut: unknown characters taken at the mean advance; re-measure (modal_browser_tests.py --measure) when
 # list.css or list.js change the list's columns or font, or when audit_truth.cjs flags a list name.
 LIST_FONT = json.loads(Path(__file__).with_name("list_font_metrics.json").read_text(encoding="utf-8"))
 _MEAN_ADVANCE = sum(LIST_FONT["advance"].values()) / len(LIST_FONT["advance"])

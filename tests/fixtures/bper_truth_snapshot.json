@@ -25,7 +25,8 @@
   "Eighth change, 2026-11-28 (seed 10): the request note follows the channel (docs/guida-pef.md 4.5): a practice with a B evidence opens with the ten lines of the BStore template, the others with none, where every practice had a four-line header before. note_except_applicant and screens were recomputed (pensioners keep their stale screens digest); rows_except_note is unchanged.",
   "Ninth change, 2026-11-28 (seed 11): the real vocabulary of credits and subjects: first-line descriptions M.FOND.PRIVATI or the invented M. IPOTECARIO in place of M. CASA, M. SURROGA and the others, the personal guarantee FID LIM INATTO in place of GAR. PERS., guarantors as Nuovo Garante/nuovo Datore Di Pegno and joint applicants as a last Cointestazione row with the joint heading. rows_except_note and screens recomputed (pensioners keep their stale screens digest); note_except_applicant is unchanged.",
   "Tenth change, 2026-11-28 (seed 12): the list's selection checkbox follows the archive (approved rows, and worked rows in Proposta or Delibera; no longer abandoned ones), which moves the identity columns of screens 1-3 in 5 practices; tip-14, the practice In Attesa, was added. rows_except_note and screens recomputed (pensioners keep their stale screens digest); note_except_applicant is unchanged.",
-  "Eleventh change, 2026-11-28: the other marks of an invented practice's Evidenze cell follow its state, phase and codes as in the 18 training and control rows (clip past Verifica Preliminare, note bubble on approved rows, pink P with the checkbox or a returned practice, loop arrow on BStore rows) instead of being drawn from shares; this changes how many marks widen the cell, and so screens 1-3, in 19 practices. rows_except_note and screens recomputed (pensioners keep their stale screens digest); note_except_applicant is unchanged."
+  "Eleventh change, 2026-11-28: the other marks of an invented practice's Evidenze cell follow its state, phase and codes as in the 18 training and control rows (clip past Verifica Preliminare, note bubble on approved rows, pink P with the checkbox or a returned practice, loop arrow on BStore rows) instead of being drawn from shares; this changes how many marks widen the cell, and so screens 1-3, in 19 practices. rows_except_note and screens recomputed (pensioners keep their stale screens digest); note_except_applicant is unchanged.",
+  "Twelfth change, 2026-11-28: the Elenco Pratiche is drawn in the embedded Lato (bold 12.4 px labels, 11.5 px values) instead of Segoe UI 12 px, and list_font_metrics.json was re-measured with it on Modal; which names show whole and what is left of the identity columns change in 2 practices. rows_except_note and screens recomputed (pensioners keep their stale screens digest); note_except_applicant is unchanged."
  ],
  "practices": {
   "demo": {
@@ -115,7 +116,7 @@
   },
   "sim-018": {
    "screens": "0516d3eb3d870ae385fc6c5a8fe387738ee4ff4abdfcf00d98d9b8f931a7b419",
-   "rows_except_note": "af0496304aff1390cfbed71de62bb76006a04c96eb898f3bdb3e9f5515d9201f",
+   "rows_except_note": "544bf7bf2fbd99992956742bd67f9e1cda311189faf20dc7c2d377cff34101cc",
    "note_except_applicant": "45384f479ea7a703b2f3845ba5bdfdb04bdd37f817c4ae9fac44e1f8dba1a5a8"
   },
   "sim-019": {
@@ -244,8 +245,8 @@
    "note_except_applicant": "a82d17f63a64a7c2b2ae22ee646c4514280a259631d5c848b9452284c468f5df"
   },
   "sim-044": {
-   "screens": "d42707528c5d3e0264b71441997e47166bf5d4844a40b06752d94bdc2d50e855",
-   "rows_except_note": "79abc61cb27fd1f97585bdba1698121ef75b5a537fa118dc6313dfe20df61f20",
+   "screens": "6e2205c6739b6ac37f92443266810ecc6789eba7b2b68ba5c5ce927d5529cbfa",
+   "rows_except_note": "ce84d82b76763dda66c29378460359dded135f48a51d356a25bd011a43768d59",
    "note_except_applicant": "3a4e3e55de3f9f5fac20004b409c2af7e34b3b6b315e6ea016c35653ac4a1fac"
   },
   "sim-045": {

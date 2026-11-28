@@ -6,9 +6,13 @@ Without --args every file of tests/browser runs. The container starts the simula
 it: the default one at BPER_TEST_URL, one with --include-reference at BPER_REFERENCE_TEST_URL, and one with the
 first generated profile set for the list-column tests.
 
-The pages ask for "Segoe UI", which a Linux container does not have: the container draws it with Selawik, the open
-font Microsoft publishes with close but not identical metrics: a test that measures a name against Segoe UI widths
-can still miss by a pixel here.
+The Elenco Pratiche is drawn in Lato, embedded in the page (bper-emulator/site/fonts.css), so it measures here as on
+Windows. The other pages still ask for "Segoe UI", which a Linux container does not have: the container draws it with
+Selawik, the open font Microsoft publishes with close but not identical metrics.
+
+    ... modal run tools/modal_browser_tests.py --measure
+
+re-measures bper-emulator/list_font_metrics.json in the container's Chrome (measure_list_font.cjs).
 """
 
 from __future__ import annotations
@@ -97,8 +101,29 @@ def run_browser_tests(files: list[str]) -> tuple[int, str]:
     return code, output
 
 
+@app.function(image=image, cpu=2.0, memory=4096, timeout=900, retries=0)
+def measure_list_font() -> tuple[int, str, str]:
+    """bper-emulator/measure_list_font.cjs on an export of the default simulator: the new list_font_metrics.json."""
+    exported = subprocess.run([sys.executable, "bper-emulator/serve_bper_simulator.py", "--db", "/tmp/measure.sqlite3",
+                               "--export", "/tmp/simulatore.html"], cwd=REPO, capture_output=True, text=True)
+    if exported.returncode:
+        return exported.returncode, exported.stdout + exported.stderr, ""
+    done = subprocess.run(["node", "bper-emulator/measure_list_font.cjs", "--html", "/tmp/simulatore.html"], cwd=REPO,
+                          capture_output=True, text=True)
+    metrics = Path(REPO, "bper-emulator", "list_font_metrics.json")
+    return done.returncode, done.stdout + done.stderr, metrics.read_text(encoding="utf-8") if not done.returncode else ""
+
+
 @app.local_entrypoint()
-def main(args: str = "") -> None:
+def main(args: str = "", measure: bool = False) -> None:
+    if measure:
+        # --measure: rewrite bper-emulator/list_font_metrics.json with the metrics measured in the container's Chrome.
+        code, output, metrics = measure_list_font.remote()
+        sys.stdout.buffer.write(output.encode("utf-8", "replace"))
+        if code:
+            raise SystemExit(code)
+        (ROOT / "bper-emulator" / "list_font_metrics.json").write_text(metrics, encoding="utf-8")
+        return
     code, output = run_browser_tests.remote(shlex.split(args))
     sys.stdout.buffer.write(output.encode("utf-8", "replace"))
     sys.stdout.flush()
