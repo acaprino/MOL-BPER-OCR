@@ -4,7 +4,7 @@
 
 | Obiettivo | Documento |
 |---|---|
-| Raccogliere i 45 campi e orientarsi nell’applicativo della banca | [Guida al data entry](flusso-data-entry.md) |
+| Capire PEF 3.0 e PEF 2.0, i tipi di pratica e le varianti, e raccogliere i 45 campi | [Guida a PEF: realtà di interesse e uso](guida-pef.md) |
 | Capire prossima vista, ritorni, errori e viste mancanti per pratica | [Navigazione dell’edge-agent](navigazione-edge.md) |
 | Riprendere una sessione, una bozza o una copia di sicurezza | [Recupero dopo un arresto](recupero-sessioni.md) |
 | Aggiornare e confrontare i due percorsi OCR con LiLT | [Modelli e ciclo di aggiornamento](ocr-lilt.md) · [Comandi](../src/training/README.md) |

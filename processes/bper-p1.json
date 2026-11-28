@@ -2,7 +2,7 @@
   "id": "bper-p1",
   "name": "BPER P1",
   "title": "Lettura pratica di credito in Gestione Pratiche",
-  "description": "Nove viste di riferimento per la lettura di una pratica in BPER Gestione Pratiche (PEF). I 45 campi comprendono anche 13 dati di Scheda Privati, applicativo separato dalle nove viste. Vedere docs/flusso-data-entry.md per i gesti e i controlli dell'operatore.",
+  "description": "Nove viste di riferimento per la lettura di una pratica in BPER Gestione Pratiche (PEF). I 45 campi comprendono anche 13 dati di Scheda Privati, applicativo separato dalle nove viste. Vedere docs/guida-pef.md per i gesti e i controlli dell'operatore.",
   "sequence": 1,
   "next": null,
   "application": {

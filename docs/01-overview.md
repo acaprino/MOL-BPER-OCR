@@ -10,7 +10,7 @@ MutuiOnline BPER estrae i dati che un operatore legge nelle schermate di Nuova P
 | Desktop Tkinter | File selezionati dall’utente | Estrazione a video, esportazione e valutazione facoltativa |
 | Edge-agent PyQt6 | Fotogrammi dal monitor | Riconoscimento della vista, guida per pratica, correzioni con salvataggio automatico e ripresa della sessione, Excel |
 
-Il vocabolario comprende **45 campi**, distribuiti su **cinque pagine sorgenti** e **quattro gruppi Excel**. Le **nove viste** del router distinguono anche scorrimenti e tooltip di una stessa pagina PEF. La Scheda Privati è un’applicazione separata. [Flusso funzionale e campi per vista](flusso-data-entry.md)
+Il vocabolario comprende **45 campi**, distribuiti su **cinque pagine sorgenti** e **quattro gruppi Excel**. Le **nove viste** del router distinguono anche scorrimenti e tooltip di una stessa pagina PEF. La Scheda Privati è un’applicazione separata. [Flusso funzionale e campi per vista](guida-pef.md)
 
 ## Motori e misure
 

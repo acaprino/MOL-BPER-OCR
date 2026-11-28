@@ -1,12 +1,12 @@
 # MutuiOnline BPER · Estrazione delle pratiche di credito
 
-Il data entrista individua la pratica in Nuova PEF, apre soggetti, fidi, garanzie e note e raccoglie i dati della Scheda Privati. L’edge-agent segue le viste sul monitor e riunisce i valori in una riga Excel per NDG. Il tracciato comprende **45 campi**. La [guida al data entry](docs/flusso-data-entry.md) mostra dove leggerli e come recuperare una vista saltata.
+Il data entrista individua la pratica in Nuova PEF, apre soggetti, fidi, garanzie e note e raccoglie i dati della Scheda Privati. L’edge-agent segue le viste sul monitor e riunisce i valori in una riga Excel per NDG. Il tracciato comprende **45 campi**. La [guida al data entry](docs/guida-pef.md) mostra dove leggerli e come recuperare una vista saltata.
 
 ## Dove iniziare
 
 | Devo… | Riferimento |
 |---|---|
-| Seguire una pratica avanti e indietro e sapere cosa manca | [Passi dell’operatore](docs/flusso-data-entry.md) · [Navigazione dell’edge-agent](docs/navigazione-edge.md) |
+| Seguire una pratica avanti e indietro e sapere cosa manca | [Passi dell’operatore](docs/guida-pef.md) · [Navigazione dell’edge-agent](docs/navigazione-edge.md) |
 | Riprendere il lavoro dopo un arresto o recuperare un backup | [Recupero ed esportazione delle sessioni](docs/recupero-sessioni.md) |
 | Mantenere RapidOCR + LiLT e OCRia-nano-1 di LlamaIndex + LiLT | [Stato dei due percorsi, risultati e ciclo di aggiornamento](docs/ocr-lilt.md) · [Comandi di training](src/training/README.md) |
 | Preparare schermate e valori revisionati | [Archivio delle pratiche e suddivisione dei dati](data/README.md) |

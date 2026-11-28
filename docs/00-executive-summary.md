@@ -2,7 +2,7 @@
 
 Il data entrista legge le schermate della pratica di credito BPER. L’edge-agent riconosce la vista aperta, acquisisce i dati e li raggruppa in una riga per NDG. L’operatore può controllare e correggere i valori nella scheda **Dati estratti** prima di esportarli in Excel.
 
-**Esempio.** Una pratica ha due garanzie. L’operatore può leggere la prima descrizione, passare alle note e tornare sulla seconda garanzia. La navigazione deve conservare quanto raccolto per quella pratica e rendere visibile la vista ancora da acquisire. La [guida al data entry](flusso-data-entry.md) descrive le azioni e i campi di ogni schermata.
+**Esempio.** Una pratica ha due garanzie. L’operatore può leggere la prima descrizione, passare alle note e tornare sulla seconda garanzia. La navigazione deve conservare quanto raccolto per quella pratica e rendere visibile la vista ancora da acquisire. La [guida al data entry](guida-pef.md) descrive le azioni e i campi di ogni schermata.
 
 ## Come si legge una schermata
 
@@ -12,6 +12,6 @@ In parallelo il progetto mantiene due percorsi per la lettura su CPU, **RapidOCR
 
 ## Dove proseguire
 
-- [Passi dell’operatore e albero di navigazione](flusso-data-entry.md)
+- [Passi dell’operatore e albero di navigazione](guida-pef.md)
 - [Avvio dell’applicazione](07-getting-started.md)
 - [Archivio delle pratiche e valori corretti](../data/README.md)

@@ -11,7 +11,7 @@ Leggi questa guida insieme ad [Architettura](04-architecture.md),
 [Workflow](05-workflows.md) e [API Python](12-python-api.md). I comandi seguenti
 partono dalla radice del repository; gli esempi di configurazione sono segnaposto.
 
-Per usare la guida durante la cattura vedi il [percorso del data entrista](flusso-data-entry.md). Per l’addestramento OCR servono gli [ambienti offline](../src/training/README.md).
+Per usare la guida durante la cattura vedi il [percorso del data entrista](guida-pef.md). Per l’addestramento OCR servono gli [ambienti offline](../src/training/README.md).
 
 ## Prerequisiti
 

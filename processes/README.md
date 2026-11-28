@@ -9,7 +9,7 @@ accodano in sequenza: `bper-p1` è il primo, e altri potranno seguirlo.
 | `bper-p1.json` | `bper-p1` | BPER Gestione Pratiche (PEF) | 9 |
 
 Per seguire una pratica, dalla ricerca fino alla verifica delle 45 colonne, consulta il
-[percorso dell’operatore](../docs/flusso-data-entry.md). I nove template PEF rappresentano
+[percorso dell’operatore](../docs/guida-pef.md). I nove template PEF rappresentano
 quattro pagine sorgenti con diverse posizioni di scorrimento e tooltip. La quinta sorgente,
 Scheda Privati, fornisce 13 campi da un applicativo separato.
 

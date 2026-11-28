@@ -4,11 +4,10 @@
 
 | Questione | Perché serve una conferma |
 |---|---|
-| Da quale comando BPER si apre la Scheda Privati, e come si torna alla pratica corretta? | Le catture la mostrano già aperta. Per estendere la guida occorrono il passaggio reale e un riscontro sull’identità del titolare. |
 | Come riconoscere tutte le viste su finestre molto larghe? | Nel replay locale restano quattro errori fra varianti di Elenco Pratiche e otto astensioni su Soggetti, Fidi e tooltip. Le colonne fisse nell'elenco e il testo piccolo rendono difficile distinguere le varianti. [Misure per tipo di errore](navigazione-edge.md#riscontro-del-26-novembre-2026) |
 | Quando due fascicoli dello stesso NDG devono dare righe distinte? | L’edge-agent conserva una riga per NDG e sessione. Per distinguere i fascicoli servirebbe un identificativo di pratica affidabile in cattura. |
 
-Il percorso osservato, le varianti opzionali e l’esito di ogni acquisizione sono descritti nella [guida al data entry](flusso-data-entry.md) e nella [navigazione dell’edge-agent](navigazione-edge.md).
+Il percorso osservato, le varianti opzionali e l’esito di ogni acquisizione sono descritti nella [guida al data entry](guida-pef.md) e nella [navigazione dell’edge-agent](navigazione-edge.md).
 
 ## Modelli e accuratezza
 

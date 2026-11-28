@@ -1,6 +1,6 @@
 # Come l’edge-agent segue la pratica
 
-La scheda **Cattura → Guida alla pratica** risponde a tre domande. Quale vista è sul monitor? Quale gesto conviene fare adesso? Quali viste mancano a questo fascicolo? La guida segue l’operatore anche quando passa direttamente alle note o riapre una pratica precedente. Per i gesti nel gestionale e i valori da copiare vedi la [guida al data entry](flusso-data-entry.md).
+La scheda **Cattura → Guida alla pratica** risponde a tre domande. Quale vista è sul monitor? Quale gesto conviene fare adesso? Quali viste mancano a questo fascicolo? La guida segue l’operatore anche quando passa direttamente alle note o riapre una pratica precedente. Per i gesti nel gestionale e i valori da copiare vedi la [guida al data entry](guida-pef.md).
 
 ## Vista sul monitor e copertura della pratica
 
@@ -53,7 +53,7 @@ A parità di distanza, una vista base precede un tooltip. L’ordine di catalogo
 - La tabella riceve i risultati pubblicati in ordine. Se è nascosta, prepara l’aggiornamento per quando viene aperta. Se è visibile, riunisce i risultati arrivati insieme e aggiorna le righe cambiate. Un editor di cella aperto mantiene la precedenza sul ridisegno.
 - Con **Acquisisci ora** sullo stesso monitor, l'agent si riduce a icona e attende tre secondi. Porta PEF in primo piano, mostra la vista scelta e mantienila visibile fino allo scatto. Puoi riaprire l'agent dalla barra delle applicazioni. Il **Registro attività** conserva le ultime 1.000 righe nella GUI.
 
-La Scheda Privati contribuisce ai 45 campi ma ha un proprio applicativo e resta fuori dalle nove viste del router. Alla riapertura la guida recupera le visite e le decisioni per fascicolo. Attende una nuova immagine per identificare la pagina attualmente sul monitor. [Ripresa della sessione](recupero-sessioni.md) Il riconoscimento su video e desktop reali si misura separatamente dal comportamento della guida. [Prove di cattura e replay](../bper-emulator/live_test_README.md)
+La Scheda Privati contribuisce ai 45 campi ma ha un proprio applicativo e resta fuori dalle nove viste del router. I suoi 13 campi sono facoltativi: nella fase Checklist la Scheda non si apre e restano vuoti ([guida, capitolo 5](guida-pef.md#5-scheda-privati)). Alla riapertura la guida recupera le visite e le decisioni per fascicolo. Attende una nuova immagine per identificare la pagina attualmente sul monitor. [Ripresa della sessione](recupero-sessioni.md) Il riconoscimento su video e desktop reali si misura separatamente dal comportamento della guida. [Prove di cattura e replay](../bper-emulator/live_test_README.md)
 
 ## Ripetere il cambio di pratica
 
