@@ -26,7 +26,8 @@ async function visit(t, scheda, query = '') {
 
 async function open(t, scheda) {
     const page = await visit(t, scheda);
-    await page.locator('body[data-ready="true"]').waitFor({ timeout: 6000 });
+    // attached, not visible: every child of body is fixed, so body itself has no height.
+    await page.locator('body[data-ready="true"]').waitFor({ state: 'attached', timeout: 6000 });
     return page;
 }
 
@@ -55,7 +56,7 @@ test('the outgoing rows render under USCITE CONTINUATIVE', async t => {
 test('a scroll the page cannot reach leaves the page not ready', async t => {
     const [scheda] = await schede();
     const page = await visit(t, scheda, '?scroll=5000');
-    await page.locator('body[data-scroll-mismatch]').waitFor({ timeout: 6000 });
+    await page.locator('body[data-scroll-mismatch]').waitFor({ state: 'attached', timeout: 6000 });
     const { ready, mismatch, end } = await page.evaluate(() => {
         const main = document.querySelector('.sp-main');
         return { ready: document.body.dataset.ready, mismatch: document.body.dataset.scrollMismatch,
