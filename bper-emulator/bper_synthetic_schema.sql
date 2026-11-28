@@ -1,6 +1,6 @@
 PRAGMA foreign_keys = ON;
 PRAGMA application_id = 1112556883;
-PRAGMA user_version = 8;
+PRAGMA user_version = 9;
 
 CREATE TABLE branch (
     code TEXT PRIMARY KEY NOT NULL,
@@ -14,12 +14,12 @@ CREATE TABLE operator (
     office TEXT NOT NULL UNIQUE
 );
 -- A product: the short code of the list's Tipo cell, the practice type the detail header shows for it and the
--- long name of the cell's tooltip.
+-- long name of the cell's tooltip. BMB goes with two practice types: straight to Bstore and through a broker.
 CREATE TABLE product (
-    code TEXT PRIMARY KEY NOT NULL,
+    code TEXT NOT NULL,
     practice_type TEXT NOT NULL,
-    name TEXT NOT NULL UNIQUE,
-    UNIQUE (code, practice_type)
+    name TEXT NOT NULL,
+    PRIMARY KEY (code, practice_type)
 );
 CREATE TABLE subject (
     ndg TEXT PRIMARY KEY NOT NULL,

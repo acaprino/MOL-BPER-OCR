@@ -1,0 +1,59 @@
+// One practice per real typology (tests/test_bper_typologies.py): its list row shows the Tipo code with its long name
+// beside the pointer, the evidence codes, the state and the phase; its detail header shows the practice type.
+// Run like bper_simulator.cjs: a server at BPER_TEST_URL, Playwright from PLAYWRIGHT_MODULE.
+const { before, after, test } = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+
+const base = process.env.BPER_TEST_URL || 'http://127.0.0.1:8765';
+const BROKER = 'BPI Mutui / Med. Creditizi';
+// key: [code, long name, header type, evidence, state, phase]
+const OBSERVED = {
+    'tip-01': ['BMB', 'BPI Mutui Origination Bstore', 'BPI Mutui', 'B', 'LAV', 'VEP'],
+    'tip-05': ['BMB', 'BPI Mutui Origination Bstore', 'BPI Mutui', 'B V', 'APP', ''],
+    'tip-08': ['BMB', 'BPI Mutui Origination Bstore', 'BPI Mutui', 'BC', 'ABB', 'IST'],
+    'tip-09': ['BMB', 'BPI Mutui Origination Bstore', BROKER, 'BM', 'ABB', 'IST'],
+    'tip-10': ['BMM', 'BPI Mutui Mediatori Creditizi', BROKER, '', 'APP', ''],
+    'tip-12': ['BMS', 'BPI Mutui Standard', 'BPI Mutui', '', 'LAV', 'PRO'],
+};
+let browser;
+
+before(async () => { browser = await chromium.launch({ channel: 'chrome' }); });
+after(async () => { await browser?.close(); });
+
+async function open(t, key, step) {
+    const page = await browser.newPage({ viewport: { width: 1283, height: 897 } });
+    t.after(() => page.close());
+    const url = new URL(base);
+    url.search = `?practice=${encodeURIComponent(key)}`;
+    url.hash = String(step);
+    await page.goto(url.href);
+    await page.locator('#frame[data-ready]').waitFor({ timeout: 8000 });
+    return page;
+}
+
+for (const [key, [code, name, kind, evidence, state, phase]] of Object.entries(OBSERVED)) {
+    test(`${key}: the list row shows ${code} ${evidence || '(no evidence)'} ${state} ${phase || '(no phase)'}`, async t => {
+        const page = await open(t, key, 1);
+        await page.getByRole('scrollbar', { name: /Scorri le colonne/ }).press('Home');
+        const cell = field => page.locator(`.bl-scroll [data-field="${field}"]`).first().innerText();
+        assert.deepEqual([await cell('tipo'), await cell('stato'), await cell('fase')], [code, state, phase]);
+        await page.getByRole('scrollbar', { name: /Scorri le colonne/ }).press('End');
+        const codes = await page.locator('.bl-scroll .bl-codes').first().evaluate(node =>
+            [...node.querySelectorAll('.bl-mark')].map(mark => mark.textContent).filter(Boolean).join(' '));
+        assert.equal(codes, evidence);
+    });
+
+    test(`${key}: pointing at ${code} shows «${name}»`, async t => {
+        const page = await open(t, key, 1);
+        await page.getByRole('scrollbar', { name: /Scorri le colonne/ }).press('Home');
+        await page.locator('.bl-scroll [data-field="tipo"]').first().hover();
+        await page.locator('.bl-hint').waitFor({ timeout: 3000 });
+        assert.equal(await page.locator('.bl-hint').innerText(), name);
+    });
+
+    test(`${key}: the detail header shows the practice type «${kind}»`, async t => {
+        const page = await open(t, key, 4);
+        assert.equal(await page.locator('.pd-context [data-field="tipo"]').innerText(), kind);
+    });
+}

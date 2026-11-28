@@ -139,11 +139,10 @@ Il tipo si legge in due forme. In **PEF 3.0** è un **codice di tre lettere** ne
 | Codice in elenco (PEF 3.0) | Tooltip sul codice | Tipo Pratica in testata (PEF 2.0) | Evidenze sulla stessa riga | Pratiche **[A]** | Emulatore |
 |---|---|---|---|---|---|
 | **BMB** | «BPI Mutui Origination Bstore» **[A][V]** | «BPI Mutui» | B, B V, BC | 11 | sì |
-| **BMB** | «BPI Mutui Origination Bstore» **[A]** | «BPI Mutui / Med. Creditizi» | BM | 1 | solo nei profili `generated-set-02` |
+| **BMB** | «BPI Mutui Origination Bstore» **[A]** | «BPI Mutui / Med. Creditizi» | BM | 1 | sì |
 | **BMS** | «BPI Mutui Standard» **[A][V]** | «BPI Mutui» | nessuna | 2 | sì |
-| **BMM** | «BPI Mutui Mediatori Creditizi» **[O]** (52067184) | «BPI Mutui / Med. Creditizi» | nessuna | 3 | solo nei profili `generated-set-02`, senza tooltip |
+| **BMM** | «BPI Mutui Mediatori Creditizi» **[O]** (52067184) | «BPI Mutui / Med. Creditizi» | nessuna | 3 | sì |
 | **BMI** | — | — | — | 0; tre fotogrammi di un video **[V]** | no |
-| **BPS** | «BPI Privati Standard» | «BPI Privati» | — | 0 | sì, **inventato** **[E]** |
 
 I numeri di pratica di ogni riga sono in [2.9](#29-pratiche-di-esempio).
 
@@ -166,8 +165,7 @@ Cosa se ne ricava:
 - Il codice è composto così: **B**PI **M**utui + **B**store, **S**tandard, **M**ediatori. I tre tooltip lo confermano **[A][O]**; resta una lettura nostra, non un documento della banca.
 - BMB con «Med. Creditizi» in testata ha l’evidenza **BM**: una pratica Bstore arrivata da un mediatore **[A]**, un solo caso.
 - **BMI** è stato letto in una sola registrazione, su una riga in stato APP. Fra i 14 tipi non c’è un quarto «BPI Mutui»: è più probabile un errore di lettura di BMM che un altro codice **[?]**.
-- «BPI Privati Standard», il tipo del segnaposto BPS dell’emulatore, **non è fra i 14** **[O]**.
-- Il database predefinito dell’emulatore (64 pratiche) ha solo BMB, BMS e BPS; BPS è un segnaposto inventato. BMM, «BPI Mutui / Med. Creditizi» e le evidenze B V, BC e BM esistono solo nel file di profili `generated-set-02.json`, calibrato sull’archivio.
+- Il database predefinito dell’emulatore ha 77 pratiche: 64 inventate, che usano BMB, BMS, BMM e l’evidenza BM, e 13 con chiave `tip-01`…`tip-13`, una per tipologia osservata, cioè per combinazione di codice, evidenze, stato e fase vista nelle pratiche di addestramento e controllo (`tests/test_bper_typologies.py` ne dà le fonti). Il segnaposto BPS («BPI Privati Standard»), che non è fra i 14 tipi **[O]**, è stato tolto il 28/11/2026 **[E]**.
 - Il tooltip del Tipo è un campo estratto solo per BMB (`tooltip_descrizione_bmb`); quello di BMS è visibile in due schermate dell’archivio ma non è un campo.
 - Le pratiche sintetiche hanno in più uno **scenario** (acquisto prima casa, surroga, ristrutturazione, seconda casa): è un’invenzione dell’emulatore per variare fidi e note **[E]**, non un tipo di PEF.
 
@@ -762,7 +760,7 @@ Ordinati per effetto sulla fedeltà. «Grabber» è l’edge-agent che riconosce
 | # | Scarto | Oggi | Da fare | Prova |
 |---|---|---|---|---|
 | 1 | **Richiesta, Modulistica, Aggiungi Fido, Aggiungi Omnibus** legati al canale | **corretto il 27/11/2026**: il simulatore li dà alle pratiche con codice BMS o BMM, inventate o dell’archivio, in lavorazione (pulsanti attivi) e in visualizzazione (grigi), e mai a BMB ([`pef-extra.js`](../bper-emulator/site/pef-extra.js), `viaRequest`). Nella finestra di cattura le garanzie scendono di 17 px e restano in vista anche con tre garanzie (misurato in Chrome) | eseguire `audit_truth.cjs` quando ci sarà Playwright | [2.8](#28-cosa-cambia-nellinterfaccia-secondo-il-tipo): 15 pratiche contro 19, archivio e video, senza eccezioni |
-| 2 | Tipo **BMM** e Tipo Pratica **«BPI Mutui / Med. Creditizi»** | presenti solo nei profili `generated-set-02`, senza tooltip; il database predefinito ha l’inventato BPS al loro posto | portare BMM nel database predefinito con il tooltip «BPI Mutui Mediatori Creditizi»; togliere BPS, che non è fra i 14 tipi | 3 pratiche e 1.653 fotogrammi video; 52067184 **[O]** |
+| 2 | Tipo **BMM** e Tipo Pratica **«BPI Mutui / Med. Creditizi»** | **corretto il 28/11/2026**: il database predefinito ha BMM con il tooltip «BPI Mutui Mediatori Creditizi» e BMB con l’evidenza BM, al posto dell’inventato BPS; una pratica per ogni tipologia osservata (`tip-01`…`tip-13`) | — | 3 pratiche e 1.653 fotogrammi video; 52067184 **[O]** |
 | 3 | **Modello della nota** legato al canale | ogni nota sintetica, di qualunque tipo, ha un modello ridotto (Numero proposta DESK, Valore immobile presunto, IMPORTO RICHIESTO); mancano Numero Finanziamento FICS, Codice immobile, IMPORTO INSERIMENTO PRE-VENDITA, IMPORTO PER PRIMA CASA | modello completo per le pratiche Bstore, testo libero per BMS e BMM | 10/10 contro 0/5 |
 | 4 | **Un tooltip per ogni segno** delle Evidenze | il simulatore ha un solo tooltip per cella, quello di B; nei profili BM ha il tooltip vuoto | BM «Origination BSTORE Mediatori», BC «Origination BSTORE Comparatori», V «Prodotto Voucher», ognuno sul suo segno; il grabber oggi legge il tooltip solo come `tooltip_evidenze_b`, e con il puntatore su V leggerebbe «Prodotto Voucher» in quel campo | 52126316, 52080736, 52130861 **[O]** |
 | 5 | Tooltip del Tipo per **BMS** | il campo esiste solo per BMB | decidere se il campo vale per ogni codice | 52068422, 52135039 |

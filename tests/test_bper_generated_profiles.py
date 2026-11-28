@@ -1,4 +1,4 @@
-"""The LLM-authored practice set: 40 fictitious profiles that widen what the seed generator produces.
+"""The LLM-authored practice set: 32 fictitious profiles that widen what the seed generator produces.
 
 bper-emulator/profiles/generated-set-01.json joins the catalogue with --profiles. Its values are written in the
 seed's vocabulary and display formats (bper_synthetic_db), so every check here compares it with the seed's own
@@ -25,12 +25,17 @@ from bper_synthetic_db import (
 REPO = Path(__file__).resolve().parents[1]
 ARCHIVE = REPO / "data" / "dataset"
 PROFILES = REPO / "bper-emulator" / "profiles" / "generated-set-01.json"
+# The 8 invented personal loans ("BPI Privati", BPS) left the set on 28/11/2026: no such practice type exists.
+REMOVED = {2, 9, 13, 20, 23, 26, 29, 36}
+KEYS = [f"gen-{n:03}" for n in range(1, 41) if n not in REMOVED]
 
 FUND_ROLE = "Nuovo Garante/nuovo Datore Di Pegno"
 ROLES = ("Richiedente", "Cointestatario", "Garante", FUND_ROLE)
 SPESE = ("P. SPESE", "315014 - PRESTITO PER SPESE TECNICHE", None)
+# A second credit line of the set's own: the seed's energy loan, which no longer exists as a practice of its own.
+ENERGIA = ("P. ENERGIA", "310808 - PRESTITO EFFICIENTAMENTO ABITAZIONE", None)
 CREDIT_PRODUCTS = {s.product: (s.product, s.tooltip, CONS_KEY if s.product == CONS_PRODUCT else None)
-                   for s in SCENARIOS} | {SPESE[0]: SPESE}
+                   for s in SCENARIOS} | {SPESE[0]: SPESE, ENERGIA[0]: ENERGIA}
 # description: (tooltip, tooltipField, share of the first credit line in percent)
 GUARANTEES = {
     "CONSAP DR BIS": ("457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS", FUND_KEY, 80),
@@ -109,8 +114,8 @@ IDENTIFIERS: dict[str, tuple[Callable[[list[dict]], list[str]], str]] = {
 }
 
 
-def test_the_file_holds_forty_practices_keyed_gen_001_to_gen_040(profiles: list[dict]) -> None:
-    assert [p["key"] for p in profiles] == [f"gen-{n:03}" for n in range(1, 41)]
+def test_the_file_holds_the_mortgages_keyed_gen_001_to_gen_040(profiles: list[dict]) -> None:
+    assert [p["key"] for p in profiles] == KEYS
 
 
 def test_every_practice_is_synthetic(profiles: list[dict]) -> None:
@@ -216,18 +221,9 @@ def test_the_logged_in_user_is_the_seed_one(profiles: list[dict]) -> None:
         ("5387", OPERATORS[0][0], OPERATORS[0][1], OFFICE_CODE)}
 
 
-def test_personal_loans_go_to_retail_offices(profiles: list[dict]) -> None:
-    assert [p["key"] for p in profiles if p["type"] == "BPI Privati" and "PRIVATI" not in p["assigneeName"]] == []
-
-
 def test_the_scenario_is_a_seed_scenario_naming_the_first_credit_line(profiles: list[dict]) -> None:
     scenarios = {s.label: s.product for s in SCENARIOS}
     assert [p["key"] for p in profiles if scenarios.get(p["scenario"]) != p["fidi"][0]["description"]] == []
-
-
-def test_the_personal_loan_type_goes_with_the_energy_product(profiles: list[dict]) -> None:
-    assert [p["key"] for p in profiles
-            if (p["type"] == "BPI Privati") != (p["fidi"][0]["description"] == "P. ENERGIA")] == []
 
 
 def test_credit_lines_use_the_seed_products_with_their_tooltips(profiles: list[dict]) -> None:
@@ -265,10 +261,6 @@ def test_guarantees_are_numbered_in_order(profiles: list[dict]) -> None:
 def test_a_mortgage_has_one_first_degree_mortgage(profiles: list[dict]) -> None:
     assert [p["key"] for p in profiles if p["type"] == "BPI Mutui"
             and sum(g["description"] == "IPOTECA I GR." for g in p["guarantees"]) != 1] == []
-
-
-def test_a_personal_loan_has_no_guarantee(profiles: list[dict]) -> None:
-    assert [p["key"] for p in profiles if p["type"] == "BPI Privati" and p["guarantees"]] == []
 
 
 def test_each_guarantor_gives_one_personal_guarantee_in_its_name(profiles: list[dict]) -> None:
@@ -373,7 +365,7 @@ def test_the_scheda_belongs_to_the_applicant(profiles: list[dict]) -> None:
 def test_the_set_joins_the_catalogue_beside_the_seed(tmp_path: Path) -> None:
     ensure_database(tmp_path / "seed.sqlite3")
     catalog = read_catalog(tmp_path / "seed.sqlite3", False, profiles=[PROFILES])
-    assert [p["key"] for p in catalog["practices"]][-40:] == [f"gen-{n:03}" for n in range(1, 41)]
+    assert [p["key"] for p in catalog["practices"]][-len(KEYS):] == KEYS
 
 
 # ============================================================
@@ -417,7 +409,7 @@ def test_the_property_value_covers_the_mortgage(profiles: list[dict]) -> None:
     def ratio(p: dict) -> float:
         return _cents(p["creditTotal"]) / _cents(HEADER.match(p["notes"])[2])
 
-    limit = {CONS_PRODUCT: 0.90, "P. ENERGIA": 0.40}
+    limit = {CONS_PRODUCT: 0.90}
     assert [p["key"] for p in profiles if ratio(p) > limit.get(p["fidi"][0]["description"], 0.80)] == []
 
 
@@ -613,8 +605,8 @@ def test_the_scheda_note_quotes_the_main_credit_line_duration(profiles: list[dic
 # Coverage: what the set adds to the seed
 # ============================================================
 @pytest.mark.parametrize(("employment", "minimum"), [
-    ("pensionato", 10), ("lavoratore autonomo", 8), ("dipendente a tempo indeterminato", 10),
-    ("dipendente a tempo determinato", 4), ("senza datore di lavoro", 4),
+    ("pensionato", 7), ("lavoratore autonomo", 7), ("dipendente a tempo indeterminato", 10),
+    ("dipendente a tempo determinato", 4), ("senza datore di lavoro", 3),
 ])
 def test_the_set_covers_each_kind_of_applicant(profiles: list[dict], employment: str, minimum: int) -> None:
     assert sum(_employment(p)[1] == employment for p in profiles) >= minimum
@@ -638,10 +630,6 @@ def test_some_practice_fills_all_four_subject_rows(profiles: list[dict]) -> None
 
 def test_at_least_eight_practices_have_two_credit_lines(profiles: list[dict]) -> None:
     assert sum(len(p["fidi"]) == 2 for p in profiles) >= 8
-
-
-def test_at_least_eight_practices_have_no_guarantee(profiles: list[dict]) -> None:
-    assert sum(not p["guarantees"] for p in profiles) >= 8
 
 
 def test_at_least_eight_practices_have_two_guarantees(profiles: list[dict]) -> None:
@@ -672,9 +660,9 @@ def test_at_least_six_applicant_names_are_long(profiles: list[dict]) -> None:
     assert sum(len(p["name"]) > 30 for p in profiles) >= 6
 
 
-def test_at_least_three_applicant_names_are_short(profiles: list[dict]) -> None:
-    assert sum(len(p["name"]) <= 10 for p in profiles) >= 3
+def test_at_least_one_applicant_name_is_short(profiles: list[dict]) -> None:
+    assert sum(len(p["name"]) <= 10 for p in profiles) >= 1
 
 
-def test_six_practices_have_no_scheda(profiles: list[dict]) -> None:
-    assert sum(p["scheda"] is None for p in profiles) == 6
+def test_five_practices_have_no_scheda(profiles: list[dict]) -> None:
+    assert sum(p["scheda"] is None for p in profiles) == 5

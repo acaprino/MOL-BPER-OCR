@@ -25,7 +25,8 @@ STYLESHEET = Path(__file__).resolve().parents[1] / "bper-emulator" / "site" / "s
 # practices whose name the list cuts with an ellipsis; screen 3 gains the NDG or DENOMINAZIONE that the
 # content-sized list still shows at the end of its scroll, in 39 practices; in 30 practices whose Evidenze marks
 # widen the list, screen 3 loses them again and one screen 1 its Creazione; the shorter branch names change the
-# Filiale relazione row and the real-looking account tails the Rapporto row of all 64 (see the fixture's _comment).
+# Filiale relazione row and the real-looking account tails the Rapporto row of all 64 (see the fixture's _comment);
+# seed 9 turned the personal loans into broker mortgages and added one practice per real typology (77 in all).
 SNAPSHOT = Path(__file__).resolve().parent / "fixtures" / "bper_truth_snapshot.json"
 NOTE_ROW = ("screen 9", "Note della richiesta")
 APPLICANT = re.compile(r"Richiedente di \d+ anni, [^.]+\. ")

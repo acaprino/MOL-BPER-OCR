@@ -65,7 +65,7 @@
   // screenshots. A practice passed through Richiesta when it was not born in the BStore: the list codes BMS and BMM have
   // the group and its extras, BMB has none (archive: 5 practices of 5 against 0 of 11; recordings: 10 against 8, the
   // credit line "In Lavoraz." in both; docs/guida-pef.md 2.8).
-  // shortcut: any other code (the invented BPS, a list never captured) counts as BStore, and one archive practice of
+  // shortcut: any other code (a list never captured) counts as BStore, and one archive practice of
   // the five has the extras without the group; give the profile a field once a practice shows another combination.
   // A worked practice has them too, with the buttons enabled (the recordings show them on worked practices): the
   // reference navigator plus the Richiesta group. A worked BStore practice, like the reference one, is unchanged.

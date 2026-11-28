@@ -12,8 +12,8 @@ import sqlite3
 import pytest
 
 from bper_synthetic_db import (
-    APPLICATION_ID, EMPLOYMENTS, FUND_NAME, JOBS, PENSIONERS, SCHEDA_TODAY, _money, build_database, set_aside_older,
-    synthetic_practices, validation_age,
+    APPLICATION_ID, EMPLOYMENTS, FUND_NAME, JOBS, PENSIONERS, SCHEDA_TODAY, _money, build_database, product_for,
+    set_aside_older, synthetic_practices, validation_age,
 )
 from bper_simulator_truth import NOTE_LINE_CHARS
 from extraction.normalization import normalize_ndg
@@ -80,7 +80,7 @@ def older_database(path: Path, version: int = 1) -> bytes:
 
 def test_catalog_has_reproducible_distinct_customer_identities() -> None:
     profiles = synthetic_practices()
-    assert len(profiles) == 64
+    assert len(profiles) == 77
     assert len({row["ndg"] for row in profiles}) == len(profiles)
     assert len({row["number"] for row in profiles}) == len(profiles)
     assert profiles == synthetic_practices()
@@ -104,7 +104,6 @@ def test_demo_deep_link_preserves_its_original_dossier() -> None:
 def test_dossier_totals_and_notes_follow_the_booked_credit_amounts() -> None:
     profiles = synthetic_practices()
     assert any(len(p["fidi"]) > 1 for p in profiles)
-    assert any(not p["guarantees"] for p in profiles)
     assert any("," in p["creditTotal"] for p in profiles)
     for row in profiles:
         assert cents(row["creditTotal"]) == sum(cents(c["amount"]) for c in row["fidi"])
@@ -150,7 +149,7 @@ def test_concurrent_first_use_publishes_one_complete_seed(tmp_path: Path) -> Non
     path = tmp_path / "shared.sqlite"
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(build_database, [path] * 4))
-    assert len(synthetic_practices(path)) == 64
+    assert len(synthetic_practices(path)) == 77
 
 
 def test_synthetic_notes_include_household_capacity_and_repayment_horizon() -> None:
@@ -423,7 +422,7 @@ def test_the_seed_shows_every_kind_of_outgoing_row() -> None:
 
 def test_pensioners_are_a_few_practices_that_no_document_or_test_names() -> None:
     keys = [p["key"] for p in synthetic_practices()]
-    assert len(keys) == 64
+    assert len(keys) == 77
     assert PENSIONERS < set(keys) and 6 <= len(PENSIONERS) <= 8 and "demo" not in PENSIONERS
     # Examples and tests pin some practices by key; a pensioner must not silently change one of them.
     named = [REPO / "README.md", REPO / "bper-emulator" / "capture_bper_dataset.cjs",
@@ -484,14 +483,9 @@ def test_list_tooltips_name_the_long_practice_type_and_the_assigned_office() -> 
     profiles = synthetic_practices()
     offices: dict[str, set[str]] = {}
     for p in profiles:
-        assert p["typeName"].startswith(p["type"] + " ") and p["typeName"] != p["type"], p["key"]
+        assert (p["typeCode"], p["typeName"]) == product_for(p["type"], p["evidence"]), p["key"]
         assert p["assigneeName"] == p["assigneeName"].upper() and p["assigneeName"].strip(), p["key"]
         offices.setdefault(p["assignee"], set()).add(p["assigneeName"])
-        # A mortgage office never works a personal loan; every personal loan sits with a retail office.
-        if "MUTUI" in p["assigneeName"]:
-            assert p["type"] == "BPI Mutui", p["key"]
-        if p["type"] == "BPI Privati":
-            assert "PRIVATI" in p["assigneeName"], p["key"]
     assert all(len(names) == 1 for names in offices.values())
     assert len({name for names in offices.values() for name in names}) == len(offices) > 1
     # The pair seen in the recorded session.
@@ -501,14 +495,15 @@ def test_list_tooltips_name_the_long_practice_type_and_the_assigned_office() -> 
 
 
 def test_list_type_cell_shows_the_product_code_of_each_practice() -> None:
-    # Decided with the lead: the codes follow the archive's authored pairs. Every training or control practice
-    # with the B evidence (Origination BSTORE) shows BMB, "BPI Mutui Origination Bstore"; BMS, "BPI Mutui
-    # Standard" is the pair a recording shows; the personal-loan code is a stand-in.
+    # The codes follow the archive's authored pairs and the lead's screens of 27/11/2026: an evidence starting with B
+    # (Bstore) shows BMB, "BPI Mutui Origination Bstore", also through a broker (BM); without it BMS, "BPI Mutui
+    # Standard", or BMM, "BPI Mutui Mediatori Creditizi", through a broker. The invented personal-loan code BPS is gone.
+    broker = "BPI Mutui / Med. Creditizi"
     expected = {("BPI Mutui", True): ("BMB", "BPI Mutui Origination Bstore"),
                 ("BPI Mutui", False): ("BMS", "BPI Mutui Standard"),
-                ("BPI Privati", True): ("BPS", "BPI Privati Standard"),
-                ("BPI Privati", False): ("BPS", "BPI Privati Standard")}
-    shown = {(p["type"], p["evidence"] == "B"): (p["typeCode"], p["typeName"]) for p in synthetic_practices()}
+                (broker, True): ("BMB", "BPI Mutui Origination Bstore"),
+                (broker, False): ("BMM", "BPI Mutui Mediatori Creditizi")}
+    shown = {(p["type"], p["evidence"].startswith("B")): (p["typeCode"], p["typeName"]) for p in synthetic_practices()}
     assert shown == expected
 
 

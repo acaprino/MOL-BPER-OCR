@@ -43,10 +43,10 @@ REAL_ROUND_AMOUNTS = 7 / 13  # whole thousands
 ROLE_UP, ROLE_LOW = "Nuovo Garante/nuovo Datore Di Pegno", "Nuovo Garante/nuovo Datore di Pegno"
 JOINT_ROLES = ("Cointestazione", "Cointestato")
 BROKER_TYPE = "BPI Mutui / Med. Creditizi"
-# (code, practice type, long name of the Tipo cell): only BMB's long name is transcribed; BMS's is the recording's
-# (bper_synthetic_db); BMM's was never seen, so its cell has no long name.
+# (code, practice type, long name of the Tipo cell): BMB's long name is transcribed, BMS's is the recording's
+# (bper_synthetic_db) and BMM's the data-entry lead's screen of 27/11/2026 (docs/guida-pef.md 2.2).
 TYPES = {("BMB", "BPI Mutui", "BPI Mutui Origination Bstore"), ("BMB", BROKER_TYPE, "BPI Mutui Origination Bstore"),
-         ("BMS", "BPI Mutui", "BPI Mutui Standard"), ("BMM", BROKER_TYPE, "")}
+         ("BMS", "BPI Mutui", "BPI Mutui Standard"), ("BMM", BROKER_TYPE, "BPI Mutui Mediatori Creditizi")}
 # A credit or guarantee text (description, tooltip, operation) is the seed's own, or copied from the calibration fold
 # only when at least 2 of its practices show it and it holds no name, NDG, amount or date; any other is a generic
 # invention in the seed's style. COPIED_TEXTS records the count-only check (calibration practices showing each text,

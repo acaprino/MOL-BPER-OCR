@@ -68,7 +68,7 @@ def test_portable_site_only_contains_synthetic_practices_by_default(exported: Do
     assert dataset["hasReference"] is False
     assert "practice" not in dataset and "screens" not in dataset
     assert {p["key"] for p in dataset["practices"]} == dataset["truth"].keys()
-    assert len(dataset["truth"]) == 64
+    assert len(dataset["truth"]) == 77
     assert "90000001" in dataset["truth"]["demo"]
     assert "LUNARDI" not in json.dumps(dataset)
 
@@ -134,7 +134,7 @@ def test_portable_reference_includes_the_reference_scheda_privati(tmp_path: Path
     exported = read_html(target)
     schede = offline_payload(exported)["schede"]
     assert schede[reference_scheda()["ndg"]] == reference_scheda()
-    assert len(schede) == 65
+    assert len(schede) == 78
     exported_text = "\n".join(exported.scripts)
     assert all(value in exported_text for value in scheda_personal_values())
 

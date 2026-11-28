@@ -222,7 +222,7 @@ def test_catalog_reads_existing_sqlite_dossiers_on_every_request(tmp_path: Path)
             assert response.status == 200
             data = json.loads(response.read())
         assert data["hasReference"] is False
-        assert len(data["practices"]) == 64
+        assert len(data["practices"]) == 77
         first = next(p for p in data["practices"] if p["key"] == "demo")
         assert first["name"] == "ALBA MARTINA"
         assert first["availableSteps"] == list(range(1, 10))
@@ -422,7 +422,7 @@ def test_cli_rebuilds_the_default_database_of_an_older_version_and_keeps_the_old
     serve_bper_simulator.main()
     backup = default.with_name(f"bper-synthetic.v{version}.bak.sqlite3")
     assert backup.read_bytes() == contents
-    assert len(synthetic_practices(default)) == 64
+    assert len(synthetic_practices(default)) == 77
     with closing(sqlite3.connect(default)) as con:
         assert con.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     lines = [line for line in capsys.readouterr().out.splitlines() if backup.name in line]
