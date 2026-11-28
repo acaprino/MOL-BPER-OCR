@@ -1,6 +1,6 @@
 PRAGMA foreign_keys = ON;
 PRAGMA application_id = 1112556883;
-PRAGMA user_version = 11;
+PRAGMA user_version = 12;
 
 CREATE TABLE branch (
     code TEXT PRIMARY KEY NOT NULL,

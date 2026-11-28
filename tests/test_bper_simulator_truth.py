@@ -193,12 +193,14 @@ def test_a_name_nearly_as_wide_as_the_cell_leaves_screen_3_with_its_ndg(tmp_path
 
 
 def test_a_checkbox_takes_a_name_off_screen_3_sooner(practice: dict, tmp_path: Path) -> None:
-    # 100 px: a LAV row still shows it at the end of the scroll; an APP or ABB row's checkbox widens NDG by 21.7 px
-    # (list.js), and the name leaves with the identity columns.
+    # 100 px: a row in Istruttoria, worked or abandoned, still shows it at the end of the scroll; an approved row's
+    # checkbox, or that of a worked row in Proposta or Delibera, widens NDG by 21.7 px (list.js), and the name leaves
+    # with the identity columns.
     practice["name"] = "FERRARI ANTONIO"
-    assert loaded({**practice, "state": "LAV"}, tmp_path)["screen 3"]["denominazione"] == "FERRARI ANTONIO"
-    assert "denominazione" not in loaded({**practice, "state": "APP"}, tmp_path)["screen 3"]
-    assert "denominazione" not in loaded({**practice, "state": "ABB"}, tmp_path)["screen 3"]
+    for state in ("LAV", "ABB"):
+        assert loaded({**practice, "state": state, "phase": "IST"}, tmp_path)["screen 3"]["denominazione"] == "FERRARI ANTONIO"
+    for state, phase in (("APP", ""), ("LAV", "PRO"), ("LAV", "DEL")):
+        assert "denominazione" not in loaded({**practice, "state": state, "phase": phase}, tmp_path)["screen 3"]
 
 
 def test_an_invented_practice_counts_the_marks_its_list_cell_draws() -> None:

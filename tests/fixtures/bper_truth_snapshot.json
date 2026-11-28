@@ -23,7 +23,8 @@
   "Sixth change, 2026-11-24: the seed's Rapporto numbers end in a real-looking block (one leading zero, varied digits; bper_synthetic_db._account_tail, tests/test_bper_account_numbers.py) instead of seven zeros and a digit, which the live OCR misread; so the Rapporto row of screens 5-8 changes in all 64 practices and nothing else: screens and rows_except_note were recomputed (pensioners keep their stale screens digest), note_except_applicant is unchanged.",
   "Seventh change, 2026-11-28 (seed 9): the invented personal loans (practice type BPI Privati, code BPS) of the practices i % 8 == 7 became broker mortgages (BPI Mutui / Med. Creditizi, codes BMM and BMB with evidence BM; sim-008, sim-016, sim-024, sim-032, sim-040, sim-048, sim-056, sim-064): all three digests recomputed. Four of them were pensioners and are no longer; sim-023, sim-031, sim-034 and sim-050 became pensioners instead and keep their stale screens digest. The 13 practices of one real typology each (tip-01 ... tip-13, bper_synthetic_db.TYPOLOGIES) were added with their current digests.",
   "Eighth change, 2026-11-28 (seed 10): the request note follows the channel (docs/guida-pef.md 4.5): a practice with a B evidence opens with the ten lines of the BStore template, the others with none, where every practice had a four-line header before. note_except_applicant and screens were recomputed (pensioners keep their stale screens digest); rows_except_note is unchanged.",
-  "Ninth change, 2026-11-28 (seed 11): the real vocabulary of credits and subjects: first-line descriptions M.FOND.PRIVATI or the invented M. IPOTECARIO in place of M. CASA, M. SURROGA and the others, the personal guarantee FID LIM INATTO in place of GAR. PERS., guarantors as Nuovo Garante/nuovo Datore Di Pegno and joint applicants as a last Cointestazione row with the joint heading. rows_except_note and screens recomputed (pensioners keep their stale screens digest); note_except_applicant is unchanged."
+  "Ninth change, 2026-11-28 (seed 11): the real vocabulary of credits and subjects: first-line descriptions M.FOND.PRIVATI or the invented M. IPOTECARIO in place of M. CASA, M. SURROGA and the others, the personal guarantee FID LIM INATTO in place of GAR. PERS., guarantors as Nuovo Garante/nuovo Datore Di Pegno and joint applicants as a last Cointestazione row with the joint heading. rows_except_note and screens recomputed (pensioners keep their stale screens digest); note_except_applicant is unchanged.",
+  "Tenth change, 2026-11-28 (seed 12): the list's selection checkbox follows the archive (approved rows, and worked rows in Proposta or Delibera; no longer abandoned ones), which moves the identity columns of screens 1-3 in 5 practices; tip-14, the practice In Attesa, was added. rows_except_note and screens recomputed (pensioners keep their stale screens digest); note_except_applicant is unchanged."
  ],
  "practices": {
   "demo": {
@@ -37,8 +38,8 @@
    "note_except_applicant": "7c04012f21e140e4ed0ca816aee56cdb8ecd391462651f10d1e036e49afb2046"
   },
   "sim-003": {
-   "screens": "7f4bf7a5b2e8e60008e0484ae5cbc34ae93025225438c382b65d98c8f865e3fd",
-   "rows_except_note": "fd6054242d84d7bf6eb1a93507116cefa808f3167dd9234dfb05601bba0921c7",
+   "screens": "2492f90169051c04593a13552657629eb28e914b746b5505dd9cc4b4148fb6e3",
+   "rows_except_note": "f07e67ff5c459ecb7147a96d87732341e6fc519a91887af29323da1efd1a8f1f",
    "note_except_applicant": "752d17657b57c0441a89fa1246d4bc1dbfdb29aa44b58a3532852302d1ae8615"
   },
   "sim-004": {
@@ -47,8 +48,8 @@
    "note_except_applicant": "0a4754908df4abccaec9d36505d70b2bc5fa85fefd1ba2997a85e5c173e6917d"
   },
   "sim-005": {
-   "screens": "8136af3e04803d2eca1817a824d7b0b7f38190307885c141d7eabe872b7fa59f",
-   "rows_except_note": "fda0e257eb929db6c4cea1d21bde7295c618c8ad660534f9d7e3a6aa9d4c62a9",
+   "screens": "6795e2131bc480d125a617068871881941340b25ed908477b85dfba9bc851fed",
+   "rows_except_note": "34815a1603c6feb6fc468512ccc18e775a872e9e6b81d12b018e9a2e40a6c701",
    "note_except_applicant": "6239471a42aa0324ed36546146e5e0f0969cbbe533abbedb901234906b08828f"
   },
   "sim-006": {
@@ -247,8 +248,8 @@
    "note_except_applicant": "3a4e3e55de3f9f5fac20004b409c2af7e34b3b6b315e6ea016c35653ac4a1fac"
   },
   "sim-045": {
-   "screens": "f2a28a2a2d9595b0fb94d02f7618c03b0cffb0584c892e852337fbf3f3771ed2",
-   "rows_except_note": "7213effcc1ed8a83d34629779dfcaa51301642043e023d83c000f6c925753ac9",
+   "screens": "4c86a8a5601f12696be56a1f6ada2babef317dbe1109f1ea33ce31581e67f21e",
+   "rows_except_note": "35bac5b930ff46546799124a30ea372bd9893a4b39b709ae8ce7e24a2f75978b",
    "note_except_applicant": "c8f51b2796f66bcff946301dbba273ccc407c07a725cf68316c53c9d1a23d822"
   },
   "sim-046": {
@@ -287,8 +288,8 @@
    "note_except_applicant": "83d0eca28900f4bb2ffddace4cc2234f0ed78dac1362750735c69fe2497ebf9b"
   },
   "sim-053": {
-   "screens": "0e791bae5c2209489e00be122bf4b94f6312bd1a4c26919de682a4933846404a",
-   "rows_except_note": "d2d91729b3241badff81a715b3c3734939cc4e83c92851e787dab8908579b849",
+   "screens": "d94cc4468c55dc3cbb3ef4ca4ebad557337ec54134a145fa6eb575586f251a2c",
+   "rows_except_note": "a29496b99b1809957ec17da7d28ef26f78fd790b53ed00e9c02adafaf2be6bbc",
    "note_except_applicant": "a7479f4be8c98260828ccb8d93a141a5dc59ea27c8a8bf172b1590c79d1809f3"
   },
   "sim-054": {
@@ -352,8 +353,8 @@
    "note_except_applicant": "0cf5e3d4a60b0a23909f9d9e082d8f9ba02735fe19a9463063fa82ee4ee98647"
   },
   "tip-02": {
-   "screens": "cdf37afd9cb42e65f2c9608a4f79838d533c418a640213edc82131b0bd634e2d",
-   "rows_except_note": "bc4cdf9c67c4acabfc6662e87014e6e97c04bf737329347f0b89816cd8632229",
+   "screens": "804a8a6199fd87c5c16e904b98f0d6dd709243ece878d92c3822fa1d595fcab6",
+   "rows_except_note": "b49cf101330d8a16df5185166de4a1fba9e1ff00f89b488cf99d4bf967f7e7b0",
    "note_except_applicant": "7fcd7b3eaac9839b7333ed3737ad8b53ebde9379b90f033e97cf6e34e525a3e4"
   },
   "tip-03": {
@@ -410,6 +411,11 @@
    "screens": "83d7b6077bc2f52ac68da9a5ac9a0543b401d7c44bdc30ab8b089dfa7a99c54b",
    "rows_except_note": "66ce6f875b201d529cf88b23aaacbda18cd3533c63e202b74a807dd9868541c3",
    "note_except_applicant": "07a59720bc2769070bf439fae63a86a70a3c291f1fc117b82522448d2dcf928b"
+  },
+  "tip-14": {
+   "screens": "a36f9579b53a708155e0fc6db41c262d12013d63b8e54cbefc2692ab9cd6cb33",
+   "rows_except_note": "3d194edc3e10cc5d1a1ae6412f6d524c28fe6bb4def68e9200459d68a3e4dae5",
+   "note_except_applicant": "8cea3463186616c80a1794b46199e68f4fa736706028fd233a3c5fc412943514"
   }
  }
 }

@@ -80,7 +80,7 @@ def older_database(path: Path, version: int = 1) -> bytes:
 
 def test_catalog_has_reproducible_distinct_customer_identities() -> None:
     profiles = synthetic_practices()
-    assert len(profiles) == 77
+    assert len(profiles) == 78
     assert len({row["ndg"] for row in profiles}) == len(profiles)
     assert len({row["number"] for row in profiles}) == len(profiles)
     assert profiles == synthetic_practices()
@@ -151,7 +151,7 @@ def test_concurrent_first_use_publishes_one_complete_seed(tmp_path: Path) -> Non
     path = tmp_path / "shared.sqlite"
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(build_database, [path] * 4))
-    assert len(synthetic_practices(path)) == 77
+    assert len(synthetic_practices(path)) == 78
 
 
 def test_synthetic_notes_include_household_capacity_and_repayment_horizon() -> None:
@@ -424,7 +424,7 @@ def test_the_seed_shows_every_kind_of_outgoing_row() -> None:
 
 def test_pensioners_are_a_few_practices_that_no_document_or_test_names() -> None:
     keys = [p["key"] for p in synthetic_practices()]
-    assert len(keys) == 77
+    assert len(keys) == 78
     assert PENSIONERS < set(keys) and 6 <= len(PENSIONERS) <= 8 and "demo" not in PENSIONERS
     # Examples and tests pin some practices by key; a pensioner must not silently change one of them.
     named = [REPO / "README.md", REPO / "bper-emulator" / "capture_bper_dataset.cjs",

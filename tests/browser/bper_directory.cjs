@@ -184,12 +184,13 @@ async function textEdges(page) {
     }));
 }
 
-test('an APP or ABB row adds a checkbox and moves NDG and what follows 30 CSS px right, not ABI', async t => {
+// The rule follows the 18 training and control rows (docs/guida-pef.md 3.3): approved, or worked past Istruttoria.
+test('an approved row or a worked one past Istruttoria adds a checkbox and moves NDG and what follows 30 CSS px right, not ABI', async t => {
     // MOL 05 51:25 and MOL 06 11:23 (spec 19.3 point 3): ABI keeps its place, the ABI-NDG gap grows from 49 to 79-80 px
     // at 100% (21.7 px here).
     const plain = await textEdges(await renderList(t));
-    for (const state of ['APP', 'ABB']) {
-        const page = await renderList(t, { ...profiles[0], state });
+    for (const [state, phase] of [['APP', ''], ['LAV', 'PRO'], ['LAV', 'DEL']]) {
+        const page = await renderList(t, { ...profiles[0], state, phase });
         assert.equal(await page.getByRole('checkbox', { name: 'Seleziona pratica 80000' }).count(), 1);
         const [abi, ndg, name] = await textEdges(page);
         assert.ok(Math.abs(abi[1] - plain[0][1]) < 0.5, `ABI moved ${abi[1] - plain[0][1]} px`);
@@ -197,6 +198,7 @@ test('an APP or ABB row adds a checkbox and moves NDG and what follows 30 CSS px
         assert.ok(Math.abs(name[0] - plain[2][0] - 21.7) < 1, `Denom. moved ${name[0] - plain[2][0]} px`);
     }
     assert.equal(await (await renderList(t)).getByRole('checkbox').count(), 0);
+    assert.equal(await (await renderList(t, { ...profiles[0], state: 'ABB', phase: 'IST' })).getByRole('checkbox').count(), 0);
 });
 
 async function typeCell(page) {

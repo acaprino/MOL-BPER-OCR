@@ -173,3 +173,29 @@ test('a Stato filter without the row\'s state hides it and counts 0 results', as
     assert.equal(await page.locator('.bl-result-count').innerText(), '0 risultati');
     assert.equal(await page.locator('.bl-scroll tbody tr').first().isVisible(), false);
 });
+
+// The selection checkbox is on approved rows and on worked rows past Istruttoria (docs/guida-pef.md 3.3); a ticked
+// row fills RICHIEDI STAMPE; an abandoned row shows a bubble after its state.
+for (const [key, has] of [['tip-03', true], ['tip-02', true], ['tip-12', true], ['tip-04', false], ['tip-01', false]]) {
+    test(`${key}: the row ${has ? 'has' : 'has no'} selection checkbox`, async t => {
+        const page = await open(t, key, 1);
+        await page.getByRole('scrollbar', { name: /Scorri le colonne/ }).press('Home');
+        assert.equal(await page.locator('.bl-scroll tbody .bl-select').count(), has ? 1 : 0);
+    });
+}
+
+test('ticking a row fills RICHIEDI STAMPE', async t => {
+    const page = await open(t, 'tip-03', 1);
+    await page.getByRole('scrollbar', { name: /Scorri le colonne/ }).press('Home');
+    const prints = page.locator('.bl-prints');
+    assert.equal(await prints.evaluate(node => node.classList.contains('bl-active')), false);
+    await page.locator('.bl-scroll tbody .bl-select').check();
+    assert.equal(await prints.evaluate(node => node.classList.contains('bl-active')), true);
+});
+
+for (const [key, has] of [['tip-04', true], ['tip-03', false], ['tip-01', false]]) {
+    test(`${key}: the state cell ${has ? 'shows' : 'shows no'} bubble after it`, async t => {
+        const page = await open(t, key, 1);
+        assert.equal(await page.locator('.bl-scroll [data-field="stato"] .bl-state-note').count(), has ? 1 : 0);
+    });
+}

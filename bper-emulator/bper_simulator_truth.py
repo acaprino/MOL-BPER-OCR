@@ -76,9 +76,15 @@ def list_name_fits(name: str) -> bool:
 # the width of Denom. This replays that geometry with what measure_list_font.cjs measured on the demo practice at
 # 842 x 617 (LIST_FONT["end"], reference px): the container, the columns right of Denom., the identity columns besides
 # the name, the label's width, where the NDG and the name start, and how far they stick left once scrolled.
-# Two things widen a row besides its name: the checkbox of a row whose state is in end["selectable"] (NDG and what
+# Two things widen a row besides its name: the checkbox of a row that end["selectable"] admits (NDG and what
 # follows move right) and an Evidenze cell whose marks need more than the column's label (end["evidenceLabel"]).
 # shortcut: end-of-scroll geometry measured on the demo practice (other columns label-sized, 8-digit NDG), re-measure when audit_truth.cjs flags screen 3
+def has_checkbox(practice: dict) -> bool:
+    """Whether the practice's list row has the selection checkbox: approved, or worked past Istruttoria (list.js)."""
+    rule = LIST_FONT["end"]["selectable"]
+    return practice["state"] in rule["states"] or (practice["state"] == "LAV" and practice["phase"] in rule["worked"])
+
+
 def list_end_shows(name: str, checkbox: bool = False, slots: int = 1) -> tuple[bool, bool]:
     """Whether the list scrolled to its end (screen 3) still shows the NDG whole, and the name whole."""
     end = LIST_FONT["end"]
@@ -284,7 +290,7 @@ def practice_truth_csv(practice: dict) -> str:
     first = next(iter(practice["fidi"]), {})
     credit = {field: first.get(prop, "") for field, prop in CREDIT_FIELDS.items()}
     financial = {**detail, **credit, **dict.fromkeys(FINANCIAL_TOOLTIPS, "")}
-    checkbox, slots = practice["state"] in LIST_FONT["end"]["selectable"], evidence_slots(practice)
+    checkbox, slots = has_checkbox(practice), evidence_slots(practice)
     started = list_start_shows(practice["name"], checkbox, slots)
     screens = {
         1: {**list_fields, **{field: value for field, value in (

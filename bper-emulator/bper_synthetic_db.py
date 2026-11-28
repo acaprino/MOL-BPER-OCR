@@ -20,9 +20,9 @@ APPLICATION_ID = 1112556883
 # real-looking tails; 7 the autonomous contract and one payment for the self-employed; 8 the outgoing rows of the
 # Scheda; 9 the broker practices in place of the invented personal loans, a product code shared by two practice
 # types and one practice per real typology; 10 the request-note template of the BStore practices only; 11 the real
-# credit descriptions, guarantee and subject roles. Any schema or seed change bumps it, so an older file is refused (or, the
+# credit descriptions, guarantee and subject roles; 12 a practice In Attesa. Any schema or seed change bumps it, so an older file is refused (or, the
 # default one, set aside and rebuilt).
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 ROLE = "sintetica"
 OFFICE_CODE = "09001"
 # Invented names, none of the archive's: as on the real pages, "<code> - <name>" has at most 19 characters, the
@@ -137,6 +137,9 @@ TYPOLOGIES = (
     ("tip-07", "BPI Mutui", "BC", "APP", ""), ("tip-08", "BPI Mutui", "BC", "ABB", "IST"),
     ("tip-09", BROKER, "BM", "ABB", "IST"), ("tip-10", BROKER, "", "APP", ""), ("tip-11", BROKER, "", "ABB", "IST"),
     ("tip-12", "BPI Mutui", "", "LAV", "PRO"), ("tip-13", "BPI Mutui", "", "APP", ""),
+    # In Attesa, seen in 7 recordings but in no archive row (docs/guida-pef.md 2.3).
+    # shortcut: phase Istruttoria assumed, the recordings do not show it; replace when a frame shows an ATT row's phase
+    ("tip-14", "BPI Mutui", "B", "ATT", "IST"),
 )
 SEED_PRACTICES = 64
 EMPLOYMENTS = (

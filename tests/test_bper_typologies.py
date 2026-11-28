@@ -35,6 +35,8 @@ OBSERVED = {
     "tip-11": (MEDIATED, BROKER, "", "ABB", "IST", ("52067184", "52125946")),
     "tip-12": (STANDARD, "BPI Mutui", "", "LAV", "PRO", ("52068422",)),
     "tip-13": (STANDARD, "BPI Mutui", "", "APP", "", ("52135039",)),
+    # In Attesa is in 7 recordings and no archive row; its phase is the seed's assumption.
+    "tip-14": (BSTORE, "BPI Mutui", "B", "ATT", "IST", ("recordings",)),
 }
 # The (code, header type, long name) pairs of the real application; nothing else exists in the simulator.
 REAL_TYPES = {(code, kind, name) for (code, name), kind, *_ in OBSERVED.values()}

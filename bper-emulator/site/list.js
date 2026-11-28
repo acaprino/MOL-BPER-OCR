@@ -23,11 +23,16 @@
   // in reference px.
   // shortcut: NDG 4.75 / Denom. 12.4 CSS px measured on 4 frames, mechanism unknown, replace when a frame shows how the real page sticks them
   const settled = [0, 0, 3.4, 9.0];
-  // An APP or ABB row has a checkbox in the first cell; with it NDG and every later column move 30 CSS px right while
-  // ABI keeps its place (MOL 05 51:25, MOL 06 11:23). The calibration fold disagrees (APP 4 of 4 rows, ABB 0 of 6, LAV
-  // 1 of 2), but APP-only does not fit it either: it frees 52126316's row and makes 52130861's too narrow. Not state-driven.
-  // shortcut: APP and ABB as the video frames read them, cause unknown, replace when a frame shows what decides the checkbox
-  const selectable = new Set(["APP", "ABB"]);
+  // A row has a checkbox in the first cell, which selects the practice for RICHIEDI STAMPE (the lead's answer of
+  // 27/11/2026); with it NDG and every later column move 30 CSS px right while ABI keeps its place (MOL 05 51:25,
+  // MOL 06 11:23). In the 18 training and control practices it is on the approved rows (7 of 7) and on the worked ones in
+  // Proposta or Delibera (2 of 2), never on those abandoned in Istruttoria (0 of 8) nor in Verifica Preliminare (0 of 1)
+  // (docs/guida-pef.md 3.3).
+  // shortcut: "past Istruttoria" fits those 18 rows; the recordings show ABB rows with a checkbox whose phase is unknown,
+  // replace when a frame shows an ABB row past Istruttoria, or a checkbox the rule misses
+  const selectableRule = { states: ["APP"], worked: ["PRO", "DEL"] };
+  const selectable = p => selectableRule.states.includes(p.state)
+    || (p.state === "LAV" && selectableRule.worked.includes(p.phase));
   // The Evidenze cell's other marks, in the real cell's order around the codes: clip, note bubble, (B, BC or BM),
   // diamond, (V), loop arrow, pink P. Their meaning is unknown, so only an invented (sintetica) practice gets them, each
   // picked from its key with the share of the 12 calibration rows showing it; archive practices and the reference show
@@ -499,7 +504,7 @@
       none.colSpan = definitions.length;
       none.textContent = "Nessun risultato";
     }
-    table.classList.toggle("bl-selectable", listed.some((p) => selectable.has(p.state)));
+    table.classList.toggle("bl-selectable", listed.some(selectable));
     let menuFor = null;
     const rows = listed.map(addRow);
     const legend = rows.find((row) => row.hasTooltip);
@@ -592,12 +597,23 @@
         delete cells[3].dataset.field;
         cells[3].replaceChildren(cut);
       }
-      if (selectable.has(p.state)) {
+      if (selectable(p)) {
         const box = document.createElement("input");
         box.type = "checkbox";
         box.className = "bl-select";
         box.setAttribute("aria-label", "Seleziona pratica " + p.number);
+        // A ticked row makes RICHIEDI STAMPE a filled button (the lead's screen of 27/11/2026).
+        box.addEventListener("change", () => get(".bl-prints").classList.toggle("bl-active",
+          Boolean(table.querySelector(".bl-select:checked"))));
         cells[0].append(box);
+      }
+      // An abandoned row shows a speech bubble after its state (4 of 4 ABB rows seen up close, none on LAV or APP);
+      // what it holds is not known.
+      if (p.state === "ABB") {
+        const bubble = document.createElement("span");
+        bubble.className = "bl-state-note";
+        bubble.setAttribute("aria-hidden", "true");
+        cells[7].append(bubble);
       }
       // Each code is a mark of its own in the cell's row of marks (B, BC, BM and V in the calibration screens), among
       // the other marks of an invented practice; the text reads as the truth writes it ("B V"). B's description belongs
@@ -869,5 +885,5 @@
   // nameLimit, settled, selectable, markShare, maxMarks and startingOffset are read by measure_list_font.cjs for the truth
   // (bper_simulator_truth.py).
   window.BperList = { render, directory, show: (step) => showCurrent(step), nameLimit, settled,
-    selectable: [...selectable], markShare, maxMarks, startingOffset };
+    selectable: selectableRule, markShare, maxMarks, startingOffset };
 })();
