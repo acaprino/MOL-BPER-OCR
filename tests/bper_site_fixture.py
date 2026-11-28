@@ -9,7 +9,7 @@ import re
 
 from PIL import Image
 
-from bper_synthetic_db import FUND_NAME
+from bper_synthetic_db import FUND_NAME, bstore_template
 from tools.reference_screens import reference_screens
 
 REPO = Path(__file__).resolve().parents[1]
@@ -60,6 +60,20 @@ def squash(text: str) -> str:
     return " ".join(text.split()).lower()
 
 
+# The BStore template of a request note is the same text in every BStore practice, real or synthetic: a note window
+# made only of its words and of money amounts (a round 160.000,00 is common to many practices) names nobody, so it is
+# no leak. Identifiers (DESK, FICS, property code) are not amounts and keep a window identifying.
+MONEY = re.compile(r"^[\d.,]+|\d{1,3}(?:\.\d{3})*,\d\d|[\d.,]+$")
+TEMPLATE = " | ".join(squash(MONEY.sub("", bstore_template(
+    fics="", proposal="", appraisal=appraisal, property_cents=0, home="PRIMA", requested_cents=0, property_code="")))
+    for appraisal in ("N.D.", "0,00 €"))
+
+
+def _template_only(window: str) -> bool:
+    words = squash(MONEY.sub("", window))
+    return not re.search(r"\d", words) and words in TEMPLATE
+
+
 def _ndg(value: str) -> str:
     digits = re.sub(r"\D", "", value)
     return digits.lstrip("0") or "0"
@@ -85,7 +99,8 @@ def archive_identities(roles: frozenset[str] | set[str]) -> dict[str, set[str]]:
                     found["name"].add(squash(value))
             elif key in ("note_della_richiesta", "note_scheda_privati"):
                 text = squash(value)
-                found["note"] |= {text[i:i + 40] for i in range(0, max(1, len(text) - 39), 40)}
+                found["note"] |= {window for i in range(0, max(1, len(text) - 39), 40)
+                                  if not _template_only(window := text[i:i + 40])}
     # Full names only: the list shows a name cut to its first characters, and such a prefix of a real name may
     # start a synthetic one too (or the fund's name) without naming anybody.
     names = found["name"] | {squash(FUND_NAME)}

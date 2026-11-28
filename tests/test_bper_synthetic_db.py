@@ -108,7 +108,9 @@ def test_dossier_totals_and_notes_follow_the_booked_credit_amounts() -> None:
     for row in profiles:
         assert cents(row["creditTotal"]) == sum(cents(c["amount"]) for c in row["fidi"])
         assert cents(row["guaranteeTotal"]) == sum(cents(g["amount"]) for g in row["guarantees"])
-        assert (row["creditTotal"] if "," in row["creditTotal"] else row["creditTotal"] + ",00") in row["notes"]
+        # Only the BStore template quotes the amount; a note outside the BStore is free text (test_bper_typologies).
+        if row["evidence"]:
+            assert (row["creditTotal"] if "," in row["creditTotal"] else row["creditTotal"] + ",00") in row["notes"]
         assert row["subjects"][0]["ndg"] == row["ndg"]
         assert {g["creditId"] for g in row["guarantees"]} <= {c["id"] for c in row["fidi"]}
         created = date.fromisoformat("-".join(reversed(row["created"].split("/"))))

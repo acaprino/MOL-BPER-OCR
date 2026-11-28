@@ -21,6 +21,7 @@ from bper_profiles import PAGES, load_profiles
 from bper_simulator_catalog import ensure_database, read_catalog
 from bper_simulator_truth import LIST_FONT, REQUEST_NOTE_LINES, request_note_fits
 from bper_synthetic_db import FUND_NAME, FUND_NDG, SCHEDA_TODAY, _money, synthetic_practices
+from test_bper_typologies import NOTE_MODEL
 
 REPO = Path(__file__).resolve().parents[1]
 ARCHIVE = REPO / "data" / "dataset"
@@ -69,9 +70,10 @@ GUARANTEES = {
 }
 # The fund's guarantee, per product that carries it.
 FUND_GUARANTEE = {"M.CONSAP >=80%": "CONSAP DR BIS", "M.F. PF FONDO": "GAR. FONDO P.C."}
-HEADER = re.compile(r"- Numero proposta DESK: (\d{7})\n- Valore immobile presunto: ([\d.]+,\d\d)\n"
-                    r"- Dettaglio importi mutuo:\n {7}IMPORTO RICHIESTO : ([\d.]+,\d\d) €\n")
-PARTIAL_HEADER = re.compile(r"- Dettaglio importi mutuo:\n {7}IMPORTO RICHIESTO : ([\d.]+,\d\d) €\n")
+# The BStore template of the request note: a practice with a B evidence opens with it, the others never
+# (test_bper_typologies). The calibration counted 7 of 11 notes with four header lines and 1 with the amount lines only:
+# transcriptions cut by the note box; the whole notes of the archive carry all ten lines whenever the practice is BStore.
+HEADER = NOTE_MODEL
 MONTHS_DUE = re.compile(r"(\d{3}) mesi")
 
 
@@ -537,23 +539,9 @@ def test_written_notes_span_the_real_range_of_lengths(profiles: list[dict]) -> N
     assert min(lengths) <= 400 and max(lengths) >= 2500
 
 
-# 7 of 11 real notes carry the four header lines, 1 only the amount lines, 3 none.
-def test_most_written_notes_open_with_the_desk_header(profiles: list[dict]) -> None:
-    written = _written(profiles)
-    assert 0.5 <= _share(sum(bool(HEADER.match(p["notes"])) for p in written), len(written)) <= 0.75
-
-
-def test_some_written_notes_open_with_the_amount_lines_only(profiles: list[dict]) -> None:
-    assert sum(bool(PARTIAL_HEADER.match(p["notes"])) for p in _written(profiles)) >= 2
-
-
-def test_some_written_notes_have_no_header(profiles: list[dict]) -> None:
-    assert sum(not (HEADER.match(p["notes"]) or PARTIAL_HEADER.match(p["notes"])) for p in _written(profiles)) >= 5
-
-
 def test_the_header_quotes_the_requested_amount(profiles: list[dict]) -> None:
     def quoted(p: dict) -> str | None:
-        match = HEADER.match(p["notes"]) or PARTIAL_HEADER.match(p["notes"])
+        match = HEADER.match(p["notes"])
         return match and match[match.lastindex]
 
     assert [p["key"] for p in profiles if p["notes"] and quoted(p) not in (None, _money(_cents(p["creditTotal"]), decimals=True))] == []

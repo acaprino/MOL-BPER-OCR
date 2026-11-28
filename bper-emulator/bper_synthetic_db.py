@@ -19,9 +19,9 @@ APPLICATION_ID = 1112556883
 # kinds; 4 the product table in place of the practice types; 5 the shorter branch names; 6 account numbers with
 # real-looking tails; 7 the autonomous contract and one payment for the self-employed; 8 the outgoing rows of the
 # Scheda; 9 the broker practices in place of the invented personal loans, a product code shared by two practice
-# types and one practice per real typology. Any schema or seed change bumps it, so an older file is refused (or, the
+# types and one practice per real typology; 10 the request-note template of the BStore practices only. Any schema or seed change bumps it, so an older file is refused (or, the
 # default one, set aside and rebuilt).
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 ROLE = "sintetica"
 OFFICE_CODE = "09001"
 # Invented names, none of the archive's: as on the real pages, "<code> - <name>" has at most 19 characters, the
@@ -270,6 +270,26 @@ def _money(cents: int, *, decimals: bool = False) -> str:
     whole, fraction = divmod(cents, 100)
     value = f"{whole:,}".replace(",", ".")
     return f"{value},{fraction:02d}" if decimals or fraction else value
+
+
+def bstore_template(*, fics: str, proposal: str, appraisal: str, property_cents: int, home: str,
+                    requested_cents: int, property_code: str) -> str:
+    """The lines the BStore writes at the top of a practice's request note, as every BStore practice of the archive
+    shows them (training and control, docs/guida-pef.md 4.5): ten labels in this order. A practice that did not come
+    through the BStore (BMS, BMM) has none of them. appraisal: "N.D." or an amount; home: PRIMA or SECONDA."""
+    requested = f"{_money(requested_cents, decimals=True)} €"
+    return (
+        f"- Numero Finanziamento FICS: {fics}\n"
+        f"- Numero proposta DESK: {proposal}\n"
+        f"- Importo perizia: {appraisal}\n"
+        f"- Valore immobile presunto: {_money(property_cents, decimals=True)}\n"
+        "- Immobile da ipotecare è ad uso abitativo: Si\n"
+        "- Dettaglio importi mutuo:\n"
+        f"       IMPORTO INSERIMENTO PRE-VENDITA: {requested}\n"
+        f"       IMPORTO PER {home} CASA : {requested}\n"
+        f"       IMPORTO RICHIESTO : {requested}\n"
+        f"- Codice immobile: {property_code};\n"
+    )
 
 
 def _thousand_cents(euro: int) -> int:
@@ -696,12 +716,16 @@ def _profile(con: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
         WHERE practice_key=? ORDER BY guarantee_id
     """, (key,)).fetchall()
     total = sum(c["amount_cents"] for c in credits)
-    notes = (
-        f"- Numero proposta DESK: {row['proposal']}\n"
-        f"- Valore immobile presunto: {_money(row['property_cents'], decimals=True)}\n"
-        f"- Dettaglio importi mutuo:\n       IMPORTO RICHIESTO : {_money(total, decimals=True)} €\n"
-        f"{row['name']} — {row['scenario'].upper()}. {row['narrative']}"
-    )
+    notes = f"{row['name']} — {row['scenario'].upper()}. {row['narrative']}"
+    if any(code.startswith("B") for code in row["evidence"].split()):
+        # Invented numbers in the real formats: FICS 3/7 digits, property code 7 digits; the appraisal is still to come
+        # while the practice is in Verifica Preliminare.
+        number = int(row["number"])
+        notes = bstore_template(
+            fics=f"017/{5500000 + number % 100000:07d}", proposal=row["proposal"],
+            appraisal="N.D." if row["phase"] == "VEP" else f"{_money(row['property_cents'], decimals=True)} €",
+            property_cents=row["property_cents"], home="SECONDA" if row["scenario"] == "Acquisto seconda casa" else "PRIMA",
+            requested_cents=total, property_code=f"{4700000 + number % 100000:07d}") + notes
     return {
         "key": key, "ndg": row["ndg"], "name": row["name"], "number": row["number"],
         "scenario": row["scenario"], "branch": row["branch_code"], "branchName": row["branch_name"],

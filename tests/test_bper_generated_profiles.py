@@ -21,6 +21,7 @@ from bper_synthetic_db import (
     OFFICE_CODE, OPERATORS, SCENARIOS, SCHEDA_TODAY, STAGES, _money, product_for, synthetic_practices,
     validation_age,
 )
+from test_bper_typologies import NOTE_MODEL
 
 REPO = Path(__file__).resolve().parents[1]
 ARCHIVE = REPO / "data" / "dataset"
@@ -47,8 +48,8 @@ GUARANTEES = {
 APPLICANT = re.compile(r"Richiedente di (\d{2}) anni, (pensionat[oa]|lavorat(?:ore|rice) autonom[oa]"
                        r"|dipendente a tempo indeterminato|dipendente a tempo determinato|senza datore di lavoro)\b")
 EMPLOYMENTS = {"pensionata": "pensionato", "lavoratrice autonoma": "lavoratore autonomo"}
-HEADER = re.compile(r"- Numero proposta DESK: (\d{7})\n- Valore immobile presunto: ([\d.]+,\d\d)\n"
-                    r"- Dettaglio importi mutuo:\n {7}IMPORTO RICHIESTO : ([\d.]+,\d\d) €\n")
+# The BStore template of the request note: only a practice with a B evidence opens with it (test_bper_typologies).
+HEADER = NOTE_MODEL
 SELF_EMPLOYED = ("LIBERO PROFESSIONISTA", "ARTIGIANO", "COMMERCIANTE", "AGENTE DI COMMERCIO")
 WITHOUT_EMPLOYER = ("BENESTANTE", "CASALINGA", "STUDENTE")
 STAMP = re.compile(r"(\d\d/\d\d/\d{4}) (\d\d):(\d\d) \((.+ fa)\)")
@@ -84,7 +85,7 @@ def _ndg(value: str) -> str:
 
 
 def _narrative(profile: dict) -> str:
-    """The request note after its four header lines."""
+    """The request note after its template lines, if it has them."""
     return HEADER.sub("", profile["notes"], count=1)
 
 
@@ -108,7 +109,7 @@ def _list_width(name: str) -> float:
 # Identifiers that must not repeat in the file nor reuse one of the seed: what each one reads and its format.
 IDENTIFIERS: dict[str, tuple[Callable[[list[dict]], list[str]], str]] = {
     "practice number": (lambda ps: [p["number"] for p in ps], r"\d{8}"),
-    "proposal number": (lambda ps: [HEADER.match(p["notes"])[1] for p in ps], r"\d{7}"),
+    "proposal number": (lambda ps: [m[1] for p in ps if (m := HEADER.match(p["notes"]))], r"\d{7}"),
     "scheda id": (lambda ps: [p["scheda"]["schedaId"] for p in ps if p["scheda"]], r"\d{11}"),
     "account": (lambda ps: [f["account"] for p in ps for f in p["fidi"]], r"034 9\d{3} 001[78] \d{8}"),
 }
@@ -372,8 +373,8 @@ def test_the_set_joins_the_catalogue_beside_the_seed(tmp_path: Path) -> None:
 # The request note
 # ============================================================
 def test_the_note_header_quotes_the_total_of_the_credit_lines(profiles: list[dict]) -> None:
-    assert [p["key"] for p in profiles if not HEADER.match(p["notes"])
-            or HEADER.match(p["notes"])[3] != _money(_cents(p["creditTotal"]), decimals=True)] == []
+    assert [p["key"] for p in profiles if p["evidence"] and (not HEADER.match(p["notes"])
+            or HEADER.match(p["notes"])[3] != _money(_cents(p["creditTotal"]), decimals=True))] == []
 
 
 def test_the_note_has_one_to_four_paragraphs(profiles: list[dict]) -> None:
@@ -410,7 +411,8 @@ def test_the_property_value_covers_the_mortgage(profiles: list[dict]) -> None:
         return _cents(p["creditTotal"]) / _cents(HEADER.match(p["notes"])[2])
 
     limit = {CONS_PRODUCT: 0.90}
-    assert [p["key"] for p in profiles if ratio(p) > limit.get(p["fidi"][0]["description"], 0.80)] == []
+    assert [p["key"] for p in profiles
+            if HEADER.match(p["notes"]) and ratio(p) > limit.get(p["fidi"][0]["description"], 0.80)] == []
 
 
 def test_the_request_note_is_clearly_inside_or_beyond_the_window_of_screen_9(profiles: list[dict]) -> None:
