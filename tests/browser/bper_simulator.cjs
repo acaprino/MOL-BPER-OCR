@@ -52,7 +52,8 @@ test('an operator can follow the dossier from the list through guarantees to not
     await page.getByRole('button', { name: 'Azioni pratica 99000001' }).waitFor({ timeout: 5000 });
     assert.deepEqual(await results.locator('tbody tr').allInnerTexts().then(rows => rows.map(row => row.includes('ALBA MARTINA'))), [true]);
     await page.getByRole('button', { name: 'Azioni pratica 99000001' }).click();
-    await page.getByRole('menuitem', { name: 'Visualizza Pratica' }).click();
+    // The data entry works the practice (docs/guida-pef.md 7.4): Visualizza Pratica would grey Avvia Step Succ.
+    await page.getByRole('menuitem', { name: 'Avvia Lavorazione' }).click();
     await expectStep(page, 4);
     const detail = page.locator('#detail-view');
     assert.match(await detail.innerText(), /ALBA LUCA/);

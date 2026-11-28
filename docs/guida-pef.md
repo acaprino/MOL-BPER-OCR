@@ -726,7 +726,7 @@ Come si sceglie il modo, oggi:
 | Simulatore, pratica dell’archivio | visualizzazione oltre la Verifica Preliminare | `?visualizzazione=0` |
 | Nove viste di cattura (`?capture=1`) | lavorazione, come la pratica di riferimento | non si cambia: è la taratura sulle schermate reali |
 
-Limite: nel simulatore le due voci del menu aprono la pratica allo stesso modo; il modo viene dall’indirizzo della pagina, non dalla voce scelta. Legarlo alla voce tocca una dozzina di test browser che aprono con «Visualizza Pratica» e che qui non si possono eseguire: va fatto quando ci sarà Playwright.
+Nel simulatore la voce del menu decide il modo dal 28/11/2026; un `?visualizzazione=` nell’indirizzo lo forza ancora, e le prove dal vivo lo usano.
 
 ---
 
@@ -771,14 +771,14 @@ Ordinati per effetto sulla fedeltà. «Grabber» è l’edge-agent che riconosce
 | 10 | **Casella** di selezione | il simulatore la dà alle righe APP e ABB (`selectable` in [`list.js`](../bper-emulator/site/list.js); la stessa regola è in `bper_simulator_truth.py` e in `list_font_metrics.json`) | darla alle APP e alle LAV in Proposta o Delibera, toglierla alle ABB in Istruttoria; RICHIEDI STAMPE pieno con una riga spuntata. La regola esatta resta un’ipotesi | 18 righe su 18 ([3.3](#33-elenco-pratiche)) |
 | 11 | **Icone delle Evidenze** | graffetta, fumetto, rombo, freccia e P sono estratti a sorte per le pratiche inventate | legarli ai dati: graffetta = allegati, rombo = pratica restituita, freccia = restituita da Bstore, P = segmento Privati | legenda **[O]** |
 | 12 | **Legenda Icone** e **filtri** | la legenda mostra una riga; le icone di filtro non aprono nulla | finestra con le 53 voci; «Applicazione Filtro» con le voci di Tipo, Stato, Fase, Evidenze | [2.5](#25-evidenze), [3.3](#33-elenco-pratiche) |
-| 13 | Menu ⋮: voce **Assegna** | cinque voci | sei, con Assegna fra Sospendi e Abbandona; la voce è per gli utenti autorizzati, quindi può mancare a un operatore | [3.3](#33-elenco-pratiche) |
-| 14 | **Icona della scheda** e fumetto delle righe ABB | sempre ingranaggio; nessun fumetto | occhio in visualizzazione, se la lettura di [3.4](#34-schede-in-alto-e-finestre) regge; fumetto dopo ABB | [3.4](#34-schede-in-alto-e-finestre), [2.3](#23-stato) |
+| 13 | Menu ⋮: voce **Assegna** | **corretto il 28/11/2026**: sei voci, con Assegna fra Sospendi e Abbandona | — | [3.3](#33-elenco-pratiche) |
+| 14 | **Icona della scheda** e fumetto delle righe ABB | icona **corretta il 28/11/2026**: «Avvia Lavorazione» apre in lavorazione con l’ingranaggio, «Visualizza Pratica» in visualizzazione con l’occhio (scorciatoia commentata: un solo caso per l’ingranaggio); il fumetto dopo ABB manca ancora | fumetto dopo ABB | [3.4](#34-schede-in-alto-e-finestre), [2.3](#23-stato) |
 | 15 | Scheda **Note a Istruttoria** | **corretto il 28/11/2026**: la scheda si apre con «Precedente nota all’Istruttoria» (tre aree vuote) e «Nota all’istruttoria», la cui nota comincia con quella della richiesta e prosegue con «Note BPI Mutui:»; nessun campo estratto, e lo stato di cattura resta l’ultima vista. Manca ancora la prova che il riconoscitore dell’edge-agent non la scambi per la vista 9 | — | [4.5](#45-note-da-richiesta) |
 | 16 | Etichetta di **APP** | «Approvata», scelta come ipotesi | nessuna modifica: «Approvata» è fra i sei stati del filtro | [2.3](#23-stato) |
 | 17 | Apertura della **Scheda Privati** | pulsante nella console | pagina BSpace «Le mie procedure» con le due voci. Bassa priorità: in fase Checklist la Scheda non si apre | [capitolo 5](#5-scheda-privati) |
 | 18 | **Fidi e ruoli** delle pratiche inventate | **corretto il 28/11/2026**: primo fido «M.FOND.PRIVATI» (o l’inventato «M. IPOTECARIO» per i mutui su casa già posseduta), garanzia personale «FID LIM INATTO», garanti come «Nuovo Garante/nuovo Datore Di Pegno», cointestatari come ultima riga «Cointestazione» con il nome congiunto. Restano inventati i tooltip dei fidi diversi da M.CONSAP e la seconda linea «P. SPESE» | — | [2.6](#26-soggetti-e-ruoli), [2.7](#27-fidi-e-garanzie) |
 
-Il prossimo per rapporto fra costo ed effetto è lo scarto 14 con il 13, l’**apertura dal menu**: «Avvia Lavorazione» e «Visualizza Pratica» aprono ancora la pratica allo stesso modo. Il carattere **Lato** dell’Elenco Pratiche chiede una ritaratura a due grandezze: nelle schermate reali le intestazioni sono circa il 15% più alte del testo delle righe, mentre il simulatore le disegna uguali **[O]**.
+Il prossimo per rapporto fra costo ed effetto è lo scarto 6, la **testata variabile** («Evidenze:», «UNIPOL:», «Dest. nuova privacy», Segmento Comportamentale): testo accanto a Filiale relazione, che è un campo. Il carattere **Lato** dell’Elenco Pratiche chiede una ritaratura a due grandezze: nelle schermate reali le intestazioni sono circa il 15% più alte del testo delle righe, mentre il simulatore le disegna uguali **[O]**.
 
 **Rischio di scheda sbagliata.** «Note a Istruttoria» sta accanto a «Note da Richiesta», ha la stessa cornice e una nota che comincia con le stesse righe e prosegue con altre («Note BPI Mutui:»). Se il grabber la prende per la vista 9, `note_della_richiesta` riceve un testo credibile e più lungo del vero: un errore che a colpo d’occhio non si vede. Oggi nessuna prova lo copre (scarto 15).
 

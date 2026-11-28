@@ -64,7 +64,8 @@
   // The scroll of screens 1 and 2: the Stato and the Data Ass./Del. labels where the reference screenshots have them.
   const startingOffset = 181;
   const extendedOffset = 418;
-  const menuItems = ["Avvia Lavorazione", "Visualizza Pratica", "Monitoraggio Pratica", "Sospendi", "Abbandona"];
+  // The six items of the lead's screen of 27/11/2026 (Assegna is for authorised users only, docs/guida-pef.md 3.3).
+  const menuItems = ["Avvia Lavorazione", "Visualizza Pratica", "Monitoraggio Pratica", "Sospendi", "Assegna", "Abbandona"];
   const opening = new Set(menuItems.slice(0, 2));
   // Hover boxes follow the pointer: reference 3 has the evidence box 11 px right of and 6 px below the
   // arrow tip (about 15 and 9 video px at 100% zoom).
@@ -668,7 +669,8 @@
       const opens = opening.has(item.textContent);
       if (opens) ghost();
       closeMenu();
-      if (opens) openPractice(menuFor.practice);
+      // The item decides the mode: Avvia Lavorazione works the practice, Visualizza Pratica only shows it.
+      if (opens) openPractice(menuFor.practice, item.textContent === "Visualizza Pratica" ? "visualizzazione" : "lavorazione");
     });
     menu.addEventListener("keydown", (event) => {
       const index = items.indexOf(document.activeElement);

@@ -97,7 +97,7 @@ test('the row actions menu opens the practice', async t => {
     const page = await renderList(t);
     await page.getByRole('button', { name: 'Azioni pratica 80000' }).click();
     assert.deepEqual(await page.getByRole('menuitem').allInnerTexts(),
-        ['Avvia Lavorazione', 'Visualizza Pratica', 'Monitoraggio Pratica', 'Sospendi', 'Abbandona']);
+        ['Avvia Lavorazione', 'Visualizza Pratica', 'Monitoraggio Pratica', 'Sospendi', 'Assegna', 'Abbandona']);
     await page.getByRole('menuitem', { name: 'Visualizza Pratica' }).click();
     assert.equal(await page.locator('#selection').innerText(), 'opened;');
     assert.equal(await page.getByRole('menu').count(), 0);

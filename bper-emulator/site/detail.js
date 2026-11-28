@@ -278,6 +278,7 @@
     activeDescription = null;
     practice = p;
     viewOnly = visualizzazione;
+    container.dataset.mode = viewOnly ? "visualizzazione" : "lavorazione";
     nav = { shape: extra()?.navigatorOf(p, viewOnly) ?? PLAIN };
     drawn = "";
     const branch = escapeText([p.branch, p.branchName].filter(Boolean).join(" - "));

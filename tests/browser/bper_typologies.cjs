@@ -104,3 +104,32 @@ test('Note da Richiesta brings the request note back after Note a Istruttoria', 
     await page.locator('[data-field="note_della_richiesta"]').waitFor({ timeout: 4000 });
     assert.equal(await page.locator('[data-panel="istruttoria"]').isVisible(), false);
 });
+
+// The row menu decides how the practice opens (docs/guida-pef.md 7.4, owner's decision of 28/11/2026): Avvia
+// Lavorazione works it (buttons enabled, a gear on the tab), Visualizza Pratica only shows it (buttons greyed, an eye).
+async function fromMenu(t, key, item) {
+    const page = await open(t, key, 1);
+    await page.locator('.bl-scroll .bl-kebab').first().click();
+    await page.getByRole('menuitem', { name: item }).click();
+    await page.locator('#detail-view .pd-subjects').waitFor({ timeout: 15000 });
+    return page;
+}
+
+test('the row menu has six items, Assegna between Sospendi and Abbandona', async t => {
+    const page = await open(t, 'tip-12', 1);
+    await page.locator('.bl-scroll .bl-kebab').first().click();
+    await page.getByRole('menuitem').first().waitFor({ timeout: 3000 });
+    assert.deepEqual(await page.getByRole('menuitem').allInnerTexts(),
+        ['Avvia Lavorazione', 'Visualizza Pratica', 'Monitoraggio Pratica', 'Sospendi', 'Assegna', 'Abbandona']);
+});
+
+for (const [item, mode, disabled, icon] of [
+    ['Avvia Lavorazione', 'lavorazione', 'false', '.pef-gear'], ['Visualizza Pratica', 'visualizzazione', 'true', '.pef-eye']]) {
+    test(`${item} opens the practice in ${mode}`, async t => {
+        const page = await fromMenu(t, 'tip-12', item);
+        assert.equal(await page.locator('#detail-view').getAttribute('data-mode'), mode);
+        const next = page.locator('#detail-view').getByRole('button', { name: /Avvia Step Succ/ });
+        assert.equal(await next.first().getAttribute('aria-disabled'), disabled);
+        assert.equal(await page.locator(`#practice-tab ${icon}`).isVisible(), true);
+    });
+}

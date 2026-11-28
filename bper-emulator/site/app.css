@@ -66,6 +66,10 @@ body.console > main { display: grid; grid-template-columns: minmax(0, 1fr) 252px
 .pef-nav .pef-grid { width: 13px; height: 11px; fill: #7c9092; stroke: #e2eaea; }
 .pef-nav .pef-gear { stroke: #84acb5; fill: #d3f1f5; }
 .pef-gear .pef-teeth { stroke-width: 2; stroke-dasharray: 2 1.93; }
+/* The practice tab shows how the practice was opened: a gear when worked, an eye when only shown. */
+.pef-nav .pef-eye { display: none; stroke: #1b8b98; }
+#practice-tab[data-mode="visualizzazione"] .pef-gear { display: none; }
+#practice-tab[data-mode="visualizzazione"] .pef-eye { display: block; }
 /* Close crosses are thin 9px lines in the tab's text colour. */
 .pef-nav i { position: relative; flex: none; width: 9px; height: 9px; margin: 2px 0 0 auto; }
 .pef-nav i::before, .pef-nav i::after {

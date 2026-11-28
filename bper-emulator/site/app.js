@@ -251,16 +251,27 @@
       return;
     }
     byId("practice-caption").textContent = "PEF 2.0 - Pratica: " + profile.number;
+    renderDetail(profile);
+  }
+
+  // mode: the row menu's choice ("lavorazione" or "visualizzazione"); an explicit ?visualizzazione= in the address wins,
+  // and without either the detail page decides (detail.js).
+  function renderDetail(profile, mode = null) {
+    const forced = new URLSearchParams(location.search).has("visualizzazione");
     window.BperDetail.render(detail, profile, {
       onState: n => { if (active === profile && step >= 4) showStep(n, false); },
+      ...(mode && !forced ? { visualizzazione: mode === "visualizzazione" } : {}),
     });
+    // shortcut: gear in lavorazione and eye in visualizzazione, from one 2025 practice against the 2026 ones (different
+    // years and versions too, docs/guida-pef.md 3.4); replace when a frame shows both icons in the same version
+    tabs.detail.dataset.mode = detail.dataset.mode;
   }
 
   function renderList() {
     const profile = active;
     // Ignore delayed blur/scroll from a panel which navigation just closed.
     window.BperList.render(list, profile, {
-      openPractice: () => openFromMenu(() => showStep(4)),
+      openPractice: (_, mode) => openFromMenu(() => { renderDetail(active, mode); showStep(4); }),
       onState: n => { if (active === profile && step <= 3 && !results) showStep(n, false); },
     });
   }
@@ -314,7 +325,7 @@
     results = found;
     opened.add("list");
     window.BperList.render(list, null, {
-      results: found, filters, openPractice: p => openFromMenu(() => openFromResults(p)), onState: () => {},
+      results: found, filters, openPractice: (p, mode) => openFromMenu(() => openFromResults(p, mode)), onState: () => {},
     });
     showList();
   }
@@ -326,8 +337,9 @@
     syncUrl();
   }
 
-  function openFromResults(profile) {
+  function openFromResults(profile, mode = null) {
     if (profile !== active) selectPractice(profile);
+    if (mode) renderDetail(profile, mode);
     showStep(4);
   }
 
