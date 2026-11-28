@@ -17,7 +17,7 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
 
 ## Start here
 
-- For the bank operator's steps, clues on screen and field list read [the data-entry guide](docs/flusso-data-entry.md).
+- For the bank operator's steps, clues on screen and field list read [the data-entry guide](docs/guida-pef.md).
 - The desktop replica and its history default to `backup/` next to the entry script or portable executable. Release archives include that directory empty.
 - For crash recovery, drafts, backup paths and offline export read [session recovery](docs/recupero-sessioni.md).
 - For per-practice guidance, revisits, acknowledgements and missing views read [edge navigation](docs/navigazione-edge.md).
@@ -123,7 +123,7 @@ dedicated regressions in `test_pipeline_retry_subjects.py`, `test_page_metadata.
 `test_gui_config.py`. The offline LiLT training and evaluation package (`src/training/`) is covered by
 `test_training_alignment.py`, `test_training_dataset.py`, `test_training_model.py` and
 `test_training_evaluation.py` and `test_training_ocr_runner.py`. Archive coverage lives in
-`test_dataset_archive.py`. For the remote fast suite, `tools/modal_tests.py` describes the Modal runner and its fixtures.
+`test_dataset_archive.py`. Tests run on Modal, not on this machine (owner's rule of 28/11/2026): `tools/modal_tests.py` is the runner. It uploads the code, the practice archive `data/dataset` (its values included) and `tests/fixtures`. The browser tests of `tests/browser/` do not run there yet.
 
 `test_page_classifier.py` needs torch and runs DINOv2 on CPU (~20s) against the prototypes the app
 ships; it skips via `pytest.importorskip` where torch is absent. It rebuilds the

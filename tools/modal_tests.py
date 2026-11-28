@@ -2,8 +2,9 @@
 
     env -u HTTPS_PROXY -u HTTP_PROXY .venv/Scripts/python.exe -m modal run tools/modal_tests.py --args "tests/test_training_dataset.py -q"
 
-The container has what the fast lane needs, with Qt offscreen, torch and transformers for the training cases. Run
-the fast lane (``-m "not slow"``): the DINOv2 cases need files that stay out of the upload, like tests/fixtures.
+The container has what the fast lane needs, with Qt offscreen, torch and transformers for the training cases, the
+practice archive (data/dataset) and tests/fixtures: the tests of the simulator and of the archive read them. Run the
+fast lane (``-m "not slow"``).
 """
 
 from __future__ import annotations
@@ -32,11 +33,14 @@ image = (
     .add_local_file(str(ROOT / "gui_app.py"), f"{REPO}/gui_app.py")
     .add_local_file(str(ROOT / "main.py"), f"{REPO}/main.py")
     .add_local_file(str(ROOT / "build_exe.bat"), f"{REPO}/build_exe.bat")
+    .add_local_file(str(ROOT / "requirements.txt"), f"{REPO}/requirements.txt")
+    .add_local_file(str(ROOT / "README.md"), f"{REPO}/README.md")
+    .add_local_dir(str(ROOT / "data" / "dataset"), f"{REPO}/data/dataset")
     .add_local_dir(str(ROOT / "prompts"), f"{REPO}/prompts")
     .add_local_dir(str(ROOT / "src"), f"{REPO}/src",
                    ignore=["edge-agent/backup/**", "edge-agent/assets/**/*.pt", "edge-agent/assets/**/*.png",
                            "**/__pycache__/**"])
-    .add_local_dir(str(ROOT / "tests"), f"{REPO}/tests", ignore=["fixtures/**", "**/__pycache__/**"])
+    .add_local_dir(str(ROOT / "tests"), f"{REPO}/tests", ignore=["**/__pycache__/**"])
     .add_local_dir(str(ROOT / "tools"), f"{REPO}/tools", ignore=["**/__pycache__/**"])
     .add_local_dir(str(ROOT / "bper-emulator"), f"{REPO}/bper-emulator", ignore=["**/__pycache__/**"])
 )
