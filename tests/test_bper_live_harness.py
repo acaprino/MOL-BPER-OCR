@@ -58,6 +58,7 @@ def test_a_practice_can_be_declared_in_visualizzazione() -> None:
     assert (scenario["practices"], scenario["modes"]) == (["sim-006"], {"sim-006": "visualizzazione"})
 
 
+# The data entry opens a practice with "Avvia Lavorazione" (owner's decision of 28/11/2026, docs/guida-pef.md 7.4).
 def test_a_practice_without_a_mode_is_in_lavorazione() -> None:
     assert lt.load_scenario(_scenario())["modes"] == {"sim-006": "lavorazione"}
 

@@ -89,6 +89,7 @@ PAGE_FAMILY = {
 # per screen are expected.
 PAGE_ONLY_FAMILIES = {"elenco"}
 PRACTICE_MODES = {"lavorazione", "visualizzazione"}
+DEFAULT_MODE = "lavorazione"
 HOVER_TARGETS = {"evidence", "tipo", "fido", "guarantee-1", "guarantee-2"}
 SCROLL_TARGETS = {"start", "middle", "end"}
 TAB_TARGETS = {"fidi", "note"}
@@ -145,15 +146,19 @@ def _geometry(value: Any) -> Dict[str, Any]:
 
 
 def _practices(value: Any) -> Tuple[List[str], Dict[str, str]]:
-    """Practice keys in order, and the mode each one is opened in (lavorazione unless stated)."""
+    """Practice keys in order, and the mode each one is opened in (lavorazione unless stated).
+
+    The data entry opens a practice with "Avvia Lavorazione" (owner's decision, docs/guida-pef.md 7.4); a scenario
+    states "visualizzazione" where it needs the read-only page.
+    """
     if not (isinstance(value, list) and value):
         raise ScenarioError("'practices' must list the practice keys the steps use")
     keys: List[str] = []
     modes: Dict[str, str] = {}
     for entry in value:
-        key, mode = (entry, "lavorazione") if isinstance(entry, str) else (
+        key, mode = (entry, DEFAULT_MODE) if isinstance(entry, str) else (
             entry.get("key") if isinstance(entry, dict) else None,
-            entry.get("mode", "lavorazione") if isinstance(entry, dict) else None)
+            entry.get("mode", DEFAULT_MODE) if isinstance(entry, dict) else None)
         if not isinstance(key, str) or not key:
             raise ScenarioError(f"a practice is a key or an object with 'key', got {entry!r}")
         if mode not in PRACTICE_MODES:

@@ -49,7 +49,7 @@ una pratica in visualizzazione e una in lavorazione). Il formato è validato da 
 segue il puntatore, `fido`, `guarantee-1`, `guarantee-2`), `unhover`, `scroll-page` (scorre la pagina PEF 2.0 di una
 vista alla volta fino in fondo, con una sosta a ogni posizione), `resize`, `wait`, ognuna con `dwell_ms`
 facoltativo. In `practices` ogni pratica è una chiave o un oggetto `{"key": "sim-018", "mode": "visualizzazione"}`
-(predefinito `lavorazione`). Nell'emulatore il modo vale per tutta la pagina (`?visualizzazione=1`), quindi
+(predefinito `lavorazione`, come il data entry, che apre con «Avvia Lavorazione»). Nell'emulatore il modo vale per tutta la pagina (`?visualizzazione=1`), quindi
 l'operatore ricarica la pagina quando la pratica successiva è nell'altro modo. In visualizzazione «Avvia Step Succ.»
 è disattivato e Gestione Fidi si apre dal navigatore. Le posizioni di `scroll-list` (inizio, metà, fine) si leggono
 dalla lista al momento, non da costanti, così reggono ai cambi della lista.

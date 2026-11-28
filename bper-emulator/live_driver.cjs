@@ -110,6 +110,9 @@ async function evaluate(page, expression) {
     return result.value;
 }
 
+// A practice without a stated mode opens as the data entry does, with Avvia Lavorazione (live_test.py DEFAULT_MODE).
+const DEFAULT_MODE = 'lavorazione';
+
 // The page as an operator opens it: native waits unless the scenario turns them off, the practice's mode.
 function pageUrl(base, scenario, mode) {
     const url = new URL(base);
@@ -120,7 +123,7 @@ function pageUrl(base, scenario, mode) {
 
 function firstMode(scenario) {
     const first = scenario.steps.find(step => step.practice);
-    return first ? (scenario.modes || {})[first.practice] || 'lavorazione' : 'lavorazione';
+    return first ? (scenario.modes || {})[first.practice] || DEFAULT_MODE : DEFAULT_MODE;
 }
 
 // ------------------------------------------------------------------ Chrome
@@ -294,7 +297,7 @@ class Operator {
     // The mode is page-wide in the emulator (?visualizzazione=1), as the real application sets it per practice
     // before the page opens: a practice in the other mode needs the page loaded again.
     async ensureMode(key) {
-        const mode = (this.scenario.modes || {})[key] || 'lavorazione';
+        const mode = (this.scenario.modes || {})[key] || DEFAULT_MODE;
         if (mode === this.mode) return;
         this.mode = mode;
         emit('action', { do: 'mode-reload', practice: key, mode });
