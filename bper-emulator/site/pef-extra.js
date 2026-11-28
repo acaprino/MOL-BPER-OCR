@@ -62,25 +62,33 @@
   // whether Istruttoria starts with Note alla Restituzione, the deliberating body under Delibera, whether the practice
   // passed through Richiesta (that group, Modulistica and the extra buttons of Gestione Fidi e Garanzie come together),
   // whether every step is done, and the Istruttoria item the list stops at. Worked, the navigator of the reference
-  // screenshots. Only an invented practice passes through Richiesta, drawn from its key.
-  // shortcut: a real practice never shows the Richiesta group, the archive does not record it (3 calibration practices
-  // of 13 have it); give the profile a field for it once the archive records it.
+  // screenshots. A practice passed through Richiesta when it was not born in the BStore: the list codes BMS and BMM have
+  // the group and its extras, BMB has none (archive: 5 practices of 5 against 0 of 11; recordings: 10 against 8, the
+  // credit line "In Lavoraz." in both; docs/guida-pef.md 2.8).
+  // shortcut: any other code (the invented BPS, a list never captured) counts as BStore, and one archive practice of
+  // the five has the extras without the group; give the profile a field once a practice shows another combination.
+  // A worked practice has them too, with the buttons enabled (the recordings show them on worked practices): the
+  // reference navigator plus the Richiesta group. A worked BStore practice, like the reference one, is unchanged.
+  const viaRequest = practice => ["BMS", "BMM"].includes(practice.typeCode);
+
   function navigatorOf(practice, viewOnly) {
     const plain = { groups: ["VEP", "IST", "PRO", "PAR", "DEL"], phase: null, returned: false, body: "", request: false,
       done: false, until: null };
-    if (!viewOnly) return plain;
+    const request = viaRequest(practice);
+    const withRequest = groups => request ? [groups[0], "RIC", ...groups.slice(1)] : groups;
+    if (!viewOnly) return request ? { ...plain, groups: withRequest(plain.groups), request } : plain;
     const phase = ["VEP", "IST", "PRO", "DEL"].includes(practice.phase) ? practice.phase : "IST";
     if (!invented(practice)) {
       // Approved: every step ticked. Istruttoria (or unknown): the steps up to Gestione Fidi e Garanzie, ticked, and no
       // later group. Proposta: Istruttoria complete and no Parere (4, 7 and 1 practices of the calibration fold).
-      if (practice.state === "APP") return { ...plain, done: true };
-      if (phase === "IST") return { ...plain, groups: ["VEP", "IST"], done: true, until: "fidi" };
-      return { ...plain, groups: phase === "PRO" ? ["VEP", "IST", "PRO", "DEL"] : plain.groups, phase };
+      if (practice.state === "APP") return { ...plain, groups: withRequest(plain.groups), request, done: true };
+      if (phase === "IST") return { ...plain, groups: withRequest(["VEP", "IST"]), request, done: true, until: "fidi" };
+      return { ...plain, groups: withRequest(phase === "PRO" ? ["VEP", "IST", "PRO", "DEL"] : plain.groups), request, phase };
     }
     const next = random(practice.key + "|navigatore");
-    const [request, parere, returned, region] = [next() < 0.5, next() < 0.6, next() < 0.3,
+    // The first draw once decided Richiesta: it is still taken, so the other three stay what they were.
+    const [, parere, returned, region] = [next(), next() < 0.6, next() < 0.3,
       REGIONS[Math.floor(next() * REGIONS.length)]];
-    const withRequest = groups => request ? [groups[0], "RIC", ...groups.slice(1)] : groups;
     const body = `UFF.AN.E<br>CONC.CR.${region}-...`;
     const groups = withRequest(["VEP", "IST", "PRO", ...(parere ? ["PAR"] : []), "DEL"]);
     // Approved or abandoned like the archive's practices (generated-set-02): every step done, or Istruttoria up to

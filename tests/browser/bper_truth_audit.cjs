@@ -45,9 +45,13 @@ before(() => {
     const pensioner = all.find(p => p.scheda?.fields.professione_principale === 'PENSIONATO');
     const twoRows = all.find(p => p.scheda?.details.outgoings.length === 2);
     const selfEmployed = all.find(p => p.scheda?.fields.tipo_contratto === 'LAVORATORE AUTONOMO');
+    // A worked practice not of the BStore has two more buttons on Gestione Fidi e Garanzie, which push the guarantees
+    // down: the one with the most guarantees (sim-007 is one with a single guarantee).
+    const pushed = all.filter(p => ['BMS', 'BMM'].includes(p.typeCode))
+        .sort((a, b) => b.guarantees.length - a.guarantees.length)[0];
     // With the two invented names just under and over the width of the list's Denom. cell. The first with two rows is
     // the demo today: a key is audited once.
-    practices = [...new Set(['demo', 'sim-006', 'sim-007', pensioner.key, twoRows.key, selfEmployed.key,
+    practices = [...new Set(['demo', 'sim-006', 'sim-007', pensioner.key, twoRows.key, selfEmployed.key, pushed.key,
         'fittizia-sotto', 'fittizia-sopra'])].join(',');
 });
 

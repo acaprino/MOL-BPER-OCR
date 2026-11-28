@@ -492,21 +492,40 @@ test('in visualizzazione the navigator follows the phase of the practice', async
     }
 });
 
-test('in visualizzazione some practices passed through Richiesta and returned ones list Note alla Restituzione', async t => {
+// A practice passed through Richiesta when it was not born in the BStore: the list codes BMS and BMM, never BMB
+// (archive 5 practices of 5 against 0 of 11, recordings 10 against 8; docs/guida-pef.md 2.8).
+const NOT_BSTORE = ['BMS', 'BMM'];
+// The first invented practices of each channel that offer Gestione Fidi e Garanzie, those not of the BStore first.
+async function ofEachChannel(page, each = 4) {
+    const invented = (await catalog(page)).filter(p => p.role === 'sintetica' && p.availableSteps.includes(5));
+    const picked = [true, false].flatMap(through =>
+        invented.filter(p => p.typeCode && NOT_BSTORE.includes(p.typeCode) === through).slice(0, each));
+    assert.ok(NOT_BSTORE.includes(picked[0]?.typeCode) && picked.at(-1)?.typeCode === 'BMB', 'the catalogue lacks a channel');
+    return picked;
+}
+
+test('in visualizzazione the Richiesta group follows the list code', async t => {
+    const page = await open(t, '?practice=demo&loading=off#5');
+    for (const p of await ofEachChannel(page)) {
+        await page.goto(`${base}/?practice=${p.key}&loading=off&visualizzazione=1#5`);
+        await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
+        const richiesta = await sidebar(page).locator('[data-group="RIC"]').count();
+        assert.equal(richiesta, NOT_BSTORE.includes(p.typeCode) ? 1 : 0, `${p.key} ${p.typeCode}`);
+    }
+});
+
+test('in visualizzazione returned practices list Note alla Restituzione', async t => {
     const page = await open(t, '?practice=demo&loading=off#5');
     const practices = (await catalog(page)).filter(p => p.role === 'sintetica' && p.availableSteps.includes(5)).slice(0, 24);
-    const found = { richiesta: 0, without: 0, returned: 0 };
+    let returned = 0;
     for (const p of practices) {
         await page.goto(`${base}/?practice=${p.key}&loading=off&visualizzazione=1#5`);
         await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
-        const view = await sidebar(page).evaluate(node => ({
-            groups: [...node.querySelectorAll('[data-group]')].map(group => group.dataset.group),
-            items: [...node.querySelectorAll('[data-group="IST"] ~ .pd-subitem')].map(item => item.textContent.trim()),
-        }));
-        found[view.groups.includes('RIC') ? 'richiesta' : 'without']++;
-        if (view.items[0] === 'Note alla Restituzione') found.returned++;
+        const items = await sidebar(page).evaluate(node =>
+            [...node.querySelectorAll('[data-group="IST"] ~ .pd-subitem')].map(item => item.textContent.trim()));
+        if (items[0] === 'Note alla Restituzione') returned++;
     }
-    assert.ok(found.richiesta && found.without && found.returned, JSON.stringify(found));
+    assert.ok(returned, 'no returned practice among the first 24');
 });
 
 test('a real practice in visualizzazione shows no invented deliberating body', async t => {
@@ -706,7 +725,7 @@ test('in visualizzazione an invented abandoned practice stops at the steps it re
 
 // The Richiesta group comes with Modulistica in Funzioni and, on Gestione Fidi e Garanzie, Ripristina situazione in
 // essere, Aggiungi Fido with Revisione dei Fidi a Revoca, and Aggiungi Omnibus: 3 of the 13 calibration practices have
-// them all, the other 10 none (also the main recording, spec 9 and 10.2, and MOL 05).
+// them all, the other 10 none (also the main recording, spec 9 and 10.2, and MOL 05). Which practices: NOT_BSTORE above.
 const EXTRAS = ['Ripristina situazione in essere', 'Aggiungi Fido', 'Aggiungi Omnibus'];
 async function extrasOf(page) {
     const credit = page.locator('[data-panel="credit"]');
@@ -719,9 +738,8 @@ async function extrasOf(page) {
 
 test('with the Richiesta group come Modulistica, Ripristina, Aggiungi Fido, Revisione dei Fidi a Revoca and Aggiungi Omnibus', async t => {
     const page = await open(t, '?practice=demo&loading=off#5');
-    const practices = (await catalog(page)).filter(p => p.role === 'sintetica' && p.availableSteps.includes(5)).slice(0, 16);
     const found = { richiesta: 0, without: 0 };
-    for (const p of practices) {
+    for (const p of await ofEachChannel(page)) {
         await page.goto(`${base}/?practice=${p.key}&loading=off&visualizzazione=1#5`);
         await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
         const richiesta = await sidebar(page).locator('[data-group="RIC"]').count();
@@ -739,25 +757,53 @@ test('in visualizzazione the extras of the Richiesta group are greyed', async t 
         out.push(String(await credit.getByRole('checkbox', { name: 'Revisione dei Fidi a Revoca' }).evaluate(box => box.disabled)));
         return out;
     };
-    // Only an invented practice passes through Richiesta (its key draws it), and only in visualizzazione.
     const page = await open(t, '?practice=demo&loading=off#5');
-    const invented = (await catalog(page)).filter(x => x.role === 'sintetica' && x.availableSteps.includes(5));
-    let found = false;
-    for (const x of invented.slice(0, 16)) {
-        await page.goto(`${base}/?practice=${x.key}&loading=off&visualizzazione=1#5`);
-        await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
-        if (!await sidebar(page).locator('[data-group="RIC"]').count()) continue;
-        assert.deepEqual(await states(page), ['true', 'true', 'true', 'true'], x.key);
-        found = true;
-        break;
-    }
-    assert.ok(found, 'no invented practice with the Richiesta group');
+    const [x] = await ofEachChannel(page, 1);
+    await page.goto(`${base}/?practice=${x.key}&loading=off&visualizzazione=1#5`);
+    await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
+    assert.deepEqual(await states(page), ['true', 'true', 'true', 'true'], x.key);
 });
 
-test('a real practice shows no Richiesta group nor its extras, whatever its record carries', async t => {
-    const page = await openAlone(t, { phase: 'IST', state: 'ABB', request: true });
+// The recordings show the extras on worked practices, with the credit line "In Lavoraz." (docs/guida-pef.md 2.8).
+test('a worked practice not of the BStore shows the Richiesta group with its extras enabled', async t => {
+    const page = await open(t, '?practice=demo&loading=off#5');
+    const [x] = await ofEachChannel(page, 1);
+    await page.goto(`${base}/?practice=${x.key}&loading=off#5`);
+    await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
+    assert.equal(await sidebar(page).locator('[data-group="RIC"]').count(), 1, x.key);
+    assert.deepEqual(await extrasOf(page), [1, 1, 1, 1, 1], x.key);
+    const credit = page.locator('[data-panel="credit"]');
+    for (const name of EXTRAS)
+        assert.equal(await credit.getByRole('button', { name, exact: true }).getAttribute('aria-disabled'), 'false', name);
+});
+
+// At the capture window (842 x 617) the extras push the guarantees down by 17 px: with two credit lines or three
+// guarantees the table still ends at 555 px and the tooltips of states 7 and 8 at 541 px (measured in headless Chrome).
+test('at the capture window the guarantees of a worked practice not of the BStore stay in view', async t => {
+    const page = await open(t, '?practice=demo&loading=off#5');
+    const invented = (await catalog(page)).filter(p => p.role === 'sintetica' && NOT_BSTORE.includes(p.typeCode));
+    const most = invented.sort((a, b) => b.guarantees.length - a.guarantees.length)[0];
+    await page.setViewportSize({ width: 842, height: 617 });
+    await page.goto(`${base}/?practice=${most.key}&capture=1&loading=off#5`);
+    await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
+    const bottoms = await page.locator('[data-panel="credit"] .pd-guarantees table').first()
+        .evaluate(table => [...table.querySelectorAll('tbody tr')].map(row => row.getBoundingClientRect().bottom));
+    assert.equal(bottoms.length, most.guarantees.length);
+    assert.ok(Math.max(...bottoms) <= 617, `${most.key}: ${bottoms}`);
+});
+
+test('a real practice of the BStore shows no Richiesta group nor its extras, whatever its record carries', async t => {
+    const page = await openAlone(t, { phase: 'IST', state: 'ABB', typeCode: 'BMB', request: true });
     await page.evaluate(() => BperDetail.show(5));
+    assert.equal(await sidebar(page).locator('[data-group="RIC"]').count(), 0);
     assert.deepEqual(await extrasOf(page), [0, 0, 0, 0, 0]);
+});
+
+test('a real practice with the list code of a mediator shows the Richiesta group with its extras', async t => {
+    const page = await openAlone(t, { phase: 'IST', state: 'ABB', typeCode: 'BMM' });
+    await page.evaluate(() => BperDetail.show(5));
+    assert.equal(await sidebar(page).locator('[data-group="RIC"]').count(), 1);
+    assert.deepEqual(await extrasOf(page), [1, 1, 1, 1, 1]);
 });
 
 // ---- Avvertenza ----
