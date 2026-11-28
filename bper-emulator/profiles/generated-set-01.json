@@ -34,8 +34,8 @@
     },
     {
      "ndg": "96104538",
-     "name": "BERSELLI CHIARA",
-     "role": "Cointestatario"
+     "name": "GUALANDRI SIMONE BERSELLI CHIARA",
+     "role": "Cointestazione"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5604217\n- Numero proposta DESK: 9910382\n- Importo perizia: 230.000,00 €\n- Valore immobile presunto: 230.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 168.000,00 €\n       IMPORTO PER PRIMA CASA : 168.000,00 €\n       IMPORTO RICHIESTO : 168.000,00 €\n- Codice immobile: 4804217;\nRichiesta di mutuo prima casa di € 168.000, durata 25 anni, per l'acquisto di un trilocale con autorimessa a Modena, zona Crocetta. Compromesso registrato, rogito previsto entro febbraio 2027; perizia in corso, valore di stima atteso in linea con il prezzo di € 230.000.\nRichiedente di 34 anni, dipendente a tempo indeterminato presso CORVINA SISTEMI S.R.L. dal 2017 come sviluppatore software, netto mensile € 2.180 su 14 mensilità. La cointestataria, convivente, è infermiera presso una struttura privata con netto di € 1.650 mensili. Attualmente in affitto con canone di € 720, che cesserà con l'acquisto.\nDa CRIF un finanziamento auto con rata di € 245, residuo 19 mesi. Rata del mutuo stimata in € 780, rapporto rata/reddito complessivo al 24%. Anticipo coperto con risparmi propri e donazione dei genitori della cointestataria.",
@@ -45,11 +45,11 @@
     {
      "id": "F1",
      "account": "034 9104 0017 06447281",
-     "description": "M. CASA",
+     "description": "M.FOND.PRIVATI",
      "due": "31/10/2051",
      "amount": "168.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310101 - MUTUO ACQUISTO ABITAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     }
    ],
@@ -163,11 +163,11 @@
     {
      "id": "F1",
      "account": "034 9102 0017 03343987",
-     "description": "M. SURROGA",
+     "description": "M.FOND.PRIVATI",
      "due": "31/08/2041",
      "amount": "132.418,37",
      "operation": "In Lavoraz.",
-     "tooltip": "310202 - MUTUO PER PORTABILITÀ",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     }
    ],
@@ -408,8 +408,8 @@
     },
     {
      "ndg": "96338105",
-     "name": "NOCENTINI SARA",
-     "role": "Cointestatario"
+     "name": "TADDEUCCI LORENZO NOCENTINI SARA",
+     "role": "Cointestazione"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5608342\n- Numero proposta DESK: 9910503\n- Importo perizia: N.D.\n- Valore immobile presunto: 330.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 222.500,00 €\n       IMPORTO PER PRIMA CASA : 222.500,00 €\n       IMPORTO RICHIESTO : 222.500,00 €\n- Codice immobile: 4808342;\nAcquisto e ristrutturazione di una porzione di colonica a Sesto Fiorentino: mutuo di € 214.000 in 25 anni e linea separata di € 8.500 in 5 anni per le spese tecniche e gli oneri di avvio cantiere. Capitolato e computo metrico del geometra allegati, erogazione a stato avanzamento lavori.\nRichiedente di 38 anni, dipendente a tempo indeterminato presso CASA DI CURA VILLA CORNIOLA S.R.L. come tecnico di radiologia, netto € 2.050 su 13 mensilità. Cointestataria convivente, impiegata comunale, netto € 1.780. In corso la verifica preliminare della documentazione di reddito.\nCoppia in affitto a Firenze con canone di € 850. CRIF: carta revolving con utilizzo di € 1.200, nessun altro prestito.",
@@ -419,11 +419,11 @@
     {
      "id": "F1",
      "account": "034 9109 0017 06299130",
-     "description": "M. ACQ. RISTR.",
+     "description": "M.FOND.PRIVATI",
      "due": "30/11/2051",
      "amount": "214.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310606 - ACQUISTO E RISTRUTTURAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     },
     {
@@ -496,8 +496,8 @@
     },
     {
      "ndg": "96471230",
-     "name": "MARCHEGIANI ROSA",
-     "role": "Cointestatario"
+     "name": "DI TOMMASO ARMANDO MARCHEGIANI ROSA",
+     "role": "Cointestazione"
     }
    ],
    "notes": "Finanziamento ipotecario per liquidità di € 55.000, durata 10 anni, su villino di proprietà a Montesilvano. Finalità: sostegno al figlio per l'avvio di un'attività e saldo di spese mediche.\nRichiedente di 63 anni, pensionato ex dipendente pubblico, pensione anticipata INPS netta € 2.310 su 13 mensilità; la coniuge cointestataria percepisce una pensione di € 980. Nessun finanziamento in corso. Istruttoria sospesa in attesa della relazione notarile ventennale e del certificato di agibilità.",
@@ -507,11 +507,11 @@
     {
      "id": "F1",
      "account": "034 9106 0017 03691422",
-     "description": "M. LIQUID.",
+     "description": "M. IPOTECARIO",
      "due": "31/05/2036",
      "amount": "55.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310707 - FINANZIAMENTO IPOTECARIO PER LIQUIDITÀ",
+     "tooltip": "310920 - MUTUO IPOTECARIO NON FONDIARIO",
      "tooltipField": null
     }
    ],
@@ -618,14 +618,14 @@
      "role": "Richiedente"
     },
     {
-     "ndg": "96215847",
-     "name": "AZZALI GIANLUCA",
-     "role": "Cointestatario"
-    },
-    {
      "ndg": "97045126",
      "name": "BOCCHIALINI ERMES",
-     "role": "Garante"
+     "role": "Nuovo Garante/nuovo Datore Di Pegno"
+    },
+    {
+     "ndg": "96215847",
+     "name": "BOCCHIALINI ILARIA AZZALI GIANLUCA",
+     "role": "Cointestazione"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5605788\n- Numero proposta DESK: 9910324\n- Importo perizia: 188.000,00 €\n- Valore immobile presunto: 188.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 136.000,00 €\n       IMPORTO PER PRIMA CASA : 136.000,00 €\n       IMPORTO RICHIESTO : 136.000,00 €\n- Codice immobile: 4805788;\nMutuo di € 136.000 in 20 anni per l'acquisto della prima casa a Parma, quartiere Oltretorrente, appartamento al secondo piano con cantina. Rogito fissato per il 18/12/2026.\nRichiedente di 41 anni, senza datore di lavoro: casalinga, percepisce i canoni di un monolocale ereditato a Collecchio, netti € 9.600 annui. Il reddito principale è del coniuge cointestatario, magazziniere a tempo indeterminato con netto di € 1.950 su 14 mensilità. Garante il padre della richiedente, pensionato con immobili di proprietà.\nNucleo di quattro persone, oggi in affitto con canone di € 640. CRIF: prestito personale del coniuge con rata di € 180, scadenza 2027.",
@@ -635,11 +635,11 @@
     {
      "id": "F1",
      "account": "034 9111 0017 01762641",
-     "description": "M. CASA",
+     "description": "M.FOND.PRIVATI",
      "due": "30/09/2046",
      "amount": "136.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310101 - MUTUO ACQUISTO ABITAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     }
    ],
@@ -647,11 +647,11 @@
     {
      "id": "G1",
      "creditId": "F1",
-     "description": "GAR. PERS.",
+     "description": "FID LIM INATTO",
      "ndgName": "97045126 BOCCHIALINI ERMES",
      "amount": "27.200",
      "operation": "Nuova / In Lavoraz.",
-     "tooltip": "901-FIDEIUSSIONE PERSONALE SPECIFICA",
+     "tooltip": "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO",
      "tooltipField": null
     },
     {
@@ -763,11 +763,11 @@
     {
      "id": "F1",
      "account": "034 9105 0017 01162815",
-     "description": "M. II CASA",
+     "description": "M.FOND.PRIVATI",
      "due": "31/10/2041",
      "amount": "118.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310404 - MUTUO SECONDA ABITAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     }
    ],
@@ -881,11 +881,11 @@
     {
      "id": "F1",
      "account": "034 9112 0017 09772798",
-     "description": "M. RISTR.",
+     "description": "M. IPOTECARIO",
      "due": "31/10/2036",
      "amount": "62.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310303 - MUTUO RISTRUTTURAZIONE",
+     "tooltip": "310920 - MUTUO IPOTECARIO NON FONDIARIO",
      "tooltipField": null
     },
     {
@@ -1002,11 +1002,6 @@
      "role": "Richiedente"
     },
     {
-     "ndg": "96582014",
-     "name": "MINGARDI ELISA",
-     "role": "Cointestatario"
-    },
-    {
      "ndg": "99800000",
      "name": "FONDO DI GARANZIA PER LA PRIMA CASA",
      "role": "Nuovo Garante/nuovo Datore Di Pegno"
@@ -1014,7 +1009,12 @@
     {
      "ndg": "97310842",
      "name": "SANTAGOSTINO VALVERDE RENZO",
-     "role": "Garante"
+     "role": "Nuovo Garante/nuovo Datore Di Pegno"
+    },
+    {
+     "ndg": "96582014",
+     "name": "SANTAGOSTINO VALVERDE GIAN MARCO MINGARDI ELISA",
+     "role": "Cointestazione"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5601946\n- Numero proposta DESK: 9910118\n- Importo perizia: 223.000,00 €\n- Valore immobile presunto: 223.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 196.000,00 €\n       IMPORTO PER PRIMA CASA : 196.000,00 €\n       IMPORTO RICHIESTO : 196.000,00 €\n- Codice immobile: 4801946;\nRichiesta di mutuo prima casa con accesso al Fondo di garanzia CONSAP, quota di copertura dell'80% per richiedenti under 36, importo € 196.000 per una durata di 30 anni a tasso fisso. L'immobile è un appartamento di 92 mq al terzo piano con ascensore, in un condominio degli anni Settanta nel quartiere Navile a Bologna: ingresso, soggiorno con angolo cottura, due camere, bagno, ripostiglio, balcone verandato e cantina al piano seminterrato; classe energetica E, riscaldamento centralizzato con contabilizzazione del calore. Prezzo concordato € 222.000, compromesso registrato il 02/07/2026 con caparra confirmatoria di € 15.000 già versata dal conto della coppia; valore di perizia € 223.000, finanziamento pari a circa l'88% del valore. Il notaio incaricato ha già ricevuto la documentazione urbanistica, la planimetria catastale risulta conforme allo stato dei luoghi e non emergono gravami pregiudizievoli; il rogito è ipotizzato entro la metà di dicembre, compatibilmente con i tempi di rilascio della garanzia del Fondo.\nRichiedente di 33 anni, dipendente a tempo indeterminato presso ELETTROMECCANICA VALSORBA S.R.L. di Castel Maggiore come tecnico di collaudo, assunto a tempo determinato nel settembre 2016 e stabilizzato dal gennaio 2018, inquadramento al quinto livello del contratto metalmeccanico. Netto mensile medio di € 1.890 su 14 mensilità, rilevato dalle ultime tre buste paga e dalla CU 2026, senza considerare gli straordinari. La cointestataria, convivente da quattro anni, è impiegata amministrativa a tempo indeterminato presso uno studio commercialista di Bologna con netto di € 1.560 su 13 mensilità; anche per lei sono state acquisite buste paga e CU. Il reddito netto complessivo della coppia è quindi di circa € 46.700 annui, con ISEE ordinario 2026 di € 27.900, entro la soglia prevista per l'accesso prioritario al Fondo. Il datore di lavoro, cliente della banca, presenta bilanci in utile negli ultimi tre esercizi e un organico stabile di circa 140 addetti.\nLa coppia vive oggi in un bilocale in locazione a Bologna, zona Bolognina, con canone di € 750 mensili oltre alle spese condominiali, regolarmente pagato come risulta dai bonifici degli ultimi dodici mesi; il contratto verrà disdettato con il preavviso di sei mesi già comunicato al locatore. Da CRIF risultano un prestito finalizzato per l'acquisto dell'auto intestato al richiedente, con rata di € 198 e scadenza aprile 2028, e una carta di credito a saldo della cointestataria, entrambi senza ritardi; nessuna segnalazione in Centrale Rischi. La rata del nuovo mutuo, calcolata al tasso di delibera, è di circa € 730 mensili: sommata al finanziamento auto porta il rapporto rata/reddito al 24% del reddito netto complessivo della coppia. Il conto della coppia evidenzia un risparmio medio di circa € 900 al mese negli ultimi due anni, senza sconfinamenti.\nA ulteriore presidio interviene come garante il padre del richiedente, pensionato ex artigiano, proprietario dell'abitazione in cui risiede a San Lazzaro di Savena e di un garage, con pensione netta di € 1.780 mensili e nessun debito in essere; la fideiussione specifica è limitata al 20% dell'importo del mutuo. Le spese notarili, l'imposta sostitutiva e l'arredo sono coperti dai risparmi della coppia, depositati sul conto cointestato aperto presso la nostra filiale nel 2023, sul quale sono già canalizzati entrambi gli stipendi. Si propone il tasso fisso per l'intera durata, con polizza incendio e scoppio vincolata a favore della banca; la polizza a protezione del credito, facoltativa, non è stata sottoscritta. Fascicolo completo e verificato, prenotazione della garanzia del Fondo confermata dal gestore: proposta trasmessa per delibera con parere favorevole della filiale.",
@@ -1056,11 +1056,11 @@
     {
      "id": "G3",
      "creditId": "F1",
-     "description": "GAR. PERS.",
+     "description": "FID LIM INATTO",
      "ndgName": "97310842 SANTAGOSTINO VALVERDE RENZO",
      "amount": "39.200",
      "operation": "Nuova / In Lavoraz.",
-     "tooltip": "901-FIDEIUSSIONE PERSONALE SPECIFICA",
+     "tooltip": "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO",
      "tooltipField": null
     }
    ],
@@ -1157,7 +1157,7 @@
     {
      "ndg": "97128459",
      "name": "SERRELI ANTONELLO",
-     "role": "Garante"
+     "role": "Nuovo Garante/nuovo Datore Di Pegno"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5607862\n- Numero proposta DESK: 9910472\n- Importo perizia: 160.000,00 €\n- Valore immobile presunto: 160.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 124.000,00 €\n       IMPORTO PER PRIMA CASA : 124.000,00 €\n       IMPORTO RICHIESTO : 124.000,00 €\n- Codice immobile: 4807862;\nAcquisto della prima casa a Quartu Sant'Elena, appartamento di 70 mq in palazzina di recente costruzione: mutuo di € 124.000 in 30 anni, pari al 77% del valore di perizia di € 160.000. Anticipo e spese coperti con risparmi propri e un contributo dei genitori.\nRichiedente di 27 anni, dipendente a tempo determinato presso AZIENDA OSPEDALIERA SAN CASTORIO come infermiere, contratto di 24 mesi in scadenza a febbraio 2027 e graduatoria del concorso a tempo indeterminato già pubblicata, in posizione utile. Netto € 1.780 su 13 mensilità. Garante il padre, dipendente a tempo indeterminato di un'impresa edile.\nVive con i genitori, nessun canone. CRIF senza finanziamenti in corso.",
@@ -1167,11 +1167,11 @@
     {
      "id": "F1",
      "account": "034 9107 0017 04587578",
-     "description": "M. CASA",
+     "description": "M.FOND.PRIVATI",
      "due": "31/10/2056",
      "amount": "124.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310101 - MUTUO ACQUISTO ABITAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     }
    ],
@@ -1179,11 +1179,11 @@
     {
      "id": "G1",
      "creditId": "F1",
-     "description": "GAR. PERS.",
+     "description": "FID LIM INATTO",
      "ndgName": "97128459 SERRELI ANTONELLO",
      "amount": "24.800",
      "operation": "Nuova / In Lavoraz.",
-     "tooltip": "901-FIDEIUSSIONE PERSONALE SPECIFICA",
+     "tooltip": "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO",
      "tooltipField": null
     },
     {
@@ -1289,8 +1289,8 @@
     },
     {
      "ndg": "96907316",
-     "name": "QUAGLIA MARTINA",
-     "role": "Cointestatario"
+     "name": "BOSSOLASCO FEDERICO QUAGLIA MARTINA",
+     "role": "Cointestazione"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5607254\n- Numero proposta DESK: 9910463\n- Importo perizia: 265.000,00 €\n- Valore immobile presunto: 265.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 185.400,00 €\n       IMPORTO PER PRIMA CASA : 185.400,00 €\n       IMPORTO RICHIESTO : 185.400,00 €\n- Codice immobile: 4807254;\nAcquisto di una casa semindipendente a Pianezza da ristrutturare: mutuo di € 176.000 in 20 anni e linea di € 9.400 in 5 anni per progettazione, direzione lavori e oneri comunali. Titolo edilizio già presentato, erogazione a stato avanzamento lavori.\nRichiedente di 45 anni, lavoratore autonomo: agente di commercio plurimandatario nel settore dell'arredamento dal 2011, reddito netto medio 2024-2025 di € 52.800. La cointestataria, convivente, è impiegata a tempo indeterminato con netto di € 1.720 su 14 mensilità.\nCoppia oggi in affitto a Torino con canone di € 780. In CRIF leasing dell'auto aziendale con rata di € 410, regolare.",
@@ -1300,11 +1300,11 @@
     {
      "id": "F1",
      "account": "034 9108 0017 05868105",
-     "description": "M. ACQ. RISTR.",
+     "description": "M.FOND.PRIVATI",
      "due": "31/10/2046",
      "amount": "176.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310606 - ACQUISTO E RISTRUTTURAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     },
     {
@@ -1422,8 +1422,8 @@
     },
     {
      "ndg": "96650283",
-     "name": "BINI GIOVANNA",
-     "role": "Cointestatario"
+     "name": "CAPECCHI ROBERTO BINI GIOVANNA",
+     "role": "Cointestazione"
     }
    ],
    "notes": "Surroga del mutuo in essere presso altro istituto per il debito residuo di € 98.746,15, durata 20 anni, con contestuale finanziamento ipotecario di € 25.000 in 10 anni per il consolidamento di due prestiti personali e lavori di manutenzione straordinaria. Immobile a Campi Bisenzio, villetta a schiera di proprietà dei coniugi.\nRichiedente di 49 anni, dipendente a tempo indeterminato presso OFFICINE BRUSANTI SNC come saldatore dal 2003, netto € 1.760 su 13 mensilità; la coniuge cointestataria è collaboratrice scolastica con netto di € 1.380. Da CRIF due prestiti personali con rate di € 230 e € 175, da estinguere con la nuova liquidità.\nIstruttoria sospesa in attesa del conteggio di estinzione aggiornato della banca originaria e delle liberatorie dei prestiti.",
@@ -1433,21 +1433,21 @@
     {
      "id": "F1",
      "account": "034 9109 0017 03773362",
-     "description": "M. SURROGA",
+     "description": "M.FOND.PRIVATI",
      "due": "30/06/2046",
      "amount": "98.746,15",
      "operation": "In Lavoraz.",
-     "tooltip": "310202 - MUTUO PER PORTABILITÀ",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     },
     {
      "id": "F2",
      "account": "034 9109 0018 09657277",
-     "description": "M. LIQUID.",
+     "description": "M. IPOTECARIO",
      "due": "30/06/2036",
      "amount": "25.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310707 - FINANZIAMENTO IPOTECARIO PER LIQUIDITÀ",
+     "tooltip": "310920 - MUTUO IPOTECARIO NON FONDIARIO",
      "tooltipField": null
     }
    ],
@@ -1561,11 +1561,11 @@
     {
      "id": "F1",
      "account": "034 9103 0017 07843784",
-     "description": "M. LIQUID.",
+     "description": "M. IPOTECARIO",
      "due": "31/08/2036",
      "amount": "48.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310707 - FINANZIAMENTO IPOTECARIO PER LIQUIDITÀ",
+     "tooltip": "310920 - MUTUO IPOTECARIO NON FONDIARIO",
      "tooltipField": null
     }
    ],
@@ -1679,11 +1679,11 @@
     {
      "id": "F1",
      "account": "034 9111 0017 09668283",
-     "description": "M. LIQUID.",
+     "description": "M. IPOTECARIO",
      "due": "31/10/2041",
      "amount": "85.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310707 - FINANZIAMENTO IPOTECARIO PER LIQUIDITÀ",
+     "tooltip": "310920 - MUTUO IPOTECARIO NON FONDIARIO",
      "tooltipField": null
     }
    ],
@@ -1790,14 +1790,14 @@
      "role": "Richiedente"
     },
     {
-     "ndg": "96036514",
-     "name": "FERRAGLIO GIADA",
-     "role": "Cointestatario"
-    },
-    {
      "ndg": "97268301",
      "name": "SALVADORI ANGELA",
-     "role": "Garante"
+     "role": "Nuovo Garante/nuovo Datore Di Pegno"
+    },
+    {
+     "ndg": "96036514",
+     "name": "PREVOSTINI NICOLA FERRAGLIO GIADA",
+     "role": "Cointestazione"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5608127\n- Numero proposta DESK: 9910496\n- Importo perizia: N.D.\n- Valore immobile presunto: 255.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 193.000,00 €\n       IMPORTO PER PRIMA CASA : 193.000,00 €\n       IMPORTO RICHIESTO : 193.000,00 €\n- Codice immobile: 4808127;\nAcquisto della prima casa a Rezzato, villetta a schiera degli anni Ottanta: mutuo di € 158.000 in 30 anni per l'acquisto e mutuo di € 35.000 in 15 anni per il rifacimento di impianti e copertura. Preventivi dell'impresa allegati.\nRichiedente di 31 anni, dipendente a tempo indeterminato presso METALLURGICA PIANCASTELLO S.P.A. come ingegnere di processo, netto € 2.420 su 14 mensilità; la cointestataria convivente è insegnante di ruolo con netto di € 1.640. Garante la madre del richiedente. In corso la verifica preliminare della documentazione di reddito.\nCoppia in affitto a Brescia con canone di € 690. CRIF: nessun finanziamento in corso.",
@@ -1807,21 +1807,21 @@
     {
      "id": "F1",
      "account": "034 9105 0017 05774871",
-     "description": "M. CASA",
+     "description": "M.FOND.PRIVATI",
      "due": "30/11/2056",
      "amount": "158.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310101 - MUTUO ACQUISTO ABITAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     },
     {
      "id": "F2",
      "account": "034 9105 0018 06316566",
-     "description": "M. RISTR.",
+     "description": "M. IPOTECARIO",
      "due": "30/11/2041",
      "amount": "35.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310303 - MUTUO RISTRUTTURAZIONE",
+     "tooltip": "310920 - MUTUO IPOTECARIO NON FONDIARIO",
      "tooltipField": null
     }
    ],
@@ -1829,11 +1829,11 @@
     {
      "id": "G1",
      "creditId": "F1",
-     "description": "GAR. PERS.",
+     "description": "FID LIM INATTO",
      "ndgName": "97268301 SALVADORI ANGELA",
      "amount": "31.600",
      "operation": "Nuova / In Lavoraz.",
-     "tooltip": "901-FIDEIUSSIONE PERSONALE SPECIFICA",
+     "tooltip": "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO",
      "tooltipField": null
     },
     {
@@ -1938,14 +1938,14 @@
      "role": "Richiedente"
     },
     {
-     "ndg": "96748102",
-     "name": "DI MARZIO TOMMASO",
-     "role": "Cointestatario"
-    },
-    {
      "ndg": "99800000",
      "name": "FONDO DI GARANZIA PER LA PRIMA CASA",
      "role": "Nuovo Garante/nuovo Datore Di Pegno"
+    },
+    {
+     "ndg": "96748102",
+     "name": "DI FEBO ALESSIA DI MARZIO TOMMASO",
+     "role": "Cointestazione"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5605671\n- Numero proposta DESK: 9910311\n- Importo perizia: 161.000,00 €\n- Valore immobile presunto: 161.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 141.000,00 €\n       IMPORTO PER PRIMA CASA : 141.000,00 €\n       IMPORTO RICHIESTO : 141.000,00 €\n- Codice immobile: 4805671;\nMutuo prima casa con garanzia del Fondo CONSAP, importo € 141.000, durata 25 anni, per l'acquisto di un trilocale a Pescara, zona Porta Nuova, prezzo € 160.000. Requisiti di priorità verificati: coppia convivente under 36, ISEE 2026 di € 24.300.\nRichiedente di 32 anni, dipendente a tempo determinato presso LOGISTICA ADRIAMARE SRL come impiegata dell'ufficio spedizioni, contratto fino a maggio 2027, netto € 1.540 su 14 mensilità. Il cointestatario è dipendente a tempo indeterminato di un'azienda farmaceutica con netto di € 1.820. In affitto con canone di € 600; nessun finanziamento in corso.",
@@ -2083,11 +2083,11 @@
     {
      "id": "F1",
      "account": "034 9102 0017 06466361",
-     "description": "M. SURROGA",
+     "description": "M.FOND.PRIVATI",
      "due": "31/10/2036",
      "amount": "71.902,48",
      "operation": "In Lavoraz.",
-     "tooltip": "310202 - MUTUO PER PORTABILITÀ",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     }
    ],
@@ -2201,11 +2201,11 @@
     {
      "id": "F1",
      "account": "034 9104 0017 06635379",
-     "description": "M. ACQ. RISTR.",
+     "description": "M.FOND.PRIVATI",
      "due": "30/09/2046",
      "amount": "187.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310606 - ACQUISTO E RISTRUTTURAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     },
     {
@@ -2322,14 +2322,14 @@
      "role": "Richiedente"
     },
     {
-     "ndg": "96513827",
-     "name": "TORRISI CALANNA SEBASTIANO",
-     "role": "Cointestatario"
-    },
-    {
      "ndg": "97402516",
      "name": "VACCALLUZZO ROSARIA",
-     "role": "Garante"
+     "role": "Nuovo Garante/nuovo Datore Di Pegno"
+    },
+    {
+     "ndg": "96513827",
+     "name": "LO CASCIO BONFIGLIO ANNA MARIA LUISA TORRISI CALANNA SEBASTIANO",
+     "role": "Cointestazione"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5603045\n- Numero proposta DESK: 9910187\n- Importo perizia: 285.000,00 €\n- Valore immobile presunto: 285.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 210.000,00 €\n       IMPORTO PER PRIMA CASA : 210.000,00 €\n       IMPORTO RICHIESTO : 210.000,00 €\n- Codice immobile: 4803045;\nRichiesta di mutuo di € 210.000, durata 25 anni, per l'acquisto della prima casa a Catania, zona Borgo-Sanzio: appartamento di 125 mq al quarto piano di un edificio del 1968 con servizio di portierato, composto da ampio ingresso, salone doppio, cucina abitabile, tre camere, doppi servizi, due balconi e posto auto coperto nel garage condominiale. Prezzo pattuito € 284.000, compromesso registrato il 27/03/2026 con caparra di € 20.000 versata dal conto della cliente; valore di perizia € 285.000, in linea con il prezzo, con un rapporto tra finanziamento e valore del 74%. La perizia segnala una veranda chiusa non riportata nella planimetria catastale, per la quale il venditore ha avviato la pratica di sanatoria presso il Comune: il rogito resta subordinato al rilascio del titolo in sanatoria e all'aggiornamento catastale, che il notaio ritiene ottenibili entro l'estate. Gli impianti sono stati rifatti nel 2015, il condominio non ha lavori straordinari deliberati e le spese ordinarie ammontano a circa € 1.400 annui.\nRichiedente di 37 anni, lavoratrice autonoma: dottore commercialista iscritta all'Ordine dal 2015, titolare di uno studio individuale con due collaboratrici e un portafoglio di circa 180 clienti tra ditte individuali e piccole società. Reddito netto da dichiarazioni 2024 e 2025 pari rispettivamente a € 46.800 e € 51.800, media di € 49.300, in crescita costante dal 2020; acquisiti anche il bilancio di verifica al 31/03/2026, gli estratti del conto professionale e il certificato di regolarità contributiva della Cassa di previdenza. Il coniuge cointestatario è dipendente a tempo indeterminato di una società di servizi informatici di Misterbianco con netto di € 1.980 su 14 mensilità, rilevato dalle buste paga e dalla CU 2026; anzianità aziendale di nove anni e nessun periodo di cassa integrazione.\nLa famiglia, con due figli minori, vive in un appartamento in locazione nel quartiere Picanello con canone di € 650 mensili, regolarmente corrisposto come da ricevute degli ultimi dodici mesi. Da CRIF risultano un leasing per l'auto intestato allo studio, con canone di € 380 e scadenza novembre 2027, e un prestito personale del coniuge con rata di € 160, residuo di 14 mesi, entrambi in regola; nessuna segnalazione a sofferenza o ritardo in Centrale Rischi. La rata del mutuo, stimata in € 1.020 mensili, porta l'incidenza complessiva degli impegni al 24% del reddito netto familiare, entro i limiti di policy anche considerando la variabilità del reddito professionale e il venir meno del canone di locazione dopo l'acquisto.\nInterviene come garante la madre della richiedente, pensionata ex dipendente pubblica, proprietaria di due immobili liberi da gravami ad Acireale, con pensione netta di € 1.920 mensili; la fideiussione specifica è prestata nella misura del 20% dell'importo del mutuo. L'anticipo residuo di € 54.000 e le spese di acquisto sono coperti da un deposito titoli della richiedente in corso di trasferimento presso la nostra banca, già verificato sull'estratto della banca di provenienza. Istruttoria sospesa in attesa del titolo in sanatoria della veranda e della planimetria catastale aggiornata, senza i quali il notaio non procede alla stipula; la cliente ha chiesto il mantenimento delle condizioni di tasso proposte per novanta giorni, da sottoporre all'ufficio crediti alla ripresa dell'istruttoria.",
@@ -2339,11 +2339,11 @@
     {
      "id": "F1",
      "account": "034 9110 0017 08559377",
-     "description": "M. CASA",
+     "description": "M.FOND.PRIVATI",
      "due": "30/04/2051",
      "amount": "210.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310101 - MUTUO ACQUISTO ABITAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     }
    ],
@@ -2351,11 +2351,11 @@
     {
      "id": "G1",
      "creditId": "F1",
-     "description": "GAR. PERS.",
+     "description": "FID LIM INATTO",
      "ndgName": "97402516 VACCALLUZZO ROSARIA",
      "amount": "42.000",
      "operation": "Nuova / In Lavoraz.",
-     "tooltip": "901-FIDEIUSSIONE PERSONALE SPECIFICA",
+     "tooltip": "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO",
      "tooltipField": null
     },
     {
@@ -2461,8 +2461,8 @@
     },
     {
      "ndg": "96385740",
-     "name": "TASSARA ELENA",
-     "role": "Cointestatario"
+     "name": "BACIGALUPO STEFANO TASSARA ELENA",
+     "role": "Cointestazione"
     }
    ],
    "notes": "Mutuo di € 142.000 in 20 anni per l'acquisto di una seconda casa a Santo Stefano d'Aveto, da utilizzare nei fine settimana e da destinare in futuro ai figli. Anticipo di € 73.000 coperto con la liquidazione di una polizza vita.\nRichiedente di 46 anni, dipendente a tempo indeterminato presso CANTIERI NAVALI GROPPALDI S.R.L. come progettista navale, netto € 2.640 su 14 mensilità; la moglie cointestataria è impiegata in uno studio dentistico con netto di € 1.700. Abitazione principale di proprietà a Genova, mutuo residuo presso la nostra banca con rata di € 480.",
@@ -2472,11 +2472,11 @@
     {
      "id": "F1",
      "account": "034 9112 0017 04990520",
-     "description": "M. II CASA",
+     "description": "M.FOND.PRIVATI",
      "due": "31/10/2046",
      "amount": "142.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310404 - MUTUO SECONDA ABITAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     }
    ],
@@ -2590,11 +2590,11 @@
     {
      "id": "F1",
      "account": "034 9111 0017 05682522",
-     "description": "M. RISTR.",
+     "description": "M. IPOTECARIO",
      "due": "30/09/2036",
      "amount": "58.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310303 - MUTUO RISTRUTTURAZIONE",
+     "tooltip": "310920 - MUTUO IPOTECARIO NON FONDIARIO",
      "tooltipField": null
     }
    ],
@@ -2791,7 +2791,7 @@
     {
      "ndg": "97586023",
      "name": "DE BERNARDINIS VALLEROSA PIERLUIGI",
-     "role": "Garante"
+     "role": "Nuovo Garante/nuovo Datore Di Pegno"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5604498\n- Numero proposta DESK: 9910276\n- Importo perizia: 260.000,00 €\n- Valore immobile presunto: 260.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 92.000,00 €\n       IMPORTO PER PRIMA CASA : 92.000,00 €\n       IMPORTO RICHIESTO : 92.000,00 €\n- Codice immobile: 4804498;\nFinanziamento ipotecario per liquidità di € 92.000, durata 15 anni, su abitazione di proprietà a Francavilla al Mare, per l'acquisto della quota del socio uscente nella società di famiglia e il riequilibrio del capitale circolante.\nRichiedente di 55 anni, lavoratore autonomo: titolare dal 1998 di un'attività di commercio all'ingrosso di materiale elettrico a Pescara, reddito netto medio 2024-2025 di € 63.500. Garante il fratello, socio dell'attività e proprietario di immobili liberi. CRIF: fido di cassa aziendale utilizzato al 40%, regolare. Fascicolo completo, proposta trasmessa per delibera.",
@@ -2801,11 +2801,11 @@
     {
      "id": "F1",
      "account": "034 9106 0017 02716642",
-     "description": "M. LIQUID.",
+     "description": "M. IPOTECARIO",
      "due": "31/08/2041",
      "amount": "92.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310707 - FINANZIAMENTO IPOTECARIO PER LIQUIDITÀ",
+     "tooltip": "310920 - MUTUO IPOTECARIO NON FONDIARIO",
      "tooltipField": null
     }
    ],
@@ -2813,11 +2813,11 @@
     {
      "id": "G1",
      "creditId": "F1",
-     "description": "GAR. PERS.",
+     "description": "FID LIM INATTO",
      "ndgName": "97586023 DE BERNARDINIS VALLEROSA PIERLUIGI",
      "amount": "18.400",
      "operation": "Nuova / In Lavoraz.",
-     "tooltip": "901-FIDEIUSSIONE PERSONALE SPECIFICA",
+     "tooltip": "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO",
      "tooltipField": null
     },
     {
@@ -2923,8 +2923,8 @@
     },
     {
      "ndg": "96269351",
-     "name": "BRAGA LUIGINA",
-     "role": "Cointestatario"
+     "name": "GHIDINI PIERANGELO BRAGA LUIGINA",
+     "role": "Cointestazione"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5608061\n- Numero proposta DESK: 9910498\n- Importo perizia: N.D.\n- Valore immobile presunto: 230.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 63.000,00 €\n       IMPORTO PER PRIMA CASA : 63.000,00 €\n       IMPORTO RICHIESTO : 63.000,00 €\n- Codice immobile: 4808061;\nFinanziamento ipotecario per liquidità di € 63.000 in 10 anni su abitazione di proprietà a Gussago, cointestata con la moglie, per contribuire all'acquisto della prima casa della figlia.\nRichiedente di 64 anni, pensionato ex operaio metalmeccanico, pensione anticipata INPS di € 1.890 netti su 13 mensilità; la moglie cointestataria percepisce una pensione di € 1.020. Nessun finanziamento in corso. In corso la verifica preliminare della documentazione.",
@@ -2934,11 +2934,11 @@
     {
      "id": "F1",
      "account": "034 9105 0017 05467977",
-     "description": "M. LIQUID.",
+     "description": "M. IPOTECARIO",
      "due": "30/11/2036",
      "amount": "63.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310707 - FINANZIAMENTO IPOTECARIO PER LIQUIDITÀ",
+     "tooltip": "310920 - MUTUO IPOTECARIO NON FONDIARIO",
      "tooltipField": null
     }
    ],
@@ -3000,19 +3000,19 @@
      "role": "Richiedente"
     },
     {
-     "ndg": "96793418",
-     "name": "SPAMPINATO SERENA",
-     "role": "Cointestatario"
-    },
-    {
      "ndg": "97153062",
      "name": "CALTABIANO SALVATORE",
-     "role": "Garante"
+     "role": "Nuovo Garante/nuovo Datore Di Pegno"
     },
     {
      "ndg": "97621874",
      "name": "RAPISARDA AGATA",
-     "role": "Garante"
+     "role": "Nuovo Garante/nuovo Datore Di Pegno"
+    },
+    {
+     "ndg": "96793418",
+     "name": "CALTABIANO DAVIDE SPAMPINATO SERENA",
+     "role": "Cointestazione"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5601573\n- Numero proposta DESK: 9910124\n- Importo perizia: 340.000,00 €\n- Valore immobile presunto: 340.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 242.800,00 €\n       IMPORTO PER PRIMA CASA : 242.800,00 €\n       IMPORTO RICHIESTO : 242.800,00 €\n- Codice immobile: 4801573;\nRichiesta di mutuo di € 232.000, durata 25 anni, per l'acquisto e la ristrutturazione di una casa indipendente su due livelli ad Aci Castello, frazione Cannizzaro, con piccolo giardino e posto auto scoperto, oltre a una linea separata di € 10.800 in 5 anni per progettazione, direzione dei lavori, coordinamento della sicurezza e oneri di urbanizzazione. L'immobile, costruito nel 1974 e mai ristrutturato, ha una superficie commerciale di 148 mq; il prezzo di acquisto è di € 178.000 e il computo metrico estimativo del progettista quantifica i lavori in € 112.000, tra consolidamento sismico, rifacimento della copertura, impianti, cappotto termico e finiture. Il valore di perizia a lavori ultimati è stimato in € 340.000: l'importo complessivo richiesto di € 242.800 corrisponde al 71% di tale valore. L'erogazione della quota lavori avverrà in quattro stati di avanzamento, ciascuno certificato dal perito della banca, con trattenuta del 10% fino alla presentazione della segnalazione certificata di agibilità.\nRichiedente di 29 anni, dipendente a tempo indeterminato presso MICROELETTRONICA SIMETO S.P.A. di Catania, stabilimento della zona industriale, come ingegnere di processo dal febbraio 2021, con netto mensile medio di € 2.380 su 14 mensilità desunto dalle ultime buste paga e dalla CU 2026; il datore di lavoro è cliente della banca con rating interno favorevole. La coniuge cointestataria è insegnante di ruolo nella scuola primaria dal settembre 2022, con netto di € 1.610 su 13 mensilità, anch'esso documentato da cedolini e CU. Il reddito netto annuo complessivo del nucleo è di circa € 54.200; la coppia, sposata dal 2024, non ha figli e vive oggi in un appartamento in locazione a Catania, quartiere Barriera, con canone di € 580 mensili che cesserà con il trasferimento nella nuova abitazione, previsto al termine dei lavori.\nDa CRIF risultano un prestito finalizzato per l'arredamento intestato alla cointestataria, con rata di € 145 e scadenza gennaio 2028, e una carta di credito a saldo del richiedente con utilizzo medio di € 600 mensili, entrambi regolari; nessuna segnalazione in Centrale Rischi. La rata del mutuo, calcolata al tasso fisso proposto, è di circa € 1.260 mensili, a cui si aggiunge per i primi cinque anni la rata della linea per le spese tecniche: l'incidenza degli impegni sul reddito netto familiare è del 35% nei primi cinque anni e del 31% in seguito, entro la policy. I mezzi propri, pari a circa € 58.000 tra anticipo, imposte e spese notarili, provengono dai risparmi della coppia e da una donazione dei genitori del richiedente già accreditata sul conto cointestato aperto presso la nostra filiale.\nPrestano fideiussione specifica entrambi i genitori del richiedente, ciascuno nella misura del 20% dell'importo del mutuo: il padre è titolare di una pensione di vecchiaia netta di € 1.950 mensili e la madre è dipendente pubblica a tempo indeterminato con netto di € 1.720; sono proprietari della propria abitazione a Gravina di Catania, libera da ipoteche, e di un locale commerciale locato. Il progetto ha ottenuto il permesso di costruire nel giugno 2026 e l'impresa esecutrice, iscritta alla cassa edile e con DURC regolare, ha sottoscritto un contratto d'appalto a corpo con penali per ritardo. Fascicolo completo, verifiche antiriciclaggio e urbanistiche concluse senza rilievi: proposta trasmessa per delibera con parere favorevole del gestore.",
@@ -3022,11 +3022,11 @@
     {
      "id": "F1",
      "account": "034 9110 0017 01039954",
-     "description": "M. ACQ. RISTR.",
+     "description": "M.FOND.PRIVATI",
      "due": "31/07/2051",
      "amount": "232.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310606 - ACQUISTO E RISTRUTTURAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     },
     {
@@ -3044,11 +3044,11 @@
     {
      "id": "G1",
      "creditId": "F1",
-     "description": "GAR. PERS.",
+     "description": "FID LIM INATTO",
      "ndgName": "97153062 CALTABIANO SALVATORE",
      "amount": "46.400",
      "operation": "Nuova / In Lavoraz.",
-     "tooltip": "901-FIDEIUSSIONE PERSONALE SPECIFICA",
+     "tooltip": "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO",
      "tooltipField": null
     },
     {
@@ -3064,11 +3064,11 @@
     {
      "id": "G3",
      "creditId": "F1",
-     "description": "GAR. PERS.",
+     "description": "FID LIM INATTO",
      "ndgName": "97621874 RAPISARDA AGATA",
      "amount": "46.400",
      "operation": "Nuova / In Lavoraz.",
-     "tooltip": "901-FIDEIUSSIONE PERSONALE SPECIFICA",
+     "tooltip": "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO",
      "tooltipField": null
     }
    ],
@@ -3170,7 +3170,7 @@
     {
      "ndg": "97839201",
      "name": "LOLLI DANIELA",
-     "role": "Garante"
+     "role": "Nuovo Garante/nuovo Datore Di Pegno"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5600938\n- Numero proposta DESK: 9910093\n- Importo perizia: 135.000,00 €\n- Valore immobile presunto: 135.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 118.000,00 €\n       IMPORTO PER PRIMA CASA : 118.000,00 €\n       IMPORTO RICHIESTO : 118.000,00 €\n- Codice immobile: 4800938;\nMutuo prima casa con garanzia del Fondo CONSAP all'80%, importo € 118.000, durata 30 anni, per l'acquisto di un monolocale con soppalco a Bologna, zona San Donato, prezzo € 134.000.\nRichiedente di 26 anni, dipendente a tempo determinato presso COOPERATIVA SOCIALE ALBEROTONDO come educatrice nei servizi per l'infanzia, contratto fino ad agosto 2027, netto € 1.380 su 14 mensilità. Garante la madre, impiegata a tempo indeterminato. In affitto con canone di € 560. Nessun finanziamento in corso.\nIstruttoria sospesa: la richiedente ha chiesto di attendere l'esito della selezione per l'assunzione a tempo indeterminato, attesa entro fine anno, prima di procedere con la delibera.",
@@ -3212,11 +3212,11 @@
     {
      "id": "G3",
      "creditId": "F1",
-     "description": "GAR. PERS.",
+     "description": "FID LIM INATTO",
      "ndgName": "97839201 LOLLI DANIELA",
      "amount": "23.600",
      "operation": "Nuova / In Lavoraz.",
-     "tooltip": "901-FIDEIUSSIONE PERSONALE SPECIFICA",
+     "tooltip": "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO",
      "tooltipField": null
     }
    ],
@@ -3318,11 +3318,11 @@
     {
      "id": "F1",
      "account": "034 9107 0017 04475461",
-     "description": "M. RISTR.",
+     "description": "M. IPOTECARIO",
      "due": "31/10/2041",
      "amount": "74.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310303 - MUTUO RISTRUTTURAZIONE",
+     "tooltip": "310920 - MUTUO IPOTECARIO NON FONDIARIO",
      "tooltipField": null
     }
    ],
@@ -3429,14 +3429,14 @@
      "role": "Richiedente"
     },
     {
-     "ndg": "96841025",
-     "name": "BALDASSINI MARTA",
-     "role": "Cointestatario"
-    },
-    {
      "ndg": "97264310",
      "name": "VIGNOZZI CLAUDIA",
-     "role": "Garante"
+     "role": "Nuovo Garante/nuovo Datore Di Pegno"
+    },
+    {
+     "ndg": "96841025",
+     "name": "MONTEFORTINO DEGLI ESPOSTI CARLO ALBERTO BALDASSINI MARTA",
+     "role": "Cointestazione"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5606974\n- Numero proposta DESK: 9910428\n- Importo perizia: 195.000,00 €\n- Valore immobile presunto: 195.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 145.000,00 €\n       IMPORTO PER PRIMA CASA : 145.000,00 €\n       IMPORTO RICHIESTO : 145.000,00 €\n- Codice immobile: 4806974;\nMutuo di € 145.000 in 30 anni per l'acquisto della prima casa a Firenze, zona Novoli, trilocale con balcone in condominio del 2005. Valore di perizia € 195.000, anticipo coperto da risparmi e da una donazione della madre del richiedente.\nRichiedente di 28 anni, senza datore di lavoro: dottorando di ricerca all'università con borsa di studio di € 1.350 netti mensili per 12 mensilità fino a ottobre 2027. Il reddito di riferimento è della cointestataria convivente, fisioterapista dipendente a tempo indeterminato con netto di € 1.890 su 14 mensilità. Garante la madre, dirigente scolastica.\nCoppia in affitto a Firenze con canone di € 900. CRIF: nessun finanziamento in corso.",
@@ -3446,11 +3446,11 @@
     {
      "id": "F1",
      "account": "034 9109 0017 04233540",
-     "description": "M. CASA",
+     "description": "M.FOND.PRIVATI",
      "due": "31/10/2056",
      "amount": "145.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310101 - MUTUO ACQUISTO ABITAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     }
    ],
@@ -3458,11 +3458,11 @@
     {
      "id": "G1",
      "creditId": "F1",
-     "description": "GAR. PERS.",
+     "description": "FID LIM INATTO",
      "ndgName": "97264310 VIGNOZZI CLAUDIA",
      "amount": "29.000",
      "operation": "Nuova / In Lavoraz.",
-     "tooltip": "901-FIDEIUSSIONE PERSONALE SPECIFICA",
+     "tooltip": "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO",
      "tooltipField": null
     },
     {
@@ -3574,11 +3574,11 @@
     {
      "id": "F1",
      "account": "034 9112 0017 08812017",
-     "description": "M. SURROGA",
+     "description": "M.FOND.PRIVATI",
      "due": "30/11/2036",
      "amount": "66.215,90",
      "operation": "In Lavoraz.",
-     "tooltip": "310202 - MUTUO PER PORTABILITÀ",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     }
    ],
@@ -3647,11 +3647,11 @@
     {
      "id": "F1",
      "account": "034 9104 0017 05620583",
-     "description": "M. ACQ. RISTR.",
+     "description": "M.FOND.PRIVATI",
      "due": "30/11/2046",
      "amount": "168.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310606 - ACQUISTO E RISTRUTTURAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     },
     {
@@ -3725,7 +3725,7 @@
     {
      "ndg": "97735619",
      "name": "VIGLIONE DARIO",
-     "role": "Garante"
+     "role": "Nuovo Garante/nuovo Datore Di Pegno"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5603897\n- Numero proposta DESK: 9910215\n- Importo perizia: 172.000,00 €\n- Valore immobile presunto: 172.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 132.000,00 €\n       IMPORTO PER PRIMA CASA : 132.000,00 €\n       IMPORTO RICHIESTO : 132.000,00 €\n- Codice immobile: 4803897;\nMutuo di € 132.000 in 30 anni per l'acquisto della prima casa a Collegno, bilocale con cantina in palazzina degli anni Sessanta, prezzo € 170.000.\nRichiedente di 26 anni, dipendente a tempo indeterminato presso STUDIO ASSOCIATO VERRANDI PALMIERO come impiegata amministrativa, netto € 1.590 su 14 mensilità. Garante il padre, artigiano con immobili di proprietà. In affitto con canone di € 520.\nIstruttoria sospesa in attesa della perizia integrativa: il perito ha rilevato difformità catastali da regolarizzare a cura del venditore.",
@@ -3735,11 +3735,11 @@
     {
      "id": "F1",
      "account": "034 9108 0017 01422310",
-     "description": "M. CASA",
+     "description": "M.FOND.PRIVATI",
      "due": "31/05/2056",
      "amount": "132.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310101 - MUTUO ACQUISTO ABITAZIONE",
+     "tooltip": "310910 - MUTUO FONDIARIO ABITAZIONE",
      "tooltipField": null
     }
    ],
@@ -3747,11 +3747,11 @@
     {
      "id": "G1",
      "creditId": "F1",
-     "description": "GAR. PERS.",
+     "description": "FID LIM INATTO",
      "ndgName": "97735619 VIGLIONE DARIO",
      "amount": "26.400",
      "operation": "Nuova / In Lavoraz.",
-     "tooltip": "901-FIDEIUSSIONE PERSONALE SPECIFICA",
+     "tooltip": "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO",
      "tooltipField": null
     },
     {
@@ -3857,8 +3857,8 @@
     },
     {
      "ndg": "96427815",
-     "name": "SALVATORI SANDRO",
-     "role": "Cointestatario"
+     "name": "CAPRANICA STEFANIA SALVATORI SANDRO",
+     "role": "Cointestazione"
     }
    ],
    "notes": "- Numero Finanziamento FICS: 017/5607650\n- Numero proposta DESK: 9910476\n- Importo perizia: 310.000,00 €\n- Valore immobile presunto: 310.000,00\n- Immobile da ipotecare è ad uso abitativo: Si\n- Dettaglio importi mutuo:\n       IMPORTO INSERIMENTO PRE-VENDITA: 112.000,00 €\n       IMPORTO PER PRIMA CASA : 112.000,00 €\n       IMPORTO RICHIESTO : 112.000,00 €\n- Codice immobile: 4807650;\nRistrutturazione dell'appartamento di proprietà a Roma, zona Talenti: mutuo di € 88.000 in 15 anni per demolizioni, impianti e nuova distribuzione interna, e prestito di € 24.000 in 10 anni per cappotto, infissi e pompa di calore. Lavori affidati a impresa con contratto d'appalto, erogazione a stato avanzamento lavori.\nRichiedente di 40 anni, dipendente a tempo indeterminato presso l'ISTITUTO COMPRENSIVO MONTESERRA come docente di ruolo, netto € 1.840 su 13 mensilità; il marito cointestatario è tecnico informatico con netto di € 2.100 su 14 mensilità. Mutuo prima casa estinto nel 2025. CRIF: finanziamento auto con rata di € 260.",
@@ -3868,11 +3868,11 @@
     {
      "id": "F1",
      "account": "034 9103 0017 02029544",
-     "description": "M. RISTR.",
+     "description": "M. IPOTECARIO",
      "due": "31/10/2041",
      "amount": "88.000",
      "operation": "In Lavoraz.",
-     "tooltip": "310303 - MUTUO RISTRUTTURAZIONE",
+     "tooltip": "310920 - MUTUO IPOTECARIO NON FONDIARIO",
      "tooltipField": null
     },
     {

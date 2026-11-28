@@ -17,7 +17,8 @@ from bper_profiles import PAGES, load_profiles
 from bper_simulator_catalog import ensure_database, read_catalog
 from bper_simulator_truth import LIST_FONT, REQUEST_NOTE_LINES
 from bper_synthetic_db import (
-    BANK, BRANCHES, CONS_KEY, CONS_PRODUCT, EMPTY_MONTH, FUND_KEY, FUND_NAME, FUND_NDG, MONTHS, MORTGAGE_KEY,
+    BANK, BRANCHES, CONS_KEY, CONS_PRODUCT, EMPTY_MONTH, FUND_KEY, FUND_NAME, FUND_NDG, GUARANTOR, JOINT, MONTHS,
+    MORTGAGE_KEY, PERSONAL_GUARANTEE,
     OFFICE_CODE, OPERATORS, SCENARIOS, SCHEDA_TODAY, STAGES, _money, product_for, synthetic_practices,
     validation_age,
 )
@@ -30,8 +31,9 @@ PROFILES = REPO / "bper-emulator" / "profiles" / "generated-set-01.json"
 REMOVED = {2, 9, 13, 20, 23, 26, 29, 36}
 KEYS = [f"gen-{n:03}" for n in range(1, 41) if n not in REMOVED]
 
-FUND_ROLE = "Nuovo Garante/nuovo Datore Di Pegno"
-ROLES = ("Richiedente", "Cointestatario", "Garante", FUND_ROLE)
+# Roles as Elenco Soggetti writes them (seed 11): any guarantor, the fund included, and the joint heading.
+FUND_ROLE = GUARANTOR
+ROLES = ("Richiedente", JOINT, GUARANTOR)
 SPESE = ("P. SPESE", "315014 - PRESTITO PER SPESE TECNICHE", None)
 # A second credit line of the set's own: the seed's energy loan, which no longer exists as a practice of its own.
 ENERGIA = ("P. ENERGIA", "310808 - PRESTITO EFFICIENTAMENTO ABITAZIONE", None)
@@ -41,7 +43,7 @@ CREDIT_PRODUCTS = {s.product: (s.product, s.tooltip, CONS_KEY if s.product == CO
 GUARANTEES = {
     "CONSAP DR BIS": ("457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS", FUND_KEY, 80),
     "IPOTECA I GR.": ("55-IPOTECA DI PRIMO GRADO", MORTGAGE_KEY, 150),
-    "GAR. PERS.": ("901-FIDEIUSSIONE PERSONALE SPECIFICA", None, 20),
+    PERSONAL_GUARANTEE[0]: (PERSONAL_GUARANTEE[1], None, 20),
 }
 # The request note names the applicant's employment once, in this sentence, with one of these phrases (masculine or
 # feminine); EMPLOYMENTS names each kind.
@@ -266,8 +268,8 @@ def test_a_mortgage_has_one_first_degree_mortgage(profiles: list[dict]) -> None:
 
 def test_each_guarantor_gives_one_personal_guarantee_in_its_name(profiles: list[dict]) -> None:
     wrong = [p["key"] for p in profiles
-             if sorted(f"{s['ndg']} {s['name']}" for s in p["subjects"] if s["role"] == "Garante")
-             != sorted(g["ndgName"] for g in p["guarantees"] if g["description"] == "GAR. PERS.")]
+             if sorted(f"{s['ndg']} {s['name']}" for s in p["subjects"] if s["role"] == GUARANTOR and s["ndg"] != FUND_NDG)
+             != sorted(g["ndgName"] for g in p["guarantees"] if g["description"] == PERSONAL_GUARANTEE[0])]
     assert wrong == []
 
 
@@ -488,7 +490,7 @@ def test_household_income_is_there_exactly_when_someone_earns_it(profiles: list[
 
 
 def test_a_co_holder_lives_in_the_applicants_household(profiles: list[dict]) -> None:
-    assert [p["key"] for p, s in _schede(profiles) if any(x["role"] == "Cointestatario" for x in p["subjects"])
+    assert [p["key"] for p, s in _schede(profiles) if any(x["role"] == JOINT for x in p["subjects"])
             and int(s["fields"]["nr_altri_componenti_nucleo"]) < 1] == []
 
 
@@ -619,11 +621,11 @@ def test_the_applicants_without_employer_all_show_their_scheda(profiles: list[di
 
 
 def test_at_least_six_practices_are_joint(profiles: list[dict]) -> None:
-    assert sum(any(s["role"] == "Cointestatario" for s in p["subjects"]) for p in profiles) >= 6
+    assert sum(any(s["role"] == JOINT for s in p["subjects"]) for p in profiles) >= 6
 
 
 def test_some_practices_have_a_personal_guarantor(profiles: list[dict]) -> None:
-    assert sum(any(s["role"] == "Garante" for s in p["subjects"]) for p in profiles) >= 4
+    assert sum(any(s["role"] == GUARANTOR and s["ndg"] != FUND_NDG for s in p["subjects"]) for p in profiles) >= 4
 
 
 def test_some_practice_fills_all_four_subject_rows(profiles: list[dict]) -> None:

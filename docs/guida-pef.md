@@ -776,8 +776,9 @@ Ordinati per effetto sulla fedeltà. «Grabber» è l’edge-agent che riconosce
 | 15 | Scheda **Note a Istruttoria** | solo la linguetta, non si apre | pagina con i suoi riquadri e una nota che inizia come quella della richiesta; provare che il riconoscitore non la prenda per la vista 9 | [4.5](#45-note-da-richiesta) |
 | 16 | Etichetta di **APP** | «Approvata», scelta come ipotesi | nessuna modifica: «Approvata» è fra i sei stati del filtro | [2.3](#23-stato) |
 | 17 | Apertura della **Scheda Privati** | pulsante nella console | pagina BSpace «Le mie procedure» con le due voci. Bassa priorità: in fase Checklist la Scheda non si apre | [capitolo 5](#5-scheda-privati) |
+| 18 | **Fidi e ruoli** delle pratiche inventate | **corretto il 28/11/2026**: primo fido «M.FOND.PRIVATI» (o l’inventato «M. IPOTECARIO» per i mutui su casa già posseduta), garanzia personale «FID LIM INATTO», garanti come «Nuovo Garante/nuovo Datore Di Pegno», cointestatari come ultima riga «Cointestazione» con il nome congiunto. Restano inventati i tooltip dei fidi diversi da M.CONSAP e la seconda linea «P. SPESE» | — | [2.6](#26-soggetti-e-ruoli), [2.7](#27-fidi-e-garanzie) |
 
-Il prossimo per rapporto fra costo ed effetto è lo scarto 11 (fidi e ruoli reali, ticket aggiunto il 28/11/2026): descrizioni dei fidi e ruoli dei soggetti delle pratiche inventate sono campi estratti, e sono ancora inventati.
+Il prossimo per rapporto fra costo ed effetto è il carattere **Lato** (ticket del 28/11/2026): le pagine PEF 3.0 del simulatore usano Segoe UI, quelle reali Lato, e le larghezze dell’elenco vanno ritarate prima di toccare la casella (scarto 10).
 
 **Rischio di scheda sbagliata.** «Note a Istruttoria» sta accanto a «Note da Richiesta», ha la stessa cornice e una nota che comincia con le stesse righe e prosegue con altre («Note BPI Mutui:»). Se il grabber la prende per la vista 9, `note_della_richiesta` riceve un testo credibile e più lungo del vero: un errore che a colpo d’occhio non si vede. Oggi nessuna prova lo copre (scarto 15).
 

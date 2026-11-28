@@ -19,9 +19,10 @@ APPLICATION_ID = 1112556883
 # kinds; 4 the product table in place of the practice types; 5 the shorter branch names; 6 account numbers with
 # real-looking tails; 7 the autonomous contract and one payment for the self-employed; 8 the outgoing rows of the
 # Scheda; 9 the broker practices in place of the invented personal loans, a product code shared by two practice
-# types and one practice per real typology; 10 the request-note template of the BStore practices only. Any schema or seed change bumps it, so an older file is refused (or, the
+# types and one practice per real typology; 10 the request-note template of the BStore practices only; 11 the real
+# credit descriptions, guarantee and subject roles. Any schema or seed change bumps it, so an older file is refused (or, the
 # default one, set aside and rebuilt).
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 ROLE = "sintetica"
 OFFICE_CODE = "09001"
 # Invented names, none of the archive's: as on the real pages, "<code> - <name>" has at most 19 characters, the
@@ -95,23 +96,34 @@ class Scenario(NamedTuple):
     memo: str
 
 
+# The credit descriptions of the first line: the archive's most common one (10 training and control practices) for a
+# purchase or a refinancing, and generated-set-02's invented non-fondiario one for a loan on a home already owned (the
+# archive's M.I.PF NO FOND is in one practice only, so it is not copied). The tooltips are invented, as there.
+FONDIARIO, FONDIARIO_TOOLTIP = "M.FOND.PRIVATI", "310910 - MUTUO FONDIARIO ABITAZIONE"
+IPOTECARIO, IPOTECARIO_TOOLTIP = "M. IPOTECARIO", "310920 - MUTUO IPOTECARIO NON FONDIARIO"
+# Subject roles as Elenco Soggetti writes them (docs/guida-pef.md 2.6): a guarantor, the fund included, is a "Nuovo
+# Garante/nuovo Datore Di Pegno"; joint applicants show as one more row, the joint heading, last.
+GUARANTOR = "Nuovo Garante/nuovo Datore Di Pegno"
+JOINT = "Cointestazione"
+# A personal guarantee as two archive practices name it.
+PERSONAL_GUARANTEE = ("FID LIM INATTO", "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO")
 SCENARIOS = (
-    Scenario("Acquisto prima casa", "M. CASA", "310101 - MUTUO ACQUISTO ABITAZIONE", 90_000, 240_000,
+    Scenario("Acquisto prima casa", FONDIARIO, FONDIARIO_TOOLTIP, 90_000, 240_000,
              (20, 25, 30), "Preliminare sottoscritto, caparra già versata con mezzi propri."),
-    Scenario("Surroga", "M. SURROGA", "310202 - MUTUO PER PORTABILITÀ", 65_000, 210_000,
+    Scenario("Surroga", FONDIARIO, FONDIARIO_TOOLTIP, 65_000, 210_000,
              (10, 15, 20), "Portabilità del debito residuo. Acquisito il conteggio della banca originaria."),
-    Scenario("Ristrutturazione", "M. RISTR.", "310303 - MUTUO RISTRUTTURAZIONE", 45_000, 145_000,
+    Scenario("Ristrutturazione", IPOTECARIO, IPOTECARIO_TOOLTIP, 45_000, 145_000,
              (10, 15, 20), "Lavori su immobile di proprietà. Preventivo di impresa allegato, erogazione per SAL."),
-    Scenario("Acquisto seconda casa", "M. II CASA", "310404 - MUTUO SECONDA ABITAZIONE", 85_000, 260_000,
+    Scenario("Acquisto seconda casa", FONDIARIO, FONDIARIO_TOOLTIP, 85_000, 260_000,
              (15, 20, 25), "Acquisto seconda abitazione. Disponibilità liquide a copertura di anticipo e spese."),
     Scenario("Prima casa con garanzia pubblica", CONS_PRODUCT, "340176 - MUTUO FOND PRIV CONSAP >=80%",
              92_000, 215_000, (25, 30), "Richiesta di accesso al Fondo prima casa, acquisita attestazione ISEE."),
-    Scenario("Acquisto con lavori", "M. ACQ. RISTR.", "310606 - ACQUISTO E RISTRUTTURAZIONE", 120_000,
+    Scenario("Acquisto con lavori", FONDIARIO, FONDIARIO_TOOLTIP, 120_000,
              270_000, (20, 25), "Presentata proposta di acquisto con capitolato per il recupero dell'unità."),
-    Scenario("Liquidità ipotecaria", "M. LIQUID.", "310707 - FINANZIAMENTO IPOTECARIO PER LIQUIDITÀ",
+    Scenario("Liquidità ipotecaria", IPOTECARIO, IPOTECARIO_TOOLTIP,
              40_000, 120_000, (10, 15), "Liquidità per esigenze familiari su immobile già di proprietà."),
     # The broker channel (BMM, or BMB with the BM evidence), with the most common real credit description.
-    Scenario("Mutuo tramite mediatore", "M.FOND.PRIVATI", "310910 - MUTUO FONDIARIO ABITAZIONE", 80_000, 230_000,
+    Scenario("Mutuo tramite mediatore", FONDIARIO, FONDIARIO_TOOLTIP, 80_000, 230_000,
              (20, 25, 30), "Richiesta presentata dal mediatore creditizio convenzionato, mandato di mediazione acquisito."),
 )
 BROKER_SCENARIO = SCENARIOS[-1]
@@ -385,14 +397,14 @@ def _seed_case(con: sqlite3.Connection, i: int, typology: tuple[str, str, str, s
     name = "ALBA MARTINA" if demo else _name(i)
     members = [(primary, name, "Richiedente")]
     if demo:
-        members.append(("90000002", "ALBA LUCA", "Garante"))
+        members.append(("90000002", "ALBA LUCA", GUARANTOR))
     else:
-        if i % 3 != 1:
-            members.append((str(92000001 + 10 * i), _name(140 + i), "Cointestatario"))
         if scenario.product == CONS_PRODUCT:
-            members.append((FUND_NDG, FUND_NAME, "Nuovo Garante/nuovo Datore Di Pegno"))
+            members.append((FUND_NDG, FUND_NAME, GUARANTOR))
         if i % 4 == 0:
-            members.append((str(93000001 + 10 * i), _name(290 + i), "Garante"))
+            members.append((str(93000001 + 10 * i), _name(290 + i), GUARANTOR))
+        if i % 3 != 1:
+            members.append((str(92000001 + 10 * i), f"{name} {_name(140 + i)}", JOINT))
 
     years = 20 if demo else rng.choice(scenario.years)
     due_year = created.year + years
@@ -400,9 +412,9 @@ def _seed_case(con: sqlite3.Connection, i: int, typology: tuple[str, str, str, s
     principal = rng.randrange(scenario.min_euro // 1000, scenario.max_euro // 1000 + 1) * 100_000
     if demo:
         principal = 12_000_000
-    elif scenario.product == "M. SURROGA":
+    elif scenario.label == "Surroga":
         principal += rng.randrange(1, 100_000)  # The payoff statement includes accrued cents.
-    ancillary = rng.randrange(45, 116) * 10_000 if scenario.product == "M. ACQ. RISTR." else 0
+    ancillary = rng.randrange(45, 116) * 10_000 if scenario.label == "Acquisto con lavori" else 0
     ltv = 88 if scenario.product == CONS_PRODUCT else rng.randrange(55, 79)
     appraisal = ((principal + ancillary) * 100 // ltv + 99_999) // 100_000 * 100_000
     if demo:
@@ -426,7 +438,7 @@ def _seed_case(con: sqlite3.Connection, i: int, typology: tuple[str, str, str, s
     # This is fixture generation, not an affordability assessment.
     monthly_band = (principal // (years * 12 * 100) + ancillary // (5 * 12 * 100)) * 4 + 3 * other_installment
     net_income = max(1_550, monthly_band // 50 * 50) + rng.randrange(2, 16) * 50
-    joint = any(role == "Cointestatario" for _, _, role in members)
+    joint = any(role == JOINT for _, _, role in members)
     if joint:
         net_income = max(2_750, net_income)
     note += f"\nRichiedente di {age} anni, {EMPLOYMENTS[job]}. "
@@ -464,9 +476,9 @@ def _seed_case(con: sqlite3.Connection, i: int, typology: tuple[str, str, str, s
         if ndg == FUND_NDG:
             guarantees.append((ndg, "CONSAP DR BIS", principal * 80 // 100,
                                "457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS", FUND_KEY))
-        elif role == "Garante":
-            guarantees.append((ndg, "GAR. PERS.", principal // 5,
-                               "901-GARANZIA PERSONALE DI PROVA" if demo else "901-FIDEIUSSIONE PERSONALE SPECIFICA", None))
+        elif role == GUARANTOR:
+            guarantees.append((ndg, PERSONAL_GUARANTEE[0], principal // 5,
+                               "901-GARANZIA PERSONALE DI PROVA" if demo else PERSONAL_GUARANTEE[1], None))
     mortgage = (None, "IPOTECA I GR.", principal * 150 // 100, "55-IPOTECA DI PRIMO GRADO", MORTGAGE_KEY)
     guarantees.insert(min(1, len(guarantees)), mortgage)
     for n, (holder, label, amount, tip, field) in enumerate(guarantees, 1):
@@ -544,7 +556,7 @@ def _seed_scheda(con: sqlite3.Connection, i: int, job: int, *, ndg: str, created
     renting = scenario.label in RENTERS
     housing_from = max(adult // 12, created.year - rng.randrange(0 if renting else 2, 9 if renting else 16))
     rent = rng.randrange(45, 96) * 10
-    new_customer = scenario.product == "M. SURROGA" or rng.random() < 0.3
+    new_customer = scenario.label == "Surroga" or rng.random() < 0.3
     since = rng.randrange(adult // 12, created.year)
     first = max(assigned, SCHEDA_TODAY - timedelta(days=25))
     validated = rng.choice([day for day in (first + timedelta(days=n) for n in range((SCHEDA_TODAY - first).days - 1))
