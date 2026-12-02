@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import os
 from pathlib import Path
 import sys
 import traceback
+from typing import Sequence
 
 import app_paths
 from process_priority import apply_process_priority
@@ -28,12 +30,31 @@ if sys.stdout is None or sys.stderr is None:
         sys.stderr = _log
 
 # Load .env (accanto all'exe da bundle; root del repo da sorgente) così
-# LLM_API_KEY ecc. sono nel processo prima degli import di `extraction`.
+# le opzioni locali (EDGE_AGENT_MAX_JOBS, EDGE_AGENT_MODELS_DIR, ...) sono disponibili.
 try:
     from dotenv import load_dotenv
     load_dotenv(app_paths.env_file())
 except Exception:
     pass
+
+
+@dataclass(frozen=True)
+class LaunchOptions:
+    """CLI options controlling startup visibility and background capture."""
+
+    show_debug: bool = False
+    start_in_tray: bool = False
+    auto_start_capture: bool = False
+
+
+def parse_launch_options(argv: Sequence[str]) -> LaunchOptions:
+    args = set(argv[1:])
+    return LaunchOptions(
+        show_debug="--debug" in args,
+        start_in_tray="--tray" in args or "--minimized" in args,
+        auto_start_capture="--autostart" in args,
+    )
+
 
 def _recovery_command(args: list[str]) -> int:
     """Run offline administration, including in the windowed executable."""
@@ -67,8 +88,8 @@ def main() -> int:
     """
     Funzione principale dell'applicazione.
 
-    Inizializza Qt, esegue il pre-flight (verifica ambiente / primo avvio),
-    quindi mostra la finestra principale con la configurazione caricata.
+    Inizializza Qt, verifica l'istanza singola (risvegliando quella esistente se già attiva),
+    esegue il pre-flight, quindi avvia la MainWindow o il daemon silenzioso in system tray.
 
     Returns:
         Exit code restituito da QApplication.exec().
@@ -76,73 +97,100 @@ def main() -> int:
     if sys.argv[1:2] and sys.argv[1].startswith("--recovery-"):
         return _recovery_command(sys.argv[1:])
 
+    options = parse_launch_options(sys.argv)
+
     from PyQt6 import QtCore, QtWidgets
+    import error_report
+    from single_instance import SingleInstanceGuard
 
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
     app.setApplicationName("Edge Agent")
     app.setOrganizationName("Tri-tech solutions")
 
-    # Report unexpected slot exceptions without interrupting the operator.
-    import error_report
-    error_report.install_excepthook()
-
-    # Own theme (light/dark like Windows), applied before the preflight so the
-    # first-run dialog is styled too. theme.py is top-level and imports neither
-    # `ui` nor `extraction` (import-order constraint, below).
-    import theme
-    theme.apply_theme(app)
-
-    # Pre-flight: file, chiave API, pesi DINOv2, warm-up. Esce se l'utente rinuncia.
-    import bootstrap
-    config = bootstrap.run_preflight(None)
-    if config is None:
-        return 1
-    apply_process_priority()
-
-    # VINCOLO: questo import deve restare DOPO run_preflight(). La catena
-    # ui.main_window → local_extraction_client → extraction.config fotografa
-    # le env var (provider/modello/chiave) a import time, e il pre-flight
-    # può crearle/caricarle proprio al primo avvio.
-    # Da bundle windowed un'eccezione qui ucciderebbe il processo senza finestra:
-    # il caso concreto è un catalogo prompts/ illeggibile in entrambe le copie.
-    try:
-        from ui.main_window import MainWindow
-    except Exception as exc:  # noqa: BLE001
-        traceback.print_exc()
-        QtWidgets.QMessageBox.critical(
-            None, "Edge Agent",
-            "Avvio non riuscito: i componenti dell'applicazione non sono "
-            f"caricabili.\n\nDettaglio: {exc}\n\n"
-            "Se hai modificato i file in prompts/, ripristina il pacchetto originale.",
-        )
-        return 1
+    # Single-instance check before preflight/lock: relaunching while hidden in tray
+    # restores the existing window instead of failing on sessions.lock.
+    guard = SingleInstanceGuard(str(app_paths.recovery_dir()))
+    if not guard.try_acquire():
+        guard.close()
+        return 0
 
     try:
-        window = MainWindow(config, show_debug="--debug" in sys.argv)
-    except OSError as exc:
-        print(f"[RECOVERY] {exc}", file=sys.stderr)
-        QtWidgets.QMessageBox.critical(
-            None, "Recupero delle sessioni",
-            "Impossibile aprire l'archivio di recupero delle sessioni. "
-            "Se hai già aperto l'Edge Agent, usa la finestra esistente. "
-            "Altrimenti verifica i permessi della cartella di recupero o contatta l'assistenza."
-            f"\n\n{exc}",
-        )
-        return 1
-    except Exception as exc:  # noqa: BLE001
-        traceback.print_exc()
-        QtWidgets.QMessageBox.critical(
-            None, "Edge Agent", f"Impossibile avviare l'applicazione.\n\n{exc}",
-        )
-        return 1
-    window.show()
+        # Report unexpected slot exceptions without interrupting the operator.
+        error_report.install_excepthook()
 
-    # Hook per lo smoke test automatico: chiude l'app dopo pochi secondi.
-    if os.getenv("EDGE_AGENT_SMOKE") == "1":
-        QtCore.QTimer.singleShot(5000, app.quit)
+        # Own theme (light/dark like Windows), applied before the preflight so the
+        # first-run dialog is styled too. theme.py is top-level and imports neither
+        # `ui` nor `extraction` (import-order constraint, below).
+        import theme
+        theme.apply_theme(app)
 
-    # Entra nel loop eventi Qt
-    return app.exec()
+        # Pre-flight solo offline: file locali, modelli OCRia-nano + LiLT e cache DINOv2.
+        import bootstrap
+        config = bootstrap.run_preflight(None)
+        if config is None:
+            return 1
+        apply_process_priority()
+
+        # Importa la UI dopo run_preflight() così TORCH_HOME e .env sono già configurati.
+        try:
+            from ui.main_window import MainWindow
+        except Exception as exc:  # noqa: BLE001
+            traceback.print_exc()
+            QtWidgets.QMessageBox.critical(
+                None, "Edge Agent",
+                "Avvio non riuscito: i componenti dell'applicazione non sono "
+                f"caricabili.\n\nDettaglio: {exc}\n\n"
+                "Ripristina il pacchetto originale dell'applicazione.",
+            )
+            return 1
+
+        try:
+            window = MainWindow(config, show_debug=options.show_debug)
+        except OSError as exc:
+            print(f"[RECOVERY] {exc}", file=sys.stderr)
+            QtWidgets.QMessageBox.critical(
+                None, "Recupero delle sessioni",
+                "Impossibile aprire l'archivio di recupero delle sessioni. "
+                "Se hai già aperto l'Edge Agent, usa la finestra esistente. "
+                "Altrimenti verifica i permessi della cartella di recupero o contatta l'assistenza."
+                f"\n\n{exc}",
+            )
+            return 1
+        except Exception as exc:  # noqa: BLE001
+            traceback.print_exc()
+            QtWidgets.QMessageBox.critical(
+                None, "Edge Agent", f"Impossibile avviare l'applicazione.\n\n{exc}",
+            )
+            return 1
+
+        guard.activation_requested.connect(window.restore_from_tray)
+        error_report.set_presenter(window.report_unexpected_error)
+        app.commitDataRequest.connect(window.handle_session_commit)
+        app.aboutToQuit.connect(window.prepare_shutdown)
+
+        if window.tray.is_active:
+            app.setQuitOnLastWindowClosed(False)
+            window.quit_completed.connect(app.quit)
+
+        start_hidden = (options.start_in_tray or config.start_in_tray) and window.tray.is_active
+        if not start_hidden:
+            window.show()
+
+        if options.auto_start_capture or config.auto_start_capture:
+            QtCore.QTimer.singleShot(0, window.auto_start_capture)
+
+        # Hook per lo smoke test automatico: chiude l'app dopo pochi secondi.
+        if os.getenv("EDGE_AGENT_SMOKE") == "1":
+            QtCore.QTimer.singleShot(5000, app.quit)
+
+        # Entra nel loop eventi Qt
+        try:
+            return app.exec()
+        finally:
+            window.prepare_shutdown()
+    finally:
+        error_report.set_presenter(None)
+        guard.close()
 
 
 if __name__ == "__main__":

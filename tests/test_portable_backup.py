@@ -83,3 +83,32 @@ def test_release_zip_ships_the_empty_backup_folder_and_excludes_its_contents(tmp
         assert archive.read("EdgeAgent/EdgeAgent.exe") == b"fixture"
         assert all(name == "EdgeAgent/backup/" or not name.startswith("EdgeAgent/backup/")
                    for name in archive.namelist())
+
+
+def test_release_zip_stores_trained_model_weights_uncompressed_and_deflates_config(tmp_path: Path) -> None:
+    from zipfile import ZIP_DEFLATED, ZIP_STORED
+
+    tool = Path(__file__).resolve().parents[1] / "tools" / "package_portable.py"
+    dist = tmp_path / "EdgeAgent"
+    (dist / "models" / "lilt").mkdir(parents=True)
+    (dist / "models" / "ocria-nano-rec").mkdir(parents=True)
+    (dist / "models" / "det").mkdir(parents=True)
+    (dist / "torch-cache" / "hub" / "checkpoints").mkdir(parents=True)
+
+    (dist / "models" / "lilt" / "model.safetensors").write_bytes(b"\x01" * 2048)
+    (dist / "models" / "lilt" / "config.json").write_text('{"model_type": "lilt"}', encoding="utf-8")
+    (dist / "models" / "ocria-nano-rec" / "rec_latin.onnx").write_bytes(b"onnx-rec")
+    (dist / "models" / "det" / "PP-OCRv6_det_small.onnx").write_bytes(b"onnx-det")
+    (dist / "torch-cache" / "hub" / "checkpoints" / "dinov2.pth").write_bytes(b"pth-weights")
+    (dist / "config.ini").write_text("[agent]\nrouter = ml\n", encoding="utf-8")
+
+    package = tmp_path / "EdgeAgent_OFFLINE.zip"
+    subprocess.run([sys.executable, str(tool), str(dist), str(package)], check=True)
+    with ZipFile(package) as archive:
+        assert archive.getinfo("EdgeAgent/models/lilt/model.safetensors").compress_type == ZIP_STORED
+        assert archive.getinfo("EdgeAgent/models/ocria-nano-rec/rec_latin.onnx").compress_type == ZIP_STORED
+        assert archive.getinfo("EdgeAgent/models/det/PP-OCRv6_det_small.onnx").compress_type == ZIP_STORED
+        assert archive.getinfo("EdgeAgent/torch-cache/hub/checkpoints/dinov2.pth").compress_type == ZIP_STORED
+        assert archive.getinfo("EdgeAgent/models/lilt/config.json").compress_type == ZIP_DEFLATED
+        assert archive.getinfo("EdgeAgent/config.ini").compress_type == ZIP_DEFLATED
+        assert archive.getinfo("EdgeAgent/backup/").is_dir()

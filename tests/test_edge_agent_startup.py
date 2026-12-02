@@ -11,7 +11,7 @@ import pytest
 QtWidgets = pytest.importorskip("PyQt6.QtWidgets")
 
 
-def test_gui_launcher_shows_the_desktop_error_when_the_prompt_catalog_is_unreadable(tmp_path: Path) -> None:
+def test_gui_launcher_shows_the_desktop_error_when_offline_models_are_missing(tmp_path: Path) -> None:
     launcher = Path(__file__).resolve().parents[1] / "main.py"
     script = """
 import runpy, sys
@@ -20,9 +20,17 @@ QMessageBox.critical = lambda owner, title, message: print("DIALOG", title, mess
 sys.argv = [sys.argv[1], "--gui"]
 runpy.run_path(sys.argv[0], run_name="__main__")
 """
-    env = dict(os.environ, EDGE_AGENT_SMOKE="1", LLM_API_KEY="offline-only",
-               QT_QPA_PLATFORM="offscreen", PROMPTS_DIR=str(tmp_path / "missing-catalog"),
-               EDGE_AGENT_RECOVERY_DIR=str(tmp_path / "unused"))
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in ("LLM_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "EDGE_AGENT_SMOKE")
+    }
+    env.update(
+        QT_QPA_PLATFORM="offscreen",
+        EDGE_AGENT_MODELS_DIR=str(tmp_path / "missing-models"),
+        EDGE_AGENT_DET_MODEL=str(tmp_path / "missing-det.onnx"),
+        EDGE_AGENT_RECOVERY_DIR=str(tmp_path / "unused"),
+    )
     result = subprocess.run([sys.executable, "-c", script, str(launcher)], env=env,
                             capture_output=True, timeout=45)
     assert result.returncode == 1
@@ -40,7 +48,7 @@ def test_inaccessible_recovery_directory_stops_startup_with_an_operator_message(
     blocked.write_text("occupied", encoding="utf-8")
     monkeypatch.setenv("EDGE_AGENT_RECOVERY_DIR", str(blocked / "recovery"))
     monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(tmp_path / "backup"))
-    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
     monkeypatch.setenv("EDGE_AGENT_SMOKE", "1")
     monkeypatch.delenv("EDGE_AGENT_PRIORITY", raising=False)
     monkeypatch.setattr(sys, "excepthook", sys.excepthook)

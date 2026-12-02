@@ -13,15 +13,27 @@ DATASET_VERSION = "dataset"
 
 
 def vocabulary() -> tuple[list[str], dict[str, str]]:
-    """Load only literal domain data from its existing canonical owner."""
-    tree = ast.parse((SRC_DIR / "extraction/fields.py").read_text(encoding="utf-8"))
-    values: dict[str, object] = {}
-    for statement in tree.body:
-        if isinstance(statement, ast.AnnAssign) and isinstance(statement.target, ast.Name):
-            if statement.target.id in ("FIELD_KEYS", "CSV_TO_SCHEMA"):
-                values[statement.target.id] = ast.literal_eval(statement.value)
-    fields = values.get("FIELD_KEYS")
-    mapping = values.get("CSV_TO_SCHEMA")
+    """Load only literal domain data from its existing canonical owner.
+
+    Reads `src/extraction/fields.py` via AST from source (so Modal/training runs
+    stay stdlib-only); falls back to importing the stdlib-only `extraction.fields`
+    module inside a frozen PyInstaller bundle where `.py` sources are inside PYZ.
+    """
+    fields_file = SRC_DIR / "extraction" / "fields.py"
+    if fields_file.is_file():
+        tree = ast.parse(fields_file.read_text(encoding="utf-8"))
+        values: dict[str, object] = {}
+        for statement in tree.body:
+            if isinstance(statement, ast.AnnAssign) and isinstance(statement.target, ast.Name):
+                if statement.target.id in ("FIELD_KEYS", "CSV_TO_SCHEMA"):
+                    values[statement.target.id] = ast.literal_eval(statement.value)
+        fields = values.get("FIELD_KEYS")
+        mapping = values.get("CSV_TO_SCHEMA")
+    else:
+        from extraction.fields import CSV_TO_SCHEMA, FIELD_KEYS
+
+        fields = list(FIELD_KEYS)
+        mapping = dict(CSV_TO_SCHEMA)
     if not isinstance(fields, list) or not isinstance(mapping, dict):
         raise ValueError("Il vocabolario canonico non contiene i dati letterali attesi.")
     if set(mapping.values()) != set(fields):

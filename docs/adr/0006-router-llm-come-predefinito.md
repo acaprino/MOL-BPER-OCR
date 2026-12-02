@@ -1,6 +1,6 @@
 # 0006 - Router LLM come predefinito, ML come ripiego
 
-- **Stato:** Accettato
+- **Stato:** Superato da 0041
 - **Data:** 2026-08-18
 - **Supera:** [0005](0005-router-ml-invece-di-router-llm.md)
 - **Interessa:** `edge-agent/config.ini`, `edge-agent/llm_router.py`

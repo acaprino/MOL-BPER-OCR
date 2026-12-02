@@ -113,6 +113,10 @@ class CaptureNavigation:
     def context_closed(self) -> bool:
         return self._flow.context_closed
 
+    @property
+    def identity_conflict(self) -> bool:
+        return bool(self._scoped and self._flow.identity_conflict)
+
     def update(self, results: Sequence[dict], decisions: Sequence[dict] = ()) -> None:
         # On resume a correction may predate a subsequent successful recapture.
         # Its watermark includes frames that were accepted but still in flight.

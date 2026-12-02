@@ -1,8 +1,6 @@
-"""Page decisions from the shipped catalog, with only the provider response faked."""
+"""Page decision validation from the shipped catalog and disabled remote route contract."""
 
-import json
 from collections.abc import Callable
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -10,7 +8,7 @@ from PIL import Image
 
 import app_paths
 import llm_router
-from llm_router import LLMPageRouter, RouterResult
+from llm_router import LLMPageRouter, REMOTE_DISABLED_REASON, RouterResult
 
 
 CATALOG = app_paths.templates_dir() / "prompts.json"
@@ -23,21 +21,16 @@ OTHER = "Altro / Non riconosciuto"
 
 
 @pytest.fixture
-def route_reply(monkeypatch: pytest.MonkeyPatch) -> Callable[..., RouterResult]:
-    client = Mock()
-    monkeypatch.setattr(llm_router, "OpenAI", lambda **kwargs: client)
-    router = LLMPageRouter(CATALOG, api_key="test")
-    image = Image.new("RGB", (80, 60))
+def route_reply() -> Callable[..., RouterResult]:
+    router = LLMPageRouter(CATALOG, api_key="")
 
-    def route(page: str, confidence: object = 0.95, evidence: object = None) -> RouterResult:
-        response = {"page_type": page, "confidence": confidence, "reason": "Riscontro visivo"}
+    def decide(page: str, confidence: object = 0.95, evidence: object = None) -> RouterResult:
+        response: dict[str, object] = {"page_type": page, "confidence": confidence, "reason": "Riscontro visivo"}
         if evidence is not None:
             response["evidence"] = evidence
-        message = SimpleNamespace(content=json.dumps(response))
-        client.chat.completions.create.return_value.choices = [SimpleNamespace(message=message)]
-        return router.route(image)
+        return router._read_decision(response)
 
-    return route
+    return decide
 
 
 @pytest.mark.parametrize("confidence", [0.59, 95, "NaN", True])
@@ -80,8 +73,13 @@ def test_guarantee_accepts_its_visible_tooltip(route_reply: Callable[..., Router
     assert route_reply(page, evidence=text).page_type == page
 
 
-def test_unconfigured_router_explains_why_it_cannot_recognize_a_page() -> None:
-    result = LLMPageRouter(CATALOG, api_key="").route(Image.new("RGB", (80, 60)))
+def test_remote_router_is_disabled_and_never_calls_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    sdk = Mock(side_effect=AssertionError("remote provider must never be instantiated offline"))
+    monkeypatch.setattr(llm_router, "OpenAI", sdk)
 
+    result = LLMPageRouter(CATALOG, api_key="sk-any").route(Image.new("RGB", (80, 60)))
+
+    assert sdk.call_count == 0
     assert result.page_type is None
-    assert "API key" in (result.reason or "")
+    assert result.confidence == 0.0
+    assert result.reason == REMOTE_DISABLED_REASON

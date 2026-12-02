@@ -1,10 +1,11 @@
-"""LocalExtractionClient — bridges BPERCaptureWorker to ExtractionPipeline."""
+"""LocalExtractionClient — bridges BPERCaptureWorker to the offline OCRia-nano + LiLT reader."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import math
+import os
 import sys
 import threading
 import uuid
@@ -17,7 +18,7 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
 from PyQt6 import QtCore
 
-# Add project root to sys.path so extraction package is importable
+# Add project root to sys.path so extraction/training packages are importable
 # (solo da sorgente: nel bundle il package è già nell'archivio PyInstaller)
 import app_paths
 
@@ -31,10 +32,8 @@ try:
 except Exception:
     pass
 
-from extraction.config import PARALLEL_WORKERS
 from extraction.fields import FIELD_KEYS
 from extraction.normalization import safe_field
-from prompt_store import catalog_source
 
 from excel_export import build_columns, write_workbook
 from extraction_pool import DaemonThreadPool
@@ -42,6 +41,8 @@ from extraction_service import ExtractionService, ImageReader, worker_limit
 from practice_consolidation import CORRECTABLE_KEYS, PracticeEngine, PracticeRecord, correction_key, has_content
 from session_frames import encode_pixels, json_bytes, pack_pending, pending_metadata, unpack_pending
 from work_queue import QueueSnapshot, WorkQueue
+
+PARALLEL_WORKERS = int(os.getenv("PARALLEL_WORKERS", "4"))
 
 # Excel refuses cells longer than this, so a pasted text is cut here.
 MAX_CORRECTION_LENGTH = 32767
@@ -161,10 +162,8 @@ class LocalExtractionClient(QtCore.QObject):
         if export_only and recovery_dir is None:
             raise ValueError("L'esportazione di recupero richiede un archivio esistente.")
 
-        # Which prompt catalog is live: without this line a redirected or
-        # tampered prompts/ folder leaves no trace in edge-agent.log.
         if not export_only:
-            print(f"[PROMPTS] catalog loaded from {catalog_source()}")
+            print(f"[OFFLINE] motore locale attivo (modelli: {app_paths.models_dir()})")
 
         self._service = None
         self._pool = None

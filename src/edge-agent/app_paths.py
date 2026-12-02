@@ -100,3 +100,58 @@ def bundled_assets_dir() -> Path:
     if is_frozen():
         return Path(getattr(sys, "_MEIPASS", app_dir())) / "assets"
     return app_dir() / "assets"
+
+
+def models_dir() -> Path:
+    """Cartella dei modelli offline (OCRia-nano + LiLT + detector)."""
+    override = os.getenv("EDGE_AGENT_MODELS_DIR", "").strip()
+    if override:
+        return Path(override).expanduser()
+    return project_root() / "models"
+
+
+def ocria_rec_dir(models_root: Path | None = None) -> Path:
+    """Cartella del riconoscitore OCRia-nano riaddestrato (`rec_latin.onnx`)."""
+    base = Path(models_root) if models_root is not None else models_dir()
+    return base / "ocria-nano-rec"
+
+
+def lilt_dir(models_root: Path | None = None) -> Path:
+    """Cartella del modello LiLT locale (`model.safetensors`, tokenizer, labelmap)."""
+    base = Path(models_root) if models_root is not None else models_dir()
+    return base / "lilt"
+
+
+def det_model_path(models_root: Path | None = None) -> Path | None:
+    """Percorso locale del detector ONNX di riquadri di testo (mai scaricato a runtime).
+
+    Se `EDGE_AGENT_DET_MODEL` è impostata, è autoritativa (nessun fallback).
+    Altrimenti cerca prima in `<models_dir>/det/PP-OCRv6_det_small.onnx` (layout
+    portable), poi nella cache locale del pacchetto installato o in `.venv-ocr`
+    da sorgente.
+    """
+    filename = "PP-OCRv6_det_small.onnx"
+    override = os.getenv("EDGE_AGENT_DET_MODEL", "").strip()
+    if override:
+        return Path(override).expanduser()
+
+    base = Path(models_root) if models_root is not None else models_dir()
+    candidates: list[Path] = [base / "det" / filename]
+
+    if models_root is None:
+        try:
+            import rapidocr  # type: ignore[import-not-found]
+
+            candidates.append(Path(rapidocr.__file__).resolve().parent / "models" / filename)
+        except Exception:  # noqa: BLE001
+            pass
+
+        if not is_frozen():
+            root = project_root()
+            candidates.append(root / ".venv-ocr" / "Lib" / "site-packages" / "rapidocr" / "models" / filename)
+            candidates.extend(sorted((root / ".venv-ocr" / "lib").glob(f"python*/site-packages/rapidocr/models/{filename}")))
+
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None

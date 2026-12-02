@@ -24,7 +24,7 @@ from PyQt6.QtTest import QTest
 import local_extraction_client as lec
 from config import AgentConfig
 import ui.capture_tab as capture_tab_module
-from workers.capture import DefaultCaptureWorker
+from workers.capture import BPERCaptureWorker
 from ui.main_window import MainWindow, leave_message
 from ui.shell import StatusHeader
 
@@ -385,13 +385,14 @@ def busy_capture(window: MainWindow, monkeypatch: pytest.MonkeyPatch) -> Iterato
     entered = threading.Event()
     release = threading.Event()
 
-    def capture_frame(_worker: DefaultCaptureWorker) -> None:
+    def capture_frame(_worker: BPERCaptureWorker) -> None:
         entered.set()
         release.wait(3)
 
-    monkeypatch.setattr(DefaultCaptureWorker, "_capture_once", capture_frame)
+    monkeypatch.setattr(BPERCaptureWorker, "_init_router", lambda self: None)
+    monkeypatch.setattr(BPERCaptureWorker, "_load_registry", lambda self: None)
+    monkeypatch.setattr(BPERCaptureWorker, "_capture_once", capture_frame)
     window.config.show_capture_border = False
-    window.capture_tab.mode_combo.setCurrentIndex(window.capture_tab.mode_combo.findData("default"))
     window.header.toggle_button.click()
     worker = window.capture_tab.worker
     assert entered.wait(3)
@@ -424,9 +425,10 @@ def test_stop_keeps_the_window_interactive_until_capture_finishes(
 def test_capture_that_stops_itself_enables_restart(
     window: MainWindow, monkeypatch: pytest.MonkeyPatch, qapp: QtCore.QCoreApplication
 ) -> None:
-    monkeypatch.setattr(DefaultCaptureWorker, "_capture_once", DefaultCaptureWorker.stop)
+    monkeypatch.setattr(BPERCaptureWorker, "_init_router", lambda self: None)
+    monkeypatch.setattr(BPERCaptureWorker, "_load_registry", lambda self: None)
+    monkeypatch.setattr(BPERCaptureWorker, "_capture_once", BPERCaptureWorker.stop)
     window.config.show_capture_border = False
-    window.capture_tab.mode_combo.setCurrentIndex(window.capture_tab.mode_combo.findData("default"))
     window.header.toggle_button.click()
     assert window.capture_tab.worker.wait(3000)
     qapp.processEvents()

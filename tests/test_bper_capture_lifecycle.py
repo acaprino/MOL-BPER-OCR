@@ -739,47 +739,44 @@ def routing_models(guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> 
     import llm_router
     import page_classifier
 
-    sdk = Mock()
+    sdk = Mock(side_effect=AssertionError("remote LLM router must never be called offline"))
     local = Mock()
     local.classify_detailed.return_value = SimpleNamespace(
         label="screen 4", score=0.72, margin=0.01, rejected_by=None,
     )
     local.classify.return_value = ("screen 4", 0.72)
     monkeypatch.setattr(page_classifier, "BPERPagePrototypeClassifier", lambda **kwargs: local)
-    monkeypatch.setattr(llm_router, "OpenAI", lambda **kwargs: sdk)
-    guided.worker.config.llm_provider = "openai"
-    guided.worker.config.llm_timeout = 1
-    guided.worker.config.resolve_llm_settings = lambda: ("test-only", "unused", "test-model")
+    monkeypatch.setattr(llm_router, "OpenAI", sdk)
+    guided.worker.config.resolve_llm_settings = lambda: ("", "", "")
     guided.sdk = sdk
+    guided.local = local
     return guided
 
 
-def route_model_reply(capture: SimpleNamespace, mode: str, label: str, key_available: bool = True) -> None:
-    capture.worker.config.router_mode = mode
-    if not key_available:
-        capture.worker.config.resolve_llm_settings = lambda: ("", "unused", "test-model")
-    message = SimpleNamespace(content=json.dumps({"page_type": label, "confidence": 0.95}))
-    capture.sdk.chat.completions.create.return_value.choices = [SimpleNamespace(message=message)]
-    capture.worker._init_router()
-    acquire(capture)
-
-
-def test_local_first_defers_a_low_margin_to_the_configured_provider(routing_models: SimpleNamespace) -> None:
+@pytest.mark.parametrize("legacy_mode", ["local-first", "hybrid", "llm"])
+def test_remote_router_modes_always_run_locally_via_ml_classifier(
+    routing_models: SimpleNamespace, legacy_mode: str,
+) -> None:
     c = routing_models
-    route_model_reply(c, "local-first", c.names[1])
-    assert [frame["page_type"] for frame in c.client.frames] == [c.names[1]]
+    c.worker.config.router_mode = legacy_mode
+    c.worker._init_router()
+    acquire(c)
+    assert c.sdk.call_count == 0
+    assert [frame["page_type"] for frame in c.client.frames] == [c.names[4]]
 
 
-def test_local_first_leaves_a_low_margin_unrecognized_when_provider_is_unavailable(routing_models: SimpleNamespace) -> None:
+def test_local_classifier_rejection_leaves_frame_unrecognized_without_remote_fallback(
+    routing_models: SimpleNamespace,
+) -> None:
     c = routing_models
-    route_model_reply(c, "local-first", c.names[1], key_available=False)
-    assert not c.client.frames
-    assert c.events[-1][1]["status"] == "unrecognized"
-
-
-def test_hybrid_honors_an_explicit_provider_abstention(routing_models: SimpleNamespace) -> None:
-    c = routing_models
-    route_model_reply(c, "hybrid", c.worker.registry.catchall_name)
+    c.local.classify_detailed.return_value = SimpleNamespace(
+        label=None, score=0.45, margin=0.20, rejected_by="SCARTO-fuori-processo",
+    )
+    c.local.classify.return_value = (None, 0.45)
+    c.worker.config.router_mode = "hybrid"
+    c.worker._init_router()
+    acquire(c)
+    assert c.sdk.call_count == 0
     assert not c.client.frames
     assert c.events[-1][1]["status"] == "unrecognized"
 

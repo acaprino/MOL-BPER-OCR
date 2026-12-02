@@ -47,7 +47,7 @@ tarati, e nessun test lo verificava.
 | [0003](0003-chiave-cache-prototipi-con-geometria.md) | La chiave della cache prototipi include la geometria di embedding | Accettato |
 | [0004](0004-budget-retry-derivato-dalle-aree.md) | Budget di retry derivato dal numero di aree | Accettato |
 | [0005](0005-router-ml-invece-di-router-llm.md) | Router pagina ML invece di router LLM | Superato da 0006 |
-| [0006](0006-router-llm-come-predefinito.md) | Router LLM come predefinito, ML come ripiego | Accettato |
+| [0006](0006-router-llm-come-predefinito.md) | Router LLM come predefinito, ML come ripiego | Superato da 0041 |
 | [0007](0007-conferma-stabilita-su-frame-invariato.md) | Confermare la stabilità con un frame invariato | Accettato |
 | [0008](0008-classificatore-locale-prototipi-reali-e-classi-di-scarto.md) | Classificatore locale: prototipi da ritagli reali e classi di scarto | Accettato |
 | [0009](0009-ritaglio-contenuto-solo-su-inquadratura-calibrata.md) | Il ritaglio del contenuto si applica solo all'inquadratura calibrata | Superato da 0010 |
@@ -81,6 +81,8 @@ tarati, e nessun test lo verificava.
 | [0037](0037-navigazione-per-pratica.md) | Guidare la navigazione e conservare la copertura delle viste per pratica | Accettato |
 | [0038](0038-evidenze-del-router.md) | Riconoscere garanzie e note con riscontri visivi nel router LLM e nel classificatore locale | Accettato |
 | [0039](0039-recupero-sessioni.md) | Rendere recuperabili catture, correzioni e decisioni di navigazione | Accettato |
+| [0040](0040-daemon-system-tray-e-notifiche.md) | Assistente daemon in system tray, notifiche non invasive e resilienza di cattura | Accettato |
+| [0041](0041-edge-agent-solo-offline.md) | Edge-agent sempre e solo offline con OCRia-nano, LiLT e DINOv2 | Accettato |
 
 ## Da scrivere
 

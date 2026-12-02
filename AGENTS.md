@@ -21,7 +21,7 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
 - The desktop replica and its history default to `backup/` next to the entry script or portable executable. Release archives include that directory empty.
 - For crash recovery, drafts, backup paths and offline export read [session recovery](docs/recupero-sessioni.md).
 - For per-practice guidance, revisits, acknowledgements and missing views read [edge navigation](docs/navigazione-edge.md).
-- Maintain both offline OCR paths with their matching LiLT checkpoint. See [OCR + LiLT](docs/ocr-lilt.md) for the detector and reader used in each measured run, baseline scores and lineage, and [training](src/training/README.md) for commands. The live extractor uses the configured VLM.
+- Maintain both offline OCR paths with their matching LiLT checkpoint. See [OCR + LiLT](docs/ocr-lilt.md) for the detector and reader used in each measured run, baseline scores and lineage, [models/README.md](models/README.md) for the promoted OCRia-nano + LiLT models, and [training](src/training/README.md) for commands. The desktop edge-agent runs strictly offline on OCRia-nano (`models/ocria-nano-rec/rec_latin.onnx`) + LiLT (`models/lilt/`) + DINOv2 (`MLPageRouter`), with all remote modes disabled (ADR 0041); the CLI batch (`main.py`) and Tkinter GUI (`gui_app.py`) keep using the configured VLM.
 
 ## How It Works
 
@@ -51,11 +51,10 @@ export LLM_MODEL=gemini-1.5-flash
 python main.py
 ```
 
-`LLM_API_KEY` must be set (or entered in the Tkinter GUI, which pre-fills from
+`LLM_API_KEY` must be set for the CLI batch and Tkinter GUI (which pre-fills from
 `LLM_API_KEY`/`OPENAI_API_KEY`). `gui_app.py` calls `load_dotenv()` before importing `extraction`,
-as do the CLI and direct edge-agent entry points. Its initial provider/model selection uses the
-effective configuration and keeps a configured custom model available. The edge-agent's capture/router settings come from
-`src/edge-agent/config.ini`; its extraction engine still reads the env vars below.
+as does the CLI entry point. Its initial provider/model selection uses the
+effective configuration and keeps a configured custom model available. The edge-agent (`src/edge-agent/edge_agent.py` or `python main.py --gui`) runs strictly offline with no API key: its capture/router settings come from `src/edge-agent/config.ini` (`router = ml` enforced), and its local models live under `models/` (override via `EDGE_AGENT_MODELS_DIR` / `EDGE_AGENT_DET_MODEL`, ADR 0041).
 
 ## Configuration (Environment Variables)
 
@@ -72,6 +71,9 @@ The batch defaults are in `src/extraction/config.py`. The desktop job limit is r
 | `PARALLEL_WORKERS` | `4` | Batch concurrency and fallback for existing desktop configurations |
 | `EDGE_AGENT_MAX_JOBS` | `auto` in new desktop configurations | Maximum simultaneous screenshot jobs. A positive integer fixes the limit. `auto` reserves one logical CPU with a minimum of one job and a maximum of four. |
 | `EDGE_AGENT_JOB_TIMEOUT_SECONDS` | `600` | Deadline per live screenshot attempt, including IPC. On expiry the dispatcher restarts the shared reader and interrupted jobs can retry once. |
+| `EDGE_AGENT_MODELS_DIR` | `models/` (repo root or next to exe) | Override the root directory containing `ocria-nano-rec/`, `lilt/`, and optionally `det/PP-OCRv6_det_small.onnx` (ADR 0041) |
+| `EDGE_AGENT_DET_MODEL` | *(unset)* | Explicit override path for `PP-OCRv6_det_small.onnx` (fail-closed; no download fallback) |
+| `EDGE_AGENT_OCR_THREADS` | *(auto)* | Intra-op CPU thread count for ONNX Runtime (`rec_latin.onnx`) in `offline_extraction.py` |
 | `PARALLEL_ENABLED` | `1` | Enable parallel processing (`0` to disable) |
 | `MAX_CALLS_PER_SCREEN` | `2 + len(AREA_TO_FIELDS)` (= `5`) | Max VLM calls per screen (1 anchor + 1 main + 1 retry per retry area). Lowering it starves the trailing areas of `AREA_TO_FIELDS` |
 | `ANCHOR_CONF_MIN` | `0.95` | Anchor confidence gate; below it the anchor value is nulled and never reaches the merge or the main-pass hint |
@@ -85,24 +87,16 @@ The batch defaults are in `src/extraction/config.py`. The desktop job limit is r
 
 - **Never commit API keys.** An OpenAI key was once committed at `src/edge-agent/config.ini` `[llm]
   api_key`; on 2026-07-21 it was scrubbed from the entire git history (`git filter-repo`,
-  force-pushed). The line now ships blank; `AgentConfig` also treats any `REDACTED*` value as
-  empty (a leftover placeholder once shadowed the env keys and silently broke the LLM router).
-- Router key precedence (`AgentConfig.resolve_llm_settings()` in `src/edge-agent/config.py`,
-  provider-aware): `config.ini [llm] api_key` first if non-blank; else for `gemini`
-  `GEMINI_API_KEY` → `GOOGLE_API_KEY` → `LLM_API_KEY`, for `openai` `OPENAI_API_KEY` →
-  `LLM_API_KEY`. Leave `api_key` empty in the INI to use env keys -- `build_exe.bat` refuses
-  to package a config.ini with a non-blank `api_key`.
-- To ship a package a tester can run without knowing what an API key is, `build_exe.bat` bakes a
-  key into `dist\EdgeAgent\.env` only (prompted at build start, or `EDGE_AGENT_PACKAGE_KEY`) and
-  suffixes the zip `_CON-CHIAVE`. `src/edge-agent/env_key.py` is the single writer of `LLM_API_KEY`,
-  shared with the first-run dialog. Anyone holding that zip can read the key: use a dedicated,
-  spend-capped key and revoke it after the beta.
-- `build_exe.bat` also puts the DINOv2 model (pinned hub repo plus weights checked against
-  `DINOV2_WEIGHTS_SHA256`) into `dist\EdgeAgent\torch-cache` via `tools/bundle_dinov2.py`, so the
-  package recognises pages offline from the first start (ADR 0031); it fails the build otherwise.
-- `AgentConfig.save()` re-persists `llm_api_key` back into `config.ini`
-  (`src/edge-agent/config.py:326-332`; currently uncalled). Do not wire it up with a real key loaded.
-- Real keys belong in `.env` (gitignored; template in `.env.example`).
+  force-pushed). Since ADR 0041 the edge-agent runs strictly offline: `src/edge-agent/config.ini`
+  ships no `[llm]`/`[api]`/`[minio]` sections, `AgentConfig.resolve_llm_settings()` always returns
+  `("", "", "")`, `AgentConfig.save()` writes only `[agent]` (`router = ml`) and `[debug]`, and
+  `build_exe.bat` packages zero API keys (producing `EdgeAgent_<date>_OFFLINE.zip`).
+- `build_exe.bat` bundles the DINOv2 model (pinned hub repo plus weights checked against
+  `DINOV2_WEIGHTS_SHA256`) into `dist\EdgeAgent\torch-cache` via `tools/bundle_dinov2.py` (ADR 0031)
+  and the local extraction models (`models/ocria-nano-rec/`, `models/lilt/`, and
+  `PP-OCRv6_det_small.onnx`) into `dist\EdgeAgent\models` via `tools/bundle_offline_models.py`
+  (ADR 0041); it fails the build otherwise.
+- Real keys for the separate CLI batch / Tkinter GUI belong in `.env` (gitignored; template in `.env.example`).
 
 ## Testing & Validation
 
@@ -273,8 +267,14 @@ downstream effects.
     checks, not startup guards. There is no `FIELD_RETRY_MAP` or `_FIELD_COMPARATORS`. When adding
     a field, update `FIELD_KEYS`, `CSV_TO_SCHEMA`, `field_definitions.py`, the prompts and either
     `AREA_TO_FIELDS` or the deliberate exclusion, then run the vocabulary tests.
-11. **Edge-agent is local-only** -- `LocalExtractionClient` is the only client the edge-agent uses;
-    there is no remote API backend. Do not reintroduce remote upload logic into the BPER path.
+11. **Edge-agent is strictly offline and local-only (ADR 0041)** -- `LocalExtractionClient` is the
+    only client the edge-agent uses, backed by `OfflineExtractionPipeline` (`offline_extraction.py`:
+    local `PP-OCRv6_det_small.onnx` box detector + LlamaIndex OCRia-nano-1 `models/ocria-nano-rec/rec_latin.onnx`
+    + `models/lilt/`). `BPERCaptureWorker` always uses `MLPageRouter` (DINOv2); `LLMPageRouter` and
+    `DefaultCaptureWorker` remote upload are explicitly disabled. `src/extraction/__init__.py`
+    re-exports lazily via `__getattr__` so edge-agent imports of pure schema/normalization modules
+    never pull in LangChain, OpenAI, or `prompts/`. Do not reintroduce remote routing, VLM calls,
+    API-key prompts, or online weight downloads into the edge-agent path.
 12. **Edge-agent preprocessing** -- `BPERCaptureWorker` preprocesses via
     `image_ops.preprocess_for_ocr()` before calling `ingest_frame()`, so `LocalExtractionClient` calls
     `extract_from_image()` (not `extract_from_screen()`), bypassing `normalize_image()`. Capture and
@@ -475,24 +475,30 @@ frames by selected PEF number (legacy frames by normalized NDG), merging with `p
 Called out individually, because the filename alone does not tell you:
 
 - `app_paths.py` -- every path in the app resolves through here, and it answers differently from
-  source and from a PyInstaller bundle (`env_file()`, `templates_dir()`, `prompts_dir()`).
-- `env_key.py` -- stdlib-only, the single writer of `LLM_API_KEY` into a `.env`: used by the
-  first-run dialog and run as a script by `build_exe.bat` to bake a key into the package.
+  source and from a PyInstaller bundle (`env_file()`, `templates_dir()`, `prompts_dir()`,
+  `models_dir()`, `ocria_rec_dir()`, `lilt_dir()`, `det_model_path()`).
+- `offline_extraction.py` -- local CPU `OfflineExtractionPipeline` implementing `ImageReader`:
+  `PP-OCRv6_det_small.onnx` line boxes + LlamaIndex OCRia-nano-1 (`models/ocria-nano-rec/rec_latin.onnx`)
+  + `models/lilt/` + `training.evaluation.decode_fields()` + PEF practice-number extraction and
+  `validate_offline_models()` integrity gate (ADR 0041).
+- `env_key.py` -- stdlib-only `.env` key helper (legacy utility, no longer called by the offline
+  edge-agent bootstrap or `build_exe.bat`).
 - `error_report.py` -- stdlib-only `install_excepthook()`: an exception that escapes a Qt slot is
   logged and shown. The recovery store also protects accepted work if the process terminates. Installed first thing in `main()`.
-- `bootstrap.py` -- `run_preflight()` creates/loads the local `.env`; `_ensure_files()` re-seeds
-  `prompts/` from the bundle only when missing or empty. Must run *before* `ui.main_window` is
+- `bootstrap.py` -- `run_preflight()` creates/loads the local `.env` and verifies offline model
+  readiness (OCRia-nano, LiLT, `PP-OCRv6_det_small.onnx`, and local DINOv2 `torch-cache`), failing
+  closed without network calls or API-key prompts. Must run *before* `ui.main_window` is
   imported (Constraint 3).
 - `frame_normalize.py` -- reframes a full-monitor grab onto the app window (Constraint 13).
 - `page_classifier.py` -- the shipped prototypes record their `embedding_geometry()`; the app refuses
   prototypes of another geometry (changed ROI, resize, model or scoring rule) instead of silently
   mismatching them, and `tools/build_prototypes.py` must rebuild them.
-- `config.py` -- `AgentConfig` reads `config.ini`, **not** env vars; `resolve_llm_settings()` is the
-  provider-aware key/endpoint/model resolver.
+- `config.py` -- `AgentConfig` reads `config.ini`, **not** env vars; enforces `router_mode = "ml"`
+  and `resolve_llm_settings()` always returns `("", "", "")` (ADR 0041).
 - `local_extraction_client.py` -- `ingest_frame()` enqueues and returns immediately; extraction runs
   on the daemon pool, not on the capture thread.
-- `default_capture_worker.py` -- generic mode, uploads raw frames to a remote API. **No such backend
-  exists in this repo**; do not use it as a model for the BPER path (Constraint 11).
+- `default_capture_worker.py` -- generic remote-upload mode is disabled (ADR 0041); emits an error
+  and stops without making HTTP requests (Constraint 11).
 
 ### `src/training/` package (offline OCR + LiLT training and evaluation)
 

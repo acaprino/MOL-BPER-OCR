@@ -639,7 +639,7 @@ Si parte dalla riga della pratica in **Elenco Pratiche** e si termina confrontan
 
 ### 7.1 Dalla ricerca alle note
 
-Nell’edge-agent seleziona **Cattura → Modalità BPER → Avvia**. In BSpace apri **PEF 3.0 - Pratica Elettronica di Fido** da «Le mie procedure». Nel gestionale entra in **Ricerca Pratica**, inserisci l’NDG richiedente o il numero pratica e scegli **Ricerca**. Nell’elenco verifica numero pratica, NDG e denominazione sulla *stessa riga*. Mantieni stabile ogni vista finché il testo è leggibile e la cattura viene accodata. Poi puoi cambiare pagina mentre l’estrazione prosegue.
+Nell’edge-agent apri **Cattura** e premi **Avvia** (puoi poi ridurre la finestra in system tray con `X` o **Riduci in tray** mentre lavori sul gestionale). In BSpace apri **PEF 3.0 - Pratica Elettronica di Fido** da «Le mie procedure». Nel gestionale entra in **Ricerca Pratica**, inserisci l’NDG richiedente o il numero pratica e scegli **Ricerca**. Nell’elenco verifica numero pratica, NDG e denominazione sulla *stessa riga*. Mantieni stabile ogni vista finché il testo è leggibile e la cattura viene accodata. Poi puoi cambiare pagina mentre l’estrazione prosegue.
 
 | Vista | Cosa fare nel gestionale | Cosa leggere e come proseguire |
 |---|---|---|

@@ -32,6 +32,7 @@ class BaseCaptureWorker(QtCore.QThread):
 
         self._stop_event = threading.Event()
         self._capture_fps = config.fps or 1
+        self.unexpected_exit = False
 
     # =====================================================================
     # Main loop

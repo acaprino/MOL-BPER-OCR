@@ -18,15 +18,10 @@ class ImageReader(Protocol):
 
 
 def live_pipeline() -> ImageReader:
-    from extraction.config import LLM_MODEL, LLM_MODEL_ANCHOR, LLM_PROVIDER
-    from extraction.llm_factory import create_chat_model
-    from extraction.pipeline import ExtractionPipeline
+    """Instantiate the offline-only OCRia-nano + LiLT pipeline inside the worker process."""
+    from offline_extraction import OfflineExtractionPipeline
 
-    return ExtractionPipeline(
-        main_model=create_chat_model(LLM_PROVIDER, model=LLM_MODEL),
-        anchor_model=create_chat_model(LLM_PROVIDER, model=LLM_MODEL_ANCHOR),
-        main_model_name=LLM_MODEL, anchor_model_name=LLM_MODEL_ANCHOR,
-    )
+    return OfflineExtractionPipeline()
 
 
 def worker_limit(fallback: int) -> int:

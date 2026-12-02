@@ -6,6 +6,7 @@ import json
 import hashlib
 import os
 import queue
+import re
 import time
 import uuid
 from functools import partial
@@ -15,7 +16,7 @@ from typing import Optional, Tuple, Any, Callable
 import imagehash
 from PIL import Image
 from PyQt6 import QtCore
-from llm_router import PageRouter, MLPageRouter, LLMPageRouter, RouterResult  # type: ignore
+from llm_router import PageRouter, MLPageRouter, RouterResult  # type: ignore
 
 from .base_capture_worker import BaseCaptureWorker
 from capture_navigation import CaptureNavigation, practice_view
@@ -43,7 +44,14 @@ class BPERCaptureWorker(BaseCaptureWorker):
     # soglia di “uguale” per dedup frame (distanza Hamming su pHash)
     DEDUP_HASH_THRESHOLD = 3
     CONTEXT_GAP_SECONDS = 60.0
+    BACKOFF_INITIAL_SECONDS = 1.0
+    BACKOFF_MAX_SECONDS = 15.0
+    _BACKOFF_MAX_EXPONENT = 10
+    SCREEN_UNAVAILABLE_ALERT_SECONDS = 30.0
+    EXTRACTION_FAILURE_ALERT_THRESHOLD = 3
     navigation_changed = QtCore.pyqtSignal(str, dict)
+    alert = QtCore.pyqtSignal(str, str, str, str)
+    health_changed = QtCore.pyqtSignal(str, str)
 
     def __init__(
             self,
@@ -100,9 +108,13 @@ class BPERCaptureWorker(BaseCaptureWorker):
         # Throttling routing su frame duplicati: ultimo tentativo eseguito
         self._last_route_attempt_ts: Optional[float] = None
 
-        # Contatore errori di cattura consecutivi (auto-stop oltre soglia)
+        # Stato resilienza cattura e segnalazione avvisi
         self._consecutive_capture_errors: int = 0
-        self._MAX_CONSECUTIVE_CAPTURE_ERRORS: int = 5
+        self._screen_unavailable_since: Optional[float] = None
+        self._screen_unavailable_alerted: bool = False
+        self._consecutive_extraction_errors: int = 0
+        self._conflict_alerted: bool = False
+        self._last_auth_alert: Optional[str] = None
 
         # mss context singleton (creato una volta nel QThread, non in __init__)
         self._mss_ctx: Optional[Any] = None
@@ -113,14 +125,6 @@ class BPERCaptureWorker(BaseCaptureWorker):
         # Ultima strategia di inquadratura annunciata (una riga per strategia)
         self._last_framing_strategy: Optional[str] = None
 
-        # Ultimo esito locale annunciato, per non ripetere la stessa riga a ogni frame
-        self._last_local_note: Optional[str] = None
-
-        # Margine minimo per fidarsi della risposta locale senza interrogare il router
-        self.local_margin_min: float = float(
-            getattr(config, "local_margin_min", 0.10) or 0.10
-        )
-
         # Ultimo esito di routing, per acquisire su conferma senza re-interrogare
         self._last_routed_page: Optional[PageDef] = None
         self._last_route_score: float = 0.0
@@ -129,58 +133,33 @@ class BPERCaptureWorker(BaseCaptureWorker):
     # ------------------------------------------------------------------ init classifier
 
     def _init_router(self) -> None:
-        """Inizializza il router pagina in base a config.router_mode."""
+        """Inizializza sempre il router locale offline (MLPageRouter / DINOv2)."""
         try:
-            # Struttura attesa:
-            #   <root_edge_agent>/assets/templates/bper/...
             templates_dir = app_paths.templates_dir()
-
-            mode = (self.config.router_mode or "ml").lower()
-            if mode in {"llm", "hybrid", "local-first"}:
-                prompts_path = templates_dir / "prompts.json"
-                api_key, base_url, model = self.config.resolve_llm_settings()
-                self.router = LLMPageRouter(
-                    prompts_path=prompts_path,
-                    provider=self.config.llm_provider,
-                    base_url=base_url,
-                    model=model,
-                    api_key=api_key or "",
-                    timeout=self.config.llm_timeout,
-                )
-                # Log diagnostico
-                pages_count = 0
-                try:
-                    spec = json.loads(prompts_path.read_text(encoding="utf-8")) if prompts_path.exists() else {}
-                    pages_count = len(spec.get("pages", [])) if isinstance(spec, dict) else 0
-                except Exception:
-                    pages_count = 0
-                has_key = bool(api_key)
+            ignored = getattr(self.config, "ignored_remote_router", None)
+            requested = (getattr(self.config, "router_mode", "ml") or "ml").strip().lower()
+            if ignored or requested != "ml":
+                rejected = ignored or requested
                 self.tick.emit(
-                    f"[BPER-LLM] Router {mode} inizializzato (provider={self.config.llm_provider}, model={model}, pages={pages_count}, api_key={'yes' if has_key else 'no'})"
+                    f"[BPER-ML] Modalità router remota «{rejected}» disabilitata: "
+                    "uso il classificatore locale offline (ml)."
                 )
-                if mode != "llm":
-                    try:
-                        self.classifier = MLPageRouter(templates_dir).classifier
-                    except Exception:
-                        self.classifier = None
-            else:
-                # ML: MLPageRouter è l'unico proprietario del classificatore
-                # (una sola istanza DINOv2, condivisa per log/diagnostica)
-                self.router = MLPageRouter(templates_dir)
-                self.classifier = self.router.classifier
-                if self.classifier is not None:
-                    try:
-                        info = self.classifier.info()
-                        self.tick.emit(
-                            "[BPER-ML] classifier init: "
-                            f"disabled={info['disabled']} "
-                            f"num_prototypes={info['num_prototypes']} "
-                            f"templates_dir={info['templates_dir']}"
-                        )
-                        if info.get("import_error"):
-                            self.tick.emit(f"[BPER-ML] import_error: {info['import_error']}")
-                    except Exception:
-                        pass
+            # MLPageRouter è l'unico proprietario del classificatore locale.
+            self.router = MLPageRouter(templates_dir)
+            self.classifier = self.router.classifier
+            if self.classifier is not None:
+                try:
+                    info = self.classifier.info()
+                    self.tick.emit(
+                        "[BPER-ML] classifier init: "
+                        f"disabled={info['disabled']} "
+                        f"num_prototypes={info['num_prototypes']} "
+                        f"templates_dir={info['templates_dir']}"
+                    )
+                    if info.get("import_error"):
+                        self.tick.emit(f"[BPER-ML] import_error: {info['import_error']}")
+                except Exception:
+                    pass
         except Exception as exc:  # noqa: BLE001
             # Se qualcosa va storto (es. torch non disponibile), il worker rimane operativo
             # ma senza riconoscimento pagina.
@@ -202,13 +181,13 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 self._load_registry()
                 self._router_ready = True
             super().run()
+        except Exception as exc:  # noqa: BLE001
+            self.unexpected_exit = True
+            self.on_error(exc)
         finally:
-            if self._mss_ctx is not None:
-                try:
-                    self._mss_ctx.close()
-                except Exception:
-                    pass
-                self._mss_ctx = None
+            if not self._stop_requested:
+                self.unexpected_exit = True
+            self._reset_mss_context()
             if self._result_connected:
                 try:
                     self.api_client.result_ready.disconnect(self._queue_extraction_result)
@@ -228,8 +207,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self.registry = PageRegistry.empty()
             self.tick.emit("[BPER] prompts.json non valido: acquisizione libera senza sequenza.")
 
-        mode = (self.config.router_mode or "ml").lower()
-        pages = self.registry.acquirable(mode)
+        pages = self.registry.acquirable("ml")
         self._navigation = CaptureNavigation(pages)
 
         if pages:
@@ -259,6 +237,16 @@ class BPERCaptureWorker(BaseCaptureWorker):
         )
         if self._context_interrupted:
             state.update(context_changed=True, action="Contesto cambiato. Mostra la testata della pratica aperta per riprendere.")
+        if self._navigation.identity_conflict and not self._conflict_alerted:
+            self._conflict_alerted = True
+            self.alert.emit(
+                "practice_conflict",
+                "warning",
+                "Conflitto pratica/NDG",
+                "Il numero pratica ha un NDG diverso da quello salvato. Verifica entrambi nella testata.",
+            )
+        elif not self._navigation.identity_conflict:
+            self._conflict_alerted = False
         if state != self._last_navigation:
             self._last_navigation = state
             self.navigation_changed.emit(self._active_job, state)
@@ -342,9 +330,18 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 self._visit_pending = None
                 self._visit_status = "error"
                 self._restart_stability(page)
+            self._consecutive_extraction_errors += 1
+            if self._consecutive_extraction_errors >= self.EXTRACTION_FAILURE_ALERT_THRESHOLD:
+                self.alert.emit(
+                    "extraction_failures",
+                    "warning",
+                    "Estrazioni fallite ripetutamente",
+                    "Più estrazioni consecutive non sono riuscite. Verifica i modelli locali o apri la scheda Coda.",
+                )
             self.tick.emit(f"⚠️ Estrazione fallita per «{page.name}»; la pagina può essere acquisita nuovamente.")
             self._emit_navigation()
             return
+        self._consecutive_extraction_errors = 0
         # ANCHOR_UNCERTAIN can contain useful fields from pages without an NDG.
         if current:
             self._visit_pending = None
@@ -571,6 +568,58 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 self._interrupt_context()
         return True
 
+    def _create_mss_context(self) -> Any:
+        import mss as _mss  # type: ignore
+
+        return _mss.mss()
+
+    def _reset_mss_context(self) -> None:
+        if self._mss_ctx is not None:
+            try:
+                self._mss_ctx.close()
+            except Exception:
+                pass
+            self._mss_ctx = None
+
+    def _handle_capture_failure(self, exc: Exception) -> None:
+        """Back off and wait for monitor recovery instead of killing the background daemon."""
+        self._consecutive_capture_errors += 1
+        now = monotonic()
+        if self._screen_unavailable_since is None:
+            self._screen_unavailable_since = now
+            self.health_changed.emit("waiting_screen", str(exc))
+            self.tick.emit(f"[Cattura] Schermo temporaneamente non disponibile, riprovo automaticamente: {exc}")
+        elif self._consecutive_capture_errors >= 2:
+            self._reset_mss_context()
+            self.tick.emit(f"[Cattura] Schermo ancora non disponibile (tentativo {self._consecutive_capture_errors}): {exc}")
+
+        elapsed = now - self._screen_unavailable_since
+        if elapsed >= self.SCREEN_UNAVAILABLE_ALERT_SECONDS and not self._screen_unavailable_alerted:
+            self._screen_unavailable_alerted = True
+            self.alert.emit(
+                "screen_unavailable",
+                "warning",
+                "Schermo non acquisibile",
+                "Il monitor selezionato è bloccato o temporaneamente non disponibile. "
+                "La cattura riprenderà automaticamente appena torna visibile.",
+            )
+
+        exponent = min(max(0, self._consecutive_capture_errors - 1), self._BACKOFF_MAX_EXPONENT)
+        backoff = min(
+            self.BACKOFF_MAX_SECONDS,
+            self.BACKOFF_INITIAL_SECONDS * (1 << exponent),
+        )
+        self._stop_event.wait(backoff)
+
+    def _mark_capture_recovered(self) -> None:
+        if self._consecutive_capture_errors == 0 and self._screen_unavailable_since is None:
+            return
+        self._consecutive_capture_errors = 0
+        self._screen_unavailable_since = None
+        self._screen_unavailable_alerted = False
+        self.health_changed.emit("ok", "")
+        self.tick.emit("[Cattura] Schermo nuovamente disponibile: cattura ripresa.")
+
     def _grab_raw(self) -> Optional[Image.Image]:
         """
         Cattura il frame raw del monitor configurato (mss – veloce e cross‑platform).
@@ -581,11 +630,19 @@ class BPERCaptureWorker(BaseCaptureWorker):
         # Inizializza il contesto mss una volta sola (non ad ogni frame)
         if self._mss_ctx is None:
             try:
-                import mss as _mss  # type: ignore
-                self._mss_ctx = _mss.mss()
-            except Exception as exc:  # noqa: BLE001
+                self._mss_ctx = self._create_mss_context()
+            except ImportError as exc:
+                self.alert.emit(
+                    "mss_missing",
+                    "critical",
+                    "Cattura schermo non disponibile",
+                    f"Componente di cattura mancante ({exc}). Reinstalla o ripristina il pacchetto Edge Agent.",
+                )
                 self.on_error(RuntimeError(f"mss non disponibile: {exc}"))
                 self.stop()
+                return None
+            except Exception as exc:  # noqa: BLE001
+                self._handle_capture_failure(exc)
                 return None
 
         try:
@@ -610,19 +667,10 @@ class BPERCaptureWorker(BaseCaptureWorker):
             full_size = img.size
             img, strategy = normalize_frame(img, mon, lambda: self._window_rect(after))
             self._announce_framing(strategy, full_size, img.size)
-            self._consecutive_capture_errors = 0
+            self._mark_capture_recovered()
             return img
         except Exception as exc:  # noqa: BLE001
-            self._consecutive_capture_errors += 1
-            self.tick.emit(
-                f"[Cattura] Errore screenshot ({self._consecutive_capture_errors}/{self._MAX_CONSECUTIVE_CAPTURE_ERRORS}): {exc}"
-            )
-            if self._consecutive_capture_errors >= self._MAX_CONSECUTIVE_CAPTURE_ERRORS:
-                self.on_error(RuntimeError(
-                    f"Cattura fallita {self._consecutive_capture_errors} volte consecutive. "
-                    f"Ultimo errore: {exc}"
-                ))
-                self.stop()
+            self._handle_capture_failure(exc)
             return None
 
     def _announce_framing(
@@ -646,11 +694,18 @@ class BPERCaptureWorker(BaseCaptureWorker):
         w, h = full_size
         fw, fh = framed_size
         if strategy == UNCHANGED:
+            title_filter = getattr(self.config, "window_title_contains", "")
             self.tick.emit(
                 f"⚠️ Inquadratura non normalizzata (unchanged): il frame resta {w}x{h}. "
-                f"Nessuna finestra col titolo «{getattr(self.config, 'window_title_contains', '')}» "
+                f"Nessuna finestra col titolo «{title_filter}» "
                 "e nessuno sfondo uniforme attorno: il riconoscimento pagina lavora "
                 "fuori distribuzione e sbaglierà."
+            )
+            self.alert.emit(
+                "framing_unchanged",
+                "warning",
+                "Finestra BPER non inquadrata",
+                f"Nessuna finestra «{title_filter}» trovata sul monitor: il riconoscimento automatico può risultare impreciso.",
             )
         else:
             self.tick.emit(
@@ -698,103 +753,29 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
     # ------------------------------------------------------------------ detection
 
-    def _try_local_first(self, img: Image.Image) -> Optional[Tuple[Optional[str], float, dict]]:
-        """Modalita' local-first: decide in locale quando il margine lo consente.
-
-        Ritorna None quando la decisione va passata al router, cioe' quando il
-        classificatore locale non e' abbastanza sicuro. Ritorna una risposta quando:
-
-        - il margine sul secondo classificato supera la soglia: la risposta locale e'
-          separabile, e interrogare il router costerebbe una chiamata VLM (4-5s) per
-          confermare qualcosa che gia' sappiamo;
-        - il frame ha perso contro un prototipo di scarto: e' stato *riconosciuto* come
-          non-pagina, non semplicemente non riconosciuto. Le classi di scarto esistono
-          per rispondere a questo caso senza rete.
-
-        Il margine, e non il punteggio, e' la grandezza giusta: misurato su fotogrammi
-        tenuti fuori dall'addestramento, le risposte corrette portavano margini di un
-        ordine di grandezza superiori a quelle sbagliate, mentre i punteggi assoluti si
-        sovrapponevano. Vedi docs/adr/0008.
-
-        Questa e' l'inversa di `hybrid`, che prova prima l'LLM e ripiega su ML: li' la
-        rete si paga sempre.
-        """
-        if (self.config.router_mode or "").lower() != "local-first":
-            return None
-        if self.classifier is None or not hasattr(self.classifier, "classify_detailed"):
-            return None
-
-        try:
-            res = self.classifier.classify_detailed(img)
-        except Exception:  # noqa: BLE001 — il riconoscimento non deve fermare la cattura
-            return None
-
-        if res.rejected_by:
-            if self._last_local_note != res.rejected_by:
-                self.tick.emit(f"[ML] Scartata in locale ({res.rejected_by})")
-                self._last_local_note = res.rejected_by
-            return None, float(res.score), {}
-
-        floor = float(getattr(self, "local_margin_min", 0.10))
-        if res.label is not None and res.margin >= floor:
-            resolved = self.registry.resolve(res.label)
-            shown = resolved.name if resolved else res.label
-            self.tick.emit(
-                f"[ML] Riconosciuta in locale: «{shown}» "
-                f"(score={res.score:.3f}, margine={res.margin:.3f})"
-            )
-            self._last_local_note = None
-            return res.label, float(res.score), {}
-
-        return None
-
     def _detect_page(self, img: Image.Image) -> Tuple[Optional[str], float, dict]:
-        """Usa il router configurato per riconoscere la pagina e (se LLM) estrarre campi."""
+        """Usa il classificatore locale offline per riconoscere la pagina."""
         if self.router is None and self.classifier is None:
             return None, 0.0, {}
 
-        local = self._try_local_first(img)
-        if local is not None:
-            return local
-
-        # Se abbiamo un router, usiamolo
         if self.router is not None:
             res: RouterResult = self.router.route(img)
-            # Se debug attivo e router LLM, emetti dettagli
-            try:
-                if self.config.show_llm_debug_tab and isinstance(self.router, LLMPageRouter):
-                    dbg = self.router.get_last_debug()
-                    self.llm_debug.emit(json.dumps(dbg, ensure_ascii=False))
-            except Exception:
-                pass
-
             if res.page_type:
                 resolved = self.registry.resolve(res.page_type)
                 if resolved is None:
                     return None, float(res.confidence), {}
+                self._last_router_error = None
                 self.tick.emit(
                     f"[Router] Riconosciuta: «{resolved.name}» (score={res.confidence:.3f})"
                 )
                 return res.page_type, float(res.confidence), dict(res.fields or {})
-            else:
-                # Nessun match: se il router riporta un errore (es. 401 API key),
-                # rendilo visibile nel log invece di fallire in silenzio.
-                reason = getattr(res, "reason", None)
-                if reason and reason != self._last_router_error:
-                    self.tick.emit(f"[Router] Errore riconoscimento: {reason}")
-                    self._last_router_error = reason
-                # Fallback a ML solo in modalità hybrid: se il router È già il
-                # classificatore ML, riclassificare lo stesso frame è identico.
-                if self.config.router_mode.lower() == "hybrid" and self.classifier is not None:
-                    label, score = self.classifier.classify(img)
-                    if label is not None:
-                        resolved = self.registry.resolve(label)
-                        shown = resolved.name if resolved else label
-                        self.tick.emit(f"[ML] Riconosciuta via fallback: «{shown}» (score={score:.3f})")
-                        return label, float(score or 0.0), {}
-                return None, 0.0, {}
+            reason = getattr(res, "reason", None)
+            if reason and reason != self._last_router_error:
+                self.tick.emit(f"[Router] Errore riconoscimento: {reason}")
+                self._last_router_error = reason
+            return None, 0.0, {}
 
-        # Fallback: solo ML classifier
+        # Solo classificatore locale
         label, score = self.classifier.classify(img) if self.classifier else (None, 0.0)
         if label is not None:
             resolved = self.registry.resolve(label)

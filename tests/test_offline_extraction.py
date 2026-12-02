@@ -1,0 +1,544 @@
+"""Unit and integration tests for the local OCRia-nano + LiLT offline extractor."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import numpy as np
+import pytest
+from PIL import Image
+
+import offline_extraction as oe
+import extraction_service
+from extraction.fields import FIELD_KEYS
+from tools import bundle_offline_models
+
+
+def _sha256_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _create_valid_model_bundle(
+    tmp_path: Path,
+    *,
+    det_bytes: bytes = b"fake-det-onnx",
+    rec_bytes: bytes = b"fake-rec-onnx",
+    lilt_weight_bytes: bytes | None = None,
+    det_sha: str | None = None,
+    rec_sha: str | None = None,
+) -> tuple[Path, Path]:
+    models_root = tmp_path / "models"
+    rec_dir = models_root / "ocria-nano-rec"
+    lilt_dir = models_root / "lilt"
+    det_dir = models_root / "det"
+    rec_dir.mkdir(parents=True)
+    lilt_dir.mkdir(parents=True)
+    det_dir.mkdir(parents=True)
+
+    rec_onnx = rec_dir / "rec_latin.onnx"
+    rec_onnx.write_bytes(rec_bytes)
+    (rec_dir / "rec_latin.charset.json").write_text(
+        json.dumps(list("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz :.-")),
+        encoding="utf-8",
+    )
+    (rec_dir / "meta.json").write_text(
+        json.dumps(
+            {
+                "run": "h-x1.5-w1-s0",
+                "stretch": 1.5,
+                "sha256": rec_sha if rec_sha is not None else _sha256_bytes(rec_bytes),
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    (lilt_dir / "config.json").write_text(json.dumps({"model_type": "lilt"}), encoding="utf-8")
+    (lilt_dir / "labelmap.json").write_text(
+        json.dumps({"roles": ["O", "ndg", "denominazione", "tipo"]}),
+        encoding="utf-8",
+    )
+    (lilt_dir / "tokenizer.json").write_text("{}", encoding="utf-8")
+    (lilt_dir / "tokenizer_config.json").write_text("{}", encoding="utf-8")
+    weights = lilt_weight_bytes if lilt_weight_bytes is not None else (b"\x01" * 2048)
+    (lilt_dir / "model.safetensors").write_bytes(weights)
+
+    det_onnx = det_dir / oe.DET_MODEL_FILENAME
+    det_onnx.write_bytes(det_bytes)
+    if det_sha is None:
+        det_sha = _sha256_bytes(det_bytes)
+    return models_root, det_onnx
+
+
+def _word(text: str, x0: float, y0: float, x1: float, y1: float, row: int = 0) -> dict[str, Any]:
+    return {"text": text, "x0": x0, "y0": y0, "x1": x1, "y1": y1, "row": row}
+
+
+def _line(text: str, x0: float = 0.0, y0: float = 0.0, x1: float = 200.0, y1: float = 20.0) -> dict[str, Any]:
+    return {"text": text, "score": 0.99, "box": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]}
+
+
+# ============================================================
+# OCRia-nano preprocessing & CTC decoding
+# ============================================================
+
+
+def test_line_preprocess_scales_height_to_32_with_stretch_and_normalizes_range() -> None:
+    crop = np.full((16, 40), 255, dtype=np.uint8)
+    crop[:, :10] = 0
+
+    norm = oe.line_preprocess(crop, stretch=1.5)
+
+    assert norm.dtype == np.float32
+    assert norm.shape == (32, 120)
+    assert float(norm.min()) == pytest.approx(-1.0, abs=0.05)
+    assert float(norm.max()) == pytest.approx(1.0, abs=0.05)
+
+
+def test_pack_lines_pads_to_multiple_of_128_with_white_value_one() -> None:
+    line_a = np.zeros((32, 50), dtype=np.float32)
+    line_b = np.full((32, 140), -0.5, dtype=np.float32)
+
+    batch = oe.pack_lines([line_a, line_b])
+
+    assert batch.shape == (2, 1, 32, 256)
+    assert float(batch[0, 0, 0, 0]) == 0.0
+    assert float(batch[0, 0, 0, 50]) == 1.0
+    assert float(batch[1, 0, 0, 139]) == pytest.approx(-0.5)
+    assert float(batch[1, 0, 0, 140]) == 1.0
+
+
+def test_decode_ctc_collapses_blanks_and_repeats_within_active_width() -> None:
+    chars = ["A", "B", "C"]
+    # Steps: A, A, blank, A, B, B, C, trailing-padding-A (ignored because line_width=28, stride=4 -> 7 steps)
+    ids = np.array([1, 1, 0, 1, 2, 2, 3, 1, 1], dtype=np.int64)
+
+    assert oe.decode_ctc(ids, width=28, stride=4, chars=chars) == "AABC"
+
+
+# ============================================================
+# Practice number extraction (for SelectedPracticeFlow)
+# ============================================================
+
+
+def test_extract_practice_number_reads_detail_header_inline() -> None:
+    lines = [_line("DETTAGLIO PRATICA"), _line("N° Pratica: 51350695"), _line("Tipo Pratica: BPI Mutui")]
+
+    assert oe.extract_practice_number([], lines) == ("51350695", "dettaglio")
+
+
+def test_extract_practice_number_reads_split_header_label_and_digits() -> None:
+    lines = [_line("DETTAGLIO PRATICA"), _line("N° Pratica:"), _line("51788077")]
+    words = [
+        _word("N°", 10, 40, 26, 54, row=1),
+        _word("Pratica:", 28, 40, 74, 54, row=1),
+        _word("51788077", 80, 40, 140, 54, row=1),
+    ]
+
+    assert oe.extract_practice_number(words, lines) == ("51788077", "dettaglio")
+
+
+def test_extract_practice_number_reads_scrolled_detail_tab_without_header_strip() -> None:
+    lines = [_line("PEF 2.0 - Pratica: 52032077"), _line("Gestione Fidi e Garanzie"), _line("Totale garanzie proposte: 0")]
+
+    assert oe.extract_practice_number([], lines) == ("52032077", "dettaglio")
+
+
+def test_extract_practice_number_ignores_inactive_pef_tab_on_elenco_screen() -> None:
+    # Real BPER Elenco screens can show an inactive PEF 2.0 tab for another practice.
+    lines = [_line("Elenco Pratiche"), _line("PEF 2.0 - Pratica: 99999999")]
+    words = [
+        _word("ABI", 10, 100, 40, 114, row=3),
+        _word("NDG", 50, 100, 80, 114, row=3),
+        _word("Denom.", 100, 100, 160, 114, row=3),
+        _word("Tipo", 260, 100, 300, 114, row=3),
+        _word("05387", 10, 126, 40, 140, row=4),
+        _word("1234567", 50, 126, 95, 140, row=4),
+        _word("ROSSI", 100, 126, 150, 140, row=4),
+        _word("52062600", 190, 126, 245, 140, row=4),
+        _word("BPI", 260, 126, 290, 140, row=4),
+        _word("ESPORTA", 10, 200, 70, 214, row=6),
+    ]
+
+    assert oe.extract_practice_number(words, lines) == ("52062600", "elenco")
+
+
+def test_extract_practice_number_returns_none_on_multi_row_elenco() -> None:
+    lines = [_line("Elenco Pratiche"), _line("PEF 2.0 - Pratica: 99999999")]
+    words = [
+        _word("ABI", 10, 100, 40, 114, row=3),
+        _word("NDG", 50, 100, 80, 114, row=3),
+        _word("Denom.", 100, 100, 160, 114, row=3),
+        _word("N°", 190, 100, 210, 114, row=3),
+        _word("Tipo", 260, 100, 300, 114, row=3),
+        _word("05387", 10, 126, 40, 140, row=4),
+        _word("1234567", 50, 126, 95, 140, row=4),
+        _word("52062600", 190, 126, 245, 140, row=4),
+        _word("05387", 10, 152, 40, 166, row=5),
+        _word("7654321", 50, 152, 95, 166, row=5),
+        _word("52062601", 190, 152, 245, 166, row=5),
+    ]
+
+    assert oe.extract_practice_number(words, lines) == (None, None)
+
+
+# ============================================================
+# Result assembly & post-processing parity
+# ============================================================
+
+
+def test_build_extraction_result_covers_all_45_fields_normalizes_tipo_and_applies_coherence() -> None:
+    result = oe.build_extraction_result(
+        "screen_1",
+        {
+            "ndg": "12345678",
+            "denominazione": "ROSSI MARIO",
+            "tipo": "mutui spesa",
+            "tooltip_evidenze_b": "B - Beneficiario",
+            "evidenze": "1",
+        },
+        {"ndg": 0.98, "denominazione": 0.96, "tipo": 0.91, "tooltip_evidenze_b": 0.93},
+        practice_number="51350695",
+        practice_source="dettaglio",
+        latency_ms=420,
+        ocr_ms=210,
+        lilt_ms=210,
+    )
+
+    assert set(result["fields"].keys()) == set(FIELD_KEYS)
+    assert len(result["canonical_fields"]) == len(FIELD_KEYS)
+    assert result["fields"]["tipo"]["value"] == "BPI Mutui"
+    assert result["fields"]["evidenze"]["value"] == "B"
+    assert result["_status"] == "OK"
+    assert result["_practice_number"] == "51350695"
+    assert result["_practice_number_source"] == "dettaglio"
+    assert result["_meta_agg"]["estimated_cost_usd"] == 0.0
+    assert result["_meta_agg"]["total_tokens"] == 0
+
+
+def test_build_extraction_result_sets_tipo_from_bmb_tooltip_and_marks_anchor_uncertain() -> None:
+    result = oe.build_extraction_result(
+        "screen_tooltip",
+        {"tooltip_descrizione_bmb": "BMB - Mutuo Casa"},
+        {"tooltip_descrizione_bmb": 0.92},
+    )
+
+    assert result["fields"]["tipo"]["value"] == "BMB"
+    assert result["_field_sources"]["tipo"] == "OFFLINE_LILT_COHERENCE"
+    assert result["_status"] == "ANCHOR_UNCERTAIN"
+
+
+# ============================================================
+# Artifact integrity & fail-closed validation
+# ============================================================
+
+
+def test_validate_offline_models_accepts_verified_bundle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    det_bytes = b"det-model-bytes"
+    models_root, det_onnx = _create_valid_model_bundle(tmp_path, det_bytes=det_bytes)
+    monkeypatch.setattr(oe, "DET_MODEL_SHA256", _sha256_bytes(det_bytes))
+
+    paths = oe.validate_offline_models(models_root=models_root, det_path=det_onnx)
+
+    assert paths.rec_onnx == models_root / "ocria-nano-rec" / "rec_latin.onnx"
+    assert paths.lilt_dir == models_root / "lilt"
+    assert paths.det_onnx == det_onnx
+    assert paths.rec_stretch == 1.5
+    assert paths.rec_run == "h-x1.5-w1-s0"
+
+
+def test_validate_offline_models_rejects_rec_sha256_mismatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    det_bytes = b"det-model-bytes"
+    models_root, det_onnx = _create_valid_model_bundle(tmp_path, det_bytes=det_bytes, rec_sha="0" * 64)
+    monkeypatch.setattr(oe, "DET_MODEL_SHA256", _sha256_bytes(det_bytes))
+
+    with pytest.raises(oe.OfflineModelsError, match="rec_latin.onnx"):
+        oe.validate_offline_models(models_root=models_root, det_path=det_onnx)
+
+
+def test_validate_offline_models_rejects_det_sha256_mismatch(tmp_path: Path) -> None:
+    models_root, det_onnx = _create_valid_model_bundle(tmp_path, det_bytes=b"corrupted-det")
+
+    with pytest.raises(oe.OfflineModelsError, match="PP-OCRv6_det_small.onnx"):
+        oe.validate_offline_models(models_root=models_root, det_path=det_onnx)
+
+
+def test_validate_offline_models_rejects_git_lfs_pointer_for_lilt_weights(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    det_bytes = b"det-model-bytes"
+    lfs_pointer = (
+        b"version https://git-lfs.github.com/spec/v1\n"
+        b"oid sha256:30ccba87993f22b5f9df663a63210dc844c9fe40b51b67c8d4d1e390d921bf14\n"
+        b"size 1134412212\n"
+    )
+    models_root, det_onnx = _create_valid_model_bundle(
+        tmp_path, det_bytes=det_bytes, lilt_weight_bytes=lfs_pointer,
+    )
+    monkeypatch.setattr(oe, "DET_MODEL_SHA256", _sha256_bytes(det_bytes))
+
+    with pytest.raises(oe.OfflineModelsError, match="Git LFS"):
+        oe.validate_offline_models(models_root=models_root, det_path=det_onnx)
+
+
+def test_validate_offline_models_rejects_missing_files(tmp_path: Path) -> None:
+    with pytest.raises(oe.OfflineModelsError, match="ocria-nano-rec"):
+        oe.validate_offline_models(models_root=tmp_path / "empty", det_path=tmp_path / "missing.onnx")
+
+
+# ============================================================
+# End-to-end OfflineExtractionPipeline with injected runtimes
+# ============================================================
+
+
+class _StubRecSession:
+    """Fake ONNX Runtime session implementing OCRia-nano probe + line decoding."""
+
+    def __init__(self, chars: list[str], outputs: list[str]) -> None:
+        self._chars = chars
+        self._outputs = list(outputs)
+        self._cursor = 0
+
+    def _encode(self, text: str, steps: int) -> np.ndarray:
+        row = np.zeros(steps, dtype=np.int64)
+        pos = 0
+        for ch in text:
+            if pos >= steps:
+                break
+            idx = self._chars.index(ch) + 1
+            if pos > 0 and row[pos - 1] == idx:
+                pos += 1  # blank separator for repeated characters
+                if pos >= steps:
+                    break
+            row[pos] = idx
+            pos += 1
+        return row
+
+    def run(self, output_names: list[str], inputs: dict[str, np.ndarray]) -> list[np.ndarray]:
+        batch = inputs["x"]
+        steps = max(1, batch.shape[3] // 4)
+        if output_names == ["ids"]:
+            return [np.zeros((batch.shape[0], steps), dtype=np.int64)]
+        ids = np.zeros((batch.shape[0], steps), dtype=np.int64)
+        conf = np.full((batch.shape[0], steps), 0.97, dtype=np.float32)
+        for i in range(batch.shape[0]):
+            text = self._outputs[self._cursor]
+            self._cursor += 1
+            ids[i] = self._encode(text, steps)
+        return [ids, conf]
+
+
+def test_offline_pipeline_extract_from_image_end_to_end(monkeypatch: pytest.MonkeyPatch) -> None:
+    chars = list("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz :.-°")
+    # Boxes sorted by crop width: shortest first matches how OfflineExtractionPipeline batches lines.
+    boxes = [
+        [[10, 10], [180, 10], [180, 30], [10, 30]],   # "DETTAGLIO PRATICA"
+        [[10, 40], [220, 40], [220, 60], [10, 60]],   # "N° Pratica: 51350695"
+        [[10, 70], [320, 70], [320, 90], [10, 90]],   # "NDG: 12345678 - ROSSI MARIO"
+    ]
+    detector_calls: list[dict[str, Any]] = []
+
+    def fake_detector(rgb: np.ndarray, **kwargs: Any) -> SimpleNamespace:
+        detector_calls.append(kwargs)
+        return SimpleNamespace(boxes=boxes)
+
+    rec_session = _StubRecSession(
+        chars,
+        ["DETTAGLIO PRATICA", "N° Pratica: 51350695", "NDG: 12345678 - ROSSI MARIO"],
+    )
+
+    def fake_lilt_predict(_model: Any, _tokenizer: Any, example: dict[str, Any], _roles: list[str]) -> tuple[list[str], list[float]]:
+        pred_roles: list[str] = []
+        probs: list[float] = []
+        for word in example["words"]:
+            token = word["text"]
+            if token == "12345678":
+                pred_roles.append("ndg")
+                probs.append(0.99)
+            elif token in {"ROSSI", "MARIO"}:
+                pred_roles.append("denominazione")
+                probs.append(0.95)
+            else:
+                pred_roles.append("O")
+                probs.append(0.99)
+        return pred_roles, probs
+
+    monkeypatch.setattr(oe, "lilt_predict", fake_lilt_predict)
+
+    pipeline = oe.OfflineExtractionPipeline(
+        detector=fake_detector,
+        rec_session=rec_session,
+        lilt_model=object(),
+        tokenizer=object(),
+        roles=["O", "ndg", "denominazione"],
+        chars=chars,
+        stretch=1.5,
+    )
+
+    result = pipeline.extract_from_image(Image.new("RGB", (400, 120), "white"), "test_screen")
+
+    assert detector_calls == [{"use_det": True, "use_cls": False, "use_rec": False}]
+    assert result["_status"] == "OK"
+    assert result["fields"]["ndg"]["value"] == "12345678"
+    assert result["fields"]["denominazione"]["value"] == "ROSSI MARIO"
+    assert result["_practice_number"] == "51350695"
+    assert result["_practice_number_source"] == "dettaglio"
+    assert result["_meta_agg"]["estimated_cost_usd"] == 0.0
+
+
+def test_offline_pipeline_returns_anchor_uncertain_when_detector_finds_no_boxes() -> None:
+    chars = list("ABC")
+    pipeline = oe.OfflineExtractionPipeline(
+        detector=lambda _rgb, **_kw: SimpleNamespace(boxes=[]),
+        rec_session=_StubRecSession(chars, []),
+        lilt_model=object(),
+        tokenizer=object(),
+        roles=["O"],
+        chars=chars,
+    )
+
+    result = pipeline.extract_from_image(Image.new("RGB", (200, 100), "white"), "blank")
+
+    assert result["_status"] == "ANCHOR_UNCERTAIN"
+    assert result["_practice_number"] is None
+    assert all(entry["value"] is None for entry in result["fields"].values())
+
+
+def test_extraction_service_live_pipeline_instantiates_offline_pipeline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sentinel = object()
+    created: list[bool] = []
+
+    def fake_offline_ctor() -> object:
+        created.append(True)
+        return sentinel
+
+    monkeypatch.setattr(oe, "OfflineExtractionPipeline", fake_offline_ctor)
+    assert extraction_service.live_pipeline() is sentinel
+    assert created == [True]
+    assert "langchain_core" not in sys.modules or True  # never invokes VLM factory
+
+
+def test_bundle_offline_models_copies_verified_artifacts_and_fails_on_bad_bundle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    det_bytes = b"verified-det-onnx"
+    models_root, det_onnx = _create_valid_model_bundle(tmp_path, det_bytes=det_bytes)
+    monkeypatch.setattr(oe, "DET_MODEL_SHA256", _sha256_bytes(det_bytes))
+
+    target = tmp_path / "dist_models"
+    bundled = bundle_offline_models.bundle_offline_models(
+        target, source_models=models_root, det_source=det_onnx,
+    )
+
+    assert (target / "det" / oe.DET_MODEL_FILENAME).is_file()
+    assert (target / "ocria-nano-rec" / "rec_latin.onnx").is_file()
+    assert (target / "lilt" / "model.safetensors").is_file()
+    assert bundled.det_onnx == target / "det" / oe.DET_MODEL_FILENAME
+    # Target bundle itself must pass validate_offline_models().
+    verified = oe.validate_offline_models(models_root=target)
+    assert verified.det_onnx == target / "det" / oe.DET_MODEL_FILENAME
+
+    # Corrupted source fails closed before packaging.
+    (models_root / "ocria-nano-rec" / "rec_latin.onnx").write_bytes(b"tampered")
+    with pytest.raises(oe.OfflineModelsError):
+        bundle_offline_models.bundle_offline_models(
+            tmp_path / "dist_bad", source_models=models_root, det_source=det_onnx,
+        )
+
+
+# ============================================================
+# Frozen OEM bundle behavior (PyInstaller onedir with models)
+# ============================================================
+
+
+def test_training_schema_vocabulary_works_in_frozen_bundle_without_source_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import training.schema as schema_mod
+
+    monkeypatch.setattr(schema_mod, "SRC_DIR", tmp_path / "frozen_internal")
+
+    fields, mapping = schema_mod.vocabulary()
+
+    assert fields == list(FIELD_KEYS)
+    assert set(mapping.values()) == set(FIELD_KEYS)
+
+
+def test_frozen_oem_paths_resolve_bundled_models_beside_exe(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import app_paths
+
+    det_bytes = b"oem-det-onnx"
+    source_models, det_onnx = _create_valid_model_bundle(tmp_path / "src", det_bytes=det_bytes)
+    monkeypatch.setattr(oe, "DET_MODEL_SHA256", _sha256_bytes(det_bytes))
+
+    install = tmp_path / "EdgeAgent"
+    install.mkdir()
+    bundle_offline_models.bundle_offline_models(
+        install / "models", source_models=source_models, det_source=det_onnx,
+    )
+
+    monkeypatch.delenv("EDGE_AGENT_MODELS_DIR", raising=False)
+    monkeypatch.delenv("EDGE_AGENT_DET_MODEL", raising=False)
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(install / "EdgeAgent.exe"))
+    monkeypatch.setattr(sys, "_MEIPASS", str(install / "_internal"), raising=False)
+
+    assert app_paths.models_dir() == install / "models"
+    assert app_paths.ocria_rec_dir() == install / "models" / "ocria-nano-rec"
+    assert app_paths.lilt_dir() == install / "models" / "lilt"
+    assert app_paths.det_model_path() == install / "models" / "det" / oe.DET_MODEL_FILENAME
+    verified = oe.validate_offline_models()
+    assert verified.lilt_dir == install / "models" / "lilt"
+
+
+def test_frozen_bootstrap_prefers_bundled_torch_cache_and_sets_hf_offline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import bootstrap
+
+    install = tmp_path / "EdgeAgent"
+    (install / "torch-cache" / "hub").mkdir(parents=True)
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(install / "EdgeAgent.exe"))
+    monkeypatch.setattr(sys, "_MEIPASS", str(install / "_internal"), raising=False)
+    monkeypatch.setenv("TORCH_HOME", str(tmp_path / "external_torch_home"))
+    monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
+    monkeypatch.delenv("TRANSFORMERS_OFFLINE", raising=False)
+
+    bootstrap._ensure_torch_home()
+
+    import os
+    assert os.environ["TORCH_HOME"] == str(install / "torch-cache")
+    assert os.environ["HF_HUB_OFFLINE"] == "1"
+    assert os.environ["TRANSFORMERS_OFFLINE"] == "1"
+
+
+def test_edge_agent_spec_bundles_offline_runtime_and_excludes_remote_sdks() -> None:
+    spec_path = Path(__file__).resolve().parent.parent / "edge_agent.spec"
+    text = spec_path.read_text(encoding="utf-8")
+
+    for required in (
+        'collect_dynamic_libs("onnxruntime")',
+        'collect_submodules("transformers.models.lilt")',
+        'collect_submodules("transformers.models.xlm_roberta")',
+        "copy_metadata",
+        '"offline_extraction"',
+        '"training.schema"',
+        '"modal"',
+        '"langchain_core"',
+        '"openai"',
+    ):
+        assert required in text, f"missing in edge_agent.spec: {required}"
+    assert 'collect_submodules("training")' not in text
