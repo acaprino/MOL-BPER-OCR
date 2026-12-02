@@ -246,3 +246,67 @@ def test_scadenza_with_six_eight_ocr_error_verifies_exact_unit_word() -> None:
     assert states["Scadenza"] == "partial_supervision"
 
 
+def test_scheda_family_income_ignores_outgoing_importo_annuo_row() -> None:
+    image = Image.new("RGB", (1400, 400), "white")
+    lines = [
+        _line(image, "USCITE CONTINUATIVE", 100, 20),
+        _line(image, "DESCRIZIONE IMPORTO ANNUO SCADENZA DEBITO RESIDUO", 100, 50),
+        _line(image, "AFFITTO 6.000", 100, 85),
+        _line(image, "SITUAZIONE FAMILIARE", 100, 180),
+        _line(image, "IMPORTO TOTALE ANNUO ALTRI COMPONENTI NUCLEO FAMILIARE", 100, 220),
+        _line(image, "30.000", 100, 255),
+    ]
+    field_name = "Importo totale annuo altri componenti nucleo familiare"
+    result = align_screen("scheda_privati", [(field_name, "30.000")], lines, image)
+    field = result["fields"][field_name]
+    assert field["status"] == "aligned"
+    assert field["ocr_text"] == "30.000"
+    assert field["exact_text"] is True
+
+
+def test_scheda_family_income_does_not_match_outgoing_importo_annuo_alone() -> None:
+    image = Image.new("RGB", (1400, 300), "white")
+    lines = [
+        _line(image, "USCITE CONTINUATIVE", 100, 20),
+        _line(image, "DESCRIZIONE IMPORTO ANNUO SCADENZA DEBITO RESIDUO", 100, 50),
+        _line(image, "AFFITTO 30.000", 100, 85),
+    ]
+    field_name = "Importo totale annuo altri componenti nucleo familiare"
+    result = align_screen("scheda_privati", [(field_name, "30.000")], lines, image)
+    field = result["fields"][field_name]
+    assert field["status"] == "unresolved"
+    assert field["indices"] == []
+
+
+def test_scheda_family_income_ignores_wrapped_or_misread_outgoing_importo() -> None:
+    image = Image.new("RGB", (1400, 300), "white")
+    lines = [
+        _line(image, "USCITE CONTINUATIVE", 100, 20),
+        _line(image, "DESCRIZIONE IMPORTO ANNVO SCADENZA", 100, 50),
+        _line(image, "AFFITTO 30.000", 100, 85),
+    ]
+    field_name = "Importo totale annuo altri componenti nucleo familiare"
+    result = align_screen("scheda_privati", [(field_name, "30.000")], lines, image)
+    field = result["fields"][field_name]
+    assert field["status"] == "unresolved"
+    assert field["indices"] == []
+
+
+def test_scheda_family_income_matches_wrapped_two_line_household_label() -> None:
+    image = Image.new("RGB", (1400, 350), "white")
+    lines = [
+        _line(image, "SITUAZIONE FAMILIARE", 100, 40),
+        _line(image, "IMPORTO", 100, 80),
+        _line(image, "TOTALE ANNUO ALTRI COMPONENTI NUCLEO", 100, 102),
+        _line(image, "30.000", 100, 145),
+    ]
+    field_name = "Importo totale annuo altri componenti nucleo familiare"
+    result = align_screen("scheda_privati", [(field_name, "30.000")], lines, image)
+    field = result["fields"][field_name]
+    assert field["status"] == "aligned"
+    assert field["ocr_text"] == "30.000"
+    assert field["exact_text"] is True
+
+
+
+

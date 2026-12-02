@@ -581,7 +581,23 @@ def _near_align(words: List[dict], value: str, taken: Set[int], allowed: Allowed
 
 
 def _scheda_region(words: List[dict], field: str) -> Optional[Box]:
-    label = _find_label(words, SCHEDA_LABELS[field])
+    if field == "Importo totale annuo altri componenti nucleo familiare":
+        by_row: Dict[int, List[dict]] = {}
+        for word in words:
+            by_row.setdefault(word["row"], []).append(word)
+        label = next(
+            (word for word in words
+             if _norm(word["text"]).startswith("importo")
+             and any(
+                 _norm(w["text"]).startswith(("totale", "nucleo", "componenti"))
+                 for row_idx in (word["row"], word["row"] + 1)
+                 for w in by_row.get(row_idx, ())
+                 if row_idx == word["row"] or (0 <= w["y0"] - word["y1"] <= 35)
+             )),
+            None,
+        )
+    else:
+        label = _find_label(words, SCHEDA_LABELS[field])
     return None if label is None else (label["x0"] - 140, label["y1"] + 2, label["x0"] + 480, label["y1"] + 70)
 
 
@@ -814,6 +830,8 @@ def _locate_screen(stem: str, fields: List[Tuple[str, str]], lines: List[dict],
             fallback_area = area
             if area is not None:
                 allowed = lambda i, a=area: a[0] <= words[i]["x0"] <= a[2] and a[1] - 4 <= words[i]["y0"] <= a[3]
+            elif field == "Importo totale annuo altri componenti nucleo familiare" and _find_label(words, "importo") is not None:
+                allowed = lambda i: False
         if field in NOTE_FIELDS:
             idx = _note_indices(words, lines, value)
         else:

@@ -309,6 +309,29 @@ def merge_runs(shard_dirs: list[Path], screens: list[Screen], out_dir: Path) -> 
     return manifest
 
 
+def build_rapidocr_instance(params: dict[str, Any], threads: dict[str, int]) -> Any:
+    """Build a configured RapidOCR engine without needing to inspect reader closures."""
+    from rapidocr import RapidOCR
+    from rapidocr.utils.typings import LangDet, LangRec, ModelType, OCRVersion
+
+    typed: dict[str, Any] = {}
+    for key, value in params.items():
+        if key == "Input.scale":
+            continue                    # read by the page reader, not by RapidOCR
+        section, name = key.split(".")
+        if name == "ocr_version":
+            typed[key] = OCRVersion(value)
+        elif name == "model_type":
+            typed[key] = ModelType(value)
+        elif name == "lang_type":
+            typed[key] = (LangRec if section == "Rec" else LangDet)(value)
+        else:
+            typed[key] = value
+    return RapidOCR(params={**typed, "Global.log_level": "warning",
+                            "EngineConfig.onnxruntime.intra_op_num_threads": threads["intra_op"],
+                            "EngineConfig.onnxruntime.inter_op_num_threads": threads["inter_op"]})
+
+
 def _rapidocr_engine(params: dict[str, str], threads: dict[str, int]) -> tuple[Reader, dict[str, Any]]:
     """RapidOCR with explicit models and thread limits, plus what it actually loaded."""
     import os as os_info
@@ -319,27 +342,11 @@ def _rapidocr_engine(params: dict[str, str], threads: dict[str, int]) -> tuple[R
     import numpy as np
     from omegaconf import OmegaConf
     from PIL import Image
-    from rapidocr import RapidOCR
     from rapidocr.inference_engine.base import FileInfo
-    from rapidocr.utils.typings import LangDet, LangRec, ModelType, OCRVersion, TaskType
+    from rapidocr.utils.typings import TaskType
 
     scale = float(params.get("Input.scale", 1))
-    typed: dict[str, Any] = {}
-    for key, value in params.items():
-        if key == "Input.scale":
-            continue                    # read here, not by RapidOCR
-        section, name = key.split(".")
-        if name == "ocr_version":
-            typed[key] = OCRVersion(value)
-        elif name == "model_type":
-            typed[key] = ModelType(value)
-        elif name == "lang_type":
-            typed[key] = (LangRec if section == "Rec" else LangDet)(value)
-        else:
-            typed[key] = value
-    engine = RapidOCR(params={**typed, "Global.log_level": "warning",
-                              "EngineConfig.onnxruntime.intra_op_num_threads": threads["intra_op"],
-                              "EngineConfig.onnxruntime.inter_op_num_threads": threads["inter_op"]})
+    engine = build_rapidocr_instance(params, threads)
 
     models: dict[str, dict[str, str]] = {}
     for section, loader, attribute in (("Det", "_load_det_model", "text_det"), ("Cls", "_load_cls_model", "text_cls"),
