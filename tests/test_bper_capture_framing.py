@@ -309,3 +309,95 @@ def test_unchanged_framing_warning_omits_empty_quotes_when_filter_is_blank(monke
     assert len(alerts) == 1
     assert alerts[0][0] == "framing_unchanged"
     assert "«»" not in alerts[0][3]
+
+
+# ------------------------------------------- cached content-based localization
+
+class _LocatingRouter:
+    """Minimal router boundary with locate_window() and verify_window() call counters."""
+
+    def __init__(self, rect: tuple[int, int, int, int], *, verified: bool = True) -> None:
+        self.rect = rect
+        self.verified = verified
+        self.locate_calls = 0
+        self.verify_calls = 0
+
+    def route(self, _img: Image.Image) -> Any:
+        return SimpleNamespace(page_type="screen 1", confidence=0.9, fields={}, reason=None)
+
+    def locate_window(self, _img: Image.Image, *, within_os_window: bool = False) -> Any:
+        self.locate_calls += 1
+        return SimpleNamespace(
+            rect=self.rect, page="screen 1", score=0.91, sweep_score=0.84, reason="localized", from_cache=False
+        )
+
+    def verify_window(self, _img: Image.Image) -> Any:
+        self.verify_calls += 1
+        return SimpleNamespace(label="screen 4" if self.verified else None, score=0.88)
+
+
+def _busy_frame_with_window(at: tuple[int, int], fill: tuple[int, int, int] = (252, 251, 249)) -> Image.Image:
+    """A monitor whose corners differ (so detect_app_rect returns None) containing one sharp window."""
+    frame = Image.new("RGB", (MONITOR["width"], MONITOR["height"]), DESKTOP)
+    frame.paste(Image.new("RGB", (MONITOR["width"], 40), (15, 60, 110)), (0, 0))
+    frame.paste(Image.new("RGB", WINDOW_SIZE, fill), at)
+    return frame
+
+
+def test_cached_window_rect_skips_full_localization_on_identical_frames(monkeypatch) -> None:
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    router = _LocatingRouter(rect)
+    worker = _tracking_worker(_busy_frame_with_window(WINDOW_AT), window_filter="")
+    worker.router = router
+
+    first = worker._grab_raw()
+    second = worker._grab_raw()
+
+    assert first is not None and first.size == WINDOW_SIZE
+    assert second is not None and second.size == WINDOW_SIZE
+    assert router.locate_calls == 1
+    assert router.verify_calls == 0
+
+
+def test_cached_window_rect_revalidates_cheaply_when_page_changes_in_stationary_window(monkeypatch) -> None:
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    router = _LocatingRouter(rect, verified=True)
+    worker = _tracking_worker(_busy_frame_with_window(WINDOW_AT), window_filter="")
+    worker.router = router
+
+    assert worker._grab_raw().size == WINDOW_SIZE
+    # New page inside the exact same stationary window: borders hold, pixels inside change.
+    worker._mss_ctx = _FakeMss(_busy_frame_with_window(WINDOW_AT, fill=(240, 245, 252)))
+    second = worker._grab_raw()
+
+    assert second is not None and second.size == WINDOW_SIZE
+    assert router.locate_calls == 1
+    assert router.verify_calls == 1
+
+
+def test_cached_window_rect_runs_full_search_when_window_moves_and_logs_decision(monkeypatch, caplog) -> None:
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    rect1 = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    moved_at = (WINDOW_AT[0] + 80, WINDOW_AT[1] + 50)
+    rect2 = (moved_at[0], moved_at[1], moved_at[0] + WINDOW_SIZE[0], moved_at[1] + WINDOW_SIZE[1])
+    router = _LocatingRouter(rect1)
+    worker = _tracking_worker(_busy_frame_with_window(WINDOW_AT), window_filter="")
+    worker.router = router
+
+    with caplog.at_level("INFO", logger="workers.capture.bper_capture_worker"):
+        assert worker._grab_raw().size == WINDOW_SIZE
+        router.rect = rect2
+        worker._mss_ctx = _FakeMss(_busy_frame_with_window(moved_at))
+        second = worker._grab_raw()
+
+    assert second is not None and second.size == WINDOW_SIZE
+    assert router.locate_calls == 2
+    assert any(
+        "screen_monitor.locate" in rec.message and "rect=" in rec.message and "score=" in rec.message
+        for rec in caplog.records
+    )

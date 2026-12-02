@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
 from types import SimpleNamespace
 from typing import Any
@@ -855,3 +856,88 @@ def test_not_bper_result_is_ignored_without_polluting_practice_or_retrying_same_
         assert not [a for a in alerts if a[0] == "extraction_failures"]
     finally:
         client.shutdown()
+
+
+# ------------------------------------------------------ process state: active / paused
+
+# Written before the code (.scratch/monitor-schermo/spec.md): strict, so the day the
+# state is implemented these stop being expected failures and must be unmarked.
+PROCESS_STATE_PENDING = "navigation state has no process_state yet (.scratch/monitor-schermo/spec.md)"
+BROWSER = ("Nuova PEF - Google Chrome", "Chrome_WidgetWin_1")
+# Never the test process itself: the worker skips its own windows.
+OTHER_PROCESS = os.getpid() + 1
+
+
+@pytest.fixture
+def foreground(guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> list:
+    """The window in front of the monitor, replaceable while the worker runs."""
+    from frame_normalize import CaptureWindow
+
+    source = [CaptureWindow(17, OTHER_PROCESS, BROWSER[0], (0, 0, 400, 300), BROWSER[1])]
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _monitor: source[0])
+    return source
+
+
+def minimize_browser(guided: SimpleNamespace, foreground: list) -> dict:
+    from frame_normalize import CaptureWindow
+
+    foreground[0] = CaptureWindow(7, OTHER_PROCESS, "", (0, 0, 400, 300), "WorkerW")
+    guided.worker._capture_once()
+    return guided.events[-1][1]
+
+
+@pytest.mark.xfail(strict=True, reason=PROCESS_STATE_PENDING)
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_a_recognized_page_reports_the_process_as_active(guided: SimpleNamespace, foreground: list) -> None:
+    visit(guided, 5)
+    assert guided.events[-1][1].get("process_state") == "active"
+
+
+@pytest.mark.xfail(strict=True, reason=PROCESS_STATE_PENDING)
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_minimizing_the_browser_pauses_the_process(guided: SimpleNamespace, foreground: list) -> None:
+    visit(guided, 5)
+    finish(guided, 0, "100")
+    assert minimize_browser(guided, foreground).get("process_state") == "paused"
+
+
+@pytest.mark.xfail(strict=True, reason=PROCESS_STATE_PENDING)
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_a_pause_is_not_reported_as_a_capture_error(guided: SimpleNamespace, foreground: list) -> None:
+    # The operator did nothing wrong by lowering the browser: no monitor to verify.
+    visit(guided, 5)
+    finish(guided, 0, "100")
+    assert minimize_browser(guided, foreground)["status"] != "error"
+
+
+@pytest.mark.xfail(strict=True, reason=PROCESS_STATE_PENDING)
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_another_application_in_front_pauses_the_process(
+    guided: SimpleNamespace, foreground: list, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from frame_normalize import CaptureWindow
+
+    visit(guided, 5)
+    finish(guided, 0, "100")
+    foreground[0] = CaptureWindow(18, OTHER_PROCESS, "Posta in arrivo - Outlook", (0, 0, 400, 300), "rctrl_renwnd32")
+    monkeypatch.setattr(
+        guided.router, "route", lambda _image: RouterResult(None, 0.4, {}, reason="SCARTO-altro-applicativo"),
+    )
+    guided.camera.image.paste("pink", (45, 50, 100, 95))
+    acquire(guided)
+    assert guided.events[-1][1].get("process_state") == "paused"
+
+
+@pytest.mark.xfail(strict=True, reason=PROCESS_STATE_PENDING)
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_returning_to_the_application_after_a_pause_is_active_again(
+    guided: SimpleNamespace, foreground: list,
+) -> None:
+    from frame_normalize import CaptureWindow
+
+    visit(guided, 5)
+    finish(guided, 0, "100")
+    minimize_browser(guided, foreground)
+    foreground[0] = CaptureWindow(17, OTHER_PROCESS, BROWSER[0], (0, 0, 400, 300), BROWSER[1])
+    visit(guided, 6)
+    assert guided.events[-1][1].get("process_state") == "active"

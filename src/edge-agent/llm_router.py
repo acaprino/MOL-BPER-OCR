@@ -39,6 +39,9 @@ class PageRouter:
     def route(self, image: Image.Image) -> RouterResult:
         raise NotImplementedError
 
+    def locate_window(self, image: Image.Image, *, within_os_window: bool = False) -> Optional[Any]:
+        return None
+
 
 class MLPageRouter(PageRouter):
     """Wrapper del classificatore a prototipi: ne è l'unico proprietario."""
@@ -74,6 +77,18 @@ class MLPageRouter(PageRouter):
     def route(self, image: Image.Image) -> RouterResult:
         label, score = self.classifier.classify(image)
         return RouterResult(page_type=label, confidence=float(score or 0.0), fields={})
+
+    def locate_window(self, image: Image.Image, *, within_os_window: bool = False) -> Optional[Any]:
+        locate = getattr(self.classifier, "locate_window", None)
+        if not callable(locate):
+            return None
+        return locate(image, within_os_window=within_os_window)
+
+    def verify_window(self, image: Image.Image) -> Optional[Any]:
+        classify = getattr(self.classifier, "classify_detailed", None)
+        if not callable(classify):
+            return None
+        return classify(image)
 
 
 class LLMPageRouter(PageRouter):

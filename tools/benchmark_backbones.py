@@ -13,7 +13,9 @@ place the torch.hub checkpoint under %USERPROFILE%/.cache/torch/hub/checkpoints/
 (or point DINOV3_WEIGHTS at it), or pass a transformers-format directory as
 `hf:<path>` -- the layout the gated Hugging Face download actually ships, holding
 config.json + model.safetensors. Patch size and register count are read from the
-model config.
+model config. A third way is `timm:<model>`, a timm checkpoint (the ungated copies of
+DINOv3 are published that way): a ViT gives its patch tokens, a ConvNeXt its last
+feature map (32 px cells) or, as `timm:<model>@stage3`, the one before (16 px cells).
 
 Classification benchmarking is deliberately absent until a human-validated
 label set exists: measuring one model's labels against another model's labels
@@ -67,11 +69,40 @@ class HFBackbone:
         return {"x_norm_patchtokens": out.last_hidden_state[:, self._specials:, :]}
 
 
+class TimmBackbone:
+    """Adapter: a timm ViT or ConvNeXt checkpoint behind the forward_features dict API."""
+
+    def __init__(self, name: str) -> None:
+        import timm  # dev-side dependency, benchmark only
+
+        name, _, layer = name.partition("@")
+        self.model = timm.create_model(name, pretrained=True)
+        self.model.eval()
+        self._vit = hasattr(self.model, "patch_embed")
+        self._stage3 = layer == "stage3"
+        self._specials = int(getattr(self.model, "num_prefix_tokens", 0))
+        self.patch = int(self.model.patch_embed.patch_size[0]) if self._vit else (16 if self._stage3 else 32)
+
+    def forward_features(self, x: torch.Tensor) -> Dict[str, torch.Tensor]:
+        if self._vit:
+            return {"x_norm_patchtokens": self.model.forward_features(x)[:, self._specials:, :]}
+        if self._stage3:
+            x = self.model.stem(x)
+            for stage in self.model.stages[:3]:
+                x = stage(x)
+        else:
+            x = self.model.forward_features(x)
+        return {"x_norm_patchtokens": x.flatten(2).transpose(1, 2)}  # B x C x H x W -> B x cells x C
+
+
 def load_backbone(name: str) -> Tuple[object, int]:
     """Returns (model exposing forward_features, patch size)."""
     if name.startswith("hf:"):
         adapter = HFBackbone(name[3:])
         return adapter, adapter.patch
+    if name.startswith("timm:"):
+        timm_adapter = TimmBackbone(name[5:])
+        return timm_adapter, timm_adapter.patch
     repo, patch = BACKBONES[name]
     try:
         model = torch.hub.load(repo, name)
@@ -154,8 +185,8 @@ def main() -> None:
 
     results: Dict[str, Dict[str, object]] = {}
     for name in [b.strip() for b in args.backbones.split(",") if b.strip()]:
-        if not name.startswith("hf:") and name not in BACKBONES:
-            print(f"{name}: sconosciuto (noti: {', '.join(BACKBONES)}, oppure hf:<dir>)")
+        if not name.startswith(("hf:", "timm:")) and name not in BACKBONES:
+            print(f"{name}: sconosciuto (noti: {', '.join(BACKBONES)}, oppure hf:<dir> o timm:<modello>)")
             continue
         try:
             model, patch = load_backbone(name)
@@ -170,12 +201,18 @@ def main() -> None:
         detector = F.normalize(torch.stack(template_means).mean(0), dim=0)
 
         ious: List[float] = []
+        edge_shares: List[float] = []
+        by_scale: Dict[str, List[float]] = {}
         t0 = time.time()
         for entry in manifest:
             frame = Image.open(corpus / entry["file"]).convert("RGB")
             src = sources[entry["label"]]
             rect = localize(model, patch, detector, frame, src.width / src.height)
-            ious.append(iou(rect, tuple(entry["rect"])))
+            truth = tuple(entry["rect"])
+            ious.append(iou(rect, truth))
+            # The worst edge, as a share of the window's width: the framing tests allow 4% on each side length.
+            edge_shares.append(max(abs(a - b) for a, b in zip(rect, truth)) / (truth[2] - truth[0]))
+            by_scale.setdefault(str(entry["scale"]), []).append(ious[-1])
         per_frame = (time.time() - t0) / len(manifest)
 
         ious.sort()
@@ -188,6 +225,10 @@ def main() -> None:
             "iou_ge_0.7": sum(1 for v in ious if v >= 0.7),
             "iou_ge_0.9": sum(1 for v in ious if v >= 0.9),
             "s_per_frame": round(per_frame, 2),
+            "edge_error_share_median": round(sorted(edge_shares)[len(edge_shares) // 2], 3),
+            "edge_error_within_4pct": sum(1 for v in edge_shares if v <= 0.04),
+            "iou_median_by_scale": {scale: round(sorted(v)[len(v) // 2], 3) for scale, v in sorted(by_scale.items())},
+            "patch": patch,
         }
         results[name] = stats
         print(f"{name:22} mediana {stats['iou_median']:.3f}  media {stats['iou_mean']:.3f}  "

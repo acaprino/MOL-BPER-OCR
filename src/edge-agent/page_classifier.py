@@ -61,6 +61,12 @@ DEFAULT_REJECT_MARGIN = 0.10
 
 # Lato del quadrato dato in pasto a DINOv2. Multiplo di 14 (patch size).
 EMBED_SIDE = 224
+PATCH_SIZE = 14
+
+# Parametri della localizzazione dal contenuto (usa lo stesso backbone DINOv2).
+LOCALIZE_SWEEP_WIDTH = 672
+LOCALIZE_ASPECTS = (0.9, 1.1, 1.3, 1.6, 1.9, 2.2)
+DIRECT_WINDOW_CONFIDENCE = 0.70
 
 # Prefisso delle classi di SCARTO: prototipi che rappresentano cio' che NON e' una
 # pagina del processo. Sono normali cartelle di prototipi, quindi la costruzione non
@@ -97,6 +103,18 @@ class Classification:
     runner_up: Optional[str]
     rejected_by: Optional[str]
     reject_margin: Optional[float] = None
+
+
+@dataclass(frozen=True)
+class WindowLocation:
+    """Esito della localizzazione della finestra dal contenuto del fotogramma."""
+
+    rect: Optional[Tuple[int, int, int, int]]
+    page: Optional[str]
+    score: float
+    sweep_score: float
+    reason: str
+    from_cache: bool = False
 
 
 def _shows_pef_table_sections(image: Image.Image) -> bool:
@@ -344,6 +362,7 @@ class BPERPagePrototypeClassifier:
         self._proto_matrix = None  # torch.Tensor [N, D] su CPU
         self._proto_matrix_centered = None  # [N, D], centroide sottratto
         self._proto_mean = None  # [D], centroide dei prototipi
+        self._patch_detector = None  # [D], vettore contrastivo per la ricerca densa sui patch token
 
         # Provo a caricare torch in maniera difensiva
         self._lazy_init_torch()
@@ -552,6 +571,7 @@ class BPERPagePrototypeClassifier:
             self._proto_matrix = None
             self._proto_matrix_centered = None
             self._proto_mean = None
+            self._patch_detector = None
             return
 
         torch = self._torch
@@ -562,6 +582,7 @@ class BPERPagePrototypeClassifier:
             self._proto_matrix = None
             self._proto_matrix_centered = None
             self._proto_mean = None
+            self._patch_detector = None
             return
 
         labels = sorted(self.prototypes.keys())
@@ -570,6 +591,18 @@ class BPERPagePrototypeClassifier:
 
         self._proto_labels = labels
         self._proto_matrix = mat
+
+        page_vecs = [self.prototypes[pt].embedding for pt in labels if not pt.startswith(REJECT_PREFIX)]
+        reject_vecs = [self.prototypes[pt].embedding for pt in labels if pt.startswith(REJECT_PREFIX)]
+        if page_vecs:
+            page_mean = torch.nn.functional.normalize(torch.stack(page_vecs).mean(dim=0), p=2, dim=0)
+            if reject_vecs:
+                reject_mean = torch.nn.functional.normalize(torch.stack(reject_vecs).mean(dim=0), p=2, dim=0)
+                self._patch_detector = torch.nn.functional.normalize(page_mean - reject_mean, p=2, dim=0)
+            else:
+                self._patch_detector = page_mean
+        else:
+            self._patch_detector = None
 
         # Con un solo prototipo il centroide coincide col prototipo e la
         # differenza e' il vettore nullo: si resta sul coseno grezzo.
@@ -692,6 +725,99 @@ class BPERPagePrototypeClassifier:
             emb = torch.nn.functional.normalize(feat, p=2, dim=0)
 
         return emb.cpu()
+
+    def _sweep_content_box(
+        self, image: Image.Image
+    ) -> Optional[Tuple[float, Tuple[int, int, int, int]]]:
+        """Find the patch-grid box most aligned with BPER pages vs rejects using the same backbone."""
+        if self._disabled or self.model is None or self._patch_detector is None:
+            return None
+        torch = self._torch
+        T = self._T
+        assert torch is not None and T is not None and self.device is not None
+
+        width, height = image.size
+        if width < PATCH_SIZE * 6 or height < PATCH_SIZE * 6:
+            return None
+        sweep_w = max(EMBED_SIDE, (min(width, LOCALIZE_SWEEP_WIDTH) // PATCH_SIZE) * PATCH_SIZE)
+        sweep_h = max(PATCH_SIZE * 6, round(sweep_w * height / width / PATCH_SIZE) * PATCH_SIZE)
+        resized = image.convert("RGB").resize((sweep_w, sweep_h), Image.Resampling.BICUBIC)
+        tensor = T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])(
+            T.ToTensor()(resized)
+        ).unsqueeze(0).to(self.device)
+
+        with torch.no_grad():
+            features = self.model.forward_features(tensor)
+            tokens = features["x_norm_patchtokens"][0].cpu()
+        grid = torch.nn.functional.normalize(tokens, dim=-1).reshape(
+            sweep_h // PATCH_SIZE, sweep_w // PATCH_SIZE, -1
+        )
+        rows, cols, dim = grid.shape
+        integral = torch.zeros(rows + 1, cols + 1, dim, dtype=grid.dtype)
+        integral[1:, 1:] = grid.cumsum(0).cumsum(1)
+
+        detector = self._patch_detector
+        min_w = max(6, cols // 6)
+        best_score = -2.0
+        best_box: Optional[Tuple[int, int, int, int]] = None
+        for wide in range(min_w, cols + 1, 2):
+            for tall in sorted({round(wide / aspect) for aspect in LOCALIZE_ASPECTS}):
+                if not 6 <= tall <= rows:
+                    continue
+                sums = (
+                    integral[tall:, wide:]
+                    - integral[tall:, :-wide]
+                    - integral[:-tall, wide:]
+                    + integral[:-tall, :-wide]
+                )
+                scores = torch.nn.functional.normalize(sums, dim=-1) @ detector
+                peak = float(scores.max().item())
+                if peak > best_score:
+                    top, left = divmod(int(scores.argmax().item()), scores.shape[1])
+                    best_score = peak
+                    best_box = (left, top, left + wide, top + tall)
+
+        if best_box is None:
+            return None
+        left, top, right, bottom = best_box
+        to_x, to_y = width / cols, height / rows
+        return (
+            best_score,
+            (round(left * to_x), round(top * to_y), round(right * to_x), round(bottom * to_y)),
+        )
+
+    def locate_window(
+        self, image: Image.Image, *, within_os_window: bool = False
+    ) -> WindowLocation:
+        """Locate the BPER window rectangle from frame pixels using patch tokens + edge framing."""
+        if self._disabled or self.model is None or self._patch_detector is None:
+            return WindowLocation(None, None, 0.0, 0.0, "disabled")
+
+        direct: Optional[Classification] = None
+        if within_os_window:
+            direct = self.classify_detailed(image)
+            if direct.label is not None and direct.score >= DIRECT_WINDOW_CONFIDENCE:
+                return WindowLocation(None, direct.label, direct.score, 0.0, "direct-os-window")
+
+        sweep = self._sweep_content_box(image)
+        if sweep is None:
+            return WindowLocation(None, None, 0.0, 0.0, "sweep-empty")
+        sweep_score, content_box = sweep
+
+        from window_finder import frame_window
+
+        rect = frame_window(image, content_box)
+        if within_os_window and rect == (0, 0, image.width, image.height):
+            return WindowLocation(None, None, 0.0, sweep_score, "no-nested-window")
+
+        candidate = image.crop(rect)
+        verdict = self.classify_detailed(candidate)
+        if verdict.label is None:
+            reason = f"rejected:{verdict.rejected_by}" if verdict.rejected_by else "unrecognized"
+            return WindowLocation(None, None, verdict.score, sweep_score, reason)
+        if within_os_window and direct is not None and direct.label is not None and verdict.score <= direct.score:
+            return WindowLocation(None, direct.label, direct.score, sweep_score, "os-window-better")
+        return WindowLocation(rect, verdict.label, verdict.score, sweep_score, "localized")
 
     # -------------------------------------------------------------------------
     # API pubblica

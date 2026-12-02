@@ -197,3 +197,51 @@ def test_capture_window_is_shell_reflects_window_class():
 
     assert desktop.is_shell is True
     assert chrome.is_shell is False
+
+
+def test_normalize_frame_uses_content_locator_for_nested_window_inside_os_session():
+    frame = Image.new("RGB", (800, 600), DESKTOP)
+    calls: list[tuple[tuple[int, int], bool]] = []
+
+    def locator(img: Image.Image, within_os_window: bool):
+        calls.append((img.size, within_os_window))
+        return (50, 40, 450, 340)
+
+    normalized, strategy = normalize_frame(
+        frame, MONITOR, window_rect_provider=lambda: (100, 50, 700, 550), content_locator=locator
+    )
+
+    assert calls == [((600, 500), True)]
+    assert normalized.size == (400, 300)
+    assert strategy == CONTENT_RECT
+
+
+def test_normalize_frame_falls_back_to_content_locator_on_non_uniform_desktop():
+    frame = _maximized_app()
+    calls: list[bool] = []
+
+    def locator(_img: Image.Image, within_os_window: bool):
+        calls.append(within_os_window)
+        return (100, 80, 620, 480)
+
+    normalized, strategy = normalize_frame(
+        frame, MONITOR, window_rect_provider=lambda: None, content_locator=locator
+    )
+
+    assert calls == [False]
+    assert normalized.size == (520, 400)
+    assert strategy == CONTENT_RECT
+
+
+def test_normalize_frame_survives_a_content_locator_that_raises():
+    frame = _maximized_app()
+
+    def boom(_img: Image.Image, _within_os_window: bool):
+        raise RuntimeError("locator failed")
+
+    normalized, strategy = normalize_frame(
+        frame, MONITOR, window_rect_provider=lambda: None, content_locator=boom
+    )
+
+    assert normalized.size == frame.size
+    assert strategy == UNCHANGED

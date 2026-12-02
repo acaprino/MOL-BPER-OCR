@@ -305,10 +305,25 @@ def find_window_rect(title_substring: str) -> Optional[Rect]:
         return None
 
 
+def _valid_crop_rect(rect: Optional[Rect], size: Tuple[int, int]) -> Optional[Rect]:
+    """Clamp `rect` to `size` and return it when large enough to hold a window, else None."""
+    if rect is None:
+        return None
+    width, height = size
+    x1 = max(0, min(width, int(rect[0])))
+    y1 = max(0, min(height, int(rect[1])))
+    x2 = max(0, min(width, int(rect[2])))
+    y2 = max(0, min(height, int(rect[3])))
+    if x2 - x1 < _MIN_CROP_SIDE or y2 - y1 < _MIN_CROP_SIDE:
+        return None
+    return (x1, y1, x2, y2)
+
+
 def normalize_frame(
     img: Image.Image,
     monitor: Dict[str, int],
     window_rect_provider: Callable[[], Optional[Rect]],
+    content_locator: Optional[Callable[[Image.Image, bool], Optional[Rect]]] = None,
 ) -> Tuple[Image.Image, str]:
     """Frame ritagliato sull'applicativo: finestra dal sistema, poi contenuto.
 
@@ -316,6 +331,10 @@ def normalize_frame(
     UNCHANGED). Il chiamante deve poterlo dire: UNCHANGED lascia passare un frame
     a schermo intero, e le coordinate relative a valle cadono su contenuto
     diverso da quello su cui sono tarate.
+
+    Quando `content_locator` e' fornito, il rettangolo di sistema e' un indizio
+    in cui cercare prima (es. browser dentro desktop remoto), e in sua assenza
+    il localizzatore ripiega sull'intero monitor quando lo sfondo non e' uniforme.
     """
     try:
         window_rect = window_rect_provider()
@@ -325,10 +344,27 @@ def normalize_frame(
     if window_rect is not None:
         cropped = crop_to_rect(img, monitor, window_rect)
         if cropped is not img:
+            if content_locator is not None:
+                try:
+                    inner = _valid_crop_rect(content_locator(cropped, True), cropped.size)
+                except Exception:  # noqa: BLE001 — un localizzatore fallito non deve fermare la cattura
+                    inner = None
+                if inner is not None and inner != (0, 0, cropped.width, cropped.height):
+                    return cropped.crop(inner), CONTENT_RECT
             return cropped, WINDOW_RECT
 
     content_rect = detect_app_rect(img)
     if content_rect is not None:
         return img.crop(content_rect), CONTENT_RECT
+
+    if content_locator is not None:
+        try:
+            located = _valid_crop_rect(content_locator(img, False), img.size)
+        except Exception:  # noqa: BLE001 — un localizzatore fallito non deve fermare la cattura
+            located = None
+        if located is not None:
+            if located == (0, 0, img.width, img.height):
+                return img, CONTENT_RECT
+            return img.crop(located), CONTENT_RECT
 
     return img, UNCHANGED

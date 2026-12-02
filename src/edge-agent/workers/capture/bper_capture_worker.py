@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import hashlib
+import logging
 import os
 import queue
 import re
@@ -26,6 +27,9 @@ import app_paths
 from page_registry import PageDef, PageRegistry
 from practice_consolidation import capture_owner_conflicts
 from stability import StabilityTracker
+from window_finder import edges_hold
+
+logger = logging.getLogger(__name__)
 
 
 class BPERCaptureWorker(BaseCaptureWorker):
@@ -125,6 +129,13 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
         # Ultima strategia di inquadratura annunciata (una riga per strategia)
         self._last_framing_strategy: Optional[str] = None
+
+        # Cache del rettangolo localizzato dal contenuto (evita ricerche complete a ogni frame)
+        self._cached_window_rect: Optional[Tuple[int, int, int, int]] = None
+        self._cached_window_frame_size: Optional[Tuple[int, int]] = None
+        self._cached_window_crop_hash: Optional[bytes] = None
+        self._cached_window_within_os: Optional[bool] = None
+        self._last_localization_sig: Optional[Tuple[Any, ...]] = None
 
         # Ultimo esito di routing, per acquisire su conferma senza re-interrogare
         self._last_routed_page: Optional[PageDef] = None
@@ -415,6 +426,13 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._visit_status = "unrecognized"
         self._last_routed_page = None
         self._camera_unavailable = False
+        self._clear_window_cache()
+
+    def _clear_window_cache(self) -> None:
+        self._cached_window_rect = None
+        self._cached_window_frame_size = None
+        self._cached_window_crop_hash = None
+        self._cached_window_within_os = None
 
     def _interrupt_context(self) -> None:
         """Rearm even on identical pixels. Old OCR may only finish its original slot."""
@@ -426,6 +444,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._last_routed_page = self._last_route_attempt_ts = None
         self._visit_status = "recognizing"
         self._tracker.reset()
+        self._clear_window_cache()
 
     def _capture_once(self) -> None:
         """
@@ -690,13 +709,91 @@ class BPERCaptureWorker(BaseCaptureWorker):
             # diverso. (CONTENT_CROP invece non si applica piu' al percorso
             # live: ADR 0010.)
             full_size = img.size
-            img, strategy = normalize_frame(img, mon, lambda: self._window_rect(after))
+            locator = (
+                self._locate_window_in_frame
+                if self.router is not None and callable(getattr(self.router, "locate_window", None))
+                else None
+            )
+            img, strategy = normalize_frame(
+                img, mon, lambda: self._window_rect(after), content_locator=locator
+            )
             self._announce_framing(strategy, full_size, img.size)
             self._mark_capture_recovered()
             return img
         except Exception as exc:  # noqa: BLE001
             self._handle_capture_failure(exc)
             return None
+
+    def _locate_window_in_frame(
+        self, frame: Image.Image, within_os_window: bool
+    ) -> Optional[Tuple[int, int, int, int]]:
+        """Locate BPER inside `frame`, reusing the cached rectangle while its borders and page hold."""
+        if self.router is None:
+            return None
+
+        if (
+            self._cached_window_rect is not None
+            and self._cached_window_frame_size == frame.size
+            and self._cached_window_within_os == within_os_window
+        ):
+            cached = self._cached_window_rect
+            crop = frame.crop(cached)
+            crop_hash = hashlib.blake2b(crop.tobytes(), digest_size=16).digest()
+            if crop_hash == self._cached_window_crop_hash:
+                return cached
+            verify = getattr(self.router, "verify_window", None)
+            if edges_hold(frame, cached) and callable(verify):
+                verdict = verify(crop)
+                if verdict is not None and getattr(verdict, "label", None) is not None:
+                    self._cached_window_crop_hash = crop_hash
+                    self._log_localization(
+                        cached, verdict.label, float(verdict.score), 0.0, "cache-revalidated", True
+                    )
+                    return cached
+            self._clear_window_cache()
+
+        location = self.router.locate_window(frame, within_os_window=within_os_window)
+        if location is None:
+            return None
+        self._log_localization(
+            location.rect,
+            location.page,
+            float(location.score),
+            float(location.sweep_score),
+            str(location.reason),
+            bool(getattr(location, "from_cache", False)),
+        )
+        if location.rect is not None:
+            crop = frame.crop(location.rect)
+            self._cached_window_rect = location.rect
+            self._cached_window_frame_size = frame.size
+            self._cached_window_crop_hash = hashlib.blake2b(crop.tobytes(), digest_size=16).digest()
+            self._cached_window_within_os = within_os_window
+        return location.rect
+
+    def _log_localization(
+        self,
+        rect: Optional[Tuple[int, int, int, int]],
+        page: Optional[str],
+        score: float,
+        sweep_score: float,
+        reason: str,
+        from_cache: bool,
+    ) -> None:
+        """Record rectangle, scores, and reason in logs only (never in the operator navigation UI)."""
+        sig = (rect, page, reason, from_cache)
+        if sig == self._last_localization_sig:
+            return
+        self._last_localization_sig = sig
+        logger.info(
+            "screen_monitor.locate rect=%s page=%s score=%.3f sweep=%.3f reason=%s cache=%s",
+            rect,
+            page,
+            score,
+            sweep_score,
+            reason,
+            from_cache,
+        )
 
     def _announce_framing(
         self,

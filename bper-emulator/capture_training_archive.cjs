@@ -507,4 +507,4 @@ if (require.main === module) {
         process.exitCode = 1;
     });
 }
-module.exports = { buildRowsFromDom, filterStatedRows };
+module.exports = { buildRowsFromDom, filterStatedRows, waitStep };
