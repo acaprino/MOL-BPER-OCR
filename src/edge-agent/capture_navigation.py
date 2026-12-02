@@ -131,6 +131,8 @@ class CaptureNavigation:
         # occupy a slot. A signal payload alone does not have this property.
         for sequence in range(self.published, stop):
             result = results[sequence]
+            if result.get("_status") == "NOT_BPER":
+                continue
             if result.get("_practice_view"):
                 self._scoped = True
                 for number, seq, row in self._flow.accept(result, sequence):

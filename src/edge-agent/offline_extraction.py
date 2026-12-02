@@ -71,6 +71,7 @@ MIN_SAFETENSORS_BYTES = 1024
 REC_BATCH_SIZE = 32
 DEFAULT_DECODED_CONFIDENCE = 0.90
 MODEL_LABEL = "offline-ocria-nano+lilt"
+NOT_BPER_STATUS = "NOT_BPER"
 
 _PRACTICE_TAB_RE = re.compile(r"pef\s*2[\.,]?0?\s*[-–—]\s*pratica\s*:?\s*(\d{5,12})\b", re.IGNORECASE)
 _PRACTICE_HEADER_RE = re.compile(r"n[°º\.\s]*pratica\s*:?\s*(\d{5,12})\b", re.IGNORECASE)
@@ -88,6 +89,36 @@ _DETAIL_MARKERS = (
     "note a istruttoria",
     "note delibere",
     "totale garanzie",
+)
+_NON_BPER_EXCLUSION_MARKERS = (
+    "nota al deliberante",  # Q-Task: external application outside scope
+)
+_ISTRUTTORIA_PANEL_MARKERS = (
+    "precedente nota all'istruttoria",
+    "precedente nota all istruttoria",
+    "nota all'istruttoria",
+    "nota all istruttoria",
+    "note al quadro fidi e garanzie",
+)
+_BPER_SCREEN_MARKERS = (
+    *_DETAIL_MARKERS,
+    "pef 2.0",
+    "pef 3.0",
+    "nuova pef",
+    "cruscotto pratiche",
+    "elenco pratiche",
+    "ricerca pratica",
+    "pratiche in attesa",
+    "filtri attivi",
+    "filiale relazione",
+    "banca leader",
+    "politiche creditizie",
+    "scheda privati",
+    "entrate continuative",
+    "uscite continuative",
+    "situazione familiare",
+    "cribis class",
+    "ultima validazione",
 )
 _DIGITS_ONLY_RE = re.compile(r"^\d{5,12}$")
 
@@ -288,6 +319,63 @@ def build_ocr_words(lines: list[dict[str, Any]], rgb: np.ndarray) -> list[dict[s
 def _folded_text(text: str) -> str:
     normalized = unicodedata.normalize("NFKD", text.strip().casefold())
     return "".join(ch for ch in normalized if not unicodedata.combining(ch))
+
+
+def _folded_marker_text(text: str) -> str:
+    return _folded_text(text).replace("\u2019", "'").replace("\u2018", "'")
+
+
+def _has_elenco_table_header(words: Sequence[dict[str, Any]]) -> bool:
+    if not words:
+        return False
+    by_row: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for word in words:
+        by_row[int(word.get("row", 0))].append(word)
+    for row_words in by_row.values():
+        has_abi = any(_folded_text(str(w.get("text", ""))) == "abi" for w in row_words)
+        has_ndg = any(_folded_text(str(w.get("text", ""))) == "ndg" for w in row_words)
+        has_denom = any(_is_similar_header(str(w.get("text", "")), "denom") for w in row_words)
+        if has_abi and has_denom and (has_ndg or len(row_words) >= 3):
+            return True
+    return False
+
+
+def is_bper_ocr_screen(
+    lines: Sequence[dict[str, Any]],
+    words: Sequence[dict[str, Any]] = (),
+) -> bool:
+    """Confirm that recognized OCR text belongs to an in-scope BPER PEF / Scheda screen.
+
+    Guards against visual false positives on non-BPER applications (Outlook, Excel,
+    unrelated Chrome tabs, Q-Task) and out-of-scope PEF panels (Note a Istruttoria).
+    """
+    raw_lines = [str(line.get("text", "")) for line in lines if str(line.get("text", "")).strip()]
+    if not raw_lines and not words:
+        return False
+
+    folded_lines = [_folded_marker_text(text) for text in raw_lines]
+
+    if any(marker in line for line in folded_lines for marker in _NON_BPER_EXCLUSION_MARKERS):
+        return False
+
+    has_note_richiesta = any("nota della richiesta" in line for line in folded_lines)
+    if not has_note_richiesta and any(
+        marker in line for line in folded_lines for marker in _ISTRUTTORIA_PANEL_MARKERS
+    ):
+        return False
+
+    if any(marker in line for line in folded_lines for marker in _BPER_SCREEN_MARKERS):
+        return True
+
+    if any(_PRACTICE_TAB_RE.search(text) or _PRACTICE_HEADER_RE.search(text) for text in raw_lines):
+        return True
+
+    if _has_elenco_table_header(words):
+        return True
+
+    has_esporta_excel = any("esporta in excel" in line for line in folded_lines)
+    has_ndg_word = any(_folded_text(str(w.get("text", ""))) == "ndg" for w in words)
+    return has_esporta_excel and has_ndg_word
 
 
 def _is_similar_header(text: str, target: str) -> bool:
@@ -515,6 +603,7 @@ def build_extraction_result(
     ocr_ms: int = 0,
     lilt_ms: int = 0,
     model_name: str = MODEL_LABEL,
+    status: str | None = None,
 ) -> dict[str, Any]:
     """Format decoded LiLT fields into the exact dict contract expected by LocalExtractionClient."""
     fields: dict[str, dict[str, Any]] = {}
@@ -545,13 +634,17 @@ def build_extraction_result(
 
     ndg_val = fields["ndg"]["value"]
     den_val = fields["denominazione"]["value"]
-    status = "OK" if not is_nullish(ndg_val) and not is_nullish(den_val) else "ANCHOR_UNCERTAIN"
+    resolved_status = (
+        status
+        if status is not None
+        else ("OK" if not is_nullish(ndg_val) and not is_nullish(den_val) else "ANCHOR_UNCERTAIN")
+    )
 
     return {
         "screen_id": screen_id,
         "fields": fields,
         "canonical_fields": build_canonical_field_entries(fields),
-        "_status": status,
+        "_status": resolved_status,
         "_practice_number": practice_number,
         "_practice_number_source": practice_source,
         "_field_sources": field_sources,
@@ -744,7 +837,6 @@ class OfflineExtractionPipeline:
             ocr_ms = round((time.perf_counter() - ocr_started) * 1000)
 
             words = build_ocr_words(lines, rgb)
-            practice_number, practice_source = extract_practice_number(words, lines)
 
             if not words:
                 total_ms = round((time.perf_counter() - started) * 1000)
@@ -752,13 +844,30 @@ class OfflineExtractionPipeline:
                     screen_id,
                     {},
                     {},
-                    practice_number=practice_number,
-                    practice_source=practice_source,
+                    practice_number=None,
+                    practice_source=None,
                     latency_ms=total_ms,
                     ocr_ms=ocr_ms,
                     lilt_ms=0,
                     model_name=self._model_name,
                 )
+
+            if not is_bper_ocr_screen(lines, words):
+                total_ms = round((time.perf_counter() - started) * 1000)
+                return build_extraction_result(
+                    screen_id,
+                    {},
+                    {},
+                    practice_number=None,
+                    practice_source=None,
+                    latency_ms=total_ms,
+                    ocr_ms=ocr_ms,
+                    lilt_ms=0,
+                    model_name=self._model_name,
+                    status=NOT_BPER_STATUS,
+                )
+
+            practice_number, practice_source = extract_practice_number(words, lines)
 
             lilt_started = time.perf_counter()
             example = {"image_size": [rgb_img.width, rgb_img.height], "words": words}

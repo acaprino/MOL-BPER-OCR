@@ -42,7 +42,7 @@ class WorkQueue:
         key = job, sequence
         original = self._active[key]
         row = replace(original, state=state, practice=practice or original.practice)
-        if state in {"done", "failed", "uncertain", "timed_out", "unassigned", "conflict"}:
+        if state in {"done", "failed", "uncertain", "timed_out", "unassigned", "conflict", "ignored"}:
             del self._active[key]
             self._recent[key] = row
             if len(self._recent) > RECENT_LIMIT:

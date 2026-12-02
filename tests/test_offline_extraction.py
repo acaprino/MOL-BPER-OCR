@@ -412,6 +412,90 @@ def test_offline_pipeline_returns_anchor_uncertain_when_detector_finds_no_boxes(
     assert all(entry["value"] is None for entry in result["fields"].values())
 
 
+@pytest.mark.parametrize(
+    ("lines", "words"),
+    [
+        ([_line("Elenco Pratiche"), _line("Filtri Attivi")], []),
+        (
+            [_line("ABI NDG Denom. Tipo")],
+            [
+                _word("ABI", 10, 100, 40, 114, row=1),
+                _word("NDG", 50, 100, 80, 114, row=1),
+                _word("Denom.", 100, 100, 160, 114, row=1),
+            ],
+        ),
+        ([_line("DETTAGLIO PRATICA"), _line("Elenco Soggetti")], []),
+        ([_line("PEF 2.0 - Pratica: 51350695"), _line("Gestione Fidi e Garanzie")], []),
+        ([_line("DETTAGLIO PRATICA"), _line("Note a Istruttoria"), _line("Nota della richiesta")], []),
+        ([_line("Scheda privati"), _line("ENTRATE CONTINUATIVE")], []),
+        ([_line("USCITE CONTINUATIVE"), _line("SITUAZIONE FAMILIARE")], []),
+    ],
+    ids=[
+        "elenco-pratiche",
+        "elenco-table-header-only",
+        "elenco-soggetti",
+        "gestione-fidi",
+        "note-da-richiesta-with-inactive-istruttoria-tab",
+        "scheda-privati-top",
+        "scheda-privati-scrolled",
+    ],
+)
+def test_is_bper_ocr_screen_accepts_all_bper_page_families(
+    lines: list[dict[str, Any]], words: list[dict[str, Any]],
+) -> None:
+    assert oe.is_bper_ocr_screen(lines, words) is True
+
+
+@pytest.mark.parametrize(
+    "texts",
+    [
+        ["Posta in arrivo - Outlook", "Da: Mario Rossi", "Oggetto: Riunione domani"],
+        ["Cartel1 - Excel", "Foglio1", "Totale entrate 12.500"],
+        ["Google", "Cerca su Google o digita un URL", "Gmail", "Immagini"],
+        ["Q-Task", "Nota al deliberante", "NDG 12345678", "Importo 150.000"],
+        ["DETTAGLIO PRATICA", "Precedente nota all’Istruttoria", "Nota all'istruttoria", "Note al quadro fidi e garanzie"],
+    ],
+    ids=["outlook", "excel", "chrome-new-tab", "qtask", "note-a-istruttoria"],
+)
+def test_is_bper_ocr_screen_rejects_non_bper_apps_and_out_of_scope_panels(texts: list[str]) -> None:
+    lines = [_line(text, y0=i * 25.0, y1=i * 25.0 + 18.0) for i, text in enumerate(texts)]
+
+    assert oe.is_bper_ocr_screen(lines, []) is False
+
+
+def test_offline_pipeline_returns_not_bper_and_skips_lilt_for_non_bper_screen(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    chars = list("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz :.-")
+    boxes = [
+        [[10, 10], [180, 10], [180, 30], [10, 30]],
+        [[10, 40], [260, 40], [260, 60], [10, 60]],
+    ]
+    rec_session = _StubRecSession(chars, ["Inbox - Outlook", "Meeting tomorrow at 10:00"])
+
+    def fail_if_called(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("LiLT must not run on non-BPER OCR frames")
+
+    monkeypatch.setattr(oe, "lilt_predict", fail_if_called)
+
+    pipeline = oe.OfflineExtractionPipeline(
+        detector=lambda _rgb, **_kw: SimpleNamespace(boxes=boxes),
+        rec_session=rec_session,
+        lilt_model=object(),
+        tokenizer=object(),
+        roles=["O", "ndg", "denominazione"],
+        chars=chars,
+        stretch=1.5,
+    )
+
+    result = pipeline.extract_from_image(Image.new("RGB", (400, 120), "white"), "Risultato ricerca")
+
+    assert result["_status"] == oe.NOT_BPER_STATUS
+    assert result["_practice_number"] is None
+    assert result["_meta_agg"]["lilt_ms"] == 0
+    assert all(entry["value"] is None for entry in result["fields"].values())
+
+
 def test_extraction_service_live_pipeline_instantiates_offline_pipeline(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

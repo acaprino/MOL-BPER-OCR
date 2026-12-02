@@ -28,6 +28,19 @@ from PIL import Image, ImageChops
 # Rect in coordinate dello schermo virtuale, come le restituisce GetWindowRect.
 Rect = Tuple[int, int, int, int]
 
+# Windows desktop / taskbar surfaces: never an application window.
+SHELL_WINDOW_CLASSES: frozenset[str] = frozenset({
+    "Progman",
+    "WorkerW",
+    "Shell_TrayWnd",
+    "Shell_SecondaryTrayWnd",
+})
+
+
+def is_shell_window(class_name: str) -> bool:
+    """Return True when `class_name` belongs to the Windows desktop or taskbar."""
+    return class_name in SHELL_WINDOW_CLASSES
+
 
 @dataclass(frozen=True)
 class CaptureWindow:
@@ -35,10 +48,15 @@ class CaptureWindow:
     pid: int
     title: str = field(repr=False)
     rect: Rect
+    class_name: str = ""
 
     @property
     def identity(self) -> tuple[int, int, str]:
         return self.hwnd, self.pid, self.title
+
+    @property
+    def is_shell(self) -> bool:
+        return is_shell_window(self.class_name)
 
 
 @lru_cache(maxsize=1)
@@ -54,6 +72,7 @@ def _capture_window_api() -> Any:
         ("GetWindowRect", [w.HWND, ctypes.POINTER(w.RECT)], w.BOOL),
         ("GetWindowThreadProcessId", [w.HWND, ctypes.POINTER(w.DWORD)], w.DWORD),
         ("GetWindowTextW", [w.HWND, w.LPWSTR, ctypes.c_int], ctypes.c_int),
+        ("GetClassNameW", [w.HWND, w.LPWSTR, ctypes.c_int], ctypes.c_int),
     )
     for name, args, result in signatures:
         fn = getattr(api, name)
@@ -61,8 +80,16 @@ def _capture_window_api() -> Any:
     return api
 
 
+def _window_class_name(api: Any, hwnd: int) -> str:
+    import ctypes
+
+    buf = ctypes.create_unicode_buffer(256)
+    length = api.GetClassNameW(hwnd, buf, len(buf))
+    return buf.value if length > 0 else ""
+
+
 def capture_window(monitor: Dict[str, int]) -> CaptureWindow | None:
-    """Sample the active window on this monitor, even when its title is a VDI host."""
+    """Sample the active application window on this monitor, regardless of its title."""
     if sys.platform != "win32":
         return None
     import ctypes
@@ -71,24 +98,30 @@ def capture_window(monitor: Dict[str, int]) -> CaptureWindow | None:
     try:
         api = _capture_window_api()
         hwnd = api.GetForegroundWindow()
+        class_name = _window_class_name(api, hwnd) if hwnd else ""
         rect = w.RECT()
         left, top = monitor["left"], monitor["top"]
         width, height = monitor["width"], monitor["height"]
-        if (not hwnd or not api.GetWindowRect(hwnd, ctypes.byref(rect))
+        if (not hwnd or is_shell_window(class_name)
+                or not api.GetWindowRect(hwnd, ctypes.byref(rect))
                 or max(left, rect.left) >= min(left + width, rect.right)
                 or max(top, rect.top) >= min(top + height, rect.bottom)):
-            # Focus may be on the agent on a second monitor.
+            # Focus may be on a second monitor, the taskbar, or the desktop:
+            # inspect the top-level window actually covering the monitor center.
             point = w.POINT(left + width // 2, top + height // 2)
             hwnd = api.GetAncestor(api.WindowFromPoint(point), 2)  # GA_ROOT
             if not hwnd or not api.GetWindowRect(hwnd, ctypes.byref(rect)):
                 return None
+            class_name = _window_class_name(api, hwnd)
         pid = w.DWORD()
         if not api.GetWindowThreadProcessId(hwnd, ctypes.byref(pid)):
             return None
         title = ctypes.create_unicode_buffer(1024)
         if pid.value != os.getpid():
             api.GetWindowTextW(hwnd, title, len(title))
-        return CaptureWindow(hwnd, pid.value, title.value, (rect.left, rect.top, rect.right, rect.bottom))
+        return CaptureWindow(
+            hwnd, pid.value, title.value, (rect.left, rect.top, rect.right, rect.bottom), class_name
+        )
     except OSError:
         return None
 

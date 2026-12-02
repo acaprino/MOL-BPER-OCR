@@ -136,7 +136,7 @@ class AgentConfig:
 
             [agent]
             fps = 1
-            window_title_contains = BPER
+            window_title_contains =
 
             [api]
             base_url = http://localhost:8000
@@ -165,10 +165,13 @@ class AgentConfig:
             except ValueError:
                 self.fps = self.DEFAULT_FPS
 
-            self.window_title_contains = agent_section.get(
-                "window_title_contains",
-                self.DEFAULT_WINDOW_FILTER,
-            )
+            self.window_title_contains = (
+                agent_section.get(
+                    "window_title_contains",
+                    self.DEFAULT_WINDOW_FILTER,
+                )
+                or ""
+            ).strip()
 
         # --- Sezione [api] ---
         api_section = parser["api"] if "api" in parser else {}
@@ -321,11 +324,11 @@ class AgentConfig:
             fps:
                 Frame per secondo per la cattura. Valori < 1 vengono forzati a 1.
             window_filter:
-                Filtro per il titolo della finestra (substring case-sensitive
-                utilizzata, se implementato, per limitare la cattura a una finestra).
+                Filtro opzionale per il titolo della finestra (substring
+                case-insensitive; vuoto = qualsiasi finestra attiva sul monitor).
         """
         self.fps = max(1, int(fps))
-        self.window_title_contains = window_filter or ""
+        self.window_title_contains = (window_filter or "").strip()
 
     # ------------------------------------------------------------------ salvataggio opzionale
 

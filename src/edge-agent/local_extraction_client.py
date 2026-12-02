@@ -524,8 +524,12 @@ class LocalExtractionClient(QtCore.QObject):
                     self._queue.mark_assigned(job, seq, state, assigned[seq])
             for i in range(start, end):
                 result = completed.pop(i)
-                state = {"ERROR": "failed", "ANCHOR_UNCERTAIN": "uncertain"}.get(result.get("_status"), "done")
-                if result.get("_practice_view") and i not in assigned and state != "failed":
+                state = {
+                    "ERROR": "failed",
+                    "ANCHOR_UNCERTAIN": "uncertain",
+                    "NOT_BPER": "ignored",
+                }.get(result.get("_status"), "done")
+                if result.get("_practice_view") and i not in assigned and state not in {"failed", "ignored"}:
                     state = "conflict" if i in excluded else "unassigned"
                 self._queue.update(job, i, "timed_out" if result.get("_timed_out") else state, assigned.get(i))
             published.extend(frames)

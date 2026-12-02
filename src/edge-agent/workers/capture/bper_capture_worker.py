@@ -71,6 +71,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._visit_pending: Optional[int] = None
         self._visit_status = "unrecognized"
         self._completed_sequence: Optional[int] = None
+        self._ignored_visit_sequence: Optional[int] = None
         self._active_job: Optional[str] = None
         self._last_submitted_sequence = -1
         self._requires_selection = True
@@ -145,7 +146,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
                     "uso il classificatore locale offline (ml)."
                 )
             # MLPageRouter è l'unico proprietario del classificatore locale.
-            self.router = MLPageRouter(templates_dir)
+            raw_margin = getattr(self.config, "local_margin_min", None)
+            min_reject_margin = None if raw_margin is None else max(0.0, float(raw_margin))
+            self.router = MLPageRouter(templates_dir, min_reject_margin=min_reject_margin)
             self.classifier = self.router.classifier
             if self.classifier is not None:
                 try:
@@ -325,6 +328,17 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._interrupt_context()
             self._emit_navigation()
             return
+        if status == "NOT_BPER":
+            if self._tracks_selection and sequence == self._selection_sequence:
+                self._requires_selection = True
+                self._context_interrupted = True
+            if current:
+                self._visit_pending = None
+                self._visit_status = "unrecognized"
+                self._ignored_visit_sequence = self._visit_sequence
+            self.tick.emit(f"⏭️ Schermata ignorata (non BPER): «{page.name}»")
+            self._emit_navigation()
+            return
         if status == "ERROR":
             if current:
                 self._visit_pending = None
@@ -370,6 +384,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._visit_pending = None
             self._visit_status = "recognizing"
             self._completed_sequence = None
+            self._ignored_visit_sequence = None
             self._tracker.reset()
             self._last_routed_page = None
             self._last_route_attempt_ts = None
@@ -396,6 +411,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._pending_captures.clear()
         self._visit_pending = None
         self._completed_sequence = None
+        self._ignored_visit_sequence = None
         self._visit_status = "unrecognized"
         self._last_routed_page = None
         self._camera_unavailable = False
@@ -406,7 +422,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             return
         self._context_interrupted = self._requires_selection = True
         self._frame_identity = self._last_frame_hash = None
-        self._visit_pending = self._completed_sequence = None
+        self._visit_pending = self._completed_sequence = self._ignored_visit_sequence = None
         self._last_routed_page = self._last_route_attempt_ts = None
         self._visit_status = "recognizing"
         self._tracker.reset()
@@ -444,7 +460,11 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
         if self._observe_frame(raw) or recovering_camera:
             self._emit_navigation()
-        if self._visit_pending is not None or self._visit_status == "captured":
+        if (
+            self._visit_pending is not None
+            or self._visit_status == "captured"
+            or self._ignored_visit_sequence == self._visit_sequence
+        ):
             return
 
         is_dup = self._is_duplicate_frame(raw)
@@ -513,6 +533,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         # pixels. Even if this submission fails, its predecessor cannot confirm it.
         self._visit_pending = None
         self._completed_sequence = None
+        self._ignored_visit_sequence = None
         view = practice_view(page) if self._tracks_selection else ""
         if view == "list":
             self._requires_selection = True
@@ -541,10 +562,14 @@ class BPERCaptureWorker(BaseCaptureWorker):
         return capture_window(monitor) if self._tracks_selection else None
 
     def _window_rect(self, window: CaptureWindow | None) -> tuple[int, int, int, int] | None:
-        title = getattr(self.config, "window_title_contains", "")
+        title = (getattr(self.config, "window_title_contains", "") or "").strip()
         if window is None:
-            return find_window_rect(title)
-        return window.rect if title and title.casefold() in window.title.casefold() else None
+            return find_window_rect(title) if title else None
+        if window.is_shell or window.pid == os.getpid():
+            return None
+        if not title:
+            return window.rect
+        return window.rect if title.casefold() in window.title.casefold() else None
 
     def _check_capture_source(
         self, index: int, monitor: dict[str, int], before: CaptureWindow | None, after: CaptureWindow | None,
@@ -554,7 +579,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         now = monotonic()
         previous, last_grab = self._source_context, self._last_grab_at
         self._source_context, self._last_grab_at = context, now
-        if before != after or (after and after.pid == os.getpid()):
+        if before != after or (after and (after.pid == os.getpid() or after.is_shell)):
             self._interrupt_context()
             return False
         if previous is not None and context != previous:
@@ -694,18 +719,29 @@ class BPERCaptureWorker(BaseCaptureWorker):
         w, h = full_size
         fw, fh = framed_size
         if strategy == UNCHANGED:
-            title_filter = getattr(self.config, "window_title_contains", "")
+            title_filter = (getattr(self.config, "window_title_contains", "") or "").strip()
+            if title_filter:
+                detail = f"Nessuna finestra col titolo «{title_filter}»"
+                alert_msg = (
+                    f"Nessuna finestra «{title_filter}» trovata sul monitor: "
+                    "il riconoscimento automatico può risultare impreciso."
+                )
+            else:
+                detail = "Nessuna finestra applicativa rilevata sul monitor"
+                alert_msg = (
+                    "Nessuna finestra applicativa rilevata sul monitor: "
+                    "il riconoscimento automatico può risultare impreciso."
+                )
             self.tick.emit(
                 f"⚠️ Inquadratura non normalizzata (unchanged): il frame resta {w}x{h}. "
-                f"Nessuna finestra col titolo «{title_filter}» "
-                "e nessuno sfondo uniforme attorno: il riconoscimento pagina lavora "
+                f"{detail} e nessuno sfondo uniforme attorno: il riconoscimento pagina lavora "
                 "fuori distribuzione e sbaglierà."
             )
             self.alert.emit(
                 "framing_unchanged",
                 "warning",
-                "Finestra BPER non inquadrata",
-                f"Nessuna finestra «{title_filter}» trovata sul monitor: il riconoscimento automatico può risultare impreciso.",
+                "Finestra applicativa non inquadrata",
+                alert_msg,
             )
         else:
             self.tick.emit(

@@ -83,6 +83,7 @@ tarati, e nessun test lo verificava.
 | [0039](0039-recupero-sessioni.md) | Rendere recuperabili catture, correzioni e decisioni di navigazione | Accettato |
 | [0040](0040-daemon-system-tray-e-notifiche.md) | Assistente daemon in system tray, notifiche non invasive e resilienza di cattura | Accettato |
 | [0041](0041-edge-agent-solo-offline.md) | Edge-agent sempre e solo offline con OCRia-nano, LiLT e DINOv2 | Accettato |
+| [0042](0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) | Inquadratura su finestra attiva senza titolo obbligatorio «BPER» e guardie anti-falsi-positivi | Accettato |
 
 ## Da scrivere
 

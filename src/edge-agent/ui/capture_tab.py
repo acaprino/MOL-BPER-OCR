@@ -134,14 +134,18 @@ class CaptureTab(QWidget):
         self.fps_spin.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.fps_spin.setToolTip("Fotogrammi al secondo da acquisire (1-10). Digita il numero o usa le frecce su/giù.")
 
-        # Filtro finestra (titolo contiene)
+        # Filtro finestra opzionale (vuoto = finestra attiva sul monitor)
         self.window_filter_edit = QLineEdit(self.settings_card)
         self.window_filter_edit.setText(self.config.window_title_contains)
-        self.window_filter_edit.setPlaceholderText("Parte del titolo della finestra")
+        self.window_filter_edit.setPlaceholderText("Opzionale (vuoto = finestra attiva sul monitor)")
+        self.window_filter_edit.setToolTip(
+            "Lascia vuoto per inquadrare automaticamente la finestra attiva sul monitor "
+            "(Chrome, Edge, Desktop remoto, ecc.). Compila solo per limitare la cattura a un titolo specifico."
+        )
 
         settings = [
             ("Velocità di acquisizione", self.fps_spin),
-            ("Titolo della finestra", self.window_filter_edit),
+            ("Filtro titolo finestra (opzionale)", self.window_filter_edit),
         ]
         self.session_combo = QComboBox(self.settings_card)
         self.session_combo.addItem("Nuova sessione", None)

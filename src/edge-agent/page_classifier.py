@@ -54,6 +54,11 @@ DEFAULT_CROP_ROI = (0.0, 0.20, 1.0, 0.98)
 # medio sale a circa 0.11 e un rifiuto torna esprimibile.
 DEFAULT_SIMILARITY_THRESHOLD = 0.35
 
+# Margine minimo tra il miglior prototipo di pagina e la miglior classe SCARTO-*.
+# Distingue le pagine PEF vere dai negativi al confine senza penalizzare le viste
+# PEF quasi identiche fra loro (es. tooltip su Gestione Fidi, margine ~0.009).
+DEFAULT_REJECT_MARGIN = 0.10
+
 # Lato del quadrato dato in pasto a DINOv2. Multiplo di 14 (patch size).
 EMBED_SIDE = 224
 
@@ -91,6 +96,7 @@ class Classification:
     margin: float
     runner_up: Optional[str]
     rejected_by: Optional[str]
+    reject_margin: Optional[float] = None
 
 
 def _shows_pef_table_sections(image: Image.Image) -> bool:
@@ -270,6 +276,7 @@ class BPERPagePrototypeClassifier:
             cache_path: Optional[Path] = None,
             crop_roi: Optional[Tuple[float, float, float, float]] = None,
             similarity_threshold: float = 0.75,
+            min_reject_margin: float = 0.0,
             device: str = "cpu",
             build_from: Optional[Dict[str, List[Path]]] = None,
     ) -> None:
@@ -313,6 +320,7 @@ class BPERPagePrototypeClassifier:
 
         self.crop_roi = crop_roi
         self.similarity_threshold = float(similarity_threshold)
+        self.min_reject_margin = max(0.0, float(min_reject_margin))
         self.requested_device = device
 
         # Stato di abilitazione: se torch non è disponibile, resta disabilitato
@@ -717,16 +725,38 @@ class BPERPagePrototypeClassifier:
         runner_up = self._proto_labels[int(order[1].item())] if len(order) > 1 else None
         margin = best_score - float(sims[order[1]].item()) if len(order) > 1 else best_score
 
+        best_reject_label: Optional[str] = None
+        best_reject_score: Optional[float] = None
+        for idx, lbl in enumerate(self._proto_labels):
+            if not lbl.startswith(REJECT_PREFIX):
+                continue
+            r_score = float(sims[idx].item())
+            if best_reject_score is None or r_score > best_reject_score:
+                best_reject_score = r_score
+                best_reject_label = lbl
+        reject_margin = (
+            best_score - best_reject_score
+            if best_reject_score is not None and not best_label.startswith(REJECT_PREFIX)
+            else None
+        )
+
         if best_label.startswith(REJECT_PREFIX):
-            return Classification(None, best_score, margin, runner_up, best_label)
+            return Classification(None, best_score, margin, runner_up, best_label, None)
 
         if best_score < self.similarity_threshold:
-            return Classification(None, best_score, margin, runner_up, None)
+            return Classification(None, best_score, margin, runner_up, None, reject_margin)
+
+        if (
+            self.min_reject_margin > 0.0
+            and reject_margin is not None
+            and reject_margin < self.min_reject_margin
+        ):
+            return Classification(None, best_score, margin, runner_up, best_reject_label, reject_margin)
 
         if best_label in self._pages_without_table_sections and _shows_pef_table_sections(image):
-            return Classification(None, best_score, margin, runner_up, None)
+            return Classification(None, best_score, margin, runner_up, None, reject_margin)
 
-        return Classification(best_label, best_score, margin, runner_up, None)
+        return Classification(best_label, best_score, margin, runner_up, None, reject_margin)
 
     def classify(self, image) -> Tuple[Optional[str], float]:
         """
@@ -751,6 +781,7 @@ class BPERPagePrototypeClassifier:
             "templates_dir": str(self.templates_dir),
             "cache_path": str(self.cache_path),
             "similarity_threshold": self.similarity_threshold,
+            "min_reject_margin": self.min_reject_margin,
             "crop_roi": self.crop_roi,
             "device": str(self.device) if self.device is not None else None,
             "disabled": self._disabled,

@@ -34,6 +34,7 @@ def test_shipped_config_ini_uses_ml_router_and_omits_remote_sections() -> None:
     parser.read(SHIPPED_CONFIG_INI, encoding="utf-8")
 
     assert parser.get("agent", "router") == "ml"
+    assert parser.get("agent", "window_title_contains").strip() == ""
     for forbidden in ("llm", "api", "minio", "dataset"):
         assert not parser.has_section(forbidden), f"sezione remota presente: [{forbidden}]"
 

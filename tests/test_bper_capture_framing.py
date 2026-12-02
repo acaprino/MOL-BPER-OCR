@@ -229,3 +229,83 @@ def test_offline_routing_ignores_remote_mode_on_config() -> None:
 
     assert label == "Elenco Soggetti"
     assert worker.router.calls == 1
+
+
+# -------------------------------------------- title-free active window framing
+
+def _tracking_worker(frame: Image.Image, window_filter: str = "") -> Any:
+    QCoreApplication.instance() or QCoreApplication([])
+    cfg = _FakeConfig()
+    cfg.window_title_contains = window_filter
+    client = SimpleNamespace(tracks_practice_selection=True)
+    worker = BPERCaptureWorker(cfg, lambda: "job", api_client=client)
+    worker._mss_ctx = _FakeMss(frame)
+    return worker
+
+
+def test_active_chrome_window_without_bper_in_title_is_framed_when_filter_is_empty(monkeypatch) -> None:
+    from frame_normalize import CaptureWindow
+
+    chrome_rect = (100, 50, 1100, 850)
+    chrome = CaptureWindow(42, 9999, "Nuova PEF 3.0 - Google Chrome", chrome_rect, "Chrome_WidgetWin_1")
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: chrome)
+
+    worker = _tracking_worker(_maximized_app(), window_filter="")
+    ticks: list[str] = []
+    alerts: list[tuple] = []
+    worker.tick.connect(ticks.append)
+    worker.alert.connect(lambda *args: alerts.append(args))
+
+    grabbed = worker._grab_raw()
+
+    assert grabbed is not None
+    assert grabbed.size == (1000, 800)
+    assert any("window-rect" in t for t in ticks)
+    assert alerts == []
+
+
+def test_minimized_browser_showing_desktop_shell_is_skipped_without_framing_alert(monkeypatch) -> None:
+    from frame_normalize import CaptureWindow
+
+    desktop = CaptureWindow(7, 500, "", (0, 0, 1200, 900), "WorkerW")
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: desktop)
+
+    worker = _tracking_worker(_maximized_app(), window_filter="")
+    alerts: list[tuple] = []
+    worker.alert.connect(lambda *args: alerts.append(args))
+
+    grabbed = worker._grab_raw()
+
+    assert grabbed is None
+    assert worker._context_interrupted is True
+    assert alerts == []
+
+
+def test_optional_title_filter_still_restricts_active_window_when_configured(monkeypatch) -> None:
+    from frame_normalize import CaptureWindow
+
+    chrome = CaptureWindow(42, 9999, "Nuova PEF 3.0 - Google Chrome", (50, 40, 950, 740), "Chrome_WidgetWin_1")
+    outlook = CaptureWindow(43, 8888, "Posta in arrivo - Outlook", (50, 40, 950, 740), "rctrl_renwnd32")
+
+    worker = _tracking_worker(_maximized_app(), window_filter="PEF")
+    assert worker._window_rect(chrome) == (50, 40, 950, 740)
+    assert worker._window_rect(outlook) is None
+
+
+def test_unchanged_framing_warning_omits_empty_quotes_when_filter_is_blank(monkeypatch) -> None:
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+
+    worker = _tracking_worker(_maximized_app(), window_filter="")
+    ticks: list[str] = []
+    alerts: list[tuple] = []
+    worker.tick.connect(ticks.append)
+    worker.alert.connect(lambda *args: alerts.append(args))
+
+    grabbed = worker._grab_raw()
+
+    assert grabbed is not None
+    assert any("unchanged" in t and "«»" not in t for t in ticks)
+    assert len(alerts) == 1
+    assert alerts[0][0] == "framing_unchanged"
+    assert "«»" not in alerts[0][3]

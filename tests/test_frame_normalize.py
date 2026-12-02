@@ -6,8 +6,10 @@ from frame_normalize import (
     CONTENT_RECT,
     UNCHANGED,
     WINDOW_RECT,
+    CaptureWindow,
     crop_to_rect,
     detect_app_rect,
+    is_shell_window,
     normalize_frame,
     select_window_rect,
 )
@@ -180,3 +182,18 @@ def test_window_selection_ignores_degenerate_rectangles():
     ]
 
     assert select_window_rect("BPER", windows, own_pid=OWN_PID) == (10, 10, 800, 600)
+
+
+def test_is_shell_window_identifies_desktop_and_taskbar_classes():
+    for cls in ("Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"):
+        assert is_shell_window(cls) is True
+    for cls in ("Chrome_WidgetWin_1", "TscShellContainerClass", "ApplicationFrameWindow", ""):
+        assert is_shell_window(cls) is False
+
+
+def test_capture_window_is_shell_reflects_window_class():
+    desktop = CaptureWindow(1, 100, "", (0, 0, 1920, 1080), "WorkerW")
+    chrome = CaptureWindow(2, 200, "Nuova PEF - Google Chrome", (0, 0, 1920, 1040), "Chrome_WidgetWin_1")
+
+    assert desktop.is_shell is True
+    assert chrome.is_shell is False

@@ -129,7 +129,7 @@ class SelectedPracticeFlow:
         # The opening header of B can finish while an unrelated slot of A
         # delays publication. Only that context's own opening can identify it.
         if (not opening or opening.get("_capture_context") != context or opening.get("_practice_view") != "selection"
-                or opening.get("_status") == "ERROR" or opening.get("_practice_context_conflict")
+                or opening.get("_status") in {"ERROR", "NOT_BPER"} or opening.get("_practice_context_conflict")
                 or opening.get("_practice_number_source") != "dettaglio"):
             return None
         number = opening.get("_practice_number")
@@ -139,6 +139,8 @@ class SelectedPracticeFlow:
         return number
 
     def accept(self, frame: dict, sequence: int) -> list[tuple[str, int, dict]]:
+        if frame.get("_status") == "NOT_BPER":
+            return []
         view = frame["_practice_view"]
         context = frame.get("_capture_context")
         changed_context = self.context != context
@@ -327,6 +329,8 @@ class PracticeEngine:
         assigned_slots: dict[int, str] = {}
         touched: set[Optional[str]] = set()
         for frame in frames:
+            if frame.get("_status") == "NOT_BPER":
+                continue
             if frame.get("_practice_view"):
                 for number, sequence, assigned in self._flow.accept(frame, frame.get("_capture_sequence", 0)):
                     assigned_slots[sequence] = number

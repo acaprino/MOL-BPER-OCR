@@ -19,6 +19,7 @@ _STATES = {
     "waiting": "In attesa delle precedenti",
     "failed_waiting": "Lettura fallita · in attesa delle precedenti",
     "done": "Elaborata",
+    "ignored": "Ignorata · schermata non BPER",
     "unassigned": "Letta · pratica da associare",
     "conflict": "Esclusa · pratica diversa allo scatto",
     "uncertain": "Elaborata · identificazione incerta",

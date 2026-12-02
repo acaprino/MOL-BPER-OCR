@@ -794,3 +794,64 @@ def test_failed_camera_read_clears_stale_guidance_until_next_good_frame(
     guided.worker._capture_once()
     assert guided.events[-1][1]["current_page"] == guided.names[5]
     assert len(guided.client.frames) == 1
+
+
+def test_not_bper_result_is_ignored_without_polluting_practice_or_retrying_same_frame(
+    guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from frame_normalize import CaptureWindow
+    from local_extraction_client import LocalExtractionClient
+
+    done = [threading.Event(), threading.Event()]
+
+    class Reader:
+        def extract_from_image(self, _image: Image.Image, screen_id: str) -> dict:
+            if screen_id == guided.names[4]:
+                return {
+                    "_status": "OK",
+                    "_practice_number": "51350695",
+                    "_practice_number_source": "dettaglio",
+                    "fields": {"ndg": {"value": "100", "confidence": 1.0}},
+                }
+            return {"_status": "NOT_BPER", "_practice_number": None, "fields": {}}
+
+    client = LocalExtractionClient(pipeline=Reader())
+    worker = BPERCaptureWorker(guided.worker.config, lambda: "job", api_client=client)
+    worker._load_registry()
+    worker._mss_ctx, worker.router, worker._router_ready = guided.camera, guided.router, True
+    guided.worker = worker
+
+    source = [CaptureWindow(17, 2, "Nuova PEF - Google Chrome", (0, 0, 400, 300), "Chrome_WidgetWin_1")]
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: source[0])
+    alerts: list[tuple] = []
+    worker.alert.connect(lambda *args: alerts.append(args))
+    client.result_ready.connect(
+        lambda _job, row: done[row["_capture_sequence"]].set(),
+        QtCore.Qt.ConnectionType.DirectConnection,
+    )
+    try:
+        # 1. Legitimate BPER practice captured in Chrome without "BPER" in window title.
+        visit(guided, 4)
+        assert done[0].wait(10)
+        worker._capture_once()
+
+        # 2. User switches to Outlook; rare visual false positive reaches offline OCR -> NOT_BPER.
+        source[0] = CaptureWindow(18, 3, "Posta in arrivo - Outlook", (0, 0, 400, 300), "rctrl_renwnd32")
+        visit(guided, 5)
+        assert done[1].wait(10)
+        worker._capture_once()
+
+        # 3. Staying motionless on Outlook must not re-route or re-enqueue in a loop.
+        guided.clock.now += 5.0
+        worker._capture_once()
+        guided.clock.now += 5.0
+        worker._capture_once()
+
+        assert len(client.get_results("job")) == 2
+        assert [(r.practice_number, r.ndg) for r in client.get_practices("job")] == [("51350695", "100")]
+        assert next(r.state for r in client.queue_snapshot().rows if r.sequence == 1) == "ignored"
+        assert worker._requires_selection is True
+        assert worker._consecutive_extraction_errors == 0
+        assert not [a for a in alerts if a[0] == "extraction_failures"]
+    finally:
+        client.shutdown()
