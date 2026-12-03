@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 import multiprocessing
+import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -327,6 +328,10 @@ def build_dataset(
     extra_archive: Path | None = None,
     extra_ocr: Path | None = None,
     workers: int = 1,
+    *,
+    archive_source: str = "real",
+    image_corpus: dict[str, Any] | None = None,
+    test_only: bool = False,
 ) -> dict[str, Any]:
     """Create the bundle from the archive and an OCR cache of its screens, without any provider call.
 
@@ -337,10 +342,12 @@ def build_dataset(
     """
     if (extra_archive is None) != (extra_ocr is None):
         raise ValueError("extra_archive ed extra_ocr vanno indicati insieme.")
+    if test_only and (not include_test or extra_archive is not None):
+        raise ValueError("Un bundle di solo test richiede include_test e un unico archivio.")
     archive = read_archive(archive_dir)
     splits = {practice: SPLIT_OF_ROLE[role] for practice, role in archive.roles.items()}
-    readable = {"train", "val"} | ({TEST_SPLIT} if include_test else set())
-    examples, alignment_rows = _collect_examples(archive, splits, readable, ocr_path, "real", workers=workers)
+    readable = {TEST_SPLIT} if test_only else {"train", "val"} | ({TEST_SPLIT} if include_test else set())
+    examples, alignment_rows = _collect_examples(archive, splits, readable, ocr_path, archive_source, workers=workers)
     all_splits = dict(splits)
     extra_meta: dict[str, Any] = {}
     if extra_archive is not None and extra_ocr is not None:
@@ -384,6 +391,7 @@ def build_dataset(
                 "screens": len(examples), "practices": len({example["practice"] for example in examples}),
                 "truth_counts": {"rows": len(archive.records), "screens": len(archive.screens), "practices": len(archive.roles)},
                 **extra_meta,
+                **({"image_corpus": image_corpus} if image_corpus else {}),
                 "roles": roles, "include_test": include_test,
                 "archive": {name: {"path": str((archive.root / name).resolve()), "sha256": _sha256(archive.root / name)}
                             for name in ("pratiche.csv", "schermate.csv", "valori.csv")},
@@ -424,16 +432,20 @@ def seal_dataset(output_dir: Path) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Prepare the BPER LiLT training dataset from data/dataset.")
-    parser.add_argument("--archive", type=Path, required=True, help="the archive folder, data/dataset")
+    parser = argparse.ArgumentParser(description="Prepare a LiLT dataset from native HD BPER emulator captures.")
+    parser.add_argument("--archive", type=Path, required=True, help="the HD emulator archive directory")
     parser.add_argument("--ocr", type=Path, required=True, help="an OCR cache (cache.json) of the screens to read")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--extra-archive", type=Path, default=None, help="optional synthetic archive folder")
-    parser.add_argument("--extra-ocr", type=Path, default=None, help="OCR cache for --extra-archive")
-    parser.add_argument("--include-test", action="store_true", help="read the test practices too: only for a frozen candidate")
+    parser.add_argument("--include-test", action="store_true", help="build the held-out test bundle")
     arguments = parser.parse_args()
-    result = build_dataset(arguments.archive, arguments.ocr, arguments.output, arguments.include_test,
-                           arguments.extra_archive, arguments.extra_ocr)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from tools.emulator_hd_corpus import HD_MARKER, read_hd_corpus
+
+    read_hd_corpus(arguments.archive)
+    result = build_dataset(
+        arguments.archive, arguments.ocr, arguments.output, include_test=arguments.include_test,
+        archive_source="synthetic", image_corpus=HD_MARKER, test_only=arguments.include_test,
+    )
     print(json.dumps({key: result[key] for key in ("dataset_version", "reviewed_rows", "screens", "practices", "truth_counts",
                                                    "supervision_counts", "leakage_audit")}, indent=2))
 

@@ -84,6 +84,8 @@ tarati, e nessun test lo verificava.
 | [0040](0040-daemon-system-tray-e-notifiche.md) | Assistente daemon in system tray, notifiche non invasive e resilienza di cattura | Accettato |
 | [0041](0041-edge-agent-solo-offline.md) | Edge-agent sempre e solo offline con OCRia-nano, LiLT e DINOv2 | Accettato |
 | [0042](0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) | Inquadratura su finestra attiva senza titolo obbligatorio «BPER» e guardie anti-falsi-positivi | Accettato |
+| [0043](0043-stato-pratica-e-blocco-cattura.md) | Localizzare PEF, seguire la pratica nella Mappa e bloccare la cattura in caso di cambio incompatibile | Implementato |
+| [0044](0044-corpus-emulatore-hd.md) | Usare solo screenshot HD nativi dell'emulatore nei dataset dei modelli | Accettato |
 
 ## Da scrivere
 

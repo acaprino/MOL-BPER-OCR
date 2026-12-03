@@ -1,99 +1,52 @@
-"""Per-practice coverage and operator directions for the BPER P1 screen variants."""
+"""Connect the installed workflow to practice identity, OCR results and live views."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import logging
 from typing import Any, Callable, Sequence
 
+import app_paths
 from page_registry import PageDef
 from practice_consolidation import SelectedPracticeFlow, frame_ndg
+from workflow import WorkflowDefinition, WorkflowState, WorkflowStateMachine, WorkflowStep
 
 
-@dataclass(frozen=True)
-class _Location:
-    """An application tab, navigator step and content tab from BPER P1."""
-
-    tab: str = ""
-    step: str = ""
-    content_tab: str = ""
+logger = logging.getLogger(__name__)
 
 
-_LIST = _Location("Elenco Pratiche")
-_SUBJECTS = _Location("PEF 2.0", "Elenco Soggetti")
-_CREDIT = _Location("PEF 2.0", "Gestione Fidi e Garanzie", "Gestione Fidi e Garanzie")
-_NOTES = _Location("PEF 2.0", "Gestione Fidi e Garanzie", "Note da Richiesta")
-
-
-@dataclass(frozen=True)
-class _View:
-    location: _Location
-    maneuver: str = ""
-    optional: bool = False
-
-
-# Template IDs identify the installed catalogue's variants independently of its display names.
-_VIEWS = {
-    "screen 1": _View(_LIST, "Porta la tabella a sinistra per vedere NDG e Denominazione."),
-    "screen 2": _View(_LIST, "Scorri la tabella a destra fino alle colonne di assegnazione e data."),
-    "screen 3": _View(_LIST, "Porta il puntatore sul valore di Evidenze per aprire il tooltip.", True),
-    "screen 4": _View(_SUBJECTS),
-    "screen 5": _View(_CREDIT),
-    "screen 6": _View(_CREDIT, "Porta il puntatore sulla Descrizione nella tabella Fidi.", True),
-    "screen 7": _View(_CREDIT, "Apri il tooltip sulla Descrizione della garanzia CONSAP, se presente.", True),
-    "screen 8": _View(_CREDIT, "Apri il tooltip sulla Descrizione della garanzia ipotecaria, se presente.", True),
-    "screen 9": _View(_NOTES),
-}
-
-
-def _view(page: PageDef) -> _View | None:
-    return _VIEWS.get((page.template or "").lower())
-
-
-def practice_view(page: PageDef) -> str:
-    view = _view(page)
-    if not view:
-        return "unknown"
-    return "list" if view.location == _LIST else "detail"
-
-
-def _distance(origin: _View | None, target: _View | None) -> int:
-    if not origin or not target:
-        return 4
-    a, b = origin.location, target.location
-    if a == b:
-        return 0
-    if a.tab != b.tab:
-        return 3
-    return 1 if a.step == b.step else 2
-
-
-def _directions(origin: _View | None, target: PageDef) -> str:
-    view = _view(target)
-    if view is None:
-        return f"Apri «{target.name}»."
-    before = origin.location if origin else _Location()
-    after = view.location
-    instructions = []
-    if before.tab != after.tab:
-        instructions.append("Apri Elenco Pratiche." if after == _LIST else "Apri il dettaglio della pratica.")
-    if after == _SUBJECTS and before.step != after.step:
-        instructions.append("Nel Navigatore scegli Elenco Soggetti nella fase aperta.")
-    elif after.step and before.step != after.step:
-        instructions.append(f"Nel Navigatore scegli Istruttoria e poi {after.step}.")
-    if after.content_tab and before.content_tab != after.content_tab:
-        instructions.append(f"Seleziona la scheda {after.content_tab}.")
-    if origin and origin.optional and not view.optional and before == after:
-        instructions.append("Allontana il puntatore per chiudere il tooltip.")
-    if view.maneuver:
-        instructions.append(view.maneuver)
-    return " ".join(instructions) or f"Apri «{target.name}»."
+def _load_workflow() -> WorkflowDefinition:
+    asset_dirs = (app_paths.app_dir() / "assets", app_paths.bundled_assets_dir())
+    for directory in dict.fromkeys(asset_dirs):
+        path = directory / "workflow.json"
+        try:
+            return WorkflowDefinition.load(path)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            logger.warning("Cannot load workflow from %s: %s", path, exc)
+    return WorkflowDefinition("", ())
 
 
 class CaptureNavigation:
-    """Consume the extraction client's published prefix, once per completed frame."""
+    """Keep live observations and accepted results scoped to the right practice."""
 
-    def __init__(self, pages: Sequence[PageDef]) -> None:
-        self.pages = tuple(pages)
+    def __init__(self, pages: Sequence[PageDef], workflow: WorkflowDefinition | None = None) -> None:
+        self.workflow = workflow if workflow is not None else (
+            _load_workflow() if pages else WorkflowDefinition("", ())
+        )
+        by_template = {page.template.casefold(): page for page in pages if page.template}
+        self._pages_by_key: dict[str, PageDef] = {}
+        self._steps_by_name: dict[str, WorkflowStep] = {}
+        for application in self.workflow.applications:
+            for step in application.steps:
+                page = by_template.get(step.prototype_key.casefold())
+                if page is not None:
+                    self._pages_by_key[step.prototype_key] = page
+                    self._steps_by_name[page.name] = step
+        self.pages = tuple(self._pages_by_key.values()) + tuple(
+            page for page in pages if page.name not in self._steps_by_name
+        )
+        self._machine = WorkflowStateMachine(self.workflow, prototype_keys=self._pages_by_key)
+        self._initial_state = self._machine.initial_state()
+        self._states: dict[str | None, WorkflowState] = {}
         self.published = 0
         self.ndg: str | None = None
         self.identity_source = "unidentified"
@@ -101,17 +54,85 @@ class CaptureNavigation:
         self._scoped = False
         self._key: str | None = None
         self._case_ndgs: dict[str, str] = {}
-        self._seen: dict[str | None, set[str]] = {}
-        self._unavailable: dict[str, set[str]] = {}
+        self._unmapped_captures: dict[str | None, set[str]] = {}
         self._reopened_after: dict[tuple[str, str], int] = {}
 
     @property
     def captured(self) -> set[str]:
-        return self._seen.get(self._key, set()).copy()
+        return self._captured(self._key)
+
+    def _state(self, key: str | None) -> WorkflowState:
+        return self._states.get(key, self._initial_state)
+
+    def _captured(self, key: str | None) -> set[str]:
+        registered = {self._pages_by_key[step].name for step in self._state(key).completed_steps}
+        return registered | self._unmapped_captures.get(key, set())
+
+    def practice_view(self, page: PageDef) -> str:
+        step = self._steps_by_name.get(page.name)
+        return step.practice_view if step else "unknown"
+
+    def observe_screen(
+        self, page: PageDef | None, *, paused: bool, awaiting_selection: bool, confirmed: bool,
+    ) -> WorkflowState | None:
+        key = self._key
+        if paused:
+            if key is not None:
+                self._states[key] = self._machine.pause(self._state(key))
+            return None
+        if page is None or awaiting_selection:
+            return None
+        # A legacy visit may have usable results before an NDG is read.
+        if key is None and (self._scoped or page.name not in self.captured):
+            return None
+        if self._scoped and (self._flow.awaiting_identity or self._flow.browsing
+                             or self.practice_view(page) != "detail"):
+            return None
+        step = self._steps_by_name.get(page.name)
+        if step is None:
+            return None
+        observed = self._machine.observe(self._state(key), step.prototype_key)
+        # A new practice can open inside the same VDI before OCR sees its number.
+        if confirmed:
+            self._states[key] = observed
+        return observed
+
+    def transition_alert(
+        self, page: PageDef | None, *, awaiting_selection: bool,
+    ) -> tuple[str, str, str] | None:
+        """Report a departure from the confirmed flow before extraction starts."""
+        state = self._state(self._key)
+        if awaiting_selection or state.current_step is None or state.paused:
+            return None
+        if self._scoped and self._flow.browsing:
+            return None
+        step = self._steps_by_name.get(page.name) if page else None
+        if step is None:
+            display = f"Rilevata «{page.name}»." if page else "Rilevata una schermata fuori dal flusso."
+            return ("workflow_unexpected", "Vista imprevista",
+                    f"{display} La pratica va verificata prima di riprendere.")
+        if self._scoped and step.practice_view != "detail":
+            return None
+        # A missing number in a reading does not erase the last verified position.
+        observed = self._machine.observe(state, step.prototype_key)
+        earlier = set(self._machine.snapshot(state).skipped_steps)
+        skipped = [self._pages_by_key[key].name for key in self._machine.snapshot(observed).skipped_steps
+                   if key not in earlier]
+        if not skipped:
+            return None
+        remainder = f" e altre {len(skipped) - 1} viste" if len(skipped) > 1 else ""
+        return "workflow_jump", "Salto nel flusso", f"Viste saltate ancora da acquisire. {skipped[0]}{remainder}."
 
     @property
     def context_closed(self) -> bool:
         return self._flow.context_closed
+
+    def context_closed_for(self, sequence: int) -> bool:
+        return self._flow.context == sequence and self._flow.context_closed
+
+    @property
+    def has_practice_context(self) -> bool:
+        return self._scoped and self._flow.number is not None and not self._flow.browsing
 
     @property
     def identity_conflict(self) -> bool:
@@ -154,22 +175,30 @@ class CaptureNavigation:
             else:
                 self.identity_source = "preceding" if self.ndg else "unidentified"
             self._key = self.ndg
-            seen = self._seen.setdefault(self._key, set())
-            if ndg and None in self._seen:
-                seen.update(self._seen.pop(None))
+            if ndg:
+                anonymous = self._states.pop(None, self._initial_state)
+                state = self._state(ndg)
+                for step in anonymous.completed_steps:
+                    state = self._machine.record_capture(state, step)
+                self._states[ndg] = state
+                unmapped = self._unmapped_captures.pop(None, None)
+                if unmapped:
+                    self._unmapped_captures.setdefault(ndg, set()).update(unmapped)
             self._mark_seen(self._key, result.get("_page_type"), sequence)
         self.published = stop
 
     def _mark_seen(self, key: str | None, page: str | None, sequence: int) -> None:
         if not page:
             return
-        if key:
+        if key is not None:
             if sequence <= self._reopened_after.get((key, page), -1):
                 return
             self._reopened_after.pop((key, page), None)
-            if key in self._unavailable:
-                self._unavailable[key].discard(page)
-        self._seen.setdefault(key, set()).add(page)
+        step = self._steps_by_name.get(page)
+        if step is None:
+            self._unmapped_captures.setdefault(key, set()).add(page)
+        else:
+            self._states[key] = self._machine.record_capture(self._state(key), step.prototype_key)
 
     def apply_decision(
         self, ndg: str, name: str, action: str, sequence: int,
@@ -183,34 +212,36 @@ class CaptureNavigation:
     def set_available(
         self, ndg: str, name: str, available: bool, before_change: Callable[[], None] | None = None,
     ) -> None:
-        if ndg not in self._seen or name in self._seen[ndg]:
+        if ndg not in self._states and ndg not in self._unmapped_captures:
             return
-        page = next((p for p in self.pages if p.name == name), None)
-        view = _view(page) if page else None
-        if not view or not view.optional:
+        step = self._steps_by_name.get(name)
+        if step is None:
             return
-        currently_available = name not in self._unavailable.get(ndg, ())
-        if currently_available == available:
+        state = self._state(ndg)
+        updated = self._machine.set_available(state, step.prototype_key, available)
+        if updated == state:
             return
         if before_change is not None:
             before_change()
-        if available:
-            self._unavailable[ndg].remove(name)
-        else:
-            self._unavailable.setdefault(ndg, set()).add(name)
+        self._states[ndg] = updated
 
     def reopen(
         self, ndg: str, name: str, last_submitted: int, before_change: Callable[[], None] | None = None,
     ) -> None:
-        if name not in self._seen.get(ndg, ()):
+        if name not in self._captured(ndg):
             return
         if before_change is not None:
             before_change()
-        self._seen[ndg].remove(name)
+        step = self._steps_by_name.get(name)
+        if step is None:
+            self._unmapped_captures[ndg].remove(name)
+        else:
+            self._states[ndg] = self._machine.reopen(self._state(ndg), step.prototype_key)
         self._reopened_after[ndg, name] = last_submitted
 
     def snapshot(self, page_name: str | None, status: str, completed_sequence: int | None,
-                 *, awaiting_selection: bool = False, process_state: str = "active") -> dict[str, Any]:
+                 *, awaiting_selection: bool = False, process_state: str = "active",
+                 observation: WorkflowState | None = None) -> dict[str, Any]:
         # The worker owns a single capture job. Its current visit, once accepted,
         # is the last capture. Older acknowledgements may only advance the prefix.
         if status == "captured" and completed_sequence != self.published - 1:
@@ -218,6 +249,7 @@ class CaptureNavigation:
         effective_process_state = "paused" if status == "paused" else process_state
         state: dict[str, Any] = {
             "current_page": page_name, "status": status, "process_state": effective_process_state,
+            "workflow_status": None, "active_application_id": None, "current_step": None, "skipped": [],
             "practice_ndg": None,
             "coverage_ndg": self.ndg,
             "identity_source": "unidentified", "next_page": None,
@@ -226,13 +258,13 @@ class CaptureNavigation:
         if status == "paused":
             if self._scoped:
                 state.update(practice_number=self._flow.number, decision_key=self._key, browsing=self._flow.browsing)
-            state["action"] = "Cattura in pausa: torna su PEF per riprendere."
-            if self.ndg is None:
+            if self._key is None:
+                state["action"] = "In attesa che torni visibile un applicativo del flusso."
                 return state
         elif awaiting_selection or (self._scoped and self._flow.awaiting_identity):
             for page in self.pages:
-                view = _view(page)
-                state["optional" if view and view.optional else "missing"].append(page.name)
+                step = self._steps_by_name.get(page.name)
+                state["optional" if step and step.optional else "missing"].append(page.name)
             state.update(coverage_ndg=None, new_selection=True,
                          verifying_previous=bool(not awaiting_selection and self._flow.number),
                          action="Mostra la testata con il numero pratica. Le letture attendono l’identificazione.")
@@ -243,36 +275,36 @@ class CaptureNavigation:
             state.update(practice_number=self._flow.number, decision_key=self._key, browsing=self._flow.browsing)
             if status == "captured" and not self._flow.browsing:
                 state.update(resumed_practice=self._flow.resumed, previous_practice=self._flow.switched_from)
+        progress = self._machine.snapshot(observation or self._state(self._key))
+        if self._key is not None:
+            state.update(workflow_status=progress.status, active_application_id=progress.active_application_id,
+                         current_step=progress.current_step,
+                         skipped=[self._pages_by_key[step].name for step in progress.skipped_steps])
         if status != "captured":
             state["action"] = {
                 "recognizing": "Riconoscimento della schermata in corso.",
-                "unrecognized": "Mostra Elenco Pratiche o una pagina della pratica aperta in PEF.",
+                "unrecognized": "Nessuna vista del flusso riconosciuta.",
                 "observed": "Mantieni aperta la schermata fino all’acquisizione.",
                 "partial": "Finestra visibile solo in parte. Scoprila tutta per acquisire questa vista.",
-                "paused": "Cattura in pausa: torna su PEF per riprendere.",
+                "paused": "In attesa che torni visibile un applicativo del flusso.",
                 "pending": "Estrazione in corso. Puoi proseguire nella pratica.",
                 "error": ("Mantieni aperta la schermata per riprovare l’acquisizione." if page_name
                           else "Verifica il monitor selezionato e la finestra da acquisire."),
             }[status]
-            if self.ndg is None:
+            if self._key is None:
                 return state
         else:
             state.update(practice_ndg=self.ndg, identity_source=self.identity_source)
         seen = self.captured
-        skipped = self._unavailable.get(self._key, set())
-        candidates = []
-        current = next((p for p in self.pages if p.name == page_name), None)
-        origin = _view(current) if current else None
+        unavailable = {self._pages_by_key[step].name for step in progress.unavailable_steps}
         for page in self.pages:
-            view = _view(page)
+            step = self._steps_by_name.get(page.name)
             if page.name in seen:
                 state["captured"].append(page.name)
-            elif page.name in skipped:
+            elif page.name in unavailable:
                 state["unavailable"].append(page.name)
             else:
-                optional = bool(view and view.optional)
-                state["optional" if optional else "missing"].append(page.name)
-                candidates.append((_distance(origin, view), optional, page.order, page))
+                state["optional" if step and step.optional else "missing"].append(page.name)
         if self._scoped and self._flow.browsing and status != "paused":
             state.update(practice_ndg=None, next_page=None,
                          action="Seleziona un risultato e apri il dettaglio della pratica.")
@@ -281,15 +313,16 @@ class CaptureNavigation:
             return state
         if page_name and page_name not in seen:
             state["status"] = "review"
-            if page_name not in skipped:
+            if page_name not in unavailable:
                 state.update(next_page=page_name,
                              action="Controlla il nome della vista. Mostra la pagina corretta e acquisiscila di nuovo.")
                 return state
-        if candidates:
-            target = min(candidates, key=lambda item: item[:3])[3]
-            state.update(next_page=target.name, action=_directions(origin, target))
+        if progress.next_step is not None:
+            state["next_page"] = self._pages_by_key[progress.next_step].name
+        elif state["missing"]:
+            state["next_page"] = state["missing"][0]
         elif self.pages:
-            state["action"] = "Tutte le viste disponibili sono state acquisite. Puoi rivederle o cambiare pratica."
+            state["action"] = "Tutte le viste disponibili sono state acquisite."
         else:
             state["action"] = "Puoi acquisire un’altra schermata della pratica."
         return state

@@ -468,7 +468,7 @@ def main() -> None:
     run = commands.add_parser("run", help="read every reviewed screen with one configuration")
     run.add_argument("--config", choices=sorted(CONFIGS), required=True)
     run.add_argument("--profile", choices=sorted(PROFILES), required=True)
-    run.add_argument("--archive", type=Path, required=True, help="the archive folder, data/dataset")
+    run.add_argument("--archive", type=Path, required=True, help="the HD emulator archive directory")
     run.add_argument("--include-test", action="store_true", help="read the test practices: only for a frozen candidate")
     run.add_argument("--out", type=Path, required=True)
     summary = commands.add_parser("report", help="derived dataset and selection metrics of a complete run")
@@ -477,6 +477,10 @@ def main() -> None:
     summary.add_argument("--include-test", action="store_true")
     arguments = parser.parse_args()
     if arguments.command == "run":
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        from tools.emulator_hd_corpus import read_hd_corpus
+
+        read_hd_corpus(arguments.archive)
         manifest = run_ocr(arguments.config, arguments.profile,
                            load_screens(arguments.archive, arguments.include_test), arguments.out)
         print(json.dumps({key: manifest.get(key) for key in ("status", "failed", "pending", "timing")}, indent=2))

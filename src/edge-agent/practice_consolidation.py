@@ -98,9 +98,9 @@ def correction_key(value: str | None) -> Optional[str]:
 
 
 def capture_owner_conflicts(frame: dict) -> bool:
-    """A trusted header may reveal a switch the desktop could not observe."""
+    """Detect conflicting ownership or a disagreement between routing and OCR."""
     owner, number = frame.get("_capture_practice"), frame.get("_practice_number")
-    return bool(owner and number and owner != number)
+    return bool(frame.get("_practice_context_conflict") or (owner and number and owner != number))
 
 
 class SelectedPracticeFlow:
@@ -150,12 +150,26 @@ class SelectedPracticeFlow:
             self._context_owner = None
             self.context_closed = False
         if view == "unknown":
+            self.number = self._ndg = None
+            self.browsing = False
+            self.awaiting_identity = True
+            self._pending.clear()
             return []
         number = frame.get("_practice_number")
         success = frame.get("_status") != "ERROR" and not frame.get("_practice_context_conflict")
         ndg = frame_ndg(frame)
         prior_number = self.number
         selecting = changed_context or view == "selection" or self.browsing
+        if capture_owner_conflicts(frame) or (
+            view != "list" and context is not None and success and number and self._context_owner not in (None, number)
+        ):
+            self.context_closed = True
+        if self.context_closed:
+            self.number = self._ndg = None
+            self.browsing = False
+            self._pending.clear()
+            self.awaiting_identity = True
+            return []
         if view == "list":
             self.browsing = True
             self.awaiting_identity = False
@@ -169,15 +183,6 @@ class SelectedPracticeFlow:
             if selecting:
                 self.identity_conflict = False
         self.browsing = False
-        if context is not None and success and number and self._context_owner not in (None, number):
-            self.context_closed = True
-        if capture_owner_conflicts(frame):
-            self.context_closed = True
-        if self.context_closed:
-            self.number = self._ndg = None
-            self._pending.clear()
-            self.awaiting_identity = True
-            return []
         self.awaiting_identity = not number or not success
         if not success:
             return []

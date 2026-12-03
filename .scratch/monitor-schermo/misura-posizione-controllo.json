@@ -1,0 +1,228 @@
+[
+  {
+    "name": "dinov3-vits16",
+    "repository": "timm:vit_small_patch16_dinov3.lvd1689m",
+    "calibration_quantiles": {
+      "last layer": {
+        "0.05": 0.566,
+        "0.1": 0.624,
+        "0.25": 0.733,
+        "0.5": 0.927
+      }
+    },
+    "separation": [
+      {
+        "scene": "plain",
+        "layer": "last layer",
+        "bank": "other practices",
+        "frames": 9,
+        "median": 0.567,
+        "lowest": 0.367
+      },
+      {
+        "scene": "plain",
+        "layer": "last layer",
+        "bank": "same practice, other screens",
+        "frames": 9,
+        "median": 0.561,
+        "lowest": 0.338
+      },
+      {
+        "scene": "busy",
+        "layer": "last layer",
+        "bank": "other practices",
+        "frames": 9,
+        "median": 0.633,
+        "lowest": 0.5319
+      },
+      {
+        "scene": "busy",
+        "layer": "last layer",
+        "bank": "same practice, other screens",
+        "frames": 9,
+        "median": 0.678,
+        "lowest": 0.5512
+      },
+      {
+        "scene": "remote",
+        "layer": "last layer",
+        "bank": "other practices",
+        "frames": 9,
+        "median": 0.756,
+        "lowest": 0.615
+      },
+      {
+        "scene": "remote",
+        "layer": "last layer",
+        "bank": "same practice, other screens",
+        "frames": 9,
+        "median": 0.469,
+        "lowest": 0.2407
+      },
+      {
+        "scene": "off-edge",
+        "layer": "last layer",
+        "bank": "other practices",
+        "frames": 9,
+        "median": 0.555,
+        "lowest": 0.2657
+      },
+      {
+        "scene": "off-edge",
+        "layer": "last layer",
+        "bank": "same practice, other screens",
+        "frames": 9,
+        "median": 0.671,
+        "lowest": 0.5766
+      }
+    ]
+  },
+  {
+    "name": "dinov3-convnext-tiny",
+    "repository": "timm:convnext_tiny.dinov3_lvd1689m",
+    "calibration_quantiles": {
+      "stage 3": {
+        "0.05": 0.658,
+        "0.1": 0.742,
+        "0.25": 0.869,
+        "0.5": 0.95
+      },
+      "last stage": {
+        "0.05": 0.576,
+        "0.1": 0.609,
+        "0.25": 0.72,
+        "0.5": 0.92
+      }
+    },
+    "separation": [
+      {
+        "scene": "plain",
+        "layer": "stage 3",
+        "bank": "other practices",
+        "frames": 9,
+        "median": 0.184,
+        "lowest": 0.1522
+      },
+      {
+        "scene": "plain",
+        "layer": "stage 3",
+        "bank": "same practice, other screens",
+        "frames": 9,
+        "median": 0.199,
+        "lowest": 0.1563
+      },
+      {
+        "scene": "plain",
+        "layer": "last stage",
+        "bank": "other practices",
+        "frames": 9,
+        "median": 0.346,
+        "lowest": 0.202
+      },
+      {
+        "scene": "plain",
+        "layer": "last stage",
+        "bank": "same practice, other screens",
+        "frames": 9,
+        "median": 0.641,
+        "lowest": 0.5987
+      },
+      {
+        "scene": "busy",
+        "layer": "stage 3",
+        "bank": "other practices",
+        "frames": 9,
+        "median": 0.584,
+        "lowest": 0.5457
+      },
+      {
+        "scene": "busy",
+        "layer": "stage 3",
+        "bank": "same practice, other screens",
+        "frames": 9,
+        "median": 0.38,
+        "lowest": 0.3414
+      },
+      {
+        "scene": "busy",
+        "layer": "last stage",
+        "bank": "other practices",
+        "frames": 9,
+        "median": 0.498,
+        "lowest": 0.3865
+      },
+      {
+        "scene": "busy",
+        "layer": "last stage",
+        "bank": "same practice, other screens",
+        "frames": 9,
+        "median": 0.683,
+        "lowest": 0.6044
+      },
+      {
+        "scene": "remote",
+        "layer": "stage 3",
+        "bank": "other practices",
+        "frames": 9,
+        "median": 0.456,
+        "lowest": 0.4271
+      },
+      {
+        "scene": "remote",
+        "layer": "stage 3",
+        "bank": "same practice, other screens",
+        "frames": 9,
+        "median": 0.288,
+        "lowest": 0.2645
+      },
+      {
+        "scene": "remote",
+        "layer": "last stage",
+        "bank": "other practices",
+        "frames": 9,
+        "median": 0.44,
+        "lowest": 0.2872
+      },
+      {
+        "scene": "remote",
+        "layer": "last stage",
+        "bank": "same practice, other screens",
+        "frames": 9,
+        "median": 0.591,
+        "lowest": 0.5547
+      },
+      {
+        "scene": "off-edge",
+        "layer": "stage 3",
+        "bank": "other practices",
+        "frames": 9,
+        "median": 0.148,
+        "lowest": 0.1255
+      },
+      {
+        "scene": "off-edge",
+        "layer": "stage 3",
+        "bank": "same practice, other screens",
+        "frames": 9,
+        "median": 0.128,
+        "lowest": 0.1072
+      },
+      {
+        "scene": "off-edge",
+        "layer": "last stage",
+        "bank": "other practices",
+        "frames": 9,
+        "median": 0.351,
+        "lowest": 0.1766
+      },
+      {
+        "scene": "off-edge",
+        "layer": "last stage",
+        "bank": "same practice, other screens",
+        "frames": 9,
+        "median": 0.835,
+        "lowest": 0.7704
+      }
+    ]
+  }
+]

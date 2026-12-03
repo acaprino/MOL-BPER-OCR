@@ -110,6 +110,40 @@ def test_reopening_a_file_in_progress_restores_only_its_own_next_step() -> None:
     assert state["captured"] == ["Soggetti", "Fidi"]
 
 
+def test_unverified_jump_does_not_change_the_previous_practices_skipped_views() -> None:
+    subjects = PageDef("Soggetti", 4, "screen 4", "soggetti")
+    credit = PageDef("Fidi", 5, "screen 5", "fidi")
+    notes = PageDef("Note", 9, "screen 9", "note")
+    nav = CaptureNavigation([subjects, credit, notes])
+    frames = [shot("selection", "31", subjects.name, ndg="100")]
+    nav.update(frames)
+    provisional = nav.observe_screen(notes, paused=False, awaiting_selection=False, confirmed=False)
+    assert nav.snapshot(notes.name, "observed", None, observation=provisional)["skipped"] == [credit.name]
+
+    frames.extend([shot("selection", "42", notes.name, ndg="200"),
+                   shot("selection", "31", subjects.name, ndg="100")])
+    nav.update(frames)
+    state = nav.snapshot(subjects.name, "captured", 2)
+    assert state["captured"] == [subjects.name]
+    assert state["skipped"] == []
+
+
+def test_pause_preserves_checklist_for_a_verified_practice_without_an_ndg() -> None:
+    subjects = PageDef("Soggetti", 4, "screen 4", "soggetti")
+    notes = PageDef("Note", 9, "screen 9", "note")
+    nav = CaptureNavigation([subjects, notes])
+    nav.update([shot("selection", "31", subjects.name)])
+    nav.observe_screen(subjects, paused=False, awaiting_selection=False, confirmed=True)
+    nav.observe_screen(None, paused=True, awaiting_selection=False, confirmed=False)
+
+    state = nav.snapshot(None, "paused", None)
+    assert state["practice_number"] == "31"
+    assert state["workflow_status"] == "paused"
+    assert state["current_step"] == "screen 4"
+    assert state["captured"] == [subjects.name]
+    assert state["missing"] == [notes.name]
+
+
 def test_a_conflicting_customer_in_another_window_cannot_overwrite_a_known_file() -> None:
     engine = PracticeEngine()
     engine.merge([shot("selection", "31", "Soggetti", ndg="100"),
@@ -151,3 +185,16 @@ def test_a_provisional_context_cannot_be_claimed_by_two_headers_from_the_same_vd
                   dict(shot("detail", None, "Note", note_della_richiesta="Da verificare"), _capture_context=0),
                   dict(shot("detail", "42", "Soggetti", ndg="200"), _capture_context=0)], {})
     assert [(r.practice_number, r.fields["note_della_richiesta"]["value"]) for r in engine.records()] == [("31", None)]
+
+
+def test_disputed_screen_closes_context_before_anonymous_fields_can_be_merged() -> None:
+    engine = PracticeEngine()
+    engine.merge([
+        dict(shot("selection", "31", "Fidi", ndg="100"), _capture_context=0),
+        dict(shot("detail", None, "Note", note_della_richiesta="Dubbia"), _capture_context=0),
+        dict(shot("detail", None, "Fidi"), _capture_context=0, _practice_context_conflict=True),
+        dict(shot("detail", "31", "Fidi", ndg="100"), _capture_context=0),
+    ], {})
+
+    assert engine.context_closed(0)
+    assert engine.records()[0].fields["note_della_richiesta"]["value"] is None

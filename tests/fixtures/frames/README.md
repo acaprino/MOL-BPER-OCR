@@ -1,9 +1,9 @@
 # Frame di riferimento estratti dalle registrazioni
 
-505 fotogrammi distinti presi da tre registrazioni di sessioni reali. Servono come
-riferimento fisso per test, non-regressione e confronto fra versioni: sono l'unica
-prova di **come l'applicativo appare davvero su una postazione**, e non sono
-riproducibili se le registrazioni si perdono.
+505 fotogrammi distinti presi da tre registrazioni di sessioni reali. Documentano
+l'aspetto e il comportamento dell'applicativo per lo sviluppo e la verifica di
+fedeltà dell'emulatore. Gli addestramenti e i test dei modelli partono dal
+[corpus HD generato dall'emulatore](../../../src/training/README.md).
 
 ## Perché esistono
 
@@ -63,10 +63,9 @@ una volta, il 2026-07-21, per una chiave API committata.
 
 ## Il registro: `registry.json`
 
-`registry.json` è l'indice su questi fotogrammi, e ha vita più lunga di qualsiasi singolo
-esperimento: serve **a tutte le riesecuzioni**. Un metodo nuovo, un backbone nuovo, un
-prompt nuovo si misurano contro questo file, e i risultati diventano confrontabili nel tempo
-perché il riferimento non cambia sotto i piedi.
+`registry.json` indica la provenienza e lo stato visibile di ogni fotogramma.
+Permette di ritrovare esempi durante la ricostruzione delle viste e delle interazioni
+dell'emulatore.
 
 Si rigenera con `python tools/build_frame_registry.py --labels <...> --review <...>`.
 

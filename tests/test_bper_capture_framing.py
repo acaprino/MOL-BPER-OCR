@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from PIL import Image
 from PyQt6.QtCore import QCoreApplication
 
+from page_registry import PageDef, PageRegistry
 from workers.capture.bper_capture_worker import BPERCaptureWorker
 
 MONITOR: Dict[str, int] = {"left": 0, "top": 0, "width": 1200, "height": 900}
@@ -122,23 +123,10 @@ def test_grab_raw_warns_when_the_frame_is_passed_through_uncropped():
 
 # ------------------------------------------------- confirmation on unchanged frames
 
-class _Page:
-    def __init__(self, name: str) -> None:
-        self.name = name
-        self.order = 1
-        self.slug = "risultato_ricerca"
-
-
-class _Registry:
-    def resolve(self, label):
-        return _Page(label) if label else None
-
-
 def _routing_worker(frame: Image.Image, monkeypatch) -> Any:
     """A worker whose router answers once and counts how often it is asked."""
     worker = _worker(frame)
-    worker.registry = _Registry()
-    worker._acquirable_names = ["Risultato ricerca"]
+    worker.registry = PageRegistry([PageDef("Risultato ricerca", 1, "screen 1", "risultato_ricerca")], None)
     worker.routes = 0
 
     def fake_detect(_img):
@@ -197,7 +185,7 @@ class _FakeRouter:
 def _offline_worker(page_type, confidence=0.8, reason=None):
     worker = _worker(_monitor_with_window())
     worker.router = _FakeRouter(page_type, confidence=confidence, reason=reason)
-    worker.registry = _Registry()
+    worker.registry = PageRegistry([PageDef("Elenco Soggetti", 4, "screen 4", "elenco_soggetti")], None)
     worker.config.router_mode = "ml"
     return worker
 

@@ -14,6 +14,7 @@ from local_extraction_client import LocalExtractionClient
 from .capture_tab import CaptureTab
 from .data_table_tab import DataTableTab
 from .debug_tab import DebugTab
+from .process_map import ProcessMap
 from .queue_tab import QueueTab
 from .shell import NavRail, StatusHeader
 from .tray_alerts import (
@@ -160,6 +161,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.queue_tab = QueueTab(self.extraction_client, self)
         self.stack.addWidget(self.queue_tab)
         self._queue_tab_index = self.nav.add_page("Coda", "refresh-cw")
+        self.process_map = ProcessMap(self, debug=self._show_debug)
+        self.stack.addWidget(self.process_map)
+        self.nav.add_page("Mappa", "search")
 
         right = QtWidgets.QVBoxLayout()
         right.setContentsMargins(0, 0, 0, 0)
@@ -185,6 +189,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.header.toggle_requested.connect(self._toggle_capture)
         self.header.tray_requested.connect(self.hide_to_tray)
         self.capture_tab.running_changed.connect(self._on_running_changed)
+        self.capture_tab.running_changed.connect(self.process_map.set_running)
+        self.capture_tab.process_updated.connect(self.process_map.show_progress)
         self.capture_tab.stopping.connect(self._on_capture_stopping)
         self.capture_tab.counters_changed.connect(self._on_counters)
         self.capture_tab.alert_raised.connect(self.handle_alert)
@@ -252,6 +258,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.recovery_notice.show()
         if decision.surface_window_no_focus:
             self.surface_without_focus()
+        if decision.notify and event.code.startswith("workflow_") and not self.tray.is_active:
+            self.statusBar().showMessage(f"{event.title}. {event.message}", 6000)
 
     def report_unexpected_error(self, text: str) -> None:
         """Thread-safe entry point for uncaught exceptions from error_report."""
@@ -303,6 +311,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.restore_from_tray()
         if target_tab == "queue":
             self.nav.set_current(self._queue_tab_index)
+        elif target_tab == "process_map":
+            self.nav.set_current(self.stack.indexOf(self.process_map))
         elif isinstance(target_tab, int) and 0 <= target_tab < self.stack.count():
             self.nav.set_current(target_tab)
 

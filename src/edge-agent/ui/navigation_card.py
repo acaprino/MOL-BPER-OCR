@@ -25,6 +25,7 @@ class NavigationCard(Card):
         self._ndg: str | None = None
         self._decision_key: str | None = None
         self._choices: list[tuple[str, str]] = []
+        self._skipped: frozenset[str] = frozenset()
         self._live = False
         self.current = QtWidgets.QLabel(self)
         self.next_step = QtWidgets.QLabel(self)
@@ -105,14 +106,17 @@ class NavigationCard(Card):
         else:
             self.view_count.setText(f"Da acquisire ({len(missing)})" if ndg or progress.get("new_selection") else "Viste")
         choices = [(key, name) for key in _VIEW_GROUPS for name in progress.get(key, [])]
-        if not same_practice or choices != self._choices:
+        skipped = frozenset(progress.get("skipped", ()))
+        if not same_practice or choices != self._choices or skipped != self._skipped:
             with QtCore.QSignalBlocker(self.views):
                 self.views.clear()
                 for index, (key, name) in enumerate(choices):
-                    self.views.addItem(f"{_VIEW_GROUPS[key]} · {name}", (key, name))
+                    label = "Saltata" if name in skipped else _VIEW_GROUPS[key]
+                    self.views.addItem(f"{label} · {name}", (key, name))
                     if previous and previous[1] == name:
                         self.views.setCurrentIndex(index)
             self._choices = choices
+            self._skipped = skipped
         self.views.setEnabled(bool(self.views.count()))
         self._update_choice()
 

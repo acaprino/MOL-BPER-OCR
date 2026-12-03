@@ -2,6 +2,17 @@
 
 La scheda **Cattura → Guida alla pratica** risponde a tre domande. Quale vista è sul monitor? Quale gesto conviene fare adesso? Quali viste mancano a questo fascicolo? La guida segue l’operatore anche quando passa direttamente alle note o riapre una pratica precedente. Per i gesti nel gestionale e i valori da copiare vedi la [guida al data entry](guida-pef.md).
 
+Apri **Mappa** per vedere il percorso della pratica, la schermata sul monitor e la **Cronologia** delle visite. La cronologia conserva l'ordine dei passaggi, inclusi i ritorni. Il numero pratica appare accanto alla schermata corrente dopo la verifica.
+
+## Riprendere dopo un blocco
+
+Durante una pratica attiva, un cambio incompatibile di finestra o applicativo, una vista imprevista, un salto con viste mancanti o un conflitto di identità può aprire **Cattura in pausa** a schermo intero.
+
+1. Premi **Verifica e riprendi** per avviare la verifica, oppure **Ferma cattura** per terminare.
+2. Porta in primo piano un dettaglio PEF con la testata della pratica leggibile.
+
+Le estrazioni già in coda conservano il contesto dello scatto. Quando il browser viene ridotto a icona, la guida può invece andare normalmente in pausa e riprendere la verifica al ritorno su PEF. [Decisione e test](adr/0043-stato-pratica-e-blocco-cattura.md)
+
 ## Vista sul monitor e copertura della pratica
 
 | Situazione | Cosa mostra la guida | Effetto sulle viste mancanti |
@@ -9,7 +20,8 @@ La scheda **Cattura → Guida alla pratica** risponde a tre domande. Quale vista
 | Cambiano i pixel | Riconoscimento in corso. Il vecchio NDG può figurare accanto all’elenco come **ultimo NDG**. | L’elenco resta consultabile con la propria identità. |
 | Il router riconosce una vista | Nome della vista e attesa di stabilità. | La sola presenza a video lascia la vista da acquisire. |
 | La finestra PEF è visibile solo in parte (coperta o fuori dal bordo) | Nome della vista e richiesta di scoprirla tutta. | La vista non viene acquisita finché la finestra non torna intera. |
-| Il browser è ridotto a icona o un’altra applicazione è davanti | Processo **in pausa** senza errori né avvisi. | Al ritorno su PEF il processo torna attivo e ricontrolla il numero pratica. |
+| Il browser è ridotto a icona | Processo **in pausa**. | Al ritorno su PEF il processo ricontrolla il numero pratica. |
+| Un altro applicativo è davanti durante una pratica attiva | **Cattura in pausa** con scelta di ripresa o arresto. | La verifica della testata precede le nuove acquisizioni. |
 | Il fotogramma stabile entra nella coda | Estrazione in corso. L’operatore può proseguire. | La visita rimane pendente. |
 | L’estrazione termina e sono disponibili i risultati precedenti | Vista acquisita, identità e prossima azione. | La vista passa tra le acquisite dopo l’associazione al numero pratica. |
 | La pagina è estranea, illeggibile o l’estrazione fallisce | Richiesta di mostrare PEF o di riprovare. | La copertura già confermata resta disponibile. |
@@ -55,7 +67,7 @@ A parità di distanza, una vista base precede un tooltip. L’ordine di catalogo
 - La tabella riceve i risultati pubblicati in ordine. Se è nascosta, prepara l’aggiornamento per quando viene aperta. Se è visibile, riunisce i risultati arrivati insieme e aggiorna le righe cambiate. Un editor di cella aperto mantiene la precedenza sul ridisegno.
 - Con **Acquisisci ora** sullo stesso monitor, l'agent si riduce a icona e attende tre secondi. Porta PEF in primo piano, mostra la vista scelta e mantienila visibile fino allo scatto. Puoi riaprire l'agent dalla barra delle applicazioni. Il **Registro attività** conserva le ultime 1.000 righe nella GUI.
 
-La Scheda Privati contribuisce ai 45 campi ma ha un proprio applicativo e resta fuori dalle nove viste del router. I suoi 13 campi sono facoltativi: nella fase Checklist la Scheda non si apre e restano vuoti ([guida, capitolo 5](guida-pef.md#5-scheda-privati)). Alla riapertura la guida recupera le visite e le decisioni per fascicolo. Attende una nuova immagine per identificare la pagina attualmente sul monitor. [Ripresa della sessione](recupero-sessioni.md) Il riconoscimento su video e desktop reali si misura separatamente dal comportamento della guida. [Prove di cattura e replay](../bper-emulator/live_test_README.md)
+La Scheda Privati contribuisce ai 45 campi ma ha un proprio applicativo e resta fuori dalle nove viste del router. I suoi 13 campi sono facoltativi: nella fase Checklist la Scheda non si apre e restano vuoti ([guida, capitolo 5](guida-pef.md#5-scheda-privati)). Alla riapertura la guida recupera le visite e le decisioni per fascicolo. Attende una nuova immagine per identificare la pagina attualmente sul monitor. Per misurare il router si usa il corpus HD dell'emulatore. [Ripresa della sessione](recupero-sessioni.md) · [Benchmark del router](adr/0044-corpus-emulatore-hd.md)
 
 ## Ripetere il cambio di pratica
 

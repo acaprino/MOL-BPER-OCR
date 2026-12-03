@@ -33,6 +33,8 @@ class RouterResult:
     # opzionali: per spiegare mismatch/diagnostica
     reason: Optional[str] = None
     expected: Optional[str] = None
+    margin: Optional[float] = None
+    runner_up: Optional[str] = None
 
 
 class PageRouter:
@@ -83,6 +85,8 @@ class MLPageRouter(PageRouter):
                 confidence=float(res.score or 0.0),
                 fields={},
                 reason=getattr(res, "rejected_by", None),
+                margin=getattr(res, "margin", None),
+                runner_up=getattr(res, "runner_up", None),
             )
         label, score = self.classifier.classify(image)
         return RouterResult(page_type=label, confidence=float(score or 0.0), fields={})
@@ -96,6 +100,8 @@ class MLPageRouter(PageRouter):
                 confidence=float(res.score or 0.0),
                 fields={},
                 reason=res.rejected_by,
+                margin=getattr(res, "margin", None),
+                runner_up=getattr(res, "runner_up", None),
             )
         return self.route(image)
 

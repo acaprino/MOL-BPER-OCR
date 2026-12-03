@@ -286,13 +286,17 @@ def test_three_consecutive_extraction_errors_emit_warning_and_reset_on_success(
     assert "api" not in extraction_alerts[0][3].lower()
 
 
-def test_practice_ndg_conflict_emits_warning_alert(
+def test_practice_ndg_conflict_locks_the_capture_without_a_toast(
     resilient_worker: SimpleNamespace,
 ) -> None:
     rw = resilient_worker
     rw.client.tracks_practice_selection = True
     rw.worker._tracks_selection = True
+    rw.worker._load_registry()
+    rw.router.page = "screen 5"
     rw.worker._attach_job("job")
+    states: list[dict[str, Any]] = []
+    rw.worker.navigation_changed.connect(lambda _job, state: states.append(state))
 
     # First detail capture binds practice 31 to NDG 100.
     rw.worker._capture_once()
@@ -300,8 +304,9 @@ def test_practice_ndg_conflict_emits_warning_alert(
     rw.worker._capture_once()
     rw.client.complete(0, status="OK", ndg="100", practice_number="31")
     rw.worker._capture_once()
+    assert states[-1]["screen_practice_number"] == "31"
 
-    # Re-open same practice 31 with a conflicting NDG 200 -> identity_conflict warning!
+    # Re-open the same practice with a conflicting identifier.
     rw.worker._interrupt_context()
     rw.cameras[-1].image.paste((50, 90, 120), (30, 40, 180, 110))
     rw.worker._capture_once()
@@ -310,8 +315,26 @@ def test_practice_ndg_conflict_emits_warning_alert(
     rw.client.complete(1, status="OK", ndg="200", practice_number="31")
     rw.worker._capture_once()
 
-    conflict_alerts = [a for a in rw.alerts if a[0] == "practice_conflict"]
-    assert len(conflict_alerts) == 1 and conflict_alerts[0][1] == "warning"
+    lock = states[-1]["capture_lock"]
+    assert states[-1]["process_state"] == "paused"
+    assert lock is not None
+
+    rw.worker.resume_capture("job", lock["id"])
+    rw.worker._capture_once()
+    rw.worker._capture_once()
+    rw.clock.now += 3.0
+    rw.worker._capture_once()
+    assert len(rw.client.frames) == 3
+    assert rw.client.frames[-1]["practice_view"] == "selection"
+    assert states[-1]["capture_lock"] is None
+
+    # Acknowledging the first warning cannot authorize the same disputed identity.
+    rw.client.complete(2, status="OK", ndg="200", practice_number="31")
+    rw.worker._capture_once()
+
+    assert states[-1]["process_state"] == "paused"
+    assert states[-1]["capture_lock"]["id"] != lock["id"]
+    assert not [alert for alert in rw.alerts if alert[0] == "practice_conflict"]
 
 
 # ============================================================

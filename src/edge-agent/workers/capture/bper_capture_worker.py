@@ -20,7 +20,7 @@ from PyQt6 import QtCore
 from llm_router import PageRouter, MLPageRouter, RouterResult  # type: ignore
 
 from .base_capture_worker import BaseCaptureWorker
-from capture_navigation import CaptureNavigation, practice_view
+from capture_navigation import CaptureNavigation
 from frame_normalize import CaptureWindow, UNCHANGED, capture_window, find_window_rect, normalize_frame
 from image_ops import preprocess_for_ocr
 import app_paths
@@ -54,6 +54,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
     SCREEN_UNAVAILABLE_ALERT_SECONDS = 30.0
     EXTRACTION_FAILURE_ALERT_THRESHOLD = 3
     _PAUSE_REJECT_REASONS = frozenset({"SCARTO-altro-applicativo", "SCARTO-vuoto"})
+    _OUTSIDE_WORKFLOW = "SCARTO-fuori-processo"
     navigation_changed = QtCore.pyqtSignal(str, dict)
     alert = QtCore.pyqtSignal(str, str, str, str)
     health_changed = QtCore.pyqtSignal(str, str)
@@ -73,6 +74,11 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._commands: queue.Queue[Tuple[str, Any]] = queue.Queue()
         self._frame_identity: Optional[Tuple[Tuple[int, int], str, bytes]] = None
         self._visit_sequence: int = 0
+        self._alerted_workflow_visit: int | None = None
+        self._capture_lock_id = 0
+        self._capture_lock: dict[str, int | str] | None = None
+        self._rechecking_after_lock = False
+        self._last_verified_practice: str | None = None
         self._visit_pending: Optional[int] = None
         self._visit_status = "unrecognized"
         self._completed_sequence: Optional[int] = None
@@ -91,6 +97,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._process_state = "active"
         self._source_paused = False
         self._last_route_reason: Optional[str] = None
+        self._last_route_result: Optional[RouterResult] = None
+        self._manual_route = False
         self._pending_captures: dict[Tuple[str, int], Tuple[int, PageDef]] = {}
         self._recovers_navigation = callable(getattr(api_client, "navigation_decisions", None))
         self._result_connected = api_client is not None and hasattr(api_client, "result_ready")
@@ -231,6 +239,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
         pages = self.registry.acquirable("ml")
         self._navigation = CaptureNavigation(pages)
+        if pages and not self._navigation.workflow.applications:
+            self.tick.emit("[ERRORE] workflow.json non valido. Ripristina gli asset per identificare la pratica.")
 
         if pages:
             self.tick.emit(f"─── Viste riconoscibili nel catalogo: {len(pages)} ───")
@@ -245,36 +255,92 @@ class BPERCaptureWorker(BaseCaptureWorker):
         """Successfully extracted variants of the last identified practice."""
         return self._navigation.captured
 
+    def _awaiting_selection(self, page: PageDef | None) -> bool:
+        return (
+            self._context_interrupted or self._selection_sequence >= self._navigation.published
+            or bool(self._tracks_selection and self._requires_selection and page
+                    and self._navigation.practice_view(page) == "detail")
+        )
+
+    def _has_live_practice(self) -> bool:
+        return (self._tracks_selection and self._last_verified_practice is not None
+                and not self._context_interrupted and self._navigation.has_practice_context)
+
+    def _lock_capture(self, title: str, message: str) -> None:
+        if self._capture_lock is not None or self._stop_requested:
+            return
+        self._capture_lock_id += 1
+        self._capture_lock = {"id": self._capture_lock_id, "title": title, "message": message}
+        self._interrupt_context()
+        self.tick.emit(f"[ATTENZIONE] {title}. {message}")
+        self._emit_navigation()
+
     def _emit_navigation(self) -> None:
         if not self._active_job:
             return
-        paused = self._process_state == "paused" and not self._camera_unavailable
+        locked = self._capture_lock is not None
+        paused = locked or (self._process_state == "paused" and not self._camera_unavailable)
         page = None if (self._camera_unavailable or paused) else self._last_routed_page
-        status = "error" if self._camera_unavailable else ("paused" if paused else self._visit_status)
+        status = "paused" if paused else ("error" if self._camera_unavailable else self._visit_status)
+        awaiting_selection = self._awaiting_selection(page)
+        observation = self._navigation.observe_screen(
+            page if status in {"observed", "partial", "pending", "captured"} else None,
+            paused=paused, awaiting_selection=awaiting_selection,
+            confirmed=status == "captured" and self._completed_sequence == self._navigation.published - 1,
+        )
         state = self._navigation.snapshot(
             page.name if page else None,
             status,
             self._completed_sequence,
-            awaiting_selection=(self._context_interrupted or self._selection_sequence >= self._navigation.published
-                                or bool(self._tracks_selection and self._requires_selection and page
-                                        and practice_view(page) == "detail")),
+            awaiting_selection=awaiting_selection,
             process_state="paused" if paused else "active",
+            observation=observation,
         )
         if self._context_interrupted and not paused:
             state.update(context_changed=True, action="Contesto cambiato. Mostra la testata della pratica aperta per riprendere.")
-        if self._navigation.identity_conflict and not self._conflict_alerted:
-            self._conflict_alerted = True
-            self.alert.emit(
-                "practice_conflict",
-                "warning",
-                "Conflitto pratica/NDG",
-                "Il numero pratica ha un NDG diverso da quello salvato. Verifica entrambi nella testata.",
-            )
-        elif not self._navigation.identity_conflict:
+        if locked:
+            state["action"] = "La cattura è sospesa in attesa di conferma sul monitor."
+        screen_practice = (
+            state.get("practice_number")
+            if state["status"] == "captured" and not state.get("browsing") and not awaiting_selection
+            else None
+        )
+        if self._tracks_selection and screen_practice:
+            if self._last_verified_practice not in (None, screen_practice):
+                self._lock_capture("Pratica diversa", "La schermata appartiene a un’altra pratica. Verifica la testata per riprendere.")
+                return
+            self._last_verified_practice = screen_practice
+            self._rechecking_after_lock = False
+        state["screen_practice_number"] = screen_practice
+        state["capture_lock"] = self._capture_lock
+        if self._navigation.identity_conflict:
+            title = "Conflitto pratica/NDG"
+            message = "Il numero pratica ha un NDG diverso da quello salvato. Verifica entrambi nella testata."
+            current_result = (self._completed_sequence is not None
+                              and self._completed_sequence == self._navigation.published - 1
+                              and not awaiting_selection)
+            if self._tracks_selection and not locked and current_result:
+                self._lock_capture(title, message)
+                return
+            if not self._tracks_selection and not self._conflict_alerted:
+                self._conflict_alerted = True
+                self.alert.emit("practice_conflict", "warning", title, message)
+        else:
             self._conflict_alerted = False
+        routing = None if self._camera_unavailable or self._source_paused else self._last_route_result
+        state.update(route_result=routing, manual_route=page is not None and self._manual_route)
         if state != self._last_navigation:
             self._last_navigation = state
-            self.navigation_changed.emit(self._active_job, state)
+            self.navigation_changed.emit(self._active_job, {
+                **state,
+                "map_catalog": (self._navigation.workflow, tuple(self.registry.acquirable("ml"))),
+                "observed_at": time.time(),
+            })
+
+    @QtCore.pyqtSlot(str, int)
+    def resume_capture(self, job_id: str, lock_id: int) -> None:
+        if not self._stop_requested:
+            self._commands.put(("resume", (job_id, lock_id)))
 
     @QtCore.pyqtSlot(str, str, bool)
     def set_page_available(self, ndg: str, page_name: str, available: bool) -> None:
@@ -294,11 +360,12 @@ class BPERCaptureWorker(BaseCaptureWorker):
         """Cross-thread entry point: enqueue only, including very fast completions."""
         self._commands.put(("result", (
             job_id, result.get("_capture_sequence"), result.get("_status"), capture_owner_conflicts(result),
+            bool(result.get("_practice_context_conflict")), result.get("_capture_context"),
         )))
 
     def _drain_commands(self) -> bool:
         """Apply acknowledgements and manual requests inside the capture loop."""
-        manual = False
+        skip_grab = False
         while not self._stop_requested:
             try:
                 command, payload = self._commands.get_nowait()
@@ -306,9 +373,24 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 break
             if command == "manual":
                 job_id, page_name = payload
-                if job_id == self._active_job:
+                if job_id == self._active_job and self._capture_lock is None and not skip_grab:
                     self._execute_manual_capture(page_name)
-                    manual = True
+                    skip_grab = True
+            elif command == "resume":
+                job_id, lock_id = payload
+                if (job_id == self._active_job and self._capture_lock is not None
+                        and lock_id == self._capture_lock["id"]):
+                    self._capture_lock = None
+                    self._rechecking_after_lock = True
+                    self._last_verified_practice = None
+                    self._source_context = self._last_grab_at = None
+                    self._selection_sequence = -1
+                    self._source_paused = False
+                    self._camera_unavailable = False
+                    self._process_state = "active"
+                    self._interrupt_context()
+                    self._emit_navigation()
+                    skip_grab = True
             elif command == "decision":
                 job_id, ndg, page_name, action = payload
                 if job_id != self._active_job or not job_id:
@@ -325,9 +407,12 @@ class BPERCaptureWorker(BaseCaptureWorker):
                     self._emit_navigation()
             else:
                 self._complete_capture(*payload)
-        return manual
+        return skip_grab
 
-    def _complete_capture(self, job_id: str, sequence: Optional[int], status: Optional[str], owner_changed: bool) -> None:
+    def _complete_capture(
+        self, job_id: str, sequence: Optional[int], status: Optional[str], owner_changed: bool,
+        source_conflict: bool = False, capture_context: int | None = None,
+    ) -> None:
         """An old completion cannot change the pending state of a newer visit."""
         if sequence is None or job_id != self._active_job:
             return
@@ -335,29 +420,48 @@ class BPERCaptureWorker(BaseCaptureWorker):
         if pending is None and not self._recovers_navigation:
             return
         self._navigation.update(self.api_client.get_results(job_id))
-        if (self._navigation.context_closed and self._last_submitted_sequence == self._navigation.published - 1
-                and self._last_submitted_sequence in (self._visit_pending, self._completed_sequence)):
-            self._interrupt_context()
+        current = pending is not None and pending[0] == self._visit_sequence and sequence == self._visit_pending
+        current_context_closed = (
+            self._navigation.context_closed and self._last_submitted_sequence == self._navigation.published - 1
+            and self._last_submitted_sequence in (self._visit_pending, self._completed_sequence)
+        )
+        # A newer screen can invalidate the visit without opening a new practice context.
+        active_context_changed = (
+            self._tracks_selection and self._selection_sequence >= 0
+            and not self._context_interrupted and not self._requires_selection
+            and ((owner_changed and capture_context == self._selection_sequence)
+                 or self._navigation.context_closed_for(self._selection_sequence))
+        )
+        if current_context_closed or active_context_changed or (current and owner_changed):
+            title = "Pratica da verificare"
+            message = "La testata è incompatibile con il contesto di cattura. Mostra il numero pratica per riprendere."
+            if self._tracks_selection:
+                self._lock_capture(title, message)
+                return
+            if current and source_conflict:
+                # The same pixels will still have the wrong header for this view.
+                self._context_interrupted = self._requires_selection = True
+                self._last_routed_page = None
+                self._ignore_current_visit()
+            else:
+                self._interrupt_context()
+            self.alert.emit("workflow_context_conflict", "warning", title, message)
             self._emit_navigation()
             return
         if pending is None:
             # A pre-crash frame can advance the prefix but cannot confirm this monitor visit.
             self._emit_navigation()
             return
-        visit, page = pending
-        current = visit == self._visit_sequence and sequence == self._visit_pending
-        if current and owner_changed:
-            self._interrupt_context()
-            self._emit_navigation()
-            return
+        _, page = pending
         if status == "NOT_BPER":
+            if current and self._has_live_practice():
+                self._lock_capture("Vista fuori dal flusso", "La schermata letta non appartiene all’applicativo previsto.")
+                return
             if self._tracks_selection and sequence == self._selection_sequence:
                 self._requires_selection = True
                 self._context_interrupted = True
             if current:
-                self._visit_pending = None
-                self._visit_status = "unrecognized"
-                self._ignored_visit_sequence = self._visit_sequence
+                self._ignore_current_visit()
             self.tick.emit(f"⏭️ Schermata ignorata (non BPER): «{page.name}»")
             self._emit_navigation()
             return
@@ -386,6 +490,11 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self.tick.emit(f"✅ Estrazione completata per «{page.name}»")
         self._emit_navigation()
 
+    def _ignore_current_visit(self) -> None:
+        self._visit_pending = None
+        self._visit_status = "unrecognized"
+        self._ignored_visit_sequence = self._visit_sequence
+
     def _restart_stability(self, page: PageDef) -> None:
         """An error requires another stable interval, not a retry every frame."""
         self._tracker.reset()
@@ -410,22 +519,27 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._tracker.reset()
             self._last_routed_page = None
             self._last_route_attempt_ts = None
+            self._last_route_result = None
+            self._manual_route = False
             return True
         return False
 
     def _attach_job(self, job_id: Optional[str]) -> None:
-        navigation = CaptureNavigation(self._navigation.pages)
+        navigation = CaptureNavigation(self._navigation.pages, self._navigation.workflow)
         sequence = -1
         if job_id and self._recovers_navigation:
             sequence = self.api_client.last_accepted_sequence(job_id)
             if sequence >= 0:
                 navigation.update(self.api_client.get_results(job_id), self.api_client.navigation_decisions(job_id))
         self._active_job = job_id
+        self._last_verified_practice = None
         self._source_context = None
         self._last_grab_at = None
         self._context_interrupted = False
         self._requires_selection = True
-        self._selection_sequence = sequence if self._tracks_selection and sequence >= navigation.published else -1
+        self._selection_sequence = (
+            sequence if self._tracks_selection and not self._rechecking_after_lock and sequence >= navigation.published else -1
+        )
         self._last_submitted_sequence = sequence
         self._navigation = navigation
         self._last_navigation = None
@@ -440,6 +554,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._process_state = "active"
         self._source_paused = False
         self._last_route_reason = None
+        self._last_route_result = None
+        self._manual_route = False
         self._clear_window_cache()
 
     def _clear_window_cache(self) -> None:
@@ -460,6 +576,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._frame_identity = self._last_frame_hash = None
         self._visit_pending = self._completed_sequence = self._ignored_visit_sequence = None
         self._last_routed_page = self._last_route_attempt_ts = None
+        self._last_route_result = None
+        self._manual_route = False
         self._visit_status = "recognizing"
         self._tracker.reset()
         self._clear_window_cache()
@@ -480,19 +598,25 @@ class BPERCaptureWorker(BaseCaptureWorker):
         job_id = self.job_id_getter()
         if job_id != self._active_job:
             self._attach_job(job_id)
-        if self._drain_commands() or self._stop_requested:
+            if self._capture_lock is not None:
+                self._emit_navigation()
+        if self._drain_commands() or self._stop_requested or self._capture_lock is not None:
             return
         if not job_id:
             return
 
         recovering_camera = self._camera_unavailable or self._process_state == "paused"
         raw = self._grab_raw()
+        if self._capture_lock is not None:
+            return
         if raw is None:
             if self._source_paused:
                 self._camera_unavailable = False
                 self._process_state = "paused"
                 self._visit_status = "paused"
                 self._last_routed_page = None
+                self._last_route_result = None
+                self._manual_route = False
                 self._emit_navigation()
                 return
             self._camera_unavailable = True
@@ -522,17 +646,10 @@ class BPERCaptureWorker(BaseCaptureWorker):
             # nuovo il router costa una chiamata VLM (4-5s), e con quella cadenza
             # "due osservazioni concordi" significa tenere ferma una schermata
             # per 10-24 secondi invece dei 2 per cui le soglie erano scritte.
-            if (not self._window_partial
-                    and self._last_routed_page is not None
-                    and self._tracker.candidate == self._last_routed_page.name):
+            candidate = self._stability_label()
+            if not self._window_partial and candidate is not None and self._tracker.candidate == candidate:
                 if self._tracker.confirm(time.time()) is not None:
-                    self._acquire(
-                        job_id,
-                        self._preprocess(raw),
-                        self._last_routed_page,
-                        self._last_route_score,
-                        self._last_route_fields,
-                    )
+                    self._handle_stable_view(job_id, self._preprocess(raw))
                 return
 
             now_ts = time.time()
@@ -546,7 +663,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         if self._stop_requested:
             return
         page = self.registry.resolve(label)
-        if self._tracks_selection and (page is None or practice_view(page) in {"list", "unknown"}):
+        if self._tracks_selection and (page is None or self._navigation.practice_view(page) in {"list", "unknown"}):
             self._requires_selection = True
         self._last_routed_page = page
         self._last_route_score = score
@@ -558,6 +675,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._emit_navigation()
             return
         if page is None and self._last_route_reason in self._PAUSE_REJECT_REASONS:
+            if self._last_route_reason == "SCARTO-altro-applicativo" and self._has_live_practice():
+                self._lock_capture("Applicativo diverso", "Il monitor mostra un altro applicativo durante la cattura.")
+                return
             self._process_state = "paused"
             self._visit_status = "paused"
             self._tracker.reset()
@@ -568,7 +688,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._emit_navigation()
 
         prev_candidate = self._tracker.candidate
-        ready = self._tracker.observe(page.name if page else None, time.time())
+        ready = self._tracker.observe(self._stability_label(), time.time())
 
         if page is not None and self._tracker.candidate == page.name and prev_candidate != page.name:
             self.tick.emit(
@@ -576,15 +696,50 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 f"({self._tracker.config.min_seconds:.0f}s richiesti per la stabilità)"
             )
 
-        if ready is None or page is None:
-            return
+        if ready is not None:
+            self._handle_stable_view(job_id, img)
 
-        self._acquire(job_id, img, page, score, fields)
+    def _stability_label(self) -> str | None:
+        if self._window_partial:
+            return None
+        if self._last_routed_page is not None:
+            return self._last_routed_page.name
+        return self._OUTSIDE_WORKFLOW if self._last_route_reason == self._OUTSIDE_WORKFLOW else None
+
+    def _handle_stable_view(self, job_id: str, img: Image.Image) -> None:
+        if self._stop_requested or self._capture_lock is not None:
+            return
+        page = self._last_routed_page
+        if self._check_workflow_transition(page):
+            return
+        if page is None:
+            self._ignored_visit_sequence = self._visit_sequence
+            return
+        self._acquire(job_id, img, page, self._last_route_score, self._last_route_fields)
+
+    def _check_workflow_transition(self, page: PageDef | None) -> bool:
+        if self._alerted_workflow_visit == self._visit_sequence:
+            return False
+        event = self._navigation.transition_alert(page, awaiting_selection=self._awaiting_selection(page))
+        if event is None:
+            return False
+        code, title, message = event
+        self._alerted_workflow_visit = self._visit_sequence
+        if self._has_live_practice():
+            self._lock_capture(title, message)
+            return True
+        self.alert.emit(code, "warning", title, message)
+        return False
 
     def _acquire(self, job_id: str, img: Image.Image, page: PageDef, score: float, fields: dict) -> None:
         """Record acceptance; only the matching completion confirms extraction."""
-        if self._stop_requested:
+        if self._stop_requested or self._capture_lock is not None:
             return
+        view = self._navigation.practice_view(page) if self._tracks_selection else ""
+        if self._rechecking_after_lock:
+            if view != "detail" or self._selection_sequence >= self._navigation.published:
+                return
+            view = "selection"
         # A stable retry must retain this capture's selection and metadata,
         # including a manual page override of the previous router answer.
         self._last_routed_page = page
@@ -595,7 +750,6 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._visit_pending = None
         self._completed_sequence = None
         self._ignored_visit_sequence = None
-        view = practice_view(page) if self._tracks_selection else ""
         if view == "list":
             self._requires_selection = True
         elif view == "detail" and self._requires_selection:
@@ -646,11 +800,14 @@ class BPERCaptureWorker(BaseCaptureWorker):
             return False
         if before != after:
             self._source_paused = False
-            self._interrupt_context()
+            if (before.identity if before else None) != context[2]:
+                self._change_capture_source()
+            else:
+                self._interrupt_context()
             return False
         self._source_paused = False
         if previous is not None and context != previous:
-            self._interrupt_context()
+            self._change_capture_source()
         elif last_grab is not None and now - last_grab >= self.CONTEXT_GAP_SECONDS:
             if self._visit_status == "observed":
                 # A slow router may itself cause this gap. Fresh identical pixels
@@ -658,7 +815,13 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 self._context_interrupted = self._requires_selection = True
             else:
                 self._interrupt_context()
-        return True
+        return self._capture_lock is None
+
+    def _change_capture_source(self) -> None:
+        if self._has_live_practice():
+            self._lock_capture("Contesto cambiato", "La finestra o il monitor è cambiato durante la cattura della pratica.")
+        else:
+            self._interrupt_context()
 
     def _create_mss_context(self) -> Any:
         import mss as _mss  # type: ignore
@@ -950,6 +1113,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
     def _detect_page(self, img: Image.Image) -> Tuple[Optional[str], float, dict]:
         """Usa il classificatore locale offline per riconoscere la pagina."""
         self._last_route_reason = None
+        self._last_route_result = None
+        self._manual_route = False
         if self.router is None and self.classifier is None:
             return None, 0.0, {}
 
@@ -959,6 +1124,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 res: RouterResult = route_aligned(img, self._window_clipped_sides)
             else:
                 res = self.router.route(img)
+            self._last_route_result = res
             if res.page_type:
                 resolved = self.registry.resolve(res.page_type)
                 if resolved is None:
@@ -977,6 +1143,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
         # Solo classificatore locale
         label, score = self.classifier.classify(img) if self.classifier else (None, 0.0)
+        self._last_route_result = RouterResult(label, float(score or 0.0), {})
         if label is not None:
             resolved = self.registry.resolve(label)
             shown = resolved.name if resolved else label
@@ -1029,6 +1196,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
     def _execute_manual_capture(self, page_name: str) -> None:
         """Process the UI request in the same thread as automatic capture."""
+        if self._capture_lock is not None:
+            return
         try:
             if not self._router_ready:
                 self.tick.emit("[BPER] Forza scatto: inizializzazione in corso, riprova tra qualche secondo.")
@@ -1045,6 +1214,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 return
 
             raw = self._grab_raw()
+            if self._capture_lock is not None:
+                return
             self._camera_unavailable = raw is None and not self._source_paused
             if raw is None or self._stop_requested:
                 if raw is None:
@@ -1053,6 +1224,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 self.tick.emit("[BPER] Forza scatto: nessuno screenshot disponibile.")
                 return
             self._observe_frame(raw)
+            if self._has_live_practice() and self._check_workflow_transition(page):
+                return
             pending = (
                 self._pending_captures.get((job_id, self._visit_pending))
                 if self._visit_pending is not None else None
@@ -1063,6 +1236,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
             # Seed the same frame reference used by automatic confirmation.
             # The first manual shot may precede any automatic routing attempt.
             self._is_duplicate_frame(raw)
+            self._last_route_result = None
+            self._manual_route = True
             self._acquire(job_id, self._preprocess(raw), page, 0.0, {})
         except Exception as exc:  # noqa: BLE001
             self.on_error(exc)

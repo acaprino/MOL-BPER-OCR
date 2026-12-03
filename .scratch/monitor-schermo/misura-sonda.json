@@ -1,0 +1,10327 @@
+{
+  "backbone": "timm:vit_small_patch16_dinov3.lvd1689m",
+  "rows": [
+    {
+      "file": "demo__1024x700-native__s1__real.png",
+      "practice": "demo",
+      "scene": "real",
+      "viewport": "1024x700",
+      "score": 0.8947,
+      "found": [
+        27,
+        0,
+        1509,
+        1080
+      ],
+      "truth": [
+        30,
+        345,
+        1054,
+        1045
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 5,
+        "right": 1,
+        "bottom": 0
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "demo__1024x700-native__s1__covered.png",
+      "practice": "demo",
+      "scene": "covered",
+      "viewport": "1024x700",
+      "score": 0.8184,
+      "found": [
+        768,
+        277,
+        1481,
+        997
+      ],
+      "truth": [
+        747,
+        270,
+        1488,
+        970
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "demo__1024x700-native__s4__remote.png",
+      "practice": "demo",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8628,
+      "found": [
+        384,
+        194,
+        1152,
+        637
+      ],
+      "truth": [
+        98,
+        83,
+        1122,
+        783
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.27
+    },
+    {
+      "file": "demo__1024x700-native__s4__plain.png",
+      "practice": "demo",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8649,
+      "found": [
+        357,
+        305,
+        1125,
+        803
+      ],
+      "truth": [
+        134,
+        206,
+        1158,
+        906
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.3
+    },
+    {
+      "file": "demo__1024x700-native__s5__covered.png",
+      "practice": "demo",
+      "scene": "covered",
+      "viewport": "1024x700",
+      "score": 0.881,
+      "found": [
+        466,
+        194,
+        1179,
+        803
+      ],
+      "truth": [
+        485,
+        75,
+        1336,
+        775
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.43
+    },
+    {
+      "file": "demo__1024x700-native__s5__off-edge.png",
+      "practice": "demo",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.8349,
+      "found": [
+        1975,
+        222,
+        2560,
+        812
+      ],
+      "truth": [
+        1859,
+        135,
+        2560,
+        835
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 1
+      },
+      "seconds": 1.28
+    },
+    {
+      "file": "demo__1024x700-native__s6__busy.png",
+      "practice": "demo",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8737,
+      "found": [
+        411,
+        249,
+        1125,
+        858
+      ],
+      "truth": [
+        144,
+        145,
+        1168,
+        845
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "demo__1024x700-native__s6__real.png",
+      "practice": "demo",
+      "scene": "real",
+      "viewport": "1024x700",
+      "score": 0.9017,
+      "found": [
+        466,
+        111,
+        1563,
+        803
+      ],
+      "truth": [
+        620,
+        11,
+        1644,
+        711
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 6,
+        "top": 1,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "demo__1024x700-native__s7__off-edge.png",
+      "practice": "demo",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.8256,
+      "found": [
+        1134,
+        960,
+        2011,
+        1329
+      ],
+      "truth": [
+        1279,
+        860,
+        2303,
+        1440
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.32
+    },
+    {
+      "file": "demo__1024x700-native__s7__remote.png",
+      "practice": "demo",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8873,
+      "found": [
+        914,
+        443,
+        1719,
+        1108
+      ],
+      "truth": [
+        813,
+        396,
+        1837,
+        1096
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 3,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "demo__1024x700-native__s8__plain.png",
+      "practice": "demo",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8682,
+      "found": [
+        576,
+        388,
+        1289,
+        997
+      ],
+      "truth": [
+        397,
+        276,
+        1421,
+        976
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "demo__1024x700-native__s8__busy.png",
+      "practice": "demo",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8585,
+      "found": [
+        1061,
+        258,
+        1865,
+        775
+      ],
+      "truth": [
+        1012,
+        68,
+        2036,
+        768
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 3
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "demo__1024x700-native__s9__plain.png",
+      "practice": "demo",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8651,
+      "found": [
+        631,
+        332,
+        1344,
+        942
+      ],
+      "truth": [
+        419,
+        240,
+        1443,
+        940
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "demo__1024x700-native__s9__busy.png",
+      "practice": "demo",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8548,
+      "found": [
+        1207,
+        185,
+        1865,
+        849
+      ],
+      "truth": [
+        1078,
+        83,
+        2102,
+        783
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "demo__1280x897-native__s1__remote.png",
+      "practice": "demo",
+      "scene": "remote",
+      "viewport": "1280x897",
+      "score": 0.8796,
+      "found": [
+        1024,
+        332,
+        2194,
+        1182
+      ],
+      "truth": [
+        1102,
+        383,
+        2382,
+        1280
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.3
+    },
+    {
+      "file": "demo__1280x897-native__s1__plain.png",
+      "practice": "demo",
+      "scene": "plain",
+      "viewport": "1280x897",
+      "score": 0.8511,
+      "found": [
+        192,
+        138,
+        1454,
+        1052
+      ],
+      "truth": [
+        204,
+        127,
+        1484,
+        1024
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "demo__1280x897-native__s4__off-edge.png",
+      "practice": "demo",
+      "scene": "off-edge",
+      "viewport": "1280x897",
+      "score": 0.8555,
+      "found": [
+        512,
+        738,
+        1463,
+        1329
+      ],
+      "truth": [
+        327,
+        795,
+        1607,
+        1440
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 2,
+        "top": 0,
+        "right": 1,
+        "bottom": "monitor"
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "demo__1280x897-native__s4__remote.png",
+      "practice": "demo",
+      "scene": "remote",
+      "viewport": "1280x897",
+      "score": 0.8668,
+      "found": [
+        1280,
+        185,
+        2304,
+        702
+      ],
+      "truth": [
+        1213,
+        72,
+        2493,
+        969
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "demo__1280x897-native__s5__busy.png",
+      "practice": "demo",
+      "scene": "busy",
+      "viewport": "1280x897",
+      "score": 0.8751,
+      "found": [
+        1134,
+        222,
+        2085,
+        1034
+      ],
+      "truth": [
+        1008,
+        114,
+        2288,
+        1011
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "demo__1280x897-native__s5__real.png",
+      "practice": "demo",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.9012,
+      "found": [
+        494,
+        28,
+        1536,
+        1080
+      ],
+      "truth": [
+        412,
+        134,
+        1692,
+        1031
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 3,
+        "top": null,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "demo__1280x897-native__s6__covered.png",
+      "practice": "demo",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.8497,
+      "found": [
+        293,
+        258,
+        1390,
+        812
+      ],
+      "truth": [
+        157,
+        137,
+        1437,
+        804
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "demo__1280x897-native__s6__off-edge.png",
+      "practice": "demo",
+      "scene": "off-edge",
+      "viewport": "1280x897",
+      "score": 0.8386,
+      "found": [
+        658,
+        0,
+        1536,
+        628
+      ],
+      "truth": [
+        512,
+        0,
+        1792,
+        594
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "demo__1280x897-native__s7__real.png",
+      "practice": "demo",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.8952,
+      "found": [
+        192,
+        0,
+        1454,
+        1052
+      ],
+      "truth": [
+        48,
+        166,
+        1328,
+        1063
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": null,
+        "right": 5,
+        "bottom": 0
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "demo__1280x897-native__s7__covered.png",
+      "practice": "demo",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.8466,
+      "found": [
+        1317,
+        443,
+        2048,
+        1182
+      ],
+      "truth": [
+        1170,
+        330,
+        2024,
+        1227
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.3
+    },
+    {
+      "file": "demo__1280x897-native__s8__plain.png",
+      "practice": "demo",
+      "scene": "plain",
+      "viewport": "1280x897",
+      "score": 0.8757,
+      "found": [
+        357,
+        111,
+        1234,
+        997
+      ],
+      "truth": [
+        215,
+        92,
+        1495,
+        989
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "demo__1280x897-native__s8__busy.png",
+      "practice": "demo",
+      "scene": "busy",
+      "viewport": "1280x897",
+      "score": 0.8813,
+      "found": [
+        841,
+        443,
+        1792,
+        1255
+      ],
+      "truth": [
+        770,
+        508,
+        2050,
+        1405
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "demo__1280x897-native__s9__remote.png",
+      "practice": "demo",
+      "scene": "remote",
+      "viewport": "1280x897",
+      "score": 0.8785,
+      "found": [
+        475,
+        554,
+        1573,
+        1108
+      ],
+      "truth": [
+        237,
+        480,
+        1517,
+        1377
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.27
+    },
+    {
+      "file": "demo__1280x897-native__s9__plain.png",
+      "practice": "demo",
+      "scene": "plain",
+      "viewport": "1280x897",
+      "score": 0.8772,
+      "found": [
+        695,
+        406,
+        1573,
+        1034
+      ],
+      "truth": [
+        558,
+        310,
+        1838,
+        1207
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "demo__1600x900-native__s1__off-edge.png",
+      "practice": "demo",
+      "scene": "off-edge",
+      "viewport": "1600x900",
+      "score": 0.829,
+      "found": [
+        512,
+        74,
+        1682,
+        812
+      ],
+      "truth": [
+        134,
+        0,
+        1734,
+        758
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "demo__1600x900-native__s1__remote.png",
+      "practice": "demo",
+      "scene": "remote",
+      "viewport": "1600x900",
+      "score": 0.8911,
+      "found": [
+        622,
+        369,
+        2011,
+        1255
+      ],
+      "truth": [
+        399,
+        481,
+        1999,
+        1381
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.33
+    },
+    {
+      "file": "demo__1600x900-native__s4__busy.png",
+      "practice": "demo",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8752,
+      "found": [
+        841,
+        406,
+        1792,
+        886
+      ],
+      "truth": [
+        674,
+        283,
+        2274,
+        1183
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.29
+    },
+    {
+      "file": "demo__1600x900-native__s4__real.png",
+      "practice": "demo",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.8897,
+      "found": [
+        384,
+        0,
+        1426,
+        886
+      ],
+      "truth": [
+        232,
+        97,
+        1832,
+        997
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 4,
+        "top": 1,
+        "right": 0,
+        "bottom": 7
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "demo__1600x900-native__s5__covered.png",
+      "practice": "demo",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.8859,
+      "found": [
+        439,
+        249,
+        1207,
+        1025
+      ],
+      "truth": [
+        194,
+        137,
+        1252,
+        1037
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "demo__1600x900-native__s5__off-edge.png",
+      "practice": "demo",
+      "scene": "off-edge",
+      "viewport": "1600x900",
+      "score": 0.866,
+      "found": [
+        1463,
+        554,
+        2560,
+        1329
+      ],
+      "truth": [
+        1518,
+        462,
+        2560,
+        1362
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 1
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "demo__1600x900-native__s6__real.png",
+      "practice": "demo",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.8866,
+      "found": [
+        274,
+        28,
+        1317,
+        1080
+      ],
+      "truth": [
+        46,
+        32,
+        1646,
+        932
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "demo__1600x900-native__s6__covered.png",
+      "practice": "demo",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.8841,
+      "found": [
+        768,
+        222,
+        1536,
+        997
+      ],
+      "truth": [
+        777,
+        175,
+        1871,
+        1075
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "demo__1600x900-native__s7__plain.png",
+      "practice": "demo",
+      "scene": "plain",
+      "viewport": "1600x900",
+      "score": 0.8829,
+      "found": [
+        366,
+        517,
+        1390,
+        1366
+      ],
+      "truth": [
+        193,
+        488,
+        1793,
+        1388
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.28
+    },
+    {
+      "file": "demo__1600x900-native__s7__busy.png",
+      "practice": "demo",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8754,
+      "found": [
+        841,
+        222,
+        1865,
+        1071
+      ],
+      "truth": [
+        693,
+        196,
+        2293,
+        1096
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "demo__1600x900-native__s8__remote.png",
+      "practice": "demo",
+      "scene": "remote",
+      "viewport": "1600x900",
+      "score": 0.8984,
+      "found": [
+        878,
+        443,
+        1902,
+        1292
+      ],
+      "truth": [
+        724,
+        496,
+        2324,
+        1396
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "demo__1600x900-native__s8__plain.png",
+      "practice": "demo",
+      "scene": "plain",
+      "viewport": "1600x900",
+      "score": 0.8883,
+      "found": [
+        274,
+        166,
+        1317,
+        1052
+      ],
+      "truth": [
+        107,
+        166,
+        1707,
+        1066
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "demo__1600x900-native__s9__real.png",
+      "practice": "demo",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.8807,
+      "found": [
+        192,
+        0,
+        1234,
+        1052
+      ],
+      "truth": [
+        37,
+        54,
+        1637,
+        954
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": null,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.27
+    },
+    {
+      "file": "demo__1600x900-native__s9__covered.png",
+      "practice": "demo",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.8509,
+      "found": [
+        512,
+        628,
+        1463,
+        1218
+      ],
+      "truth": [
+        354,
+        687,
+        1954,
+        1395
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "demo__1912x1012-1.242__s1__covered.png",
+      "practice": "demo",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.8073,
+      "found": [
+        0,
+        0,
+        1262,
+        803
+      ],
+      "truth": [
+        7,
+        8,
+        1259,
+        1020
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "demo__1912x1012-1.242__s1__off-edge.png",
+      "practice": "demo",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.7808,
+      "found": [
+        512,
+        0,
+        2414,
+        849
+      ],
+      "truth": [
+        525,
+        0,
+        2437,
+        807
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.29
+    },
+    {
+      "file": "demo__1912x1012-1.242__s4__off-edge.png",
+      "practice": "demo",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8792,
+      "found": [
+        219,
+        443,
+        1097,
+        886
+      ],
+      "truth": [
+        5,
+        359,
+        1917,
+        1080
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "demo__1912x1012-1.242__s4__remote.png",
+      "practice": "demo",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8566,
+      "found": [
+        183,
+        332,
+        1134,
+        738
+      ],
+      "truth": [
+        10,
+        228,
+        1922,
+        1240
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.29
+    },
+    {
+      "file": "demo__1912x1012-1.242__s5__busy.png",
+      "practice": "demo",
+      "scene": "busy",
+      "viewport": "1912x1012",
+      "score": 0.8759,
+      "found": [
+        695,
+        111,
+        1573,
+        997
+      ],
+      "truth": [
+        501,
+        27,
+        2413,
+        1039
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "demo__1912x1012-1.242__s5__real.png",
+      "practice": "demo",
+      "scene": "real",
+      "viewport": "1912x1012",
+      "score": 0.884,
+      "found": [
+        192,
+        0,
+        1125,
+        942
+      ],
+      "truth": [
+        1,
+        20,
+        1913,
+        1032
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "demo__1912x1012-1.242__s6__remote.png",
+      "practice": "demo",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8729,
+      "found": [
+        219,
+        111,
+        1390,
+        960
+      ],
+      "truth": [
+        19,
+        57,
+        1931,
+        1069
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "demo__1912x1012-1.242__s6__plain.png",
+      "practice": "demo",
+      "scene": "plain",
+      "viewport": "1912x1012",
+      "score": 0.8816,
+      "found": [
+        731,
+        185,
+        1609,
+        1071
+      ],
+      "truth": [
+        535,
+        170,
+        2447,
+        1182
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "demo__1912x1012-1.242__s7__plain.png",
+      "practice": "demo",
+      "scene": "plain",
+      "viewport": "1912x1012",
+      "score": 0.8791,
+      "found": [
+        366,
+        406,
+        1317,
+        1218
+      ],
+      "truth": [
+        197,
+        390,
+        2109,
+        1402
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "demo__1912x1012-1.242__s7__busy.png",
+      "practice": "demo",
+      "scene": "busy",
+      "viewport": "1912x1012",
+      "score": 0.8701,
+      "found": [
+        192,
+        83,
+        1070,
+        969
+      ],
+      "truth": [
+        3,
+        10,
+        1915,
+        1022
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "demo__1912x1012-1.242__s8__off-edge.png",
+      "practice": "demo",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8875,
+      "found": [
+        549,
+        517,
+        1353,
+        1329
+      ],
+      "truth": [
+        238,
+        582,
+        2150,
+        1440
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "demo__1912x1012-1.242__s8__remote.png",
+      "practice": "demo",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8815,
+      "found": [
+        658,
+        111,
+        1609,
+        1071
+      ],
+      "truth": [
+        476,
+        101,
+        2388,
+        1113
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "demo__1912x1012-1.242__s9__real.png",
+      "practice": "demo",
+      "scene": "real",
+      "viewport": "1912x1012",
+      "score": 0.8778,
+      "found": [
+        274,
+        111,
+        1097,
+        692
+      ],
+      "truth": [
+        5,
+        54,
+        1917,
+        1066
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": null,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "demo__1912x1012-1.242__s9__covered.png",
+      "practice": "demo",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.7929,
+      "found": [
+        731,
+        295,
+        1609,
+        849
+      ],
+      "truth": [
+        553,
+        381,
+        2465,
+        1061
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "demo__842x617-capture__s1__busy.png",
+      "practice": "demo",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.859,
+      "found": [
+        549,
+        498,
+        1317,
+        831
+      ],
+      "truth": [
+        589,
+        432,
+        1431,
+        1049
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "demo__842x617-capture__s1__real.png",
+      "practice": "demo",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.8793,
+      "found": [
+        631,
+        0,
+        1454,
+        831
+      ],
+      "truth": [
+        737,
+        121,
+        1579,
+        738
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 7,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "demo__842x617-capture__s4__covered.png",
+      "practice": "demo",
+      "scene": "covered",
+      "viewport": "842x617",
+      "score": 0.8677,
+      "found": [
+        384,
+        526,
+        1097,
+        886
+      ],
+      "truth": [
+        400,
+        456,
+        1109,
+        1073
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "demo__842x617-capture__s4__off-edge.png",
+      "practice": "demo",
+      "scene": "off-edge",
+      "viewport": "842x617",
+      "score": 0.8135,
+      "found": [
+        686,
+        55,
+        1399,
+        360
+      ],
+      "truth": [
+        588,
+        0,
+        1430,
+        508
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "demo__842x617-capture__s5__covered.png",
+      "practice": "demo",
+      "scene": "covered",
+      "viewport": "842x617",
+      "score": 0.8784,
+      "found": [
+        411,
+        194,
+        1070,
+        748
+      ],
+      "truth": [
+        436,
+        142,
+        1106,
+        759
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 2
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "demo__842x617-capture__s5__off-edge.png",
+      "practice": "demo",
+      "scene": "off-edge",
+      "viewport": "842x617",
+      "score": 0.8062,
+      "found": [
+        1042,
+        0,
+        1591,
+        471
+      ],
+      "truth": [
+        951,
+        0,
+        1793,
+        419
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "demo__842x617-capture__s6__real.png",
+      "practice": "demo",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.8877,
+      "found": [
+        713,
+        222,
+        1481,
+        858
+      ],
+      "truth": [
+        771,
+        219,
+        1613,
+        836
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": null,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "demo__842x617-capture__s6__covered.png",
+      "practice": "demo",
+      "scene": "covered",
+      "viewport": "842x617",
+      "score": 0.8551,
+      "found": [
+        987,
+        415,
+        1536,
+        969
+      ],
+      "truth": [
+        903,
+        381,
+        1557,
+        998
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 3,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "demo__842x617-capture__s7__off-edge.png",
+      "practice": "demo",
+      "scene": "off-edge",
+      "viewport": "842x617",
+      "score": 0.8394,
+      "found": [
+        0,
+        360,
+        549,
+        831
+      ],
+      "truth": [
+        0,
+        305,
+        552,
+        922
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "demo__842x617-capture__s7__remote.png",
+      "practice": "demo",
+      "scene": "remote",
+      "viewport": "842x617",
+      "score": 0.8553,
+      "found": [
+        768,
+        517,
+        1499,
+        1034
+      ],
+      "truth": [
+        678,
+        467,
+        1520,
+        1084
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 3,
+        "right": null,
+        "bottom": null
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "demo__842x617-capture__s8__plain.png",
+      "practice": "demo",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.842,
+      "found": [
+        695,
+        702,
+        1426,
+        1145
+      ],
+      "truth": [
+        619,
+        621,
+        1461,
+        1238
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.27
+    },
+    {
+      "file": "demo__842x617-capture__s8__busy.png",
+      "practice": "demo",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8264,
+      "found": [
+        475,
+        517,
+        1280,
+        1034
+      ],
+      "truth": [
+        371,
+        442,
+        1213,
+        1059
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 2
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "demo__842x617-capture__s9__busy.png",
+      "practice": "demo",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8695,
+      "found": [
+        302,
+        305,
+        1015,
+        748
+      ],
+      "truth": [
+        135,
+        232,
+        977,
+        849
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "demo__842x617-capture__s9__real.png",
+      "practice": "demo",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.8923,
+      "found": [
+        192,
+        28,
+        1234,
+        1080
+      ],
+      "truth": [
+        88,
+        418,
+        930,
+        1035
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": null,
+        "right": null,
+        "bottom": 0
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-002__1024x700-native__s1__remote.png",
+      "practice": "sim-002",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8424,
+      "found": [
+        1061,
+        185,
+        1865,
+        849
+      ],
+      "truth": [
+        1025,
+        89,
+        2049,
+        789
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 2
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-002__1024x700-native__s1__plain.png",
+      "practice": "sim-002",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8403,
+      "found": [
+        878,
+        249,
+        1755,
+        997
+      ],
+      "truth": [
+        873,
+        251,
+        1897,
+        951
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-002__1024x700-native__s4__covered.png",
+      "practice": "sim-002",
+      "scene": "covered",
+      "viewport": "1024x700",
+      "score": 0.8219,
+      "found": [
+        1024,
+        738,
+        1609,
+        1145
+      ],
+      "truth": [
+        905,
+        627,
+        1598,
+        1327
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.28
+    },
+    {
+      "file": "sim-002__1024x700-native__s4__off-edge.png",
+      "practice": "sim-002",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.8452,
+      "found": [
+        823,
+        665,
+        1701,
+        1052
+      ],
+      "truth": [
+        716,
+        560,
+        1740,
+        1080
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-002__1024x700-native__s5__remote.png",
+      "practice": "sim-002",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8862,
+      "found": [
+        795,
+        277,
+        1618,
+        969
+      ],
+      "truth": [
+        750,
+        240,
+        1774,
+        940
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-002__1024x700-native__s5__plain.png",
+      "practice": "sim-002",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8487,
+      "found": [
+        1243,
+        443,
+        1975,
+        1071
+      ],
+      "truth": [
+        1139,
+        343,
+        2163,
+        1043
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-002__1024x700-native__s6__busy.png",
+      "practice": "sim-002",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8756,
+      "found": [
+        914,
+        628,
+        1719,
+        1292
+      ],
+      "truth": [
+        817,
+        586,
+        1841,
+        1286
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 1,
+        "bottom": 0
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-002__1024x700-native__s6__real.png",
+      "practice": "sim-002",
+      "scene": "real",
+      "viewport": "1024x700",
+      "score": 0.8849,
+      "found": [
+        466,
+        0,
+        1399,
+        942
+      ],
+      "truth": [
+        342,
+        169,
+        1366,
+        869
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 7,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-002__1024x700-native__s7__plain.png",
+      "practice": "sim-002",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8582,
+      "found": [
+        686,
+        166,
+        1454,
+        803
+      ],
+      "truth": [
+        574,
+        55,
+        1598,
+        755
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-002__1024x700-native__s7__busy.png",
+      "practice": "sim-002",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8748,
+      "found": [
+        905,
+        388,
+        1673,
+        1025
+      ],
+      "truth": [
+        837,
+        292,
+        1861,
+        992
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.28
+    },
+    {
+      "file": "sim-002__1024x700-native__s9__off-edge.png",
+      "practice": "sim-002",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.8616,
+      "found": [
+        0,
+        249,
+        768,
+        582
+      ],
+      "truth": [
+        0,
+        128,
+        798,
+        828
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-002__1024x700-native__s9__remote.png",
+      "practice": "sim-002",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8865,
+      "found": [
+        768,
+        415,
+        1701,
+        831
+      ],
+      "truth": [
+        774,
+        307,
+        1798,
+        1007
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-002__1280x897-native__s1__real.png",
+      "practice": "sim-002",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.8912,
+      "found": [
+        192,
+        0,
+        1673,
+        1080
+      ],
+      "truth": [
+        560,
+        59,
+        1840,
+        956
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 7,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-002__1280x897-native__s1__covered.png",
+      "practice": "sim-002",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.8462,
+      "found": [
+        0,
+        138,
+        1317,
+        720
+      ],
+      "truth": [
+        48,
+        42,
+        1328,
+        664
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "sim-002__1280x897-native__s4__covered.png",
+      "practice": "sim-002",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.855,
+      "found": [
+        1207,
+        628,
+        2158,
+        1218
+      ],
+      "truth": [
+        1067,
+        535,
+        2347,
+        1242
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-002__1280x897-native__s4__off-edge.png",
+      "practice": "sim-002",
+      "scene": "off-edge",
+      "viewport": "1280x897",
+      "score": 0.8479,
+      "found": [
+        1207,
+        923,
+        2085,
+        1366
+      ],
+      "truth": [
+        1063,
+        831,
+        2343,
+        1440
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-002__1280x897-native__s5__busy.png",
+      "practice": "sim-002",
+      "scene": "busy",
+      "viewport": "1280x897",
+      "score": 0.8596,
+      "found": [
+        1097,
+        148,
+        2194,
+        849
+      ],
+      "truth": [
+        1185,
+        48,
+        2465,
+        945
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-002__1280x897-native__s5__real.png",
+      "practice": "sim-002",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.8829,
+      "found": [
+        329,
+        28,
+        1371,
+        1080
+      ],
+      "truth": [
+        131,
+        138,
+        1411,
+        1035
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 6,
+        "right": 1,
+        "bottom": 0
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "sim-002__1280x897-native__s6__real.png",
+      "practice": "sim-002",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.8847,
+      "found": [
+        521,
+        0,
+        1454,
+        942
+      ],
+      "truth": [
+        390,
+        6,
+        1670,
+        903
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-002__1280x897-native__s6__covered.png",
+      "practice": "sim-002",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.873,
+      "found": [
+        384,
+        111,
+        1207,
+        942
+      ],
+      "truth": [
+        255,
+        31,
+        1251,
+        928
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-002__1280x897-native__s7__remote.png",
+      "practice": "sim-002",
+      "scene": "remote",
+      "viewport": "1280x897",
+      "score": 0.8822,
+      "found": [
+        1097,
+        185,
+        2121,
+        1034
+      ],
+      "truth": [
+        980,
+        199,
+        2260,
+        1096
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-002__1280x897-native__s7__plain.png",
+      "practice": "sim-002",
+      "scene": "plain",
+      "viewport": "1280x897",
+      "score": 0.8779,
+      "found": [
+        768,
+        166,
+        1646,
+        1052
+      ],
+      "truth": [
+        623,
+        130,
+        1903,
+        1027
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-002__1280x897-native__s9__plain.png",
+      "practice": "sim-002",
+      "scene": "plain",
+      "viewport": "1280x897",
+      "score": 0.8838,
+      "found": [
+        603,
+        249,
+        1536,
+        831
+      ],
+      "truth": [
+        506,
+        134,
+        1786,
+        1031
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-002__1280x897-native__s9__busy.png",
+      "practice": "sim-002",
+      "scene": "busy",
+      "viewport": "1280x897",
+      "score": 0.8668,
+      "found": [
+        384,
+        83,
+        1317,
+        748
+      ],
+      "truth": [
+        239,
+        0,
+        1519,
+        897
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-002__1600x900-native__s1__off-edge.png",
+      "practice": "sim-002",
+      "scene": "off-edge",
+      "viewport": "1600x900",
+      "score": 0.8338,
+      "found": [
+        878,
+        55,
+        1920,
+        942
+      ],
+      "truth": [
+        874,
+        20,
+        1920,
+        920
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 0
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-002__1600x900-native__s1__remote.png",
+      "practice": "sim-002",
+      "scene": "remote",
+      "viewport": "1600x900",
+      "score": 0.8574,
+      "found": [
+        878,
+        0,
+        2414,
+        960
+      ],
+      "truth": [
+        848,
+        36,
+        2448,
+        936
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-002__1600x900-native__s4__plain.png",
+      "practice": "sim-002",
+      "scene": "plain",
+      "viewport": "1600x900",
+      "score": 0.8621,
+      "found": [
+        411,
+        83,
+        1399,
+        637
+      ],
+      "truth": [
+        240,
+        8,
+        1840,
+        908
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.11
+    },
+    {
+      "file": "sim-002__1600x900-native__s4__busy.png",
+      "practice": "sim-002",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8753,
+      "found": [
+        366,
+        369,
+        1390,
+        886
+      ],
+      "truth": [
+        201,
+        273,
+        1801,
+        1173
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-002__1600x900-native__s5__remote.png",
+      "practice": "sim-002",
+      "scene": "remote",
+      "viewport": "1600x900",
+      "score": 0.8906,
+      "found": [
+        914,
+        258,
+        1938,
+        1108
+      ],
+      "truth": [
+        746,
+        212,
+        2346,
+        1112
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "sim-002__1600x900-native__s5__plain.png",
+      "practice": "sim-002",
+      "scene": "plain",
+      "viewport": "1600x900",
+      "score": 0.8775,
+      "found": [
+        1061,
+        406,
+        2085,
+        1255
+      ],
+      "truth": [
+        888,
+        352,
+        2488,
+        1252
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-002__1600x900-native__s6__busy.png",
+      "practice": "sim-002",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8721,
+      "found": [
+        219,
+        83,
+        1207,
+        914
+      ],
+      "truth": [
+        45,
+        30,
+        1645,
+        930
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-002__1600x900-native__s6__real.png",
+      "practice": "sim-002",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.9014,
+      "found": [
+        494,
+        0,
+        1481,
+        997
+      ],
+      "truth": [
+        309,
+        68,
+        1909,
+        968
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": null,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-002__1600x900-native__s7__real.png",
+      "practice": "sim-002",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.8923,
+      "found": [
+        384,
+        28,
+        1426,
+        1080
+      ],
+      "truth": [
+        137,
+        127,
+        1737,
+        1027
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-002__1600x900-native__s7__covered.png",
+      "practice": "sim-002",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.869,
+      "found": [
+        411,
+        194,
+        1399,
+        914
+      ],
+      "truth": [
+        245,
+        197,
+        1845,
+        906
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-002__1600x900-native__s9__off-edge.png",
+      "practice": "sim-002",
+      "scene": "off-edge",
+      "viewport": "1600x900",
+      "score": 0.8548,
+      "found": [
+        1426,
+        332,
+        2377,
+        812
+      ],
+      "truth": [
+        1317,
+        151,
+        2560,
+        1051
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-002__1600x900-native__s9__remote.png",
+      "practice": "sim-002",
+      "scene": "remote",
+      "viewport": "1600x900",
+      "score": 0.8816,
+      "found": [
+        402,
+        369,
+        1499,
+        1071
+      ],
+      "truth": [
+        235,
+        326,
+        1835,
+        1226
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-002__1912x1012-1.242__s1__covered.png",
+      "practice": "sim-002",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.8375,
+      "found": [
+        329,
+        28,
+        1920,
+        831
+      ],
+      "truth": [
+        322,
+        42,
+        1913,
+        1054
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-002__1912x1012-1.242__s1__off-edge.png",
+      "practice": "sim-002",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8595,
+      "found": [
+        402,
+        591,
+        2304,
+        1440
+      ],
+      "truth": [
+        389,
+        694,
+        2301,
+        1440
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-002__1912x1012-1.242__s4__remote.png",
+      "practice": "sim-002",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8518,
+      "found": [
+        549,
+        185,
+        1499,
+        591
+      ],
+      "truth": [
+        366,
+        99,
+        2278,
+        1111
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-002__1912x1012-1.242__s4__plain.png",
+      "practice": "sim-002",
+      "scene": "plain",
+      "viewport": "1912x1012",
+      "score": 0.8573,
+      "found": [
+        256,
+        443,
+        1207,
+        849
+      ],
+      "truth": [
+        99,
+        330,
+        2011,
+        1342
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-002__1912x1012-1.242__s5__real.png",
+      "practice": "sim-002",
+      "scene": "real",
+      "viewport": "1912x1012",
+      "score": 0.8883,
+      "found": [
+        192,
+        0,
+        1125,
+        942
+      ],
+      "truth": [
+        1,
+        26,
+        1913,
+        1038
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-002__1912x1012-1.242__s5__covered.png",
+      "practice": "sim-002",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.8799,
+      "found": [
+        192,
+        138,
+        1015,
+        969
+      ],
+      "truth": [
+        1,
+        61,
+        1260,
+        1073
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-002__1912x1012-1.242__s6__covered.png",
+      "practice": "sim-002",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.8722,
+      "found": [
+        329,
+        111,
+        1573,
+        738
+      ],
+      "truth": [
+        141,
+        25,
+        2053,
+        710
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-002__1912x1012-1.242__s6__off-edge.png",
+      "practice": "sim-002",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8394,
+      "found": [
+        0,
+        443,
+        585,
+        1034
+      ],
+      "truth": [
+        0,
+        373,
+        1274,
+        1385
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-002__1912x1012-1.242__s7__plain.png",
+      "practice": "sim-002",
+      "scene": "plain",
+      "viewport": "1912x1012",
+      "score": 0.8769,
+      "found": [
+        192,
+        83,
+        1070,
+        969
+      ],
+      "truth": [
+        3,
+        65,
+        1915,
+        1077
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-002__1912x1012-1.242__s7__busy.png",
+      "practice": "sim-002",
+      "scene": "busy",
+      "viewport": "1912x1012",
+      "score": 0.8748,
+      "found": [
+        192,
+        55,
+        1070,
+        942
+      ],
+      "truth": [
+        2,
+        13,
+        1914,
+        1025
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-002__1912x1012-1.242__s9__off-edge.png",
+      "practice": "sim-002",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.7656,
+      "found": [
+        192,
+        0,
+        1070,
+        388
+      ],
+      "truth": [
+        6,
+        0,
+        1918,
+        664
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-002__1912x1012-1.242__s9__remote.png",
+      "practice": "sim-002",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8783,
+      "found": [
+        695,
+        332,
+        1646,
+        923
+      ],
+      "truth": [
+        521,
+        261,
+        2433,
+        1273
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-002__842x617-capture__s1__busy.png",
+      "practice": "sim-002",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8121,
+      "found": [
+        1463,
+        148,
+        2121,
+        702
+      ],
+      "truth": [
+        1520,
+        136,
+        2362,
+        753
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 4
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-002__842x617-capture__s1__real.png",
+      "practice": "sim-002",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.8769,
+      "found": [
+        302,
+        0,
+        1509,
+        858
+      ],
+      "truth": [
+        373,
+        179,
+        1215,
+        796
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 2,
+        "top": null,
+        "right": 2,
+        "bottom": 2
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-002__842x617-capture__s4__real.png",
+      "practice": "sim-002",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.9042,
+      "found": [
+        521,
+        83,
+        1673,
+        665
+      ],
+      "truth": [
+        1027,
+        16,
+        1869,
+        633
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 2,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-002__842x617-capture__s4__covered.png",
+      "practice": "sim-002",
+      "scene": "covered",
+      "viewport": "842x617",
+      "score": 0.8325,
+      "found": [
+        576,
+        111,
+        1125,
+        498
+      ],
+      "truth": [
+        493,
+        23,
+        1112,
+        640
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.12
+    },
+    {
+      "file": "sim-002__842x617-capture__s5__off-edge.png",
+      "practice": "sim-002",
+      "scene": "off-edge",
+      "viewport": "842x617",
+      "score": 0.8039,
+      "found": [
+        1902,
+        258,
+        2560,
+        923
+      ],
+      "truth": [
+        1919,
+        236,
+        2560,
+        853
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 2,
+        "top": 2,
+        "right": "monitor",
+        "bottom": 1
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-002__842x617-capture__s5__remote.png",
+      "practice": "sim-002",
+      "scene": "remote",
+      "viewport": "842x617",
+      "score": 0.8838,
+      "found": [
+        850,
+        415,
+        1509,
+        969
+      ],
+      "truth": [
+        754,
+        362,
+        1596,
+        979
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 1,
+        "right": null,
+        "bottom": null
+      },
+      "seconds": 1.13
+    },
+    {
+      "file": "sim-002__842x617-capture__s6__covered.png",
+      "practice": "sim-002",
+      "scene": "covered",
+      "viewport": "842x617",
+      "score": 0.8648,
+      "found": [
+        878,
+        138,
+        1536,
+        554
+      ],
+      "truth": [
+        803,
+        69,
+        1645,
+        535
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.13
+    },
+    {
+      "file": "sim-002__842x617-capture__s6__off-edge.png",
+      "practice": "sim-002",
+      "scene": "off-edge",
+      "viewport": "842x617",
+      "score": 0.7801,
+      "found": [
+        110,
+        923,
+        914,
+        1440
+      ],
+      "truth": [
+        30,
+        918,
+        872,
+        1440
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-002__842x617-capture__s7__remote.png",
+      "practice": "sim-002",
+      "scene": "remote",
+      "viewport": "842x617",
+      "score": 0.8915,
+      "found": [
+        603,
+        194,
+        1207,
+        803
+      ],
+      "truth": [
+        527,
+        201,
+        1369,
+        818
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 3,
+        "right": null,
+        "bottom": null
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-002__842x617-capture__s7__plain.png",
+      "practice": "sim-002",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.8058,
+      "found": [
+        1682,
+        111,
+        2487,
+        554
+      ],
+      "truth": [
+        1692,
+        27,
+        2534,
+        644
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.31
+    },
+    {
+      "file": "sim-002__842x617-capture__s9__plain.png",
+      "practice": "sim-002",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.8648,
+      "found": [
+        1042,
+        194,
+        1701,
+        665
+      ],
+      "truth": [
+        1000,
+        134,
+        1842,
+        751
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-002__842x617-capture__s9__busy.png",
+      "practice": "sim-002",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8694,
+      "found": [
+        466,
+        332,
+        1125,
+        803
+      ],
+      "truth": [
+        240,
+        303,
+        1082,
+        920
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-003__1024x700-native__s1__busy.png",
+      "practice": "sim-003",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8369,
+      "found": [
+        329,
+        138,
+        1097,
+        914
+      ],
+      "truth": [
+        110,
+        196,
+        1134,
+        896
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-003__1024x700-native__s1__real.png",
+      "practice": "sim-003",
+      "scene": "real",
+      "viewport": "1024x700",
+      "score": 0.8804,
+      "found": [
+        521,
+        28,
+        1563,
+        1080
+      ],
+      "truth": [
+        601,
+        299,
+        1625,
+        999
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": null,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-003__1024x700-native__s4__real.png",
+      "practice": "sim-003",
+      "scene": "real",
+      "viewport": "1024x700",
+      "score": 0.8967,
+      "found": [
+        439,
+        0,
+        1426,
+        997
+      ],
+      "truth": [
+        337,
+        224,
+        1361,
+        924
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 3,
+        "top": null,
+        "right": 3,
+        "bottom": 4
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-003__1024x700-native__s4__covered.png",
+      "practice": "sim-003",
+      "scene": "covered",
+      "viewport": "1024x700",
+      "score": 0.8582,
+      "found": [
+        549,
+        406,
+        1426,
+        849
+      ],
+      "truth": [
+        442,
+        283,
+        1466,
+        817
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-003__1024x700-native__s5__off-edge.png",
+      "practice": "sim-003",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.8256,
+      "found": [
+        878,
+        886,
+        1536,
+        1440
+      ],
+      "truth": [
+        778,
+        920,
+        1802,
+        1440
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 7,
+        "right": 2,
+        "bottom": "monitor"
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-003__1024x700-native__s5__remote.png",
+      "practice": "sim-003",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8854,
+      "found": [
+        549,
+        332,
+        1262,
+        1052
+      ],
+      "truth": [
+        426,
+        331,
+        1450,
+        1031
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-003__1024x700-native__s6__plain.png",
+      "practice": "sim-003",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8792,
+      "found": [
+        411,
+        305,
+        1179,
+        942
+      ],
+      "truth": [
+        216,
+        207,
+        1240,
+        907
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-003__1024x700-native__s6__busy.png",
+      "practice": "sim-003",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8514,
+      "found": [
+        1390,
+        628,
+        2194,
+        1292
+      ],
+      "truth": [
+        1445,
+        595,
+        2469,
+        1295
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-003__1024x700-native__s7__remote.png",
+      "practice": "sim-003",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8784,
+      "found": [
+        512,
+        332,
+        1317,
+        997
+      ],
+      "truth": [
+        256,
+        289,
+        1280,
+        989
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 4,
+        "right": 1,
+        "bottom": 3
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-003__1024x700-native__s7__plain.png",
+      "practice": "sim-003",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.87,
+      "found": [
+        905,
+        332,
+        1673,
+        969
+      ],
+      "truth": [
+        790,
+        241,
+        1814,
+        941
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-003__1024x700-native__s9__busy.png",
+      "practice": "sim-003",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8549,
+      "found": [
+        512,
+        517,
+        1317,
+        1108
+      ],
+      "truth": [
+        330,
+        434,
+        1354,
+        1134
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.27
+    },
+    {
+      "file": "sim-003__1024x700-native__s9__real.png",
+      "practice": "sim-003",
+      "scene": "real",
+      "viewport": "1024x700",
+      "score": 0.9104,
+      "found": [
+        494,
+        28,
+        1536,
+        1080
+      ],
+      "truth": [
+        756,
+        368,
+        1780,
+        1068
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 4,
+        "top": null,
+        "right": 0,
+        "bottom": 2
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-003__1280x897-native__s1__covered.png",
+      "practice": "sim-003",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.8412,
+      "found": [
+        576,
+        166,
+        1783,
+        775
+      ],
+      "truth": [
+        547,
+        80,
+        1827,
+        703
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-003__1280x897-native__s1__off-edge.png",
+      "practice": "sim-003",
+      "scene": "off-edge",
+      "viewport": "1280x897",
+      "score": 0.8138,
+      "found": [
+        631,
+        55,
+        1509,
+        692
+      ],
+      "truth": [
+        286,
+        0,
+        1566,
+        649
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-003__1280x897-native__s4__covered.png",
+      "practice": "sim-003",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.8187,
+      "found": [
+        658,
+        554,
+        1536,
+        923
+      ],
+      "truth": [
+        420,
+        611,
+        1700,
+        1222
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 2,
+        "bottom": 1
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-003__1280x897-native__s4__off-edge.png",
+      "practice": "sim-003",
+      "scene": "off-edge",
+      "viewport": "1280x897",
+      "score": 0.8424,
+      "found": [
+        1463,
+        295,
+        2560,
+        775
+      ],
+      "truth": [
+        1529,
+        197,
+        2560,
+        1094
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": "monitor",
+        "bottom": 0
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-003__1280x897-native__s5__busy.png",
+      "practice": "sim-003",
+      "scene": "busy",
+      "viewport": "1280x897",
+      "score": 0.878,
+      "found": [
+        768,
+        332,
+        1646,
+        1218
+      ],
+      "truth": [
+        528,
+        358,
+        1808,
+        1255
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-003__1280x897-native__s5__real.png",
+      "practice": "sim-003",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.8908,
+      "found": [
+        631,
+        83,
+        1618,
+        1080
+      ],
+      "truth": [
+        622,
+        180,
+        1902,
+        1077
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": null,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-003__1280x897-native__s6__real.png",
+      "practice": "sim-003",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.8931,
+      "found": [
+        466,
+        28,
+        1509,
+        1080
+      ],
+      "truth": [
+        322,
+        72,
+        1602,
+        969
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 2,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-003__1280x897-native__s6__covered.png",
+      "practice": "sim-003",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.8731,
+      "found": [
+        1390,
+        258,
+        2194,
+        1071
+      ],
+      "truth": [
+        1460,
+        179,
+        2344,
+        1076
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-003__1280x897-native__s7__remote.png",
+      "practice": "sim-003",
+      "scene": "remote",
+      "viewport": "1280x897",
+      "score": 0.8767,
+      "found": [
+        658,
+        166,
+        1646,
+        997
+      ],
+      "truth": [
+        511,
+        109,
+        1791,
+        1006
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.11
+    },
+    {
+      "file": "sim-003__1280x897-native__s7__plain.png",
+      "practice": "sim-003",
+      "scene": "plain",
+      "viewport": "1280x897",
+      "score": 0.8699,
+      "found": [
+        713,
+        138,
+        1536,
+        969
+      ],
+      "truth": [
+        572,
+        54,
+        1852,
+        951
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.12
+    },
+    {
+      "file": "sim-003__1280x897-native__s9__off-edge.png",
+      "practice": "sim-003",
+      "scene": "off-edge",
+      "viewport": "1280x897",
+      "score": 0.8615,
+      "found": [
+        0,
+        369,
+        951,
+        960
+      ],
+      "truth": [
+        0,
+        272,
+        1066,
+        1169
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-003__1280x897-native__s9__remote.png",
+      "practice": "sim-003",
+      "scene": "remote",
+      "viewport": "1280x897",
+      "score": 0.8609,
+      "found": [
+        183,
+        185,
+        1207,
+        849
+      ],
+      "truth": [
+        54,
+        102,
+        1334,
+        999
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-003__1600x900-native__s1__plain.png",
+      "practice": "sim-003",
+      "scene": "plain",
+      "viewport": "1600x900",
+      "score": 0.8494,
+      "found": [
+        256,
+        148,
+        1792,
+        997
+      ],
+      "truth": [
+        249,
+        69,
+        1849,
+        969
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.13
+    },
+    {
+      "file": "sim-003__1600x900-native__s1__busy.png",
+      "practice": "sim-003",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8597,
+      "found": [
+        110,
+        111,
+        1701,
+        914
+      ],
+      "truth": [
+        86,
+        105,
+        1686,
+        1005
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-003__1600x900-native__s4__busy.png",
+      "practice": "sim-003",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8777,
+      "found": [
+        219,
+        554,
+        1317,
+        1034
+      ],
+      "truth": [
+        40,
+        499,
+        1640,
+        1399
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-003__1600x900-native__s4__real.png",
+      "practice": "sim-003",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.9063,
+      "found": [
+        439,
+        166,
+        1426,
+        775
+      ],
+      "truth": [
+        276,
+        177,
+        1876,
+        1077
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 4,
+        "top": null,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-003__1600x900-native__s5__covered.png",
+      "practice": "sim-003",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.8857,
+      "found": [
+        914,
+        480,
+        2011,
+        1108
+      ],
+      "truth": [
+        770,
+        396,
+        2370,
+        1077
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-003__1600x900-native__s5__off-edge.png",
+      "practice": "sim-003",
+      "scene": "off-edge",
+      "viewport": "1600x900",
+      "score": 0.8913,
+      "found": [
+        0,
+        111,
+        1042,
+        997
+      ],
+      "truth": [
+        0,
+        105,
+        1353,
+        1005
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-003__1600x900-native__s6__plain.png",
+      "practice": "sim-003",
+      "scene": "plain",
+      "viewport": "1600x900",
+      "score": 0.8844,
+      "found": [
+        768,
+        554,
+        1719,
+        1366
+      ],
+      "truth": [
+        569,
+        507,
+        2169,
+        1407
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.12
+    },
+    {
+      "file": "sim-003__1600x900-native__s6__busy.png",
+      "practice": "sim-003",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8754,
+      "found": [
+        841,
+        258,
+        1792,
+        1071
+      ],
+      "truth": [
+        645,
+        168,
+        2245,
+        1068
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-003__1600x900-native__s7__real.png",
+      "practice": "sim-003",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.8882,
+      "found": [
+        165,
+        28,
+        1426,
+        1080
+      ],
+      "truth": [
+        12,
+        143,
+        1612,
+        1043
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-003__1600x900-native__s7__covered.png",
+      "practice": "sim-003",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.8603,
+      "found": [
+        731,
+        406,
+        1682,
+        997
+      ],
+      "truth": [
+        532,
+        449,
+        2132,
+        1117
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-003__1600x900-native__s9__remote.png",
+      "practice": "sim-003",
+      "scene": "remote",
+      "viewport": "1600x900",
+      "score": 0.8784,
+      "found": [
+        256,
+        185,
+        1426,
+        923
+      ],
+      "truth": [
+        106,
+        191,
+        1706,
+        1091
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-003__1600x900-native__s9__plain.png",
+      "practice": "sim-003",
+      "scene": "plain",
+      "viewport": "1600x900",
+      "score": 0.8729,
+      "found": [
+        841,
+        517,
+        1865,
+        1182
+      ],
+      "truth": [
+        710,
+        426,
+        2310,
+        1326
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-003__1912x1012-1.242__s1__off-edge.png",
+      "practice": "sim-003",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8437,
+      "found": [
+        951,
+        111,
+        2560,
+        812
+      ],
+      "truth": [
+        985,
+        51,
+        2560,
+        1063
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 1
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-003__1912x1012-1.242__s1__remote.png",
+      "practice": "sim-003",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8569,
+      "found": [
+        37,
+        111,
+        2011,
+        960
+      ],
+      "truth": [
+        54,
+        140,
+        1966,
+        1152
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-003__1912x1012-1.242__s4__real.png",
+      "practice": "sim-003",
+      "scene": "real",
+      "viewport": "1912x1012",
+      "score": 0.8719,
+      "found": [
+        274,
+        138,
+        1097,
+        554
+      ],
+      "truth": [
+        7,
+        50,
+        1919,
+        1062
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": null,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.28
+    },
+    {
+      "file": "sim-003__1912x1012-1.242__s4__covered.png",
+      "practice": "sim-003",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.8478,
+      "found": [
+        585,
+        258,
+        1463,
+        702
+      ],
+      "truth": [
+        403,
+        148,
+        1785,
+        1160
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-003__1912x1012-1.242__s5__busy.png",
+      "practice": "sim-003",
+      "scene": "busy",
+      "viewport": "1912x1012",
+      "score": 0.875,
+      "found": [
+        585,
+        332,
+        1390,
+        1145
+      ],
+      "truth": [
+        302,
+        317,
+        2214,
+        1329
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-003__1912x1012-1.242__s5__real.png",
+      "practice": "sim-003",
+      "scene": "real",
+      "viewport": "1912x1012",
+      "score": 0.8816,
+      "found": [
+        192,
+        0,
+        1125,
+        942
+      ],
+      "truth": [
+        2,
+        35,
+        1914,
+        1047
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.34
+    },
+    {
+      "file": "sim-003__1912x1012-1.242__s6__covered.png",
+      "practice": "sim-003",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.8261,
+      "found": [
+        1170,
+        295,
+        1755,
+        886
+      ],
+      "truth": [
+        1172,
+        144,
+        2475,
+        1156
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-003__1912x1012-1.242__s6__off-edge.png",
+      "practice": "sim-003",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8623,
+      "found": [
+        0,
+        0,
+        878,
+        886
+      ],
+      "truth": [
+        0,
+        1,
+        1480,
+        1013
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-003__1912x1012-1.242__s7__off-edge.png",
+      "practice": "sim-003",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8442,
+      "found": [
+        0,
+        74,
+        878,
+        960
+      ],
+      "truth": [
+        0,
+        36,
+        1482,
+        1048
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-003__1912x1012-1.242__s7__remote.png",
+      "practice": "sim-003",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8898,
+      "found": [
+        293,
+        222,
+        1390,
+        1145
+      ],
+      "truth": [
+        105,
+        247,
+        2017,
+        1259
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-003__1912x1012-1.242__s9__plain.png",
+      "practice": "sim-003",
+      "scene": "plain",
+      "viewport": "1912x1012",
+      "score": 0.8626,
+      "found": [
+        293,
+        443,
+        1317,
+        1034
+      ],
+      "truth": [
+        112,
+        365,
+        2024,
+        1377
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-003__1912x1012-1.242__s9__busy.png",
+      "practice": "sim-003",
+      "scene": "busy",
+      "viewport": "1912x1012",
+      "score": 0.8708,
+      "found": [
+        165,
+        111,
+        1097,
+        637
+      ],
+      "truth": [
+        3,
+        2,
+        1915,
+        1014
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-003__842x617-capture__s1__remote.png",
+      "practice": "sim-003",
+      "scene": "remote",
+      "viewport": "842x617",
+      "score": 0.8644,
+      "found": [
+        439,
+        305,
+        1097,
+        858
+      ],
+      "truth": [
+        187,
+        313,
+        1029,
+        930
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 3,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-003__842x617-capture__s1__plain.png",
+      "practice": "sim-003",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.8415,
+      "found": [
+        631,
+        166,
+        1344,
+        775
+      ],
+      "truth": [
+        612,
+        136,
+        1454,
+        753
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-003__842x617-capture__s4__busy.png",
+      "practice": "sim-003",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8578,
+      "found": [
+        1015,
+        138,
+        1728,
+        443
+      ],
+      "truth": [
+        930,
+        9,
+        1772,
+        626
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 3
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-003__842x617-capture__s4__real.png",
+      "practice": "sim-003",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.8927,
+      "found": [
+        603,
+        0,
+        1536,
+        942
+      ],
+      "truth": [
+        963,
+        342,
+        1805,
+        959
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": null,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.28
+    },
+    {
+      "file": "sim-003__842x617-capture__s5__plain.png",
+      "practice": "sim-003",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.8544,
+      "found": [
+        439,
+        83,
+        1152,
+        609
+      ],
+      "truth": [
+        352,
+        6,
+        1194,
+        623
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-003__842x617-capture__s5__busy.png",
+      "practice": "sim-003",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8575,
+      "found": [
+        357,
+        138,
+        1015,
+        692
+      ],
+      "truth": [
+        153,
+        55,
+        995,
+        672
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-003__842x617-capture__s6__remote.png",
+      "practice": "sim-003",
+      "scene": "remote",
+      "viewport": "842x617",
+      "score": 0.8817,
+      "found": [
+        795,
+        360,
+        1399,
+        969
+      ],
+      "truth": [
+        700,
+        416,
+        1542,
+        1033
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 3,
+        "right": null,
+        "bottom": null
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-003__842x617-capture__s6__plain.png",
+      "practice": "sim-003",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.8003,
+      "found": [
+        1463,
+        111,
+        2194,
+        628
+      ],
+      "truth": [
+        1369,
+        31,
+        2211,
+        648
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.3
+    },
+    {
+      "file": "sim-003__842x617-capture__s7__real.png",
+      "practice": "sim-003",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.9021,
+      "found": [
+        27,
+        83,
+        1454,
+        803
+      ],
+      "truth": [
+        17,
+        26,
+        859,
+        643
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": null,
+        "right": 4,
+        "bottom": 0
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-003__842x617-capture__s7__covered.png",
+      "practice": "sim-003",
+      "scene": "covered",
+      "viewport": "842x617",
+      "score": 0.8316,
+      "found": [
+        411,
+        388,
+        1125,
+        775
+      ],
+      "truth": [
+        311,
+        400,
+        1153,
+        812
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-003__842x617-capture__s9__off-edge.png",
+      "practice": "sim-003",
+      "scene": "off-edge",
+      "viewport": "842x617",
+      "score": 0.8023,
+      "found": [
+        1243,
+        997,
+        2048,
+        1440
+      ],
+      "truth": [
+        1231,
+        940,
+        2073,
+        1440
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-003__842x617-capture__s9__remote.png",
+      "practice": "sim-003",
+      "scene": "remote",
+      "viewport": "842x617",
+      "score": 0.8841,
+      "found": [
+        933,
+        415,
+        1591,
+        886
+      ],
+      "truth": [
+        881,
+        363,
+        1723,
+        980
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 1,
+        "right": null,
+        "bottom": null
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-004__1024x700-native__s1__covered.png",
+      "practice": "sim-004",
+      "scene": "covered",
+      "viewport": "1024x700",
+      "score": 0.8409,
+      "found": [
+        494,
+        305,
+        1207,
+        1025
+      ],
+      "truth": [
+        531,
+        302,
+        1304,
+        1002
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-004__1024x700-native__s1__off-edge.png",
+      "practice": "sim-004",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.7774,
+      "found": [
+        1134,
+        111,
+        2011,
+        480
+      ],
+      "truth": [
+        1125,
+        0,
+        2149,
+        472
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.27
+    },
+    {
+      "file": "sim-004__1024x700-native__s4__busy.png",
+      "practice": "sim-004",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8345,
+      "found": [
+        512,
+        111,
+        1243,
+        628
+      ],
+      "truth": [
+        250,
+        14,
+        1274,
+        714
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-004__1024x700-native__s4__real.png",
+      "practice": "sim-004",
+      "scene": "real",
+      "viewport": "1024x700",
+      "score": 0.8579,
+      "found": [
+        329,
+        111,
+        1207,
+        858
+      ],
+      "truth": [
+        207,
+        17,
+        1231,
+        717
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 7,
+        "top": 1,
+        "right": null,
+        "bottom": 4
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-004__1024x700-native__s5__plain.png",
+      "practice": "sim-004",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8602,
+      "found": [
+        951,
+        406,
+        1682,
+        1034
+      ],
+      "truth": [
+        845,
+        323,
+        1869,
+        1023
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-004__1024x700-native__s5__busy.png",
+      "practice": "sim-004",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8704,
+      "found": [
+        357,
+        305,
+        1125,
+        1080
+      ],
+      "truth": [
+        140,
+        371,
+        1164,
+        1071
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-004__1024x700-native__s6__remote.png",
+      "practice": "sim-004",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8797,
+      "found": [
+        823,
+        360,
+        1646,
+        1052
+      ],
+      "truth": [
+        733,
+        339,
+        1757,
+        1039
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-004__1024x700-native__s6__plain.png",
+      "practice": "sim-004",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8692,
+      "found": [
+        585,
+        406,
+        1463,
+        1034
+      ],
+      "truth": [
+        475,
+        298,
+        1499,
+        998
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-004__1024x700-native__s7__off-edge.png",
+      "practice": "sim-004",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.8158,
+      "found": [
+        1243,
+        111,
+        1975,
+        628
+      ],
+      "truth": [
+        1160,
+        0,
+        2184,
+        582
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-004__1024x700-native__s7__remote.png",
+      "practice": "sim-004",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.883,
+      "found": [
+        521,
+        249,
+        1234,
+        969
+      ],
+      "truth": [
+        266,
+        231,
+        1290,
+        931
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-004__1024x700-native__s9__covered.png",
+      "practice": "sim-004",
+      "scene": "covered",
+      "viewport": "1024x700",
+      "score": 0.8461,
+      "found": [
+        960,
+        526,
+        1783,
+        886
+      ],
+      "truth": [
+        859,
+        548,
+        1883,
+        1073
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-004__1024x700-native__s9__off-edge.png",
+      "practice": "sim-004",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.8654,
+      "found": [
+        0,
+        388,
+        823,
+        748
+      ],
+      "truth": [
+        0,
+        262,
+        858,
+        962
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-004__1280x897-native__s1__real.png",
+      "practice": "sim-004",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.8564,
+      "found": [
+        357,
+        28,
+        1399,
+        1080
+      ],
+      "truth": [
+        78,
+        117,
+        1358,
+        1014
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 4,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-004__1280x897-native__s1__covered.png",
+      "practice": "sim-004",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.8354,
+      "found": [
+        1207,
+        148,
+        2158,
+        1108
+      ],
+      "truth": [
+        1204,
+        140,
+        2134,
+        1037
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-004__1280x897-native__s4__real.png",
+      "practice": "sim-004",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.894,
+      "found": [
+        549,
+        0,
+        1591,
+        1052
+      ],
+      "truth": [
+        462,
+        112,
+        1742,
+        1009
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": null,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-004__1280x897-native__s4__covered.png",
+      "practice": "sim-004",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.841,
+      "found": [
+        1646,
+        369,
+        2377,
+        775
+      ],
+      "truth": [
+        1705,
+        197,
+        2545,
+        1094
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-004__1280x897-native__s5__remote.png",
+      "practice": "sim-004",
+      "scene": "remote",
+      "viewport": "1280x897",
+      "score": 0.8719,
+      "found": [
+        366,
+        258,
+        1390,
+        1108
+      ],
+      "truth": [
+        239,
+        246,
+        1519,
+        1143
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-004__1280x897-native__s5__plain.png",
+      "practice": "sim-004",
+      "scene": "plain",
+      "viewport": "1280x897",
+      "score": 0.8584,
+      "found": [
+        1097,
+        185,
+        2048,
+        997
+      ],
+      "truth": [
+        981,
+        88,
+        2261,
+        985
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-004__1280x897-native__s6__plain.png",
+      "practice": "sim-004",
+      "scene": "plain",
+      "viewport": "1280x897",
+      "score": 0.8603,
+      "found": [
+        183,
+        222,
+        1207,
+        1071
+      ],
+      "truth": [
+        54,
+        199,
+        1334,
+        1096
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-004__1280x897-native__s6__busy.png",
+      "practice": "sim-004",
+      "scene": "busy",
+      "viewport": "1280x897",
+      "score": 0.8756,
+      "found": [
+        658,
+        295,
+        1609,
+        1108
+      ],
+      "truth": [
+        531,
+        256,
+        1811,
+        1153
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-004__1280x897-native__s7__off-edge.png",
+      "practice": "sim-004",
+      "scene": "off-edge",
+      "viewport": "1280x897",
+      "score": 0.827,
+      "found": [
+        658,
+        0,
+        1536,
+        637
+      ],
+      "truth": [
+        516,
+        0,
+        1796,
+        594
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-004__1280x897-native__s7__remote.png",
+      "practice": "sim-004",
+      "scene": "remote",
+      "viewport": "1280x897",
+      "score": 0.8915,
+      "found": [
+        731,
+        480,
+        1682,
+        1292
+      ],
+      "truth": [
+        573,
+        453,
+        1853,
+        1350
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-004__1280x897-native__s9__covered.png",
+      "practice": "sim-004",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.8419,
+      "found": [
+        1134,
+        628,
+        2085,
+        1145
+      ],
+      "truth": [
+        994,
+        619,
+        2274,
+        1341
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-004__1280x897-native__s9__off-edge.png",
+      "practice": "sim-004",
+      "scene": "off-edge",
+      "viewport": "1280x897",
+      "score": 0.8361,
+      "found": [
+        0,
+        148,
+        878,
+        702
+      ],
+      "truth": [
+        0,
+        47,
+        927,
+        944
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-004__1600x900-native__s1__busy.png",
+      "practice": "sim-004",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8492,
+      "found": [
+        695,
+        185,
+        2158,
+        997
+      ],
+      "truth": [
+        680,
+        83,
+        2280,
+        983
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-004__1600x900-native__s1__real.png",
+      "practice": "sim-004",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.8723,
+      "found": [
+        192,
+        0,
+        1673,
+        1080
+      ],
+      "truth": [
+        152,
+        107,
+        1752,
+        1007
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 7
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-004__1600x900-native__s4__real.png",
+      "practice": "sim-004",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.8889,
+      "found": [
+        329,
+        0,
+        1481,
+        969
+      ],
+      "truth": [
+        151,
+        169,
+        1751,
+        1069
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": null,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-004__1600x900-native__s4__covered.png",
+      "practice": "sim-004",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.8403,
+      "found": [
+        658,
+        554,
+        1609,
+        960
+      ],
+      "truth": [
+        480,
+        585,
+        2080,
+        1219
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 2,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-004__1600x900-native__s5__busy.png",
+      "practice": "sim-004",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8894,
+      "found": [
+        247,
+        111,
+        1289,
+        997
+      ],
+      "truth": [
+        90,
+        121,
+        1690,
+        1021
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-004__1600x900-native__s5__real.png",
+      "practice": "sim-004",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.9018,
+      "found": [
+        411,
+        0,
+        1454,
+        1052
+      ],
+      "truth": [
+        252,
+        117,
+        1852,
+        1017
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": null,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-004__1600x900-native__s6__plain.png",
+      "practice": "sim-004",
+      "scene": "plain",
+      "viewport": "1600x900",
+      "score": 0.8803,
+      "found": [
+        219,
+        166,
+        1207,
+        997
+      ],
+      "truth": [
+        50,
+        100,
+        1650,
+        1000
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-004__1600x900-native__s6__busy.png",
+      "practice": "sim-004",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8881,
+      "found": [
+        384,
+        138,
+        1262,
+        1025
+      ],
+      "truth": [
+        109,
+        122,
+        1709,
+        1022
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.12
+    },
+    {
+      "file": "sim-004__1600x900-native__s7__off-edge.png",
+      "practice": "sim-004",
+      "scene": "off-edge",
+      "viewport": "1600x900",
+      "score": 0.8546,
+      "found": [
+        1609,
+        111,
+        2560,
+        923
+      ],
+      "truth": [
+        1504,
+        3,
+        2560,
+        903
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 1
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-004__1600x900-native__s7__remote.png",
+      "practice": "sim-004",
+      "scene": "remote",
+      "viewport": "1600x900",
+      "score": 0.888,
+      "found": [
+        402,
+        369,
+        1426,
+        1218
+      ],
+      "truth": [
+        222,
+        323,
+        1822,
+        1223
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.1
+    },
+    {
+      "file": "sim-004__1600x900-native__s9__covered.png",
+      "practice": "sim-004",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.883,
+      "found": [
+        165,
+        111,
+        1317,
+        748
+      ],
+      "truth": [
+        8,
+        12,
+        1608,
+        734
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 3
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-004__1600x900-native__s9__off-edge.png",
+      "practice": "sim-004",
+      "scene": "off-edge",
+      "viewport": "1600x900",
+      "score": 0.8953,
+      "found": [
+        329,
+        415,
+        1371,
+        997
+      ],
+      "truth": [
+        178,
+        326,
+        1778,
+        1080
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-004__1912x1012-1.242__s1__remote.png",
+      "practice": "sim-004",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8651,
+      "found": [
+        73,
+        222,
+        1975,
+        1071
+      ],
+      "truth": [
+        67,
+        312,
+        1979,
+        1324
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-004__1912x1012-1.242__s1__plain.png",
+      "practice": "sim-004",
+      "scene": "plain",
+      "viewport": "1912x1012",
+      "score": 0.8447,
+      "found": [
+        402,
+        222,
+        2304,
+        1071
+      ],
+      "truth": [
+        402,
+        274,
+        2314,
+        1286
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-004__1912x1012-1.242__s4__remote.png",
+      "practice": "sim-004",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8548,
+      "found": [
+        512,
+        258,
+        1463,
+        665
+      ],
+      "truth": [
+        336,
+        161,
+        2248,
+        1173
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.28
+    },
+    {
+      "file": "sim-004__1912x1012-1.242__s4__plain.png",
+      "practice": "sim-004",
+      "scene": "plain",
+      "viewport": "1912x1012",
+      "score": 0.8507,
+      "found": [
+        165,
+        138,
+        1097,
+        554
+      ],
+      "truth": [
+        1,
+        37,
+        1913,
+        1049
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-004__1912x1012-1.242__s5__plain.png",
+      "practice": "sim-004",
+      "scene": "plain",
+      "viewport": "1912x1012",
+      "score": 0.8767,
+      "found": [
+        192,
+        55,
+        1070,
+        942
+      ],
+      "truth": [
+        1,
+        28,
+        1913,
+        1040
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-004__1912x1012-1.242__s5__busy.png",
+      "practice": "sim-004",
+      "scene": "busy",
+      "viewport": "1912x1012",
+      "score": 0.8757,
+      "found": [
+        219,
+        222,
+        1170,
+        1182
+      ],
+      "truth": [
+        33,
+        222,
+        1945,
+        1234
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-004__1912x1012-1.242__s6__busy.png",
+      "practice": "sim-004",
+      "scene": "busy",
+      "viewport": "1912x1012",
+      "score": 0.8792,
+      "found": [
+        192,
+        83,
+        1070,
+        969
+      ],
+      "truth": [
+        3,
+        50,
+        1915,
+        1062
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-004__1912x1012-1.242__s6__real.png",
+      "practice": "sim-004",
+      "scene": "real",
+      "viewport": "1912x1012",
+      "score": 0.8745,
+      "found": [
+        192,
+        28,
+        1125,
+        969
+      ],
+      "truth": [
+        7,
+        8,
+        1919,
+        1020
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.13
+    },
+    {
+      "file": "sim-004__1912x1012-1.242__s7__off-edge.png",
+      "practice": "sim-004",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8685,
+      "found": [
+        494,
+        111,
+        1317,
+        942
+      ],
+      "truth": [
+        318,
+        33,
+        1920,
+        1045
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 0
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-004__1912x1012-1.242__s7__remote.png",
+      "practice": "sim-004",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8847,
+      "found": [
+        731,
+        258,
+        1609,
+        1145
+      ],
+      "truth": [
+        456,
+        278,
+        2368,
+        1290
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-004__1912x1012-1.242__s9__covered.png",
+      "practice": "sim-004",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.8537,
+      "found": [
+        951,
+        480,
+        1463,
+        997
+      ],
+      "truth": [
+        970,
+        389,
+        2298,
+        1401
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.12
+    },
+    {
+      "file": "sim-004__1912x1012-1.242__s9__off-edge.png",
+      "practice": "sim-004",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8783,
+      "found": [
+        302,
+        305,
+        1070,
+        942
+      ],
+      "truth": [
+        4,
+        346,
+        1916,
+        1080
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-004__842x617-capture__s1__real.png",
+      "practice": "sim-004",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.8664,
+      "found": [
+        411,
+        0,
+        1454,
+        1052
+      ],
+      "truth": [
+        386,
+        59,
+        1228,
+        676
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 2,
+        "top": 1,
+        "right": null,
+        "bottom": null
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-004__842x617-capture__s1__covered.png",
+      "practice": "sim-004",
+      "scene": "covered",
+      "viewport": "842x617",
+      "score": 0.8381,
+      "found": [
+        631,
+        582,
+        1289,
+        858
+      ],
+      "truth": [
+        609,
+        438,
+        1282,
+        1055
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-004__842x617-capture__s4__busy.png",
+      "practice": "sim-004",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8755,
+      "found": [
+        1015,
+        415,
+        1728,
+        720
+      ],
+      "truth": [
+        1001,
+        293,
+        1843,
+        910
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-004__842x617-capture__s4__real.png",
+      "practice": "sim-004",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.8879,
+      "found": [
+        137,
+        0,
+        1509,
+        775
+      ],
+      "truth": [
+        94,
+        140,
+        936,
+        757
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": null,
+        "right": 3,
+        "bottom": null
+      },
+      "seconds": 1.27
+    },
+    {
+      "file": "sim-004__842x617-capture__s5__covered.png",
+      "practice": "sim-004",
+      "scene": "covered",
+      "viewport": "842x617",
+      "score": 0.8366,
+      "found": [
+        768,
+        480,
+        1426,
+        1034
+      ],
+      "truth": [
+        778,
+        438,
+        1471,
+        1055
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-004__842x617-capture__s5__off-edge.png",
+      "practice": "sim-004",
+      "scene": "off-edge",
+      "viewport": "842x617",
+      "score": 0.7786,
+      "found": [
+        1353,
+        74,
+        1719,
+        443
+      ],
+      "truth": [
+        1282,
+        0,
+        2124,
+        463
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-004__842x617-capture__s6__off-edge.png",
+      "practice": "sim-004",
+      "scene": "off-edge",
+      "viewport": "842x617",
+      "score": 0.8133,
+      "found": [
+        0,
+        554,
+        585,
+        1145
+      ],
+      "truth": [
+        0,
+        543,
+        550,
+        1160
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 6,
+        "right": 0,
+        "bottom": 2
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-004__842x617-capture__s6__remote.png",
+      "practice": "sim-004",
+      "scene": "remote",
+      "viewport": "842x617",
+      "score": 0.8247,
+      "found": [
+        768,
+        775,
+        1207,
+        1218
+      ],
+      "truth": [
+        303,
+        779,
+        1145,
+        1396
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 2,
+        "right": null,
+        "bottom": null
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-004__842x617-capture__s7__plain.png",
+      "practice": "sim-004",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.84,
+      "found": [
+        549,
+        406,
+        1280,
+        923
+      ],
+      "truth": [
+        477,
+        324,
+        1319,
+        941
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-004__842x617-capture__s7__busy.png",
+      "practice": "sim-004",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8549,
+      "found": [
+        622,
+        295,
+        1353,
+        923
+      ],
+      "truth": [
+        518,
+        265,
+        1360,
+        882
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-004__842x617-capture__s9__real.png",
+      "practice": "sim-004",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.8862,
+      "found": [
+        521,
+        0,
+        1454,
+        775
+      ],
+      "truth": [
+        653,
+        59,
+        1495,
+        676
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": null,
+        "right": 5,
+        "bottom": 5
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-004__842x617-capture__s9__covered.png",
+      "practice": "sim-004",
+      "scene": "covered",
+      "viewport": "842x617",
+      "score": 0.8473,
+      "found": [
+        631,
+        249,
+        1179,
+        720
+      ],
+      "truth": [
+        533,
+        174,
+        1171,
+        791
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 2
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-005__1024x700-native__s1__remote.png",
+      "practice": "sim-005",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.856,
+      "found": [
+        357,
+        332,
+        1179,
+        1025
+      ],
+      "truth": [
+        144,
+        291,
+        1168,
+        991
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "sim-005__1024x700-native__s1__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8247,
+      "found": [
+        622,
+        517,
+        1353,
+        1145
+      ],
+      "truth": [
+        342,
+        423,
+        1366,
+        1123
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-005__1024x700-native__s4__covered.png",
+      "practice": "sim-005",
+      "scene": "covered",
+      "viewport": "1024x700",
+      "score": 0.8229,
+      "found": [
+        1317,
+        812,
+        2121,
+        1182
+      ],
+      "truth": [
+        1217,
+        729,
+        2241,
+        1283
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-005__1024x700-native__s4__off-edge.png",
+      "practice": "sim-005",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.8388,
+      "found": [
+        466,
+        28,
+        1234,
+        526
+      ],
+      "truth": [
+        257,
+        0,
+        1281,
+        517
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-005__1024x700-native__s5__off-edge.png",
+      "practice": "sim-005",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.8529,
+      "found": [
+        1207,
+        360,
+        1920,
+        969
+      ],
+      "truth": [
+        1172,
+        268,
+        1920,
+        968
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 1
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-005__1024x700-native__s5__remote.png",
+      "practice": "sim-005",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8609,
+      "found": [
+        1170,
+        665,
+        2121,
+        1366
+      ],
+      "truth": [
+        1182,
+        653,
+        2206,
+        1353
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 2,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-005__1024x700-native__s6__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.866,
+      "found": [
+        1061,
+        480,
+        1792,
+        1108
+      ],
+      "truth": [
+        941,
+        363,
+        1965,
+        1063
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-005__1024x700-native__s6__busy.png",
+      "practice": "sim-005",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8617,
+      "found": [
+        878,
+        138,
+        1701,
+        720
+      ],
+      "truth": [
+        838,
+        3,
+        1862,
+        703
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-005__1024x700-native__s7__busy.png",
+      "practice": "sim-005",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8722,
+      "found": [
+        411,
+        166,
+        1125,
+        775
+      ],
+      "truth": [
+        149,
+        45,
+        1173,
+        745
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-005__1024x700-native__s7__real.png",
+      "practice": "sim-005",
+      "scene": "real",
+      "viewport": "1024x700",
+      "score": 0.8838,
+      "found": [
+        247,
+        0,
+        1289,
+        1052
+      ],
+      "truth": [
+        134,
+        325,
+        1158,
+        1025
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": null,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-005__1024x700-native__s8__remote.png",
+      "practice": "sim-005",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8675,
+      "found": [
+        1426,
+        443,
+        2304,
+        1182
+      ],
+      "truth": [
+        1426,
+        473,
+        2450,
+        1173
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 3,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-005__1024x700-native__s8__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8334,
+      "found": [
+        1499,
+        295,
+        2377,
+        923
+      ],
+      "truth": [
+        1484,
+        170,
+        2508,
+        870
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-005__1024x700-native__s9__real.png",
+      "practice": "sim-005",
+      "scene": "real",
+      "viewport": "1024x700",
+      "score": 0.8752,
+      "found": [
+        576,
+        28,
+        1454,
+        914
+      ],
+      "truth": [
+        469,
+        178,
+        1493,
+        878
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 2,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-005__1024x700-native__s9__covered.png",
+      "practice": "sim-005",
+      "scene": "covered",
+      "viewport": "1024x700",
+      "score": 0.8549,
+      "found": [
+        1134,
+        480,
+        1938,
+        1071
+      ],
+      "truth": [
+        1173,
+        367,
+        2013,
+        1067
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-005__1280x897-native__s1__remote.png",
+      "practice": "sim-005",
+      "scene": "remote",
+      "viewport": "1280x897",
+      "score": 0.8777,
+      "found": [
+        841,
+        185,
+        1792,
+        1145
+      ],
+      "truth": [
+        569,
+        211,
+        1849,
+        1108
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-005__1280x897-native__s1__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "1280x897",
+      "score": 0.8367,
+      "found": [
+        1061,
+        148,
+        2158,
+        1071
+      ],
+      "truth": [
+        1034,
+        121,
+        2314,
+        1018
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-005__1280x897-native__s4__covered.png",
+      "practice": "sim-005",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.8719,
+      "found": [
+        274,
+        166,
+        1152,
+        665
+      ],
+      "truth": [
+        135,
+        6,
+        1163,
+        903
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-005__1280x897-native__s4__off-edge.png",
+      "practice": "sim-005",
+      "scene": "off-edge",
+      "viewport": "1280x897",
+      "score": 0.8644,
+      "found": [
+        0,
+        138,
+        933,
+        609
+      ],
+      "truth": [
+        0,
+        42,
+        936,
+        939
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-005__1280x897-native__s5__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "1280x897",
+      "score": 0.8815,
+      "found": [
+        357,
+        222,
+        1344,
+        1052
+      ],
+      "truth": [
+        214,
+        137,
+        1494,
+        1034
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "sim-005__1280x897-native__s5__busy.png",
+      "practice": "sim-005",
+      "scene": "busy",
+      "viewport": "1280x897",
+      "score": 0.8902,
+      "found": [
+        914,
+        480,
+        2011,
+        1255
+      ],
+      "truth": [
+        955,
+        472,
+        2235,
+        1369
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.3
+    },
+    {
+      "file": "sim-005__1280x897-native__s6__busy.png",
+      "practice": "sim-005",
+      "scene": "busy",
+      "viewport": "1280x897",
+      "score": 0.8753,
+      "found": [
+        951,
+        480,
+        1902,
+        1292
+      ],
+      "truth": [
+        815,
+        492,
+        2095,
+        1389
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "sim-005__1280x897-native__s6__real.png",
+      "practice": "sim-005",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.8913,
+      "found": [
+        466,
+        0,
+        1509,
+        1052
+      ],
+      "truth": [
+        338,
+        102,
+        1618,
+        999
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": null,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-005__1280x897-native__s7__real.png",
+      "practice": "sim-005",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.896,
+      "found": [
+        658,
+        0,
+        1591,
+        942
+      ],
+      "truth": [
+        599,
+        14,
+        1879,
+        911
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 4,
+        "top": 0,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.27
+    },
+    {
+      "file": "sim-005__1280x897-native__s7__covered.png",
+      "practice": "sim-005",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.8699,
+      "found": [
+        713,
+        194,
+        1646,
+        775
+      ],
+      "truth": [
+        586,
+        96,
+        1866,
+        704
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-005__1280x897-native__s8__off-edge.png",
+      "practice": "sim-005",
+      "scene": "off-edge",
+      "viewport": "1280x897",
+      "score": 0.8455,
+      "found": [
+        603,
+        138,
+        1591,
+        748
+      ],
+      "truth": [
+        459,
+        0,
+        1739,
+        754
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-005__1280x897-native__s8__remote.png",
+      "practice": "sim-005",
+      "scene": "remote",
+      "viewport": "1280x897",
+      "score": 0.8943,
+      "found": [
+        219,
+        166,
+        1207,
+        997
+      ],
+      "truth": [
+        19,
+        172,
+        1299,
+        1069
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-005__1280x897-native__s9__busy.png",
+      "practice": "sim-005",
+      "scene": "busy",
+      "viewport": "1280x897",
+      "score": 0.8736,
+      "found": [
+        549,
+        111,
+        1481,
+        775
+      ],
+      "truth": [
+        406,
+        16,
+        1686,
+        913
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-005__1280x897-native__s9__real.png",
+      "practice": "sim-005",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.8881,
+      "found": [
+        603,
+        28,
+        1646,
+        1080
+      ],
+      "truth": [
+        538,
+        5,
+        1818,
+        902
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": null,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-005__1600x900-native__s1__off-edge.png",
+      "practice": "sim-005",
+      "scene": "off-edge",
+      "viewport": "1600x900",
+      "score": 0.829,
+      "found": [
+        494,
+        83,
+        1865,
+        692
+      ],
+      "truth": [
+        290,
+        0,
+        1890,
+        671
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-005__1600x900-native__s1__remote.png",
+      "practice": "sim-005",
+      "scene": "remote",
+      "viewport": "1600x900",
+      "score": 0.8819,
+      "found": [
+        55,
+        55,
+        1646,
+        942
+      ],
+      "truth": [
+        42,
+        95,
+        1642,
+        995
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-005__1600x900-native__s4__covered.png",
+      "practice": "sim-005",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.8695,
+      "found": [
+        741,
+        138,
+        1454,
+        665
+      ],
+      "truth": [
+        751,
+        27,
+        1873,
+        927
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-005__1600x900-native__s4__off-edge.png",
+      "practice": "sim-005",
+      "scene": "off-edge",
+      "viewport": "1600x900",
+      "score": 0.816,
+      "found": [
+        274,
+        0,
+        1262,
+        443
+      ],
+      "truth": [
+        107,
+        0,
+        1707,
+        634
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-005__1600x900-native__s5__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "1600x900",
+      "score": 0.8819,
+      "found": [
+        512,
+        517,
+        1536,
+        1366
+      ],
+      "truth": [
+        335,
+        512,
+        1935,
+        1412
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.23
+    },
+    {
+      "file": "sim-005__1600x900-native__s5__busy.png",
+      "practice": "sim-005",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8883,
+      "found": [
+        512,
+        406,
+        1463,
+        1218
+      ],
+      "truth": [
+        303,
+        359,
+        1903,
+        1259
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-005__1600x900-native__s6__real.png",
+      "practice": "sim-005",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.8982,
+      "found": [
+        466,
+        0,
+        1454,
+        997
+      ],
+      "truth": [
+        306,
+        82,
+        1906,
+        982
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 6,
+        "top": 0,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-005__1600x900-native__s6__covered.png",
+      "practice": "sim-005",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.8743,
+      "found": [
+        549,
+        517,
+        1426,
+        1255
+      ],
+      "truth": [
+        565,
+        524,
+        1741,
+        1424
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-005__1600x900-native__s7__remote.png",
+      "practice": "sim-005",
+      "scene": "remote",
+      "viewport": "1600x900",
+      "score": 0.886,
+      "found": [
+        219,
+        111,
+        1262,
+        997
+      ],
+      "truth": [
+        54,
+        112,
+        1654,
+        1012
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-005__1600x900-native__s7__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "1600x900",
+      "score": 0.8795,
+      "found": [
+        411,
+        0,
+        1344,
+        942
+      ],
+      "truth": [
+        169,
+        4,
+        1769,
+        904
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-005__1600x900-native__s8__off-edge.png",
+      "practice": "sim-005",
+      "scene": "off-edge",
+      "viewport": "1600x900",
+      "score": 0.8208,
+      "found": [
+        1097,
+        37,
+        2048,
+        628
+      ],
+      "truth": [
+        931,
+        0,
+        2531,
+        644
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-005__1600x900-native__s8__remote.png",
+      "practice": "sim-005",
+      "scene": "remote",
+      "viewport": "1600x900",
+      "score": 0.8798,
+      "found": [
+        549,
+        83,
+        1426,
+        969
+      ],
+      "truth": [
+        265,
+        52,
+        1865,
+        952
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-005__1600x900-native__s9__remote.png",
+      "practice": "sim-005",
+      "scene": "remote",
+      "viewport": "1600x900",
+      "score": 0.8908,
+      "found": [
+        384,
+        138,
+        1371,
+        969
+      ],
+      "truth": [
+        225,
+        168,
+        1825,
+        1068
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-005__1600x900-native__s9__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "1600x900",
+      "score": 0.8626,
+      "found": [
+        1024,
+        111,
+        2048,
+        775
+      ],
+      "truth": [
+        873,
+        39,
+        2473,
+        939
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s1__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "1912x1012",
+      "score": 0.8385,
+      "found": [
+        0,
+        0,
+        1920,
+        831
+      ],
+      "truth": [
+        4,
+        11,
+        1916,
+        1023
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s1__busy.png",
+      "practice": "sim-005",
+      "scene": "busy",
+      "viewport": "1912x1012",
+      "score": 0.8416,
+      "found": [
+        0,
+        0,
+        1920,
+        831
+      ],
+      "truth": [
+        8,
+        33,
+        1920,
+        1045
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 0
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s4__real.png",
+      "practice": "sim-005",
+      "scene": "real",
+      "viewport": "1912x1012",
+      "score": 0.8603,
+      "found": [
+        274,
+        111,
+        1097,
+        582
+      ],
+      "truth": [
+        5,
+        25,
+        1917,
+        1037
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.13
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s4__covered.png",
+      "practice": "sim-005",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.8667,
+      "found": [
+        165,
+        194,
+        1097,
+        609
+      ],
+      "truth": [
+        2,
+        44,
+        1400,
+        1056
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.13
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s5__covered.png",
+      "practice": "sim-005",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.8805,
+      "found": [
+        192,
+        111,
+        1070,
+        997
+      ],
+      "truth": [
+        2,
+        52,
+        1401,
+        1064
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s5__off-edge.png",
+      "practice": "sim-005",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8442,
+      "found": [
+        192,
+        28,
+        1070,
+        665
+      ],
+      "truth": [
+        7,
+        0,
+        1919,
+        661
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s6__busy.png",
+      "practice": "sim-005",
+      "scene": "busy",
+      "viewport": "1912x1012",
+      "score": 0.8787,
+      "found": [
+        192,
+        83,
+        1070,
+        969
+      ],
+      "truth": [
+        8,
+        67,
+        1920,
+        1079
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 0
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s6__real.png",
+      "practice": "sim-005",
+      "scene": "real",
+      "viewport": "1912x1012",
+      "score": 0.8857,
+      "found": [
+        192,
+        0,
+        1125,
+        942
+      ],
+      "truth": [
+        8,
+        63,
+        1920,
+        1075
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 4,
+        "right": "monitor",
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s7__off-edge.png",
+      "practice": "sim-005",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8761,
+      "found": [
+        475,
+        665,
+        1499,
+        1403
+      ],
+      "truth": [
+        301,
+        652,
+        2213,
+        1440
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s7__remote.png",
+      "practice": "sim-005",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8733,
+      "found": [
+        183,
+        185,
+        1280,
+        1108
+      ],
+      "truth": [
+        12,
+        171,
+        1924,
+        1183
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s8__covered.png",
+      "practice": "sim-005",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.8561,
+      "found": [
+        731,
+        332,
+        1463,
+        1071
+      ],
+      "truth": [
+        404,
+        350,
+        2316,
+        1100
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s8__off-edge.png",
+      "practice": "sim-005",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8817,
+      "found": [
+        411,
+        360,
+        1125,
+        1080
+      ],
+      "truth": [
+        5,
+        404,
+        1917,
+        1080
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s9__real.png",
+      "practice": "sim-005",
+      "scene": "real",
+      "viewport": "1912x1012",
+      "score": 0.8638,
+      "found": [
+        82,
+        111,
+        1070,
+        665
+      ],
+      "truth": [
+        0,
+        36,
+        1912,
+        1048
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 1,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-005__1912x1012-1.242__s9__covered.png",
+      "practice": "sim-005",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.8701,
+      "found": [
+        805,
+        443,
+        1682,
+        1182
+      ],
+      "truth": [
+        621,
+        375,
+        2533,
+        1128
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-005__842x617-capture__s1__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.8238,
+      "found": [
+        466,
+        83,
+        1070,
+        692
+      ],
+      "truth": [
+        260,
+        49,
+        1102,
+        666
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-005__842x617-capture__s1__busy.png",
+      "practice": "sim-005",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8498,
+      "found": [
+        768,
+        480,
+        1573,
+        997
+      ],
+      "truth": [
+        768,
+        435,
+        1610,
+        1052
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 6,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.15
+    },
+    {
+      "file": "sim-005__842x617-capture__s4__busy.png",
+      "practice": "sim-005",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8321,
+      "found": [
+        841,
+        74,
+        1499,
+        554
+      ],
+      "truth": [
+        867,
+        2,
+        1709,
+        619
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 2
+      },
+      "seconds": 1.16
+    },
+    {
+      "file": "sim-005__842x617-capture__s4__real.png",
+      "practice": "sim-005",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.9046,
+      "found": [
+        521,
+        166,
+        1618,
+        775
+      ],
+      "truth": [
+        923,
+        97,
+        1765,
+        714
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 4,
+        "top": null,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-005__842x617-capture__s5__remote.png",
+      "practice": "sim-005",
+      "scene": "remote",
+      "viewport": "842x617",
+      "score": 0.8439,
+      "found": [
+        1536,
+        406,
+        2267,
+        923
+      ],
+      "truth": [
+        1611,
+        352,
+        2453,
+        969
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 3,
+        "right": null,
+        "bottom": null
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-005__842x617-capture__s5__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.8519,
+      "found": [
+        713,
+        166,
+        1317,
+        665
+      ],
+      "truth": [
+        631,
+        87,
+        1473,
+        704
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-005__842x617-capture__s6__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.8385,
+      "found": [
+        329,
+        591,
+        987,
+        1071
+      ],
+      "truth": [
+        144,
+        512,
+        986,
+        1129
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-005__842x617-capture__s6__busy.png",
+      "practice": "sim-005",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8627,
+      "found": [
+        823,
+        138,
+        1591,
+        637
+      ],
+      "truth": [
+        888,
+        51,
+        1730,
+        668
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-005__842x617-capture__s7__busy.png",
+      "practice": "sim-005",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8463,
+      "found": [
+        731,
+        258,
+        1536,
+        775
+      ],
+      "truth": [
+        639,
+        197,
+        1481,
+        814
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 3,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-005__842x617-capture__s7__real.png",
+      "practice": "sim-005",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.8908,
+      "found": [
+        521,
+        138,
+        1125,
+        748
+      ],
+      "truth": [
+        217,
+        88,
+        1059,
+        705
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": null,
+        "right": null,
+        "bottom": null
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "sim-005__842x617-capture__s8__remote.png",
+      "practice": "sim-005",
+      "scene": "remote",
+      "viewport": "842x617",
+      "score": 0.8636,
+      "found": [
+        439,
+        194,
+        1097,
+        748
+      ],
+      "truth": [
+        233,
+        139,
+        1075,
+        756
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 1,
+        "right": null,
+        "bottom": null
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-005__842x617-capture__s8__plain.png",
+      "practice": "sim-005",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.8293,
+      "found": [
+        146,
+        702,
+        878,
+        1145
+      ],
+      "truth": [
+        44,
+        620,
+        886,
+        1237
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-005__842x617-capture__s9__real.png",
+      "practice": "sim-005",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.9048,
+      "found": [
+        549,
+        0,
+        1536,
+        831
+      ],
+      "truth": [
+        907,
+        169,
+        1749,
+        786
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 2,
+        "top": null,
+        "right": 0,
+        "bottom": 3
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-005__842x617-capture__s9__covered.png",
+      "practice": "sim-005",
+      "scene": "covered",
+      "viewport": "842x617",
+      "score": 0.8536,
+      "found": [
+        905,
+        222,
+        1618,
+        609
+      ],
+      "truth": [
+        816,
+        140,
+        1658,
+        600
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-006__1024x700-native__s1__covered.png",
+      "practice": "sim-006",
+      "scene": "covered",
+      "viewport": "1024x700",
+      "score": 0.8288,
+      "found": [
+        384,
+        415,
+        1152,
+        858
+      ],
+      "truth": [
+        168,
+        312,
+        1192,
+        811
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__1024x700-native__s1__off-edge.png",
+      "practice": "sim-006",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.7876,
+      "found": [
+        658,
+        74,
+        1243,
+        665
+      ],
+      "truth": [
+        237,
+        0,
+        1261,
+        518
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": "monitor",
+        "right": 2,
+        "bottom": 0
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-006__1024x700-native__s4__off-edge.png",
+      "practice": "sim-006",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.8424,
+      "found": [
+        905,
+        665,
+        1728,
+        1080
+      ],
+      "truth": [
+        844,
+        561,
+        1868,
+        1080
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": "monitor"
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-006__1024x700-native__s4__remote.png",
+      "practice": "sim-006",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8763,
+      "found": [
+        1024,
+        332,
+        1755,
+        960
+      ],
+      "truth": [
+        956,
+        246,
+        1980,
+        946
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 2,
+        "right": 1,
+        "bottom": 3
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-006__1024x700-native__s5__off-edge.png",
+      "practice": "sim-006",
+      "scene": "off-edge",
+      "viewport": "1024x700",
+      "score": 0.8391,
+      "found": [
+        1152,
+        415,
+        1920,
+        1052
+      ],
+      "truth": [
+        1144,
+        347,
+        1920,
+        1047
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__1024x700-native__s5__remote.png",
+      "practice": "sim-006",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8862,
+      "found": [
+        631,
+        277,
+        1399,
+        914
+      ],
+      "truth": [
+        421,
+        202,
+        1445,
+        902
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__1024x700-native__s6__real.png",
+      "practice": "sim-006",
+      "scene": "real",
+      "viewport": "1024x700",
+      "score": 0.9031,
+      "found": [
+        549,
+        0,
+        1536,
+        997
+      ],
+      "truth": [
+        844,
+        216,
+        1868,
+        916
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 2,
+        "top": 0,
+        "right": 0,
+        "bottom": 6
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__1024x700-native__s6__covered.png",
+      "practice": "sim-006",
+      "scene": "covered",
+      "viewport": "1024x700",
+      "score": 0.8428,
+      "found": [
+        951,
+        222,
+        1755,
+        591
+      ],
+      "truth": [
+        841,
+        57,
+        1865,
+        577
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "sim-006__1024x700-native__s7__plain.png",
+      "practice": "sim-006",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8538,
+      "found": [
+        741,
+        194,
+        1509,
+        831
+      ],
+      "truth": [
+        585,
+        85,
+        1609,
+        785
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__1024x700-native__s7__busy.png",
+      "practice": "sim-006",
+      "scene": "busy",
+      "viewport": "1024x700",
+      "score": 0.8527,
+      "found": [
+        585,
+        185,
+        1463,
+        738
+      ],
+      "truth": [
+        452,
+        16,
+        1476,
+        716
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.28
+    },
+    {
+      "file": "sim-006__1024x700-native__s9__remote.png",
+      "practice": "sim-006",
+      "scene": "remote",
+      "viewport": "1024x700",
+      "score": 0.8751,
+      "found": [
+        439,
+        277,
+        1152,
+        997
+      ],
+      "truth": [
+        219,
+        307,
+        1243,
+        1007
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-006__1024x700-native__s9__plain.png",
+      "practice": "sim-006",
+      "scene": "plain",
+      "viewport": "1024x700",
+      "score": 0.8676,
+      "found": [
+        411,
+        194,
+        1125,
+        803
+      ],
+      "truth": [
+        198,
+        93,
+        1222,
+        793
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-006__1280x897-native__s1__covered.png",
+      "practice": "sim-006",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.845,
+      "found": [
+        521,
+        111,
+        1454,
+        1052
+      ],
+      "truth": [
+        555,
+        123,
+        1495,
+        1020
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-006__1280x897-native__s1__off-edge.png",
+      "practice": "sim-006",
+      "scene": "off-edge",
+      "viewport": "1280x897",
+      "score": 0.8205,
+      "found": [
+        914,
+        148,
+        1646,
+        775
+      ],
+      "truth": [
+        509,
+        0,
+        1789,
+        745
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-006__1280x897-native__s4__busy.png",
+      "practice": "sim-006",
+      "scene": "busy",
+      "viewport": "1280x897",
+      "score": 0.8502,
+      "found": [
+        146,
+        185,
+        1170,
+        702
+      ],
+      "truth": [
+        21,
+        68,
+        1301,
+        965
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-006__1280x897-native__s4__real.png",
+      "practice": "sim-006",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.8853,
+      "found": [
+        165,
+        0,
+        1317,
+        969
+      ],
+      "truth": [
+        23,
+        181,
+        1303,
+        1078
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": null,
+        "right": 6,
+        "bottom": 0
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-006__1280x897-native__s5__remote.png",
+      "practice": "sim-006",
+      "scene": "remote",
+      "viewport": "1280x897",
+      "score": 0.8883,
+      "found": [
+        247,
+        55,
+        1179,
+        997
+      ],
+      "truth": [
+        45,
+        69,
+        1325,
+        966
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 1,
+        "bottom": 0
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-006__1280x897-native__s5__plain.png",
+      "practice": "sim-006",
+      "scene": "plain",
+      "viewport": "1280x897",
+      "score": 0.883,
+      "found": [
+        192,
+        194,
+        1179,
+        1025
+      ],
+      "truth": [
+        47,
+        175,
+        1327,
+        1072
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.26
+    },
+    {
+      "file": "sim-006__1280x897-native__s6__off-edge.png",
+      "practice": "sim-006",
+      "scene": "off-edge",
+      "viewport": "1280x897",
+      "score": 0.8598,
+      "found": [
+        0,
+        83,
+        878,
+        969
+      ],
+      "truth": [
+        0,
+        81,
+        990,
+        978
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.31
+    },
+    {
+      "file": "sim-006__1280x897-native__s6__remote.png",
+      "practice": "sim-006",
+      "scene": "remote",
+      "viewport": "1280x897",
+      "score": 0.8859,
+      "found": [
+        357,
+        111,
+        1289,
+        1052
+      ],
+      "truth": [
+        157,
+        169,
+        1437,
+        1066
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.27
+    },
+    {
+      "file": "sim-006__1280x897-native__s7__real.png",
+      "practice": "sim-006",
+      "scene": "real",
+      "viewport": "1280x897",
+      "score": 0.8913,
+      "found": [
+        521,
+        28,
+        1563,
+        1080
+      ],
+      "truth": [
+        433,
+        153,
+        1713,
+        1050
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": null,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-006__1280x897-native__s7__covered.png",
+      "practice": "sim-006",
+      "scene": "covered",
+      "viewport": "1280x897",
+      "score": 0.8778,
+      "found": [
+        549,
+        277,
+        1262,
+        997
+      ],
+      "truth": [
+        439,
+        164,
+        1344,
+        1061
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 1,
+        "bottom": 0
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-006__1280x897-native__s9__plain.png",
+      "practice": "sim-006",
+      "scene": "plain",
+      "viewport": "1280x897",
+      "score": 0.8682,
+      "found": [
+        731,
+        369,
+        1609,
+        997
+      ],
+      "truth": [
+        576,
+        277,
+        1856,
+        1174
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-006__1280x897-native__s9__busy.png",
+      "practice": "sim-006",
+      "scene": "busy",
+      "viewport": "1280x897",
+      "score": 0.88,
+      "found": [
+        439,
+        249,
+        1426,
+        858
+      ],
+      "truth": [
+        304,
+        151,
+        1584,
+        1048
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-006__1600x900-native__s1__covered.png",
+      "practice": "sim-006",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.8434,
+      "found": [
+        329,
+        166,
+        1920,
+        858
+      ],
+      "truth": [
+        306,
+        232,
+        1906,
+        911
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__1600x900-native__s1__off-edge.png",
+      "practice": "sim-006",
+      "scene": "off-edge",
+      "viewport": "1600x900",
+      "score": 0.8316,
+      "found": [
+        823,
+        138,
+        1920,
+        942
+      ],
+      "truth": [
+        797,
+        161,
+        1920,
+        1061
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 0
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-006__1600x900-native__s4__busy.png",
+      "practice": "sim-006",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8698,
+      "found": [
+        366,
+        332,
+        1390,
+        849
+      ],
+      "truth": [
+        207,
+        244,
+        1807,
+        1144
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-006__1600x900-native__s4__real.png",
+      "practice": "sim-006",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.8787,
+      "found": [
+        219,
+        0,
+        1481,
+        1052
+      ],
+      "truth": [
+        53,
+        133,
+        1653,
+        1033
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": null,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.27
+    },
+    {
+      "file": "sim-006__1600x900-native__s5__plain.png",
+      "practice": "sim-006",
+      "scene": "plain",
+      "viewport": "1600x900",
+      "score": 0.8776,
+      "found": [
+        695,
+        480,
+        1719,
+        1329
+      ],
+      "truth": [
+        541,
+        459,
+        2141,
+        1359
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-006__1600x900-native__s5__busy.png",
+      "practice": "sim-006",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8842,
+      "found": [
+        357,
+        138,
+        1344,
+        969
+      ],
+      "truth": [
+        143,
+        74,
+        1743,
+        974
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-006__1600x900-native__s6__real.png",
+      "practice": "sim-006",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.8876,
+      "found": [
+        192,
+        0,
+        1454,
+        1052
+      ],
+      "truth": [
+        41,
+        115,
+        1641,
+        1015
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": null,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.27
+    },
+    {
+      "file": "sim-006__1600x900-native__s6__covered.png",
+      "practice": "sim-006",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.8849,
+      "found": [
+        411,
+        111,
+        1563,
+        748
+      ],
+      "truth": [
+        254,
+        22,
+        1854,
+        709
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-006__1600x900-native__s7__covered.png",
+      "practice": "sim-006",
+      "scene": "covered",
+      "viewport": "1600x900",
+      "score": 0.8777,
+      "found": [
+        439,
+        74,
+        1390,
+        886
+      ],
+      "truth": [
+        472,
+        4,
+        1734,
+        904
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__1600x900-native__s7__off-edge.png",
+      "practice": "sim-006",
+      "scene": "off-edge",
+      "viewport": "1600x900",
+      "score": 0.8567,
+      "found": [
+        0,
+        222,
+        878,
+        969
+      ],
+      "truth": [
+        0,
+        163,
+        1115,
+        1063
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": "monitor",
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-006__1600x900-native__s9__busy.png",
+      "practice": "sim-006",
+      "scene": "busy",
+      "viewport": "1600x900",
+      "score": 0.8707,
+      "found": [
+        1024,
+        443,
+        2048,
+        1182
+      ],
+      "truth": [
+        885,
+        464,
+        2485,
+        1364
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-006__1600x900-native__s9__real.png",
+      "practice": "sim-006",
+      "scene": "real",
+      "viewport": "1600x900",
+      "score": 0.8741,
+      "found": [
+        165,
+        28,
+        1426,
+        1080
+      ],
+      "truth": [
+        16,
+        26,
+        1616,
+        926
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__1912x1012-1.242__s1__off-edge.png",
+      "practice": "sim-006",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.7878,
+      "found": [
+        329,
+        0,
+        1920,
+        692
+      ],
+      "truth": [
+        8,
+        0,
+        1920,
+        662
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": "monitor",
+        "bottom": 1
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-006__1912x1012-1.242__s1__remote.png",
+      "practice": "sim-006",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8443,
+      "found": [
+        219,
+        0,
+        1975,
+        1108
+      ],
+      "truth": [
+        181,
+        55,
+        2093,
+        1067
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.29
+    },
+    {
+      "file": "sim-006__1912x1012-1.242__s4__remote.png",
+      "practice": "sim-006",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8665,
+      "found": [
+        768,
+        185,
+        1719,
+        665
+      ],
+      "truth": [
+        637,
+        115,
+        2549,
+        1127
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.3
+    },
+    {
+      "file": "sim-006__1912x1012-1.242__s4__plain.png",
+      "practice": "sim-006",
+      "scene": "plain",
+      "viewport": "1912x1012",
+      "score": 0.8466,
+      "found": [
+        293,
+        222,
+        1243,
+        628
+      ],
+      "truth": [
+        140,
+        112,
+        2052,
+        1124
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__1912x1012-1.242__s5__covered.png",
+      "practice": "sim-006",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.854,
+      "found": [
+        256,
+        369,
+        1134,
+        1108
+      ],
+      "truth": [
+        56,
+        410,
+        1968,
+        1210
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 2,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__1912x1012-1.242__s5__off-edge.png",
+      "practice": "sim-006",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8757,
+      "found": [
+        1170,
+        369,
+        1975,
+        1182
+      ],
+      "truth": [
+        1006,
+        358,
+        2560,
+        1370
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": "monitor",
+        "bottom": 1
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-006__1912x1012-1.242__s6__off-edge.png",
+      "practice": "sim-006",
+      "scene": "off-edge",
+      "viewport": "1912x1012",
+      "score": 0.8452,
+      "found": [
+        192,
+        28,
+        1070,
+        665
+      ],
+      "truth": [
+        2,
+        0,
+        1914,
+        665
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__1912x1012-1.242__s6__remote.png",
+      "practice": "sim-006",
+      "scene": "remote",
+      "viewport": "1912x1012",
+      "score": 0.8928,
+      "found": [
+        329,
+        258,
+        1280,
+        1218
+      ],
+      "truth": [
+        126,
+        302,
+        2038,
+        1314
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 1,
+        "right": 1,
+        "bottom": 1
+      },
+      "seconds": 1.2
+    },
+    {
+      "file": "sim-006__1912x1012-1.242__s7__real.png",
+      "practice": "sim-006",
+      "scene": "real",
+      "viewport": "1912x1012",
+      "score": 0.8765,
+      "found": [
+        192,
+        28,
+        1125,
+        969
+      ],
+      "truth": [
+        8,
+        11,
+        1920,
+        1023
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": "monitor",
+        "bottom": null
+      },
+      "seconds": 1.24
+    },
+    {
+      "file": "sim-006__1912x1012-1.242__s7__covered.png",
+      "practice": "sim-006",
+      "scene": "covered",
+      "viewport": "1912x1012",
+      "score": 0.8686,
+      "found": [
+        256,
+        222,
+        1134,
+        1108
+      ],
+      "truth": [
+        54,
+        142,
+        1377,
+        1154
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-006__1912x1012-1.242__s9__plain.png",
+      "practice": "sim-006",
+      "scene": "plain",
+      "viewport": "1912x1012",
+      "score": 0.8589,
+      "found": [
+        192,
+        111,
+        1070,
+        665
+      ],
+      "truth": [
+        6,
+        9,
+        1918,
+        1021
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__1912x1012-1.242__s9__busy.png",
+      "practice": "sim-006",
+      "scene": "busy",
+      "viewport": "1912x1012",
+      "score": 0.8654,
+      "found": [
+        192,
+        138,
+        1070,
+        692
+      ],
+      "truth": [
+        4,
+        64,
+        1916,
+        1076
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "seconds": 1.25
+    },
+    {
+      "file": "sim-006__842x617-capture__s1__busy.png",
+      "practice": "sim-006",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8398,
+      "found": [
+        1243,
+        591,
+        1975,
+        1108
+      ],
+      "truth": [
+        1335,
+        597,
+        2177,
+        1214
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 5,
+        "right": 0,
+        "bottom": 3
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-006__842x617-capture__s1__real.png",
+      "practice": "sim-006",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.8743,
+      "found": [
+        466,
+        0,
+        1399,
+        775
+      ],
+      "truth": [
+        528,
+        102,
+        1370,
+        719
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 1,
+        "top": 5,
+        "right": 6,
+        "bottom": null
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-006__842x617-capture__s4__remote.png",
+      "practice": "sim-006",
+      "scene": "remote",
+      "viewport": "842x617",
+      "score": 0.8504,
+      "found": [
+        439,
+        332,
+        1243,
+        738
+      ],
+      "truth": [
+        364,
+        240,
+        1206,
+        857
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 3,
+        "right": null,
+        "bottom": null
+      },
+      "seconds": 1.22
+    },
+    {
+      "file": "sim-006__842x617-capture__s4__plain.png",
+      "practice": "sim-006",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.8395,
+      "found": [
+        1719,
+        775,
+        2450,
+        1108
+      ],
+      "truth": [
+        1684,
+        649,
+        2526,
+        1266
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.19
+    },
+    {
+      "file": "sim-006__842x617-capture__s5__remote.png",
+      "practice": "sim-006",
+      "scene": "remote",
+      "viewport": "842x617",
+      "score": 0.8666,
+      "found": [
+        805,
+        554,
+        1609,
+        1071
+      ],
+      "truth": [
+        854,
+        538,
+        1696,
+        1155
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 6,
+        "right": 0,
+        "bottom": 2
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-006__842x617-capture__s5__plain.png",
+      "practice": "sim-006",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.8699,
+      "found": [
+        466,
+        498,
+        1179,
+        1025
+      ],
+      "truth": [
+        371,
+        455,
+        1213,
+        1072
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 1,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-006__842x617-capture__s6__real.png",
+      "practice": "sim-006",
+      "scene": "real",
+      "viewport": "842x617",
+      "score": 0.8875,
+      "found": [
+        933,
+        332,
+        1701,
+        886
+      ],
+      "truth": [
+        990,
+        311,
+        1832,
+        928
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 7,
+        "top": null,
+        "right": 0,
+        "bottom": null
+      },
+      "seconds": 1.12
+    },
+    {
+      "file": "sim-006__842x617-capture__s6__covered.png",
+      "practice": "sim-006",
+      "scene": "covered",
+      "viewport": "842x617",
+      "score": 0.8159,
+      "found": [
+        914,
+        591,
+        1573,
+        997
+      ],
+      "truth": [
+        800,
+        589,
+        1642,
+        1020
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 4,
+        "top": 2,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.18
+    },
+    {
+      "file": "sim-006__842x617-capture__s7__plain.png",
+      "practice": "sim-006",
+      "scene": "plain",
+      "viewport": "842x617",
+      "score": 0.8755,
+      "found": [
+        329,
+        471,
+        1042,
+        997
+      ],
+      "truth": [
+        228,
+        419,
+        1070,
+        1036
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.21
+    },
+    {
+      "file": "sim-006__842x617-capture__s7__busy.png",
+      "practice": "sim-006",
+      "scene": "busy",
+      "viewport": "842x617",
+      "score": 0.8275,
+      "found": [
+        1390,
+        185,
+        2267,
+        628
+      ],
+      "truth": [
+        1513,
+        57,
+        2355,
+        674
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 0,
+        "top": 0,
+        "right": 1,
+        "bottom": 4
+      },
+      "seconds": 1.14
+    },
+    {
+      "file": "sim-006__842x617-capture__s9__off-edge.png",
+      "practice": "sim-006",
+      "scene": "off-edge",
+      "viewport": "842x617",
+      "score": 0.778,
+      "found": [
+        512,
+        0,
+        1243,
+        443
+      ],
+      "truth": [
+        414,
+        0,
+        1256,
+        449
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": 4,
+        "top": "monitor",
+        "right": 0,
+        "bottom": 1
+      },
+      "seconds": 1.17
+    },
+    {
+      "file": "sim-006__842x617-capture__s9__remote.png",
+      "practice": "sim-006",
+      "scene": "remote",
+      "viewport": "842x617",
+      "score": 0.8749,
+      "found": [
+        411,
+        83,
+        1070,
+        637
+      ],
+      "truth": [
+        219,
+        35,
+        1061,
+        652
+      ],
+      "seed_inside": true,
+      "ranks": {
+        "left": null,
+        "top": 1,
+        "right": null,
+        "bottom": 0
+      },
+      "seconds": 1.26
+    }
+  ],
+  "bare": [
+    {
+      "file": "20250919-parte02__v1_0002.jpg",
+      "score": 0.8668
+    },
+    {
+      "file": "20250919-parte02__v1_0003.jpg",
+      "score": 0.8661
+    },
+    {
+      "file": "20250919-parte02__v1_0005.jpg",
+      "score": 0.8016
+    },
+    {
+      "file": "20250919-parte02__v1_0006.jpg",
+      "score": 0.7814
+    },
+    {
+      "file": "20250919-parte02__v1_0008.jpg",
+      "score": 0.6818
+    },
+    {
+      "file": "20250919-parte02__v1_0056.jpg",
+      "score": 0.8218
+    },
+    {
+      "file": "20250919-parte02__v1_0071.jpg",
+      "score": 0.8029
+    },
+    {
+      "file": "20250919-parte02__v1_0085.jpg",
+      "score": 0.8455
+    },
+    {
+      "file": "20250919-parte02__v1_0087.jpg",
+      "score": 0.8395
+    },
+    {
+      "file": "20250919-parte02__v1_0104.jpg",
+      "score": 0.8173
+    },
+    {
+      "file": "20250919-parte02__v1_0198.jpg",
+      "score": 0.8745
+    },
+    {
+      "file": "20250919-parte02__v1_0266.jpg",
+      "score": 0.797
+    },
+    {
+      "file": "20250919-parte02__v1_0298.jpg",
+      "score": 0.8735
+    },
+    {
+      "file": "20250919-parte02__v1_0299.jpg",
+      "score": 0.7424
+    },
+    {
+      "file": "20250919-parte02__v1_0300.jpg",
+      "score": 0.8209
+    }
+  ]
+}

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -124,8 +125,8 @@ def _jobs(screens: list[Screen], configs: list[str], shard_size: int, whole: set
 
 
 @app.local_entrypoint()
-def main(out_dir: str, configs: str = "A0,A1,A2,A3,A4", profile: str = "pc4", shard_size: int = 8,
-         whole: str = "A0,A4", panel: str = "51185037__elenco-01,51185037__gestione-fidi-01,51185037__note-01",
+def main(out_dir: str, archive_dir: str, configs: str = "A0,A1,A2,A3,A4", profile: str = "pc4", shard_size: int = 8,
+         whole: str = "A0,A4", panel: str = "",
          collect: bool = False, include_test: bool = False, practices: str = "") -> None:
     """Spawn every shard and the cost panel, then download each result and merge each configuration.
 
@@ -134,7 +135,12 @@ def main(out_dir: str, configs: str = "A0,A1,A2,A3,A4", profile: str = "pc4", sh
     output = Path(out_dir)
     if not output.is_absolute():
         raise ValueError("out-dir must be an absolute path")
-    screens = load_screens(ROOT / "data" / "dataset", include_test, practices.split(",") if practices else None)
+    sys.path.insert(0, str(ROOT))
+    from tools.emulator_hd_corpus import read_hd_corpus
+
+    archive = Path(archive_dir)
+    read_hd_corpus(archive)
+    screens = load_screens(archive, include_test, practices.split(",") if practices else None)
     by_id = {s.id: s for s in screens}
     calls_path = output / "calls.json"
     if not collect:

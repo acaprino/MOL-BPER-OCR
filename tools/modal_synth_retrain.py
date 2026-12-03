@@ -1,15 +1,13 @@
-"""End-to-end Modal retraining pipeline for OCRia-nano recognizer + LiLT on the updated BPER simulator.
+"""Capture native HD emulator screenshots and build the OCRia-nano + LiLT datasets on Modal.
 
 Stages (each persists its outputs on Modal volumes ``ocria-nano-train`` and ``bper-lilt-spike``):
     modal run tools/modal_synth_retrain.py --stage capture
-    modal run tools/modal_synth_retrain.py --stage train-rec
     modal run tools/modal_synth_retrain.py --stage ocr-dataset --rec-run h-x1.5-w1-s0
     modal run tools/modal_synth_retrain.py --stage eval-baseline
     modal run tools/modal_synth_retrain.py --stage train-lilt
     modal run tools/modal_synth_retrain.py --stage download --rec-run h-x1.5-w1-s0 --lilt-dir <remote_dir>
 
 All browser rendering, OCR, alignment, dataset sealing, and GPU training run on Modal.
-The 13 real test practices of data/dataset stay sealed (ADR 0027) and never enter any stage.
 """
 
 from __future__ import annotations
@@ -21,7 +19,6 @@ import json
 import os
 import re
 import socket
-import statistics
 import subprocess
 import sys
 import tempfile
@@ -33,17 +30,16 @@ from typing import Any
 
 import modal
 
+from tools.emulator_hd_corpus import HD_MARKER, HD_ROOT, read_hd_corpus, validate_geometry
+
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "/repo"
-SYNTH_VOL_ROOT = "/recvol/synth-v2"
-LOCAL_OUT = ROOT / "outputs" / "synth-retrain-20261201"
 OCRIA_MODEL_DIR = "/root/.cache/liteparse/models/ocria-nano"
 BASE_LILT_MODEL = "nielsr/lilt-xlm-roberta-base"
 DEFAULT_REC_RUN = "h-x1.5-w1-s0"
 DEFAULT_PROMOTED_LILT = "synth2_comb-h-x1.5-w1-s0-rw4_s7_e4048510ae85"
 DEFAULT_REALONLY_LILT = "synth2_realonly-h-x1.5-w1-s0_s7_38e2bbc5aa17"
 BASELINE_LILT_DIR = "model_5094c21c60b5febe"
-BASELINE_REC_RUN = "g-x1.5-w1-s0"
 REQUIRED_LILT_FILES = (
     "model.safetensors",
     "metrics.json",
@@ -80,6 +76,12 @@ VAL_SYNTH_PRACTICES: tuple[str, ...] = (
     "gen-003", "gen-019",
     "gen2-004", "gen2-036",
 )
+TEST_SYNTH_PRACTICES = (
+    "sim-004", "sim-010", "sim-023", "sim-032", "sim-049", "sim-058",
+    "tip-02", "tip-07", "tip-11",
+    "gen-004", "gen-012", "gen-032",
+    "gen2-007", "gen2-021", "gen2-032",
+)
 
 SEGOE_AS_SELAWIK = (
     "<?xml version='1.0'?><!DOCTYPE fontconfig SYSTEM 'fonts.dtd'><fontconfig><alias binding='same'>"
@@ -106,8 +108,9 @@ browser_image = (
     .pip_install("Pillow>=10.0.0")
     .env({"PLAYWRIGHT_MODULE": "/usr/lib/node_modules/playwright"})
     .add_local_dir(str(ROOT / "bper-emulator"), f"{REPO}/bper-emulator", ignore=["**/__pycache__/**"])
-    .add_local_dir(str(ROOT / "data" / "dataset"), f"{REPO}/data/dataset")
     .add_local_dir(str(ROOT / "src" / "training"), f"{REPO}/src/training", ignore=["**/__pycache__/**"])
+    .add_local_dir(str(ROOT / "src" / "extraction"), f"{REPO}/src/extraction", ignore=["**/__pycache__/**"])
+    .add_local_python_source("tools.emulator_hd_corpus")
 )
 
 
@@ -126,8 +129,8 @@ def _build_ocr_image() -> modal.Image:
     return (
         img.pip_install("liteparse")
         .run_commands("lit models pull ocria-nano")
-        .add_local_dir(str(ROOT / "data" / "dataset"), f"{REPO}/data/dataset")
         .add_local_dir(str(ROOT / "src" / "training"), "/root/training", ignore=["**/__pycache__/**"])
+        .add_local_python_source("tools.emulator_hd_corpus")
     )
 
 
@@ -148,14 +151,15 @@ seal_image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("Pillow>=10.0.0", "numpy", "pandas", "openpyxl>=3.1.2", "python-dotenv",
                  "langchain-core", "langchain-openai", "langchain-google-genai", "openai>=1.51.0")
-    .add_local_dir(str(ROOT / "data" / "dataset"), f"{REPO}/data/dataset")
     .add_local_dir(str(ROOT / "prompts"), f"{REPO}/prompts")
     .add_local_dir(str(ROOT / "src" / "training"), f"{REPO}/src/training", ignore=["**/__pycache__/**"])
     .add_local_dir(str(ROOT / "src" / "extraction"), f"{REPO}/src/extraction", ignore=["**/__pycache__/**"])
     .add_local_file(str(ROOT / "src" / "prompt_store.py"), f"{REPO}/src/prompt_store.py")
+    .add_local_python_source("tools.emulator_hd_corpus")
 )
 
 rec_train_image = _build_rec_train_image()
+rec_train_image = rec_train_image.add_local_python_source("tools.emulator_hd_corpus")
 
 lilt_image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -167,6 +171,7 @@ lilt_image = (
         "Path('/base-path.txt').write_text(p)\""
     )
     .add_local_dir(str(ROOT / "src" / "training"), "/root/training", ignore=["**/__pycache__/**"])
+    .add_local_python_source("tools.emulator_hd_corpus")
 )
 
 
@@ -358,37 +363,36 @@ def _decode_ctc(ids: Any, width: int, stride: int, chars: list[str]) -> str:
     return text
 
 
-def _serve_simulator(port: int, *, include_archive: bool = False, include_test: bool = False) -> subprocess.Popen[bytes]:
+def _serve_simulator(port: int) -> subprocess.Popen[bytes]:
     cmd = [
         sys.executable, "bper-emulator/serve_bper_simulator.py",
         "--db", f"/tmp/synth-{port}.sqlite3", "--port", str(port),
     ]
-    if include_archive:
-        cmd.append("--include-archive")
-    if include_test:
-        cmd.append("--include-test")
     for profile in PROFILES:
         cmd.extend(["--profiles", profile])
-    proc = subprocess.Popen(cmd, cwd=REPO)
-    for _ in range(150):
-        with socket.socket() as probe:
-            if probe.connect_ex(("127.0.0.1", port)) == 0:
-                return proc
-        if proc.poll() is not None:
-            break
-        time.sleep(0.2)
-    if proc.poll() is None:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait(timeout=5)
-    raise RuntimeError(f"Simulator did not start on port {port}")
+    with tempfile.TemporaryFile() as logs:
+        proc = subprocess.Popen(cmd, cwd=REPO, stdout=logs, stderr=subprocess.STDOUT)
+        for _ in range(150):
+            with socket.socket() as probe:
+                if probe.connect_ex(("127.0.0.1", port)) == 0:
+                    return proc
+            if proc.poll() is not None:
+                break
+            time.sleep(0.2)
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
+        logs.seek(0)
+        errors = logs.read()
+    raise RuntimeError(f"Simulator did not start on port {port}: {errors.decode(errors='replace')}")
 
 
 # ============================================================
-# Stage 1: Parallel Chrome capture on Modal -> /recvol/synth-v2/archive
+# Stage 1: Parallel native HD Chrome capture on Modal
 # ============================================================
 
 
@@ -407,7 +411,7 @@ def capture_smoke(practices: list[str]) -> dict[str, Any]:
                 "--url", f"http://127.0.0.1:{port}",
                 "--out", str(work),
                 "--practices", ",".join(practices),
-                "--reference-practices", ",".join(practices),
+                "--native-hd",
             ]
             done = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True)
             if done.returncode != 0:
@@ -431,8 +435,8 @@ def capture_smoke(practices: list[str]) -> dict[str, Any]:
 
 
 @app.function(image=browser_image, cpu=2.0, memory=4096, timeout=1800, volumes={"/recvol": rec_vol})
-def capture_shard(shard_idx: int, practices: list[str], ref_practices: list[str]) -> dict[str, Any]:
-    """Capture one shard of synthetic practices into /recvol/synth-v2/shards/<idx>."""
+def capture_shard(shard_idx: int, practices: list[str]) -> dict[str, Any]:
+    """Capture native HD Chrome screenshots for one shard of synthetic practices."""
     from PIL import Image
 
     port = 8765
@@ -445,9 +449,8 @@ def capture_shard(shard_idx: int, practices: list[str], ref_practices: list[str]
                 "--url", f"http://127.0.0.1:{port}",
                 "--out", str(work),
                 "--practices", ",".join(practices),
+                "--native-hd",
             ]
-            if ref_practices:
-                cmd.extend(["--reference-practices", ",".join(ref_practices)])
             done = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True)
             if done.returncode != 0:
                 raise RuntimeError(f"Shard {shard_idx} failed:\n{done.stdout}\n{done.stderr}")
@@ -456,8 +459,10 @@ def capture_shard(shard_idx: int, practices: list[str], ref_practices: list[str]
             server.wait(timeout=10)
 
         meta = json.loads((work / "shard.json").read_text(encoding="utf-8"))
-        archive_dir = Path(SYNTH_VOL_ROOT) / "archive"
-        shard_meta_dir = Path(SYNTH_VOL_ROOT) / "capture-shards"
+        if meta["source"] != HD_MARKER["source"]:
+            raise ValueError("Unexpected screenshot provenance in Chrome capture")
+        archive_dir = Path(HD_ROOT) / "archive"
+        shard_meta_dir = Path(HD_ROOT) / "capture-shards"
         archive_dir.mkdir(parents=True, exist_ok=True)
         shard_meta_dir.mkdir(parents=True, exist_ok=True)
         for entry in meta["screens"]:
@@ -465,9 +470,10 @@ def capture_shard(shard_idx: int, practices: list[str], ref_practices: list[str]
             dst_img = archive_dir / entry["file"]
             dst_img.parent.mkdir(parents=True, exist_ok=True)
             img_bytes = src_img.read_bytes()
-            dst_img.write_bytes(img_bytes)
             with Image.open(io.BytesIO(img_bytes)) as im:
+                validate_geometry(entry["geometry"], im.size)
                 entry["width"], entry["height"] = im.size
+            dst_img.write_bytes(img_bytes)
             entry["sha256"] = hashlib.sha256(img_bytes).hexdigest()
 
             src_txt = work / entry["text_file"]
@@ -483,7 +489,7 @@ def capture_shard(shard_idx: int, practices: list[str], ref_practices: list[str]
 
 
 @app.function(image=browser_image, cpu=2.0, memory=4096, timeout=600, volumes={"/recvol": rec_vol})
-def finalize_synthetic_archive(val_synth: list[str]) -> dict[str, Any]:
+def finalize_synthetic_archive(captured_shards: int, expected_keys: list[str]) -> dict[str, Any]:
     """Assemble pratiche.csv, schermate.csv, valori.csv, and screen_meta.json from capture shards."""
     sys.path.insert(0, f"{REPO}/src")
     from training.schema import vocabulary
@@ -491,13 +497,18 @@ def finalize_synthetic_archive(val_synth: list[str]) -> dict[str, Any]:
     rec_vol.reload()
     fields_list, csv_to_schema = vocabulary()
     label_of = {key: label.strip() for label, key in csv_to_schema.items()}
-    val_set = set(val_synth)
+    val_set = set(VAL_SYNTH_PRACTICES)
+    test_set = set(TEST_SYNTH_PRACTICES)
 
-    shard_dir = Path(SYNTH_VOL_ROOT) / "capture-shards"
-    archive_dir = Path(SYNTH_VOL_ROOT) / "archive"
+    shard_dir = Path(HD_ROOT) / "capture-shards"
+    archive_dir = Path(HD_ROOT) / "archive"
     all_screens: list[dict[str, Any]] = []
-    for path in sorted(shard_dir.glob("shard-*.json")):
-        all_screens.extend(json.loads(path.read_text(encoding="utf-8"))["screens"])
+    for index in range(captured_shards):
+        path = shard_dir / f"shard-{index:02d}.json"
+        shard = json.loads(path.read_text(encoding="utf-8"))
+        if shard["source"] != HD_MARKER["source"]:
+            raise ValueError(f"Unexpected screenshot provenance: {path}")
+        all_screens.extend(shard["screens"])
     all_screens.sort(key=lambda s: s["screen"])
 
     by_practice: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -508,6 +519,7 @@ def finalize_synthetic_archive(val_synth: list[str]) -> dict[str, Any]:
     by_kind: Counter[str] = Counter()
 
     for s in all_screens:
+        validate_geometry(s["geometry"], (s["width"], s["height"]))
         by_practice[s["practice"]].append(s)
         by_geom[s["geometry"]] += 1
         by_kind[s["kind"]] += 1
@@ -522,10 +534,19 @@ def finalize_synthetic_archive(val_synth: list[str]) -> dict[str, Any]:
         valori_rows.extend(_normalize_truth_rows(s["screen"], s["rows"], label_of))
 
     pratiche_rows: list[list[str]] = []
+    if set(expected_keys) != by_practice.keys() or len(screen_meta) != len(all_screens):
+        raise ValueError("The Chrome capture has missing practices or duplicate screens")
+    role_of = {practice: "addestramento" for practice in by_practice}
+    role_of.update(dict.fromkeys(val_set, "controllo"))
+    role_of.update(dict.fromkeys(test_set, "test"))
+    roles_by_hash: dict[str, str] = {}
+    for screen in all_screens:
+        role = role_of[screen["practice"]]
+        if roles_by_hash.setdefault(screen["sha256"], role) != role:
+            raise ValueError(f"Identical emulator screenshot crosses splits: {screen['screen']}")
     val_counts = Counter(r[0].split("/")[0] for r in valori_rows)
     for practice in sorted(by_practice):
-        role = "controllo" if practice in val_set else "addestramento"
-        pratiche_rows.append([practice, role, str(len(by_practice[practice])), str(val_counts[practice])])
+        pratiche_rows.append([practice, role_of[practice], str(len(by_practice[practice])), str(val_counts[practice])])
 
     pratiche_csv = _write_csv(archive_dir / "pratiche.csv", ["Pratica", "Ruolo", "Schermate", "Valori"], pratiche_rows)
     schermate_csv = _write_csv(
@@ -535,12 +556,14 @@ def finalize_synthetic_archive(val_synth: list[str]) -> dict[str, Any]:
     )
     valori_csv = _write_csv(archive_dir / "valori.csv", ["Schermata", "Campo", "Chiave", "Valore", "Esito"], valori_rows)
     (archive_dir / "screen_meta.json").write_text(json.dumps(screen_meta, ensure_ascii=False, indent=1), encoding="utf-8")
+    (archive_dir / "corpus.json").write_text(json.dumps(HD_MARKER), encoding="utf-8")
     rec_vol.commit()
 
     return {
         "practices": len(pratiche_rows),
         "train_practices": sum(1 for r in pratiche_rows if r[1] == "addestramento"),
         "val_synth_practices": sum(1 for r in pratiche_rows if r[1] == "controllo"),
+        "test_practices": sum(1 for r in pratiche_rows if r[1] == "test"),
         "screens": len(schermate_rows),
         "values": len(valori_rows),
         "by_geometry": dict(by_geom),
@@ -560,25 +583,21 @@ def finalize_synthetic_archive(val_synth: list[str]) -> dict[str, Any]:
 @app.function(image=ocr_image, cpu=(4.0, 4.0), memory=6144, timeout=3600, retries=2, volumes={"/recvol": rec_vol})
 def extract_synth_a1_lines(
     shard_idx: int,
-    entries: list[tuple[str, str, str]],
-    forbidden_control_values: list[str],
+    role: str,
+    screen_ids: list[str],
 ) -> dict[str, Any]:
-    """Run RapidOCR A1 on synthetic train screens and label lines against saved DOM innerText."""
+    """Label OCR line crops from one HD split using the emulator's DOM text."""
     from PIL import Image
 
     sys.path.insert(0, "/root")
     from training.ocr_runner import CONFIGS, _rapidocr_engine
 
     rec_vol.reload()
-    out_dir = Path(SYNTH_VOL_ROOT) / "emu2-shards"
+    archive_dir = Path(HD_ROOT) / "archive"
+    allowed = {shot.id: shot for shot in read_hd_corpus(archive_dir) if shot.role == role}
+    out_dir = Path(HD_ROOT) / "lines" / role
     out_path = out_dir / f"shard-{shard_idx:03d}.zip"
-    if out_path.exists():
-        rows = _read_crop_shard(out_path)
-        return {"shard": shard_idx, "screens": len(entries), "resumed": True,
-                "total_lines": 0, "kept_lines": len(rows), "dropped_forbidden": 0, "saved_crops": len(rows)}
     page_reader, _ = _rapidocr_engine(CONFIGS["A1"], {"intra_op": 4, "inter_op": 1})
-    archive_dir = Path(SYNTH_VOL_ROOT) / "archive"
-    forbidden = set(forbidden_control_values)
 
     def page_index(page_text: str) -> tuple[str, str, list[int]]:
         norm = " ".join(page_text.split())
@@ -596,25 +615,21 @@ def extract_synth_a1_lines(
         return norm[origin[start]:origin[start + len(key) - 1] + 1]
 
     rows: list[tuple[str, bytes, str]] = []
-    total_lines, kept_lines, dropped_forbidden = 0, 0, 0
-    for screen_id, rel_img, rel_txt in entries:
-        img_path = archive_dir / rel_img
-        txt_path = archive_dir / rel_txt
+    for screen_id in screen_ids:
+        shot = allowed[screen_id]
+        img_path = archive_dir / shot.file
+        txt_path = archive_dir / "texts" / f"{screen_id}.txt"
         items = page_reader(img_path)
         norm, flat, origin = page_index(txt_path.read_text(encoding="utf-8"))
         with Image.open(img_path) as pic:
+            if pic.size != shot.size:
+                raise ValueError(f"Unexpected emulator screenshot size: {shot.file} ({pic.size})")
             rgb = pic.convert("RGB")
             w, h = rgb.size
             for line_no, (reading, _score, quad) in enumerate(items):
-                total_lines += 1
                 label = label_of(reading, norm, flat, origin)
                 if label is None:
                     continue
-                flat_label = "".join(label.split())
-                if any(f in flat_label for f in forbidden):
-                    dropped_forbidden += 1
-                    continue
-                kept_lines += 1
                 xs, ys = [p[0] for p in quad], [p[1] for p in quad]
                 x0, y0 = max(0, round(min(xs)) - 2), max(0, round(min(ys)) - 2)
                 x1, y1 = min(w, round(max(xs)) + 2), min(h, round(max(ys)) + 2)
@@ -624,98 +639,42 @@ def extract_synth_a1_lines(
                 rgb.crop((x0, y0, x1, y1)).save(buf, "PNG")
                 rows.append((f"{screen_id}/{line_no:03d}", buf.getvalue(), label))
 
-    _write_crop_shard(out_dir / f"shard-{shard_idx:03d}.zip", rows)
+    _write_crop_shard(out_path, rows)
     rec_vol.commit()
     return {
-        "shard": shard_idx, "screens": len(entries),
-        "total_lines": total_lines, "kept_lines": kept_lines,
-        "dropped_forbidden": dropped_forbidden, "saved_crops": len(rows),
+        "role": role, "file": out_path.name, "screens": len(screen_ids), "crops": len(rows),
     }
 
 
-@app.function(image=ocr_image, cpu=2.0, memory=8192, timeout=1200, volumes={"/recvol": rec_vol})
-def consolidate_emu2_crops(dataset_name: str = "emu2", max_copies: int = 5, part_size: int = 4000) -> dict[str, Any]:
-    """Deduplicate crops to at most ``max_copies`` per distinct label and stash as /recvol/data/<name>-NNN.zip."""
+@app.function(image=ocr_image, cpu=2.0, memory=4096, timeout=3600, volumes={"/recvol": rec_vol})
+def build_hd_line_datasets() -> dict[str, Any]:
     rec_vol.reload()
-    shard_dir = Path(SYNTH_VOL_ROOT) / "emu2-shards"
-    copies: Counter[str] = Counter()
-    selected: list[tuple[str, bytes, str]] = []
-    total_raw = 0
-    for path in sorted(shard_dir.glob("shard-*.zip")):
-        for name, png_bytes, label in _read_crop_shard(path):
-            total_raw += 1
-            if copies[label] >= max_copies:
-                continue
-            copies[label] += 1
-            selected.append((name, png_bytes, label))
-
-    data_dir = Path("/recvol/data")
-    data_dir.mkdir(parents=True, exist_ok=True)
-    for old in data_dir.glob(f"{dataset_name}-*.zip"):
-        old.unlink()
-    parts = [selected[i:i + part_size] for i in range(0, len(selected), part_size)]
-    for idx, part in enumerate(parts):
-        _write_crop_shard(data_dir / f"{dataset_name}-{idx:03d}.zip", part)
-    rec_vol.commit()
-    return {
-        "dataset_name": dataset_name, "total_raw": total_raw,
-        "selected_crops": len(selected), "distinct_labels": len(copies), "parts": len(parts),
-    }
-
-
-@app.function(image=ocr_image, cpu=1.0, memory=4096, timeout=4 * 3600, volumes={"/recvol": rec_vol})
-def run_train_rec_pipeline(
-    train_entries: list[tuple[str, str, str]],
-    forbidden: list[str],
-    real_train: list[tuple[str, bytes, str]],
-    real_val: list[tuple[str, bytes, str, bool]],
-    rec_prefix: str = "h",
-) -> dict[str, Any]:
-    """Orchestrate Stage 2 fully inside Modal so local Wi-Fi drops cannot cancel jobs."""
-    import shutil
-
-    rec_vol.reload()
-    shard_size = max(1, -(-len(train_entries) // 50))
-    shards = [train_entries[i:i + shard_size] for i in range(0, len(train_entries), shard_size)]
-    shard_dir = Path(SYNTH_VOL_ROOT) / "emu2-shards"
-    meta_file = shard_dir / "plan.json"
-    plan = {"count": len(shards), "screens": len(train_entries)}
-    if shard_dir.exists() and (not meta_file.exists() or json.loads(meta_file.read_text(encoding="utf-8")) != plan):
-        shutil.rmtree(shard_dir)
-    shard_dir.mkdir(parents=True, exist_ok=True)
-    meta_file.write_text(json.dumps(plan), encoding="utf-8")
-    rec_vol.commit()
-    print(f"[Modal] A1 over {len(train_entries)} synthetic train screens in {len(shards)} shards", flush=True)
-    a1_stats = list(extract_synth_a1_lines.starmap([(idx, chunk, forbidden) for idx, chunk in enumerate(shards)]))
-    print(f"[Modal] A1 done: kept={sum(s['kept_lines'] for s in a1_stats)}, dropped={sum(s['dropped_forbidden'] for s in a1_stats)}", flush=True)
-    stash_info = consolidate_emu2_crops.remote("emu2", 5, 4000)
-    print(f"[Modal] Stashed emu2: {stash_info}", flush=True)
-    calls = [
-        (f"{rec_prefix}-x1.5-w1-s{seed}", real_train, real_val, "emu2", 25, 3e-5, seed, 1.5, 1)
-        for seed in (0, 1, 2)
+    root = Path(HD_ROOT)
+    splits: dict[str, list[str]] = defaultdict(list)
+    for shot in read_hd_corpus(root / "archive"):
+        splits[shot.role].append(shot.id)
+    jobs = [
+        (index, role, ids[start:start + 25])
+        for role, ids in sorted(splits.items())
+        for index, start in enumerate(range(0, len(ids), 25))
     ]
-    replies = list(train_ocria_rec.starmap(calls))
-    summary = {"a1_stats": a1_stats, "stash": stash_info, "runs": replies}
-    out_path = Path(SYNTH_VOL_ROOT) / f"rec_train_{rec_prefix}_summary.json"
-    out_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    report = {"image_corpus": HD_MARKER, "shards": list(extract_synth_a1_lines.starmap(jobs))}
+    rec_vol.reload()
+    _write_json(root / "lines" / "manifest.json", report)
     rec_vol.commit()
-    return summary
+    return report
 
 
 @app.function(image=rec_train_image, gpu=["A10G", "L4", "L40S"], cpu=8.0, memory=16384, timeout=4 * 3600,
               retries=1, volumes={"/recvol": rec_vol})
 def train_ocria_rec(
     run: str,
-    train_set: list[tuple[str, bytes, str]],
-    val_set: list[tuple[str, bytes, str, bool]],
-    extra: str = "emu2",
     epochs: int = 25,
     lr: float = 3e-5,
     seed: int = 0,
     stretch: float = 1.5,
-    real_weight: int = 1,
 ) -> dict[str, Any]:
-    """Train 7-bit quantized OCRia-nano rec_latin on real + updated emulator lines (same verified recipe as g-*)."""
+    """Train OCRia-nano on HD emulator line crops, using the control split for selection."""
     import numpy as np
     import onnxruntime as ort
     import torch
@@ -725,6 +684,12 @@ def train_ocria_rec(
     if not Path("/root/rec_port_modal.py").is_file():
         raise FileNotFoundError("rec_port_modal.py was not mounted; place it at outputs/ocria-nano-bench/scripts/rec_port_modal.py")
     import rec_port_modal as port
+
+    rec_vol.reload()
+    line_dir = Path(HD_ROOT) / "lines"
+    manifest = json.loads((line_dir / "manifest.json").read_text(encoding="utf-8"))
+    if manifest["image_corpus"] != HD_MARKER:
+        raise ValueError("OCRia-nano training requires line crops from the HD emulator corpus")
 
     began = time.time()
     torch.manual_seed(seed)
@@ -747,13 +712,22 @@ def train_ocria_rec(
     usable = lambda rows: [(grey(d), squash(label)) for _, d, label in rows
                            if squash(label) and all(c in index for c in squash(label))]
 
-    kept = [(g, label, False) for g, label in usable(train_set)] * real_weight
-    real_crops = len(kept)
-    if extra:
-        rec_vol.reload()
-        for part in sorted(Path("/recvol/data").glob(f"{extra}-*.zip")):
-            kept += [(g, label, True) for g, label in usable(_read_crop_shard(part))]
-    val = [(_line_preprocess(grey(d), stretch=stretch), squash(label), unseen) for _, d, label, unseen in val_set]
+    copies: Counter[str] = Counter()
+    kept = []
+    val = []
+    for role in ("addestramento", "controllo"):
+        for shard in manifest["shards"]:
+            if shard["role"] != role:
+                continue
+            file = _validate_safe_name(shard["file"], "line shard")
+            for pixels, label in usable(_read_crop_shard(line_dir / role / file)):
+                if role == "controllo":
+                    val.append((_line_preprocess(pixels, stretch=stretch), label, label not in copies))
+                elif copies[label] < 5:
+                    kept.append((pixels, label, True))
+                    copies[label] += 1
+    if not kept or not val:
+        raise ValueError("Both training and control must have usable HD emulator line crops")
 
     def read_val() -> list[str]:
         out = [""] * len(val)
@@ -774,7 +748,7 @@ def train_ocria_rec(
                 "val_unseen": round(sum(unseen) / max(1, len(unseen)), 4)}
 
     history = [{"epoch": 0, **measure()}]
-    print(run, "crops:", len(kept), "real:", real_crops, "extra:", len(kept) - real_crops, history[-1], flush=True)
+    print(run, "HD emulator crops:", len(kept), history[-1], flush=True)
     optimizer = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=0.0)
     schedule = torch.optim.lr_scheduler.OneCycleLR(
         optimizer, max_lr=lr, total_steps=epochs * -(-len(kept) // 32), pct_start=0.1,
@@ -813,8 +787,8 @@ def train_ocria_rec(
     onnx_sha = hashlib.sha256(onnx_path.read_bytes()).hexdigest()
     meta = {
         "run": run, "stretch": stretch, "seed": seed, "epochs": epochs, "lr": lr,
-        "best_epoch": epochs, "max_width": 4096, "extra": extra, "real_weight": real_weight,
-        "extra_crops": len(kept) - real_crops, "real_crops": real_crops, "sha256": onnx_sha,
+        "best_epoch": epochs, "max_width": 4096, "image_corpus": HD_MARKER,
+        "training_crops": len(kept), "validation_crops": len(val), "sha256": onnx_sha,
     }
     (folder / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
     rec_vol.commit()
@@ -846,12 +820,12 @@ def train_ocria_rec(
 
 
 # ============================================================
-# Stage 3: OCR pair over real + synthetic archives, then build sealed LiLT datasets
+# Stage 3: OCR pair over the HD archive, then build sealed LiLT datasets
 # ============================================================
 
 
 @app.function(image=ocr_image, cpu=(4.0, 4.0), memory=6144, timeout=3600, retries=2, volumes={"/recvol": rec_vol})
-def read_pair_shard(rec_run: str, source_root: str, items: list[tuple[str, str]]) -> dict[str, Any]:
+def read_pair_shard(rec_run: str, items: list[tuple[str, str]]) -> dict[str, Any]:
     """Read screens with PP-OCRv6 small detector + trained rec_latin ONNX at the run's stretch."""
     import numpy as np
     import onnxruntime as ort
@@ -871,10 +845,13 @@ def read_pair_shard(rec_run: str, source_root: str, items: list[tuple[str, str]]
     session = ort.InferenceSession(f"/recvol/{rec_run}/rec_latin.onnx", options, providers=["CPUExecutionProvider"])
     stride = 64 // session.run(["ids"], {"x": np.ones((1, 1, 32, 64), np.float32)})[0].shape[1]
 
-    base = Path(source_root)
+    base = Path(HD_ROOT) / "archive"
+    expected = {(shot.id.replace("/", "__"), shot.file): shot.size for shot in read_hd_corpus(base)}
     cache: dict[str, Any] = {}
     for screen_id, rel_file in items:
         with Image.open(base / rel_file) as img:
+            if img.size != expected[screen_id, rel_file]:
+                raise ValueError(f"Unexpected emulator screenshot size: {rel_file} ({img.size})")
             rgb = img.convert("RGB")
             pixels = np.asarray(rgb)
             grey = np.asarray(rgb.convert("L"))
@@ -903,81 +880,43 @@ def read_pair_shard(rec_run: str, source_root: str, items: list[tuple[str, str]]
     return cache
 
 
-@app.function(image=ocr_image, cpu=2.0, memory=12288, timeout=3600, volumes={"/recvol": rec_vol})
-def run_ocr_dataset_pipeline(
-    rec_run: str,
-    real_items: list[tuple[str, str]],
-    synth_items: list[tuple[str, str]],
-) -> dict[str, Any]:
-    """Run parallel pair-OCR on real + synthetic screens and seal both datasets fully inside Modal."""
-    real_shards = [real_items[i:i + 25] for i in range(0, len(real_items), 25)]
-    synth_shards = [synth_items[i:i + 80] for i in range(0, len(synth_items), 80)]
-    jobs = (
-        [(rec_run, f"{REPO}/data/dataset", chunk) for chunk in real_shards]
-        + [(rec_run, f"{SYNTH_VOL_ROOT}/archive", chunk) for chunk in synth_shards]
-    )
-    print(f"[Modal] Reading {len(real_items)} real + {len(synth_items)} synth screens in {len(jobs)} shards with {rec_run}", flush=True)
-    replies = list(read_pair_shard.starmap(jobs))
-    real_cache: dict[str, Any] = {}
-    for part in replies[:len(real_shards)]:
-        real_cache.update(part)
-    synth_cache: dict[str, Any] = {}
-    for part in replies[len(real_shards):]:
-        synth_cache.update(part)
-    built = build_sealed_datasets.remote(rec_run, real_cache, synth_cache)
-    built["real_median_s"] = round(statistics.median(e["seconds"] for e in real_cache.values()), 3)
-    built["synth_median_s"] = round(statistics.median(e["seconds"] for e in synth_cache.values()), 3)
-    built["real_cache"] = real_cache
-    return built
-
-
-@app.function(image=seal_image, cpu=16.0, memory=16384, timeout=3600, volumes={"/recvol": rec_vol})
-def build_sealed_datasets(
-    rec_run: str,
-    real_cache: dict[str, Any] | None = None,
-    synth_cache: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Save OCR caches (or reuse existing ones on volume) and build sealed datasets across 16 CPUs."""
+@app.function(image=seal_image, cpu=8.0, memory=12288, timeout=3600, volumes={"/recvol": rec_vol})
+def build_hd_ocr_datasets(rec_run: str, reuse_ocr: bool = False) -> dict[str, Any]:
+    """Create LiLT training/validation and held-out evaluation bundles from the HD corpus."""
     sys.path.insert(0, f"{REPO}/src")
-    from extraction.normalization import normalize_ndg  # fail fast before aligning
-    from training.dataset import build_dataset
+    from training.dataset import build_dataset, ocr_screens, read_archive
 
+    _validate_safe_name(rec_run, "rec_run")
     rec_vol.reload()
-    root = Path(SYNTH_VOL_ROOT)
-    real_cache_path = root / f"ocr-real-{rec_run}.json"
-    synth_cache_path = root / f"ocr-synth-{rec_run}.json"
-    if real_cache is not None:
-        real_cache_path.write_text(json.dumps(real_cache, ensure_ascii=False), encoding="utf-8")
-    if synth_cache is not None:
-        synth_cache_path.write_text(json.dumps(synth_cache, ensure_ascii=False), encoding="utf-8")
-
-    combined_dir = root / f"dataset-combined-{rec_run}"
-    real_only_dir = root / f"dataset-real-only-{rec_run}"
-    for d in (combined_dir, real_only_dir):
-        if d.exists():
-            import shutil
-            shutil.rmtree(d)
-
-    real_archive = Path(f"{REPO}/data/dataset")
-    synth_archive = root / "archive"
-    manifest_combined = build_dataset(
-        real_archive, real_cache_path, combined_dir,
-        include_test=False, extra_archive=synth_archive, extra_ocr=synth_cache_path, workers=16,
-    )
-    manifest_real = build_dataset(
-        real_archive, real_cache_path, real_only_dir, include_test=False, workers=16,
-    )
+    root = Path(HD_ROOT)
+    archive_dir = root / "archive"
+    shots = read_hd_corpus(archive_dir)
+    scored = set(ocr_screens(read_archive(archive_dir), include_test=True))
+    items = [(shot.id.replace("/", "__"), shot.file) for shot in shots if shot.id.replace("/", "__") in scored]
+    jobs = [(rec_run, items[i:i + 30]) for i in range(0, len(items), 30)]
+    if reuse_ocr:
+        cache = {
+            key: value
+            for mode in ("train", "test")
+            for key, value in json.loads((root / f"ocr-{mode}-{rec_run}.json").read_text(encoding="utf-8")).items()
+        }
+    else:
+        print(f"Reading {len(items)} native HD emulator screens with OCRia-nano", flush=True)
+        cache = {key: value for shard in read_pair_shard.starmap(jobs) for key, value in shard.items()}
+    test_ids = {shot.id.replace("/", "__") for shot in shots if shot.role == "test"}
+    result: dict[str, Any] = {}
+    for mode, include_test in (("train", False), ("test", True)):
+        entries = {key: value for key, value in cache.items() if (key in test_ids) == include_test}
+        cache_path = root / f"ocr-{mode}-{rec_run}.json"
+        _write_json(cache_path, entries)
+        destination = root / f"dataset-{mode}-{rec_run}"
+        manifest = build_dataset(
+            archive_dir, cache_path, destination, include_test=include_test,
+            workers=8, archive_source="synthetic", image_corpus=HD_MARKER, test_only=include_test,
+        )
+        result[mode] = {"path": str(destination), "manifest": manifest}
     rec_vol.commit()
-    return {
-        "combined_dir": str(combined_dir),
-        "real_only_dir": str(real_only_dir),
-        "manifest_combined": manifest_combined,
-        "manifest_real": manifest_real,
-        "coverage_combined": json.loads((combined_dir / "coverage.json").read_text(encoding="utf-8")),
-        "coverage_real": json.loads((real_only_dir / "coverage.json").read_text(encoding="utf-8")),
-        "alignment_real_csv": (real_only_dir / "alignment_report.csv").read_text(encoding="utf-8-sig"),
-        "alignment_combined_csv": (combined_dir / "alignment_report.csv").read_text(encoding="utf-8-sig"),
-    }
+    return result
 
 
 # ============================================================
@@ -1043,7 +982,6 @@ def evaluate_checkpoint(
     remote_model_dir: str,
     dataset_dir: str,
     splits: list[str] | None = None,
-    meta_file: str | None = None,
 ) -> dict[str, Any]:
     """Evaluate any checkpoint on bper-lilt-spike over requested splits of a dataset on rec_vol."""
     import torch
@@ -1058,7 +996,10 @@ def evaluate_checkpoint(
     ds = Path(dataset_dir)
     examples = json.loads((ds / "examples.json").read_text(encoding="utf-8"))
     roles = json.loads((ds / "roles.json").read_text(encoding="utf-8"))
-    meta_path = Path(meta_file) if meta_file else (Path(SYNTH_VOL_ROOT) / "archive" / "screen_meta.json")
+    manifest = json.loads((ds / "manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("image_corpus") != HD_MARKER:
+        raise ValueError("LiLT evaluation requires native HD emulator screenshots")
+    meta_path = Path(HD_ROOT) / "archive" / "screen_meta.json"
     screen_meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
 
     model_path = Path("/liltvol") / remote_model_dir
@@ -1081,158 +1022,6 @@ def evaluate_checkpoint(
     return out
 
 
-# ============================================================
-# Stage 6: Blind test on the 13 real test practices (clean simulator renders + original video PNGs)
-# ============================================================
-
-
-@app.function(image=browser_image, cpu=2.0, memory=4096, timeout=1800, volumes={"/recvol": rec_vol})
-def capture_real_test_sim() -> dict[str, Any]:
-    """Render crisp wide (1912x1012) + reference (842x617) screenshots of the 13 real test practices via bper-emulator."""
-    import shutil
-    from PIL import Image
-
-    sys.path.insert(0, f"{REPO}/bper-emulator")
-    sys.path.insert(0, f"{REPO}/src")
-    from bper_archive import archive_profiles
-    from training.schema import vocabulary
-
-    test_keys = [p["key"] for p in archive_profiles(include_test=True) if p["role"] == "test"]
-    port = 8765
-    server = _serve_simulator(port, include_archive=True, include_test=True)
-    with tempfile.TemporaryDirectory(prefix="real-test-sim-") as tmp_dir:
-        work = Path(tmp_dir)
-        try:
-            cmd = [
-                "node", "bper-emulator/capture_training_archive.cjs",
-                "--url", f"http://127.0.0.1:{port}",
-                "--out", str(work),
-                "--practices", ",".join(test_keys),
-                "--reference-practices", ",".join(test_keys),
-                "--include-test",
-            ]
-            done = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True)
-            if done.returncode != 0:
-                raise RuntimeError(f"Real-test simulator capture failed:\n{done.stdout}\n{done.stderr}")
-        finally:
-            server.terminate()
-            server.wait(timeout=10)
-
-        meta = json.loads((work / "shard.json").read_text(encoding="utf-8"))
-        _, csv_to_schema = vocabulary()
-        label_of = {key: label.strip() for label, key in csv_to_schema.items()}
-        archive_dir = Path(SYNTH_VOL_ROOT) / "real-test-sim"
-        if archive_dir.exists():
-            shutil.rmtree(archive_dir)
-        archive_dir.mkdir(parents=True, exist_ok=True)
-
-        schermate_rows: list[list[str]] = []
-        valori_rows: list[list[str]] = []
-        screen_meta: dict[str, dict[str, Any]] = {}
-        by_practice: dict[str, int] = Counter()
-        val_counts: dict[str, int] = Counter()
-        items: list[tuple[str, str]] = []
-
-        for s in sorted(meta["screens"], key=lambda x: x["screen"]):
-            kept_rows = _normalize_truth_rows(s["screen"], s["rows"], label_of)
-            if not any(r[4] in ("TRASCRITTO", "VUOTO", "NON VISIBILE") for r in kept_rows):
-                continue
-            src_img = work / s["file"]
-            dst_img = archive_dir / s["file"]
-            dst_img.parent.mkdir(parents=True, exist_ok=True)
-            img_bytes = src_img.read_bytes()
-            dst_img.write_bytes(img_bytes)
-            with Image.open(io.BytesIO(img_bytes)) as im:
-                w, h = im.size
-            sha = hashlib.sha256(img_bytes).hexdigest()
-            schermate_rows.append([
-                s["screen"], s["practice"], s["page"], s["numero"], s["variant"],
-                s["file"], sha, str(w), str(h),
-            ])
-            valori_rows.extend(kept_rows)
-            by_practice[s["practice"]] += 1
-            val_counts[s["practice"]] += len(kept_rows)
-            sid = s["screen"].replace("/", "__")
-            screen_meta[sid] = {
-                "practice": s["practice"], "page": s["page"], "variant": s["variant"],
-                "geometry": s["geometry"], "kind": s["kind"],
-            }
-            items.append((sid, s["file"]))
-
-        pratiche_rows = [[p, "test", str(by_practice[p]), str(val_counts[p])] for p in sorted(by_practice)]
-        _write_csv(archive_dir / "pratiche.csv", ["Pratica", "Ruolo", "Schermate", "Valori"], pratiche_rows)
-        _write_csv(
-            archive_dir / "schermate.csv",
-            ["Schermata", "Pratica", "Pagina", "Numero", "Variante", "File", "SHA256", "Larghezza", "Altezza"],
-            schermate_rows,
-        )
-        _write_csv(archive_dir / "valori.csv", ["Schermata", "Campo", "Chiave", "Valore", "Esito"], valori_rows)
-        (archive_dir / "screen_meta.json").write_text(json.dumps(screen_meta, ensure_ascii=False, indent=2), encoding="utf-8")
-        rec_vol.commit()
-        return {
-            "archive_dir": str(archive_dir),
-            "meta_file": str(archive_dir / "screen_meta.json"),
-            "practices": sorted(by_practice),
-            "screens": len(items),
-            "rows": len(valori_rows),
-            "items": items,
-        }
-
-
-@app.function(image=seal_image, cpu=8.0, memory=12288, timeout=1800, volumes={"/recvol": rec_vol})
-def build_real_test_bundles(
-    rec_run: str,
-    baseline_rec_run: str,
-    orig_test_h: dict[str, Any],
-    orig_test_g: dict[str, Any],
-    sim_test_h: dict[str, Any],
-) -> dict[str, Any]:
-    """Seal test-only evaluation bundles for original real PNGs (h & g) and clean simulator renders (h)."""
-    import shutil
-
-    sys.path.insert(0, f"{REPO}/src")
-    from extraction.normalization import normalize_ndg  # fail fast
-    from training.dataset import build_dataset
-
-    rec_vol.reload()
-    root = Path(SYNTH_VOL_ROOT) / "test-eval"
-    if root.exists():
-        shutil.rmtree(root)
-    root.mkdir(parents=True, exist_ok=True)
-
-    # Merge the 91 newly read real test screens with the already-saved 149 train+val OCR caches.
-    full_h = json.loads((Path(SYNTH_VOL_ROOT) / f"ocr-real-{rec_run}.json").read_text(encoding="utf-8"))
-    full_h.update(orig_test_h)
-    full_g = json.loads((Path(SYNTH_VOL_ROOT) / f"ocr-real-{baseline_rec_run}.json").read_text(encoding="utf-8"))
-    full_g.update(orig_test_g)
-
-    orig_h_ocr = root / f"ocr-orig-all-{rec_run}.json"
-    orig_g_ocr = root / f"ocr-orig-all-{baseline_rec_run}.json"
-    sim_h_ocr = root / f"ocr-sim-test-{rec_run}.json"
-    orig_h_ocr.write_text(json.dumps(full_h, ensure_ascii=False), encoding="utf-8")
-    orig_g_ocr.write_text(json.dumps(full_g, ensure_ascii=False), encoding="utf-8")
-    sim_h_ocr.write_text(json.dumps(sim_test_h, ensure_ascii=False), encoding="utf-8")
-
-    real_archive = Path(f"{REPO}/data/dataset")
-    sim_archive = Path(SYNTH_VOL_ROOT) / "real-test-sim"
-    orig_h_dir = root / "ds-orig-h"
-    orig_g_dir = root / "ds-orig-g"
-    sim_h_dir = root / "ds-sim-h"
-
-    m_orig_h = build_dataset(real_archive, orig_h_ocr, orig_h_dir, include_test=True, workers=8)
-    m_orig_g = build_dataset(real_archive, orig_g_ocr, orig_g_dir, include_test=True, workers=8)
-    m_sim_h = build_dataset(sim_archive, sim_h_ocr, sim_h_dir, include_test=True, workers=8)
-    rec_vol.commit()
-    return {
-        "orig_h_dir": str(orig_h_dir),
-        "orig_g_dir": str(orig_g_dir),
-        "sim_h_dir": str(sim_h_dir),
-        "manifest_orig_h": {"screens": m_orig_h["screens"], "supervision": m_orig_h["supervision_counts"]},
-        "manifest_orig_g": {"screens": m_orig_g["screens"], "supervision": m_orig_g["supervision_counts"]},
-        "manifest_sim_h": {"screens": m_sim_h["screens"], "supervision": m_sim_h["supervision_counts"]},
-    }
-
-
 @app.function(image=lilt_image, cpu=1.0, memory=4096, timeout=4 * 3600,
               volumes={"/recvol": rec_vol, "/liltvol": lilt_vol})
 def run_train_lilt_pipeline(
@@ -1244,7 +1033,7 @@ def run_train_lilt_pipeline(
     calls = [train_lilt_run.spawn(*job) for job in jobs]
     replies = [call.get() for call in calls]
     rec_vol.reload()
-    out_path = Path(SYNTH_VOL_ROOT) / f"{summary_name}.json"
+    out_path = Path(HD_ROOT) / f"{summary_name}.json"
     out_path.write_text(json.dumps(replies, ensure_ascii=False, indent=2), encoding="utf-8")
     rec_vol.commit()
     print(f"[Modal] Saved {out_path} ({len(replies)} runs)", flush=True)
@@ -1276,8 +1065,10 @@ def train_lilt_run(
     examples = json.loads((ds / "examples.json").read_text(encoding="utf-8"))
     roles = json.loads((ds / "roles.json").read_text(encoding="utf-8"))
     manifest = json.loads((ds / "manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("image_corpus") != HD_MARKER or manifest["include_test"]:
+        raise ValueError("LiLT training requires an HD emulator bundle with the test split sealed")
     validate_reviewed_dataset(examples, roles, manifest)
-    meta_path = Path(SYNTH_VOL_ROOT) / "archive" / "screen_meta.json"
+    meta_path = Path(HD_ROOT) / "archive" / "screen_meta.json"
     screen_meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
 
     remote_dir = _lilt_run_id(
@@ -1348,7 +1139,7 @@ def train_lilt_run(
             model_files=result["model_files"],
         )
 
-    runs_dir = Path(SYNTH_VOL_ROOT) / "runs"
+    runs_dir = Path(HD_ROOT) / "runs"
     runs_dir.mkdir(parents=True, exist_ok=True)
     (runs_dir / f"{remote_dir}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     rec_vol.commit()
@@ -1361,8 +1152,8 @@ def train_lilt_run(
 # ============================================================
 
 
-def _local_synthetic_keys() -> tuple[list[str], list[str]]:
-    """Read the 150 synthetic practice keys and select the 60 practices that also capture reference geometry."""
+def _local_synthetic_keys() -> list[str]:
+    """Read the synthetic practice catalog and verify the split assignments."""
     sys.path.insert(0, str(ROOT / "bper-emulator"))
     from bper_simulator_catalog import ensure_database, read_catalog
 
@@ -1371,46 +1162,11 @@ def _local_synthetic_keys() -> tuple[list[str], list[str]]:
         ensure_database(tmp_db)
         cat = read_catalog(tmp_db, False, profiles=[ROOT / p for p in PROFILES])
     keys = [p["key"] for p in cat["practices"]]
-    val_set = set(VAL_SYNTH_PRACTICES)
-    # Reference geometry (842x617): all 15 val_synth + all tip-* + demo + every 4th remaining practice (~60 total).
-    others = [k for k in keys if k not in val_set and not k.startswith("tip-") and k != "demo"]
-    ref_keys = sorted(val_set | {k for k in keys if k.startswith("tip-") or k == "demo"} | set(others[::4]))
-    return keys, ref_keys
-
-
-def _control_only_values() -> list[str]:
-    with (ROOT / "data" / "dataset" / "pratiche.csv").open(encoding="utf-8-sig", newline="") as handle:
-        roles = {r["Pratica"]: r["Ruolo"] for r in csv.DictReader(handle, delimiter=";")}
-    values: dict[str, set[str]] = {"controllo": set(), "addestramento": set()}
-    with (ROOT / "data" / "dataset" / "valori.csv").open(encoding="utf-8-sig", newline="") as handle:
-        for row in csv.DictReader(handle, delimiter=";"):
-            role = roles.get(row["Schermata"].split("/")[0])
-            flat = "".join(row["Valore"].split())
-            if role in values and len(flat) >= 4:
-                values[role].add(flat)
-    return sorted(values["controllo"] - values["addestramento"])
-
-
-def _load_real_line_crops() -> tuple[list[tuple[str, bytes, str]], list[tuple[str, bytes, str, bool]]]:
-    bench = ROOT / "outputs" / "ocria-nano-bench"
-    squash = lambda t: " ".join(t.split())
-    train_rows: list[tuple[str, bytes, str]] = []
-    val_raw: list[tuple[str, bytes, str]] = []
-    with (bench / "lines" / "lines.csv").open(encoding="utf-8-sig", newline="") as handle:
-        for row in csv.DictReader(handle, delimiter=";"):
-            if row["tier"] == "own":
-                continue
-            path = bench / "lines" / "crops" / row["screen"] / f"{int(row['line']):03d}.png"
-            if not path.exists():
-                continue
-            name = f"gt/{row['screen']}/{row['line']}"
-            if row["split"] == "train":
-                train_rows.append((name, path.read_bytes(), row["label"]))
-            elif row["split"] == "val":
-                val_raw.append((name, path.read_bytes(), row["label"]))
-    seen = {squash(lbl) for _, _, lbl in train_rows}
-    val_rows = [(n, d, lbl, squash(lbl) not in seen) for n, d, lbl in val_raw]
-    return train_rows, val_rows
+    val_set, test_set = set(VAL_SYNTH_PRACTICES), set(TEST_SYNTH_PRACTICES)
+    missing = (val_set | test_set) - set(keys)
+    if val_set & test_set or missing:
+        raise ValueError(f"Invalid emulator split keys: {sorted(missing or val_set & test_set)}")
+    return keys
 
 
 def _write_json(path: Path, value: Any) -> None:
@@ -1418,183 +1174,85 @@ def _write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def _save_dataset_outputs(rec_run: str, built: dict[str, Any]) -> None:
-    ds_out = LOCAL_OUT / f"datasets-{rec_run}"
-    ds_out.mkdir(parents=True, exist_ok=True)
-    for key in ("manifest_combined", "manifest_real", "coverage_combined", "coverage_real"):
-        _write_json(ds_out / f"{key}.json", built[key])
-    (ds_out / "alignment_real.csv").write_text(built["alignment_real_csv"], encoding="utf-8-sig")
-    (ds_out / "alignment_combined.csv").write_text(built["alignment_combined_csv"], encoding="utf-8-sig")
-    mc, mr = built["manifest_combined"], built["manifest_real"]
-    print("REAL-ONLY:", mr["screens"], "screens,", mr["supervision_counts"], "missing_train:", mr["fields_without_supervised_training_examples"], flush=True)
-    print("COMBINED :", mc["screens"], "screens,", mc["supervision_counts"], "missing_train:", mc["fields_without_supervised_training_examples"], flush=True)
+@app.function(image=browser_image, cpu=1.0, memory=4096, timeout=3600, volumes={"/recvol": rec_vol})
+def capture_hd_corpus(keys: list[str]) -> dict[str, Any]:
+    rec_vol.reload()
+    if (Path(HD_ROOT) / "archive" / "corpus.json").exists():
+        raise FileExistsError(f"Emulator corpus already published at {HD_ROOT}. Use a new version for a new capture.")
+    shards = [keys[i:i + 10] for i in range(0, len(keys), 10)]
+    list(capture_shard.starmap(list(enumerate(shards))))
+    return finalize_synthetic_archive.remote(len(shards), keys)
 
 
 def _stage_capture() -> None:
-    keys, ref_keys = _local_synthetic_keys()
-    ref_set = set(ref_keys)
-    shards = [keys[i:i + 10] for i in range(0, len(keys), 10)]
-    print(f"Capturing {len(keys)} synthetic practices ({len(ref_keys)} also reference, {len(VAL_SYNTH_PRACTICES)} val_synth) in {len(shards)} Modal shards", flush=True)
-    results = list(capture_shard.starmap([(idx, chunk, [k for k in chunk if k in ref_set]) for idx, chunk in enumerate(shards)]))
-    print(f"Shards done: {sum(r['screens'] for r in results)} screens", flush=True)
-    summary = finalize_synthetic_archive.remote(list(VAL_SYNTH_PRACTICES))
-    meta_dir = LOCAL_OUT / "archive-meta"
+    keys = _local_synthetic_keys()
+    call = capture_hd_corpus.spawn(keys)
+    print(f"Capturing {len(keys)} HD emulator practices. Modal call: {call.object_id}", flush=True)
+    summary = call.get()
+    meta_dir = ROOT / "outputs" / "emulator-hd-v1" / "archive-meta"
     meta_dir.mkdir(parents=True, exist_ok=True)
     for name in ("pratiche_csv", "schermate_csv", "valori_csv"):
         (meta_dir / name.replace("_csv", ".csv")).write_text(summary.pop(name), encoding="utf-8-sig")
     _write_json(meta_dir / "screen_meta.json", summary.pop("screen_meta"))
+    _write_json(meta_dir / "corpus.json", HD_MARKER)
     _write_json(meta_dir / "capture_summary.json", summary)
     print(json.dumps(summary, ensure_ascii=False, indent=2), flush=True)
-
-
-def _stage_train_rec(rec_prefix: str) -> None:
-    meta_dir = LOCAL_OUT / "archive-meta"
-    val_set = set(VAL_SYNTH_PRACTICES)
-    screen_meta = json.loads((meta_dir / "screen_meta.json").read_text(encoding="utf-8"))
-    train_entries: list[tuple[str, str, str]] = []
-    with (meta_dir / "schermate.csv").open(encoding="utf-8-sig", newline="") as handle:
-        for row in csv.DictReader(handle, delimiter=";"):
-            if row["Pratica"] in val_set:
-                continue
-            sid = row["Schermata"].replace("/", "__")
-            train_entries.append((sid, row["File"], screen_meta[sid]["text_file"]))
-    real_train, real_val = _load_real_line_crops()
-    print(f"Launching detached-safe Stage 2 inside Modal: {len(train_entries)} synth screens + {len(real_train)} real crops", flush=True)
-    summary = run_train_rec_pipeline.remote(train_entries, _control_only_values(), real_train, real_val, rec_prefix)
-    _write_json(LOCAL_OUT / f"rec_train_{rec_prefix}_summary.json", summary)
-    for r in summary["runs"]:
-        print(f"{r['run']}: control={r['onnx_control_all']} unseen={r['onnx_control_unseen']} digits={r['onnx_control_digits']} sha256={r['sha256'][:12]} ({r['seconds']}s)", flush=True)
-
-
-def _stage_ocr_dataset(rec_run: str) -> None:
-    sys.path.insert(0, str(ROOT / "src"))
-    from training.dataset import ocr_screens, read_archive
-
-    real_archive = read_archive(ROOT / "data" / "dataset")
-    real_needed = set(ocr_screens(real_archive, include_test=False))
-    real_items = [
-        (sid.replace("/", "__"), row["File"])
-        for sid, row in sorted(real_archive.screens.items())
-        if sid.replace("/", "__") in real_needed
-    ]
-    with (LOCAL_OUT / "archive-meta" / "schermate.csv").open(encoding="utf-8-sig", newline="") as handle:
-        synth_items = [(row["Schermata"].replace("/", "__"), row["File"]) for row in csv.DictReader(handle, delimiter=";")]
-    print(f"Launching detached-safe Stage 3 inside Modal: {len(real_items)} real + {len(synth_items)} synthetic screens with det-small + {rec_run}", flush=True)
-    built = run_ocr_dataset_pipeline.remote(rec_run, real_items, synth_items)
-    real_cache = built.pop("real_cache")
-    print(f"OCR done: real={len(real_cache)} (median {built['real_median_s']:.2f}s), "
-          f"synth={built['manifest_combined']['screens'] - len(real_cache)} (median {built['synth_median_s']:.2f}s)", flush=True)
-    _write_json(LOCAL_OUT / f"ocr-real-{rec_run}.json", real_cache)
-    _save_dataset_outputs(rec_run, built)
-
-
-def _stage_eval_real_test(rec_run: str, lilt_dir: str, realonly_lilt_dir: str) -> None:
-    sys.path.insert(0, str(ROOT / "src"))
-    from training.dataset import ocr_screens, read_archive
-
-    new_lilt, realonly_lilt = _resolve_eval_real_test_models(rec_run, lilt_dir, realonly_lilt_dir)
-    print("Step 1/4: Capturing crisp simulator screenshots (wide + reference) of the 13 real test practices (--include-archive --include-test)...", flush=True)
-    sim_cap = capture_real_test_sim.remote()
-    print(f"Captured {sim_cap['screens']} simulator test screens ({sim_cap['rows']} truth rows) across {len(sim_cap['practices'])} practices", flush=True)
-
-    real_archive = read_archive(ROOT / "data" / "dataset")
-    orig_test_needed = set(ocr_screens(real_archive, include_test=True)) - set(ocr_screens(real_archive, include_test=False))
-    orig_test_items = [
-        (sid.replace("/", "__"), row["File"])
-        for sid, row in sorted(real_archive.screens.items())
-        if sid.replace("/", "__") in orig_test_needed
-    ]
-    sim_items = sim_cap["items"]
-    print(f"Step 2/4: Running pair-OCR on {len(orig_test_items)} original video PNGs + {len(sim_items)} crisp simulator PNGs...", flush=True)
-    jobs = [
-        *[(rec_run, f"{REPO}/data/dataset", orig_test_items[i:i + 25]) for i in range(0, len(orig_test_items), 25)],
-        *[(BASELINE_REC_RUN, f"{REPO}/data/dataset", orig_test_items[i:i + 25]) for i in range(0, len(orig_test_items), 25)],
-        *[(rec_run, sim_cap["archive_dir"], sim_items[i:i + 40]) for i in range(0, len(sim_items), 40)],
-    ]
-    n_orig_shards = len(range(0, len(orig_test_items), 25))
-    replies = list(read_pair_shard.starmap(jobs))
-    orig_h_cache = {k: v for part in replies[:n_orig_shards] for k, v in part.items()}
-    orig_g_cache = {k: v for part in replies[n_orig_shards:2 * n_orig_shards] for k, v in part.items()}
-    sim_h_cache = {k: v for part in replies[2 * n_orig_shards:] for k, v in part.items()}
-
-    print("Step 3/4: Sealing blind test bundles...", flush=True)
-    bundles = build_real_test_bundles.remote(rec_run, BASELINE_REC_RUN, orig_h_cache, orig_g_cache, sim_h_cache)
-
-    print("Step 4/4: Evaluating frozen promoted candidate vs previous baseline on Modal GPUs...", flush=True)
-    eval_calls = {
-        "orig_video_prev_g_plus_old_lilt": evaluate_checkpoint.spawn(BASELINE_LILT_DIR, bundles["orig_g_dir"], ["test"], None),
-        "orig_video_new_h_plus_new_comb": evaluate_checkpoint.spawn(new_lilt, bundles["orig_h_dir"], ["test"], None),
-        "clean_sim_new_h_plus_old_lilt": evaluate_checkpoint.spawn(BASELINE_LILT_DIR, bundles["sim_h_dir"], ["test"], sim_cap["meta_file"]),
-        "clean_sim_new_h_plus_new_comb": evaluate_checkpoint.spawn(new_lilt, bundles["sim_h_dir"], ["test"], sim_cap["meta_file"]),
-    }
-    if realonly_lilt:
-        eval_calls["orig_video_new_h_plus_realonly"] = evaluate_checkpoint.spawn(realonly_lilt, bundles["orig_h_dir"], ["test"], None)
-        eval_calls["clean_sim_new_h_plus_realonly"] = evaluate_checkpoint.spawn(realonly_lilt, bundles["sim_h_dir"], ["test"], sim_cap["meta_file"])
-    results = {k: call.get() for k, call in eval_calls.items()}
-    payload = {"sim_capture": {k: v for k, v in sim_cap.items() if k != "items"}, "bundles": bundles, "results": results}
-    _write_json(LOCAL_OUT / "real_test_blind_eval.json", payload)
-    for label, rep in results.items():
-        b = rep["test"]["breakdown"]
-        o = b["overall"]
-        geoms = " ".join(f"{g}={v['accuracy']*100:.1f}%({v['correct']}/{v['total']})" for g, v in b["by_geometry"].items())
-        print(
-            f"{label:34s}: overall={o['accuracy']*100:5.2f}% ({o['correct']}/{o['total']}) "
-            f"ocr_avail={o['content_availability']['rate']*100:5.2f}% "
-            f"credit={b['credit']['accuracy']*100 if b['credit']['accuracy'] is not None else 0:5.1f}% "
-            f"hall={o['counts'].get('hallucinated', 0)} | {geoms}",
-            flush=True,
-        )
 
 
 @app.local_entrypoint()
 def main(
     stage: str,
     rec_run: str = DEFAULT_REC_RUN,
-    rec_prefix: str = "h",
     lilt_seeds: str = "7,11,13",
-    real_weight: int = 4,
     synth_variants: int = 0,
     lilt_epochs: int = 10,
     lilt_patience: int = 3,
     lilt_dir: str = "",
-    realonly_lilt_dir: str = "",
     download_to: str = "",
 ) -> None:
-    LOCAL_OUT.mkdir(parents=True, exist_ok=True)
+    output = ROOT / "outputs" / "emulator-hd-v1"
+    _validate_safe_name(rec_run, "rec_run")
     if stage == "smoke":
         print(json.dumps(capture_smoke.remote(["demo", "tip-05"]), ensure_ascii=False, indent=2), flush=True)
     elif stage == "capture":
         _stage_capture()
+    elif stage == "ocr-lines":
+        call = build_hd_line_datasets.spawn()
+        print(f"HD OCR line dataset call: {call.object_id}", flush=True)
+        report = call.get()
+        _write_json(output / "ocr-lines.json", report)
+        for role in ("addestramento", "controllo", "test"):
+            total = sum(row["crops"] for row in report["shards"] if row["role"] == role)
+            print(f"{role}: {total} HD emulator line crops", flush=True)
     elif stage == "train-rec":
-        _stage_train_rec(rec_prefix)
-    elif stage == "ocr-dataset":
-        _stage_ocr_dataset(rec_run)
-    elif stage == "seal-from-cache":
-        print(f"Building sealed datasets on 16 Modal CPUs from saved OCR caches for {rec_run}", flush=True)
-        _save_dataset_outputs(rec_run, build_sealed_datasets.remote(rec_run))
-    elif stage == "eval-baseline":
-        target_model = lilt_dir or BASELINE_LILT_DIR
-        report = evaluate_checkpoint.remote(target_model, f"{SYNTH_VOL_ROOT}/dataset-combined-{rec_run}")
-        _write_json(LOCAL_OUT / f"eval_{target_model}_{rec_run}.json", report)
-        for split in ("val", "val_synth"):
-            if split in report:
-                b = report[split]["breakdown"]
-                print(
-                    f"{target_model} [{split}]: overall={b['overall']['accuracy']:.4f} ({b['overall']['correct']}/{b['overall']['total']}) "
-                    f"credit={b['credit']['accuracy']} scheda={b['scheda_privati']['accuracy']} "
-                    f"consap={b['consap_tooltips']['accuracy']} bmb={b['tooltip_bmb']['accuracy']} "
-                    f"dist_note={b['distractor_note_istruttoria']['accuracy']} dist_ev={b['distractor_evidenze_non_b']['accuracy']}",
-                    flush=True,
-                )
+        if not rec_run.startswith("emulator-hd-"):
+            raise ValueError("--rec-run must be a new emulator-hd-* model name")
+        call = train_ocria_rec.spawn(rec_run)
+        print(f"HD OCRia-nano training call: {call.object_id}", flush=True)
+        _write_json(output / f"ocr-rec-{rec_run}.json", call.get())
+    elif stage in {"ocr-dataset", "seal-from-cache"}:
+        call = build_hd_ocr_datasets.spawn(rec_run, reuse_ocr=stage == "seal-from-cache")
+        print(f"HD OCR dataset call: {call.object_id}", flush=True)
+        report = call.get()
+        _write_json(output / f"ocr-datasets-{rec_run}.json", report)
+        for name, result in report.items():
+            print(f"{name}: {result['path']} ({result['manifest']['screens']} screens)", flush=True)
+    elif stage in {"eval-baseline", "eval-test"}:
+        split = "test" if stage == "eval-test" else "val"
+        if split == "test" and not lilt_dir:
+            raise ValueError("--lilt-dir must identify the frozen model for evaluation")
+        target_model = _validate_safe_name(lilt_dir or BASELINE_LILT_DIR, "lilt_dir")
+        dataset = f"{HD_ROOT}/dataset-{'test' if split == 'test' else 'train'}-{rec_run}"
+        report = evaluate_checkpoint.remote(target_model, dataset, [split])
+        _write_json(output / f"eval-{split}-{target_model}-{rec_run}.json", report)
     elif stage == "train-lilt":
         seeds = [int(s) for s in lilt_seeds.split(",") if s.strip()]
         jobs = [
-            (f"{SYNTH_VOL_ROOT}/dataset-combined-{rec_run}", f"comb-{rec_run}-rw{real_weight}",
-             lilt_epochs, 2, synth_variants, real_weight, 4, 2, seed, lilt_patience)
+            (f"{HD_ROOT}/dataset-train-{rec_run}", f"emulator-hd-v1-{rec_run}",
+             lilt_epochs, 2, synth_variants, 1, 4, 2, seed, lilt_patience)
             for seed in seeds
         ]
-        jobs.append((f"{SYNTH_VOL_ROOT}/dataset-real-only-{rec_run}", f"realonly-{rec_run}", 8, 2, 0, 1, 2, 4, 7, 2))
-        summary_name = f"lilt_runs_{rec_run}_rw{real_weight}"
+        summary_name = f"lilt_runs_{rec_run}"
         call = run_train_lilt_pipeline.spawn(jobs, summary_name)
         print(f"Spawned detached Modal pipeline {summary_name}: call_id={call.object_id}", flush=True)
     elif stage == "download":
@@ -1603,6 +1261,6 @@ def main(
         _download_artifacts(rec_vol, lilt_vol, rec_run, lilt_dir, Path(download_to))
         print(f"Downloaded and verified {rec_run} and {lilt_dir} into {download_to}", flush=True)
     elif stage == "eval-real-test":
-        _stage_eval_real_test(rec_run, lilt_dir, realonly_lilt_dir)
+        raise ValueError("Use --stage eval-test for the held-out HD emulator practices")
     else:
         raise ValueError(f"Unknown stage: {stage!r}")

@@ -39,6 +39,12 @@ def _experiment_id(examples: list[dict[str, Any]], roles: list[str], settings: d
     return "model_"+ hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
+def _require_hd_examples(examples: list[dict[str, Any]], manifest: dict[str, Any]) -> None:
+    corpus = manifest.get("image_corpus", {})
+    if corpus.get("source") != "bper-emulator-native-hd" or any(row.get("source") != "synthetic" for row in examples):
+        raise ValueError("LiLT requires an HD emulator bundle. Use tools/modal_synth_retrain.py --stage ocr-dataset.")
+
+
 @app.function(
     image=image, gpu="L4", cpu=(2.0, 4.0), memory=12288, timeout=7200,
     max_containers=1, scaledown_window=2, retries=0, volumes={"/vol": volume},
@@ -50,6 +56,7 @@ def run_training(
 ) -> dict[str, Any]:
     """Write a fresh immutable version, then evaluate the held-out test once."""
     started = time.perf_counter()
+    _require_hd_examples(examples, dataset_manifest)
     validate_reviewed_dataset(examples, roles, dataset_manifest)
     name = _experiment_id(examples, roles, settings)
     destination = Path("/vol") / name
@@ -103,6 +110,7 @@ def main(data_dir: str, out_dir: str, epochs: int = 8, variants: int = 2, synth_
     examples = json.loads((dataset / "examples.json").read_text(encoding="utf-8"))
     roles = json.loads((dataset / "roles.json").read_text(encoding="utf-8"))
     manifest = json.loads((dataset / "manifest.json").read_text(encoding="utf-8"))
+    _require_hd_examples(examples, manifest)
     validate_reviewed_dataset(examples, roles, manifest)
     if output.exists():
         raise FileExistsError("Output directory must be new; previous experiments are immutable")

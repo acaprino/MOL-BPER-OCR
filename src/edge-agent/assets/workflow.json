@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "id": "bper-p1",
+  "applications": [
+    {
+      "id": "bper-pef",
+      "name": "BPER PEF",
+      "steps": [
+        {
+          "prototype_key": "screen 1",
+          "practice_view": "list",
+          "optional": false,
+          "expected_fields": ["ndg", "denominazione", "tipo", "stato", "fase"],
+          "location": {"app_tab": "elenco", "navigator_step": null, "content_tab": null}
+        },
+        {
+          "prototype_key": "screen 2",
+          "practice_view": "list",
+          "optional": false,
+          "expected_fields": ["creazione"],
+          "location": {"app_tab": "elenco", "navigator_step": null, "content_tab": null}
+        },
+        {
+          "prototype_key": "screen 3",
+          "practice_view": "list",
+          "optional": true,
+          "expected_fields": ["evidenze", "tooltip_evidenze_b"],
+          "location": {"app_tab": "elenco", "navigator_step": null, "content_tab": null}
+        },
+        {
+          "prototype_key": "screen 4",
+          "practice_view": "detail",
+          "optional": false,
+          "expected_fields": [
+            "filiale_relazione",
+            "ndg_1", "denominazione_1", "ruolo_1",
+            "ndg_2", "denominazione_2", "ruolo_2",
+            "ndg_3", "denominazione_3", "ruolo_3",
+            "ndg_4", "denominazione_4", "ruolo_4"
+          ],
+          "location": {"app_tab": "dettaglio", "navigator_step": "soggetti", "content_tab": null}
+        },
+        {
+          "prototype_key": "screen 5",
+          "practice_view": "detail",
+          "optional": false,
+          "expected_fields": ["n_fido", "rapporto", "descrizione", "scadenza", "importo_euro", "tipo_op"],
+          "location": {"app_tab": "dettaglio", "navigator_step": "fidi_garanzie", "content_tab": "fidi_garanzie"}
+        },
+        {
+          "prototype_key": "screen 6",
+          "practice_view": "detail",
+          "optional": true,
+          "expected_fields": ["tooltip_descrizione_m_consap"],
+          "location": {"app_tab": "dettaglio", "navigator_step": "fidi_garanzie", "content_tab": "fidi_garanzie"}
+        },
+        {
+          "prototype_key": "screen 7",
+          "practice_view": "detail",
+          "optional": true,
+          "expected_fields": ["tooltip_descrizione_consap_dr_bis"],
+          "location": {"app_tab": "dettaglio", "navigator_step": "fidi_garanzie", "content_tab": "fidi_garanzie"}
+        },
+        {
+          "prototype_key": "screen 8",
+          "practice_view": "detail",
+          "optional": true,
+          "expected_fields": ["tooltip_descrizione_ipoteca"],
+          "location": {"app_tab": "dettaglio", "navigator_step": "fidi_garanzie", "content_tab": "fidi_garanzie"}
+        },
+        {
+          "prototype_key": "screen 9",
+          "practice_view": "detail",
+          "optional": false,
+          "expected_fields": ["note_della_richiesta"],
+          "location": {"app_tab": "dettaglio", "navigator_step": "fidi_garanzie", "content_tab": "note"}
+        }
+      ]
+    }
+  ]
+}

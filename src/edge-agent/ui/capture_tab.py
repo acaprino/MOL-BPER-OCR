@@ -29,7 +29,7 @@ from workers.capture import (
 
 from . import icons
 from .navigation_card import NavigationCard
-from .overlay import CaptureBorderOverlay
+from .overlay import CaptureBorderOverlay, CaptureLockOverlay
 from .tray_alerts import AlertEvent, AlertSeverity
 from .widgets import Card, CollapsiblePanel
 from .workbook_export import WorkbookExport
@@ -59,6 +59,7 @@ class CaptureTab(QWidget):
     resume_selected = QtCore.pyqtSignal(bool)
     alert_raised = QtCore.pyqtSignal(object)         # AlertEvent
     health_changed = QtCore.pyqtSignal(str, str)     # (state, detail)
+    process_updated = QtCore.pyqtSignal(str, dict)
 
     def __init__(
             self,
@@ -80,6 +81,9 @@ class CaptureTab(QWidget):
         self._watchdog_restarts = 0
         self.job_id: Optional[str] = None
         self._overlay: Optional[CaptureBorderOverlay] = None
+        self._capture_lock_overlay: CaptureLockOverlay | None = None
+        self._capture_lock: tuple[str, int] | None = None
+        self._acknowledged_capture_lock: tuple[str, int] | None = None
         self._debug_tab: Optional[QtWidgets.QWidget] = debug_tab
         self._n_results: int = 0
         self._n_queued: int = 0
@@ -274,7 +278,77 @@ class CaptureTab(QWidget):
     @QtCore.pyqtSlot(str, dict)
     def _on_navigation(self, job_id: str, progress: dict[str, Any]) -> None:
         if self.sender() is self.worker and job_id == self.job_id:
+            if not self._stopping and "capture_lock" in progress:
+                self._update_capture_lock(job_id, progress["capture_lock"])
             self.navigation_card.show_progress(progress)
+            self.process_updated.emit(job_id, progress)
+
+    def _update_capture_lock(self, job_id: str, lock: dict[str, Any] | None) -> None:
+        if lock is None:
+            if self._capture_lock is not None and self._capture_lock == self._acknowledged_capture_lock:
+                self._capture_lock = None
+                can_force = self.force_page_combo.count() > 0 and hasattr(self.worker, "force_capture")
+                self.force_page_combo.setEnabled(can_force)
+                self.force_capture_button.setEnabled(can_force)
+            return
+
+        lock_id = lock["id"]
+        current = (job_id, lock_id)
+        if self._acknowledged_capture_lock is not None and (
+            current == self._acknowledged_capture_lock or lock_id < self._acknowledged_capture_lock[1]
+        ):
+            return
+        if self._capture_lock is not None:
+            if lock_id < self._capture_lock[1]:
+                return
+            if lock_id == self._capture_lock[1] and self._capture_lock_overlay is not None:
+                # The same worker lock can follow a selection into another job.
+                self._capture_lock = current
+                return
+
+        self._hide_capture_lock_overlay()
+        self._capture_lock = current
+        self._manual_timer.stop()
+        self.force_page_combo.setEnabled(False)
+        self.force_capture_button.setEnabled(False)
+        overlay = CaptureLockOverlay(lock["title"], lock["message"])
+        self._capture_lock_overlay = overlay
+        overlay.resume_requested.connect(self._resume_locked_capture)
+        overlay.stop_requested.connect(self._stop_locked_capture)
+        self.destroyed.connect(overlay.hide)
+        self.destroyed.connect(overlay.deleteLater)
+        overlay.present(self._capture_screen())
+
+    @QtCore.pyqtSlot()
+    def _resume_locked_capture(self) -> None:
+        if self.sender() is not self._capture_lock_overlay or self._capture_lock is None or self._stopping:
+            return
+        job_id, lock_id = self._capture_lock
+        worker = self.worker
+        if job_id != self.job_id or not isinstance(worker, BPERCaptureWorker):
+            return
+        self._acknowledged_capture_lock = self._capture_lock
+        self._hide_capture_lock_overlay()
+        worker.resume_capture(job_id, lock_id)
+
+    @QtCore.pyqtSlot()
+    def _stop_locked_capture(self) -> None:
+        if self.sender() is self._capture_lock_overlay:
+            self.stop_capture()
+
+    def _hide_capture_lock_overlay(self) -> None:
+        overlay = self._capture_lock_overlay
+        self._capture_lock_overlay = None
+        if overlay is not None:
+            overlay.hide()
+            overlay.deleteLater()
+
+    def _capture_screen(self) -> QtGui.QScreen | None:
+        screens = QtGui.QGuiApplication.screens()
+        if not screens:
+            return None
+        index = int(self.config.monitor_index or 1) - 1
+        return screens[index] if 0 <= index < len(screens) else screens[0]
 
     def _set_view_available(self, ndg: str, name: str, available: bool) -> None:
         if isinstance(self.worker, BPERCaptureWorker):
@@ -383,18 +457,10 @@ class CaptureTab(QWidget):
         # Mostra overlay bordo rosso sul monitor selezionato (se abilitato)
         try:
             if self.config.show_capture_border:
-                screens = QtGui.QGuiApplication.screens()
-                idx = max(1, int(self.config.monitor_index)) - 1
-                if 0 <= idx < len(screens):
-                    geo = screens[idx].geometry()
-                    self._overlay = CaptureBorderOverlay(geo)
+                screen = self._capture_screen()
+                if screen is not None:
+                    self._overlay = CaptureBorderOverlay(screen.geometry())
                     self._overlay.show()
-                else:
-                    # fallback primo schermo
-                    if screens:
-                        geo = screens[0].geometry()
-                        self._overlay = CaptureBorderOverlay(geo)
-                        self._overlay.show()
         except Exception:
             # l'overlay non è critico; ignora errori
             self._overlay = None
@@ -404,7 +470,7 @@ class CaptureTab(QWidget):
         self.running_changed.emit(True)
         # Aggiorna stato bottoni forza scatto (se non settato sopra)
         if isinstance(self.worker, BPERCaptureWorker):
-            has_pages = self.force_page_combo.count() > 0
+            has_pages = self.force_page_combo.count() > 0 and self._capture_lock is None
             self.force_page_combo.setEnabled(has_pages)
             self.force_capture_button.setEnabled(has_pages)
 
@@ -424,6 +490,7 @@ class CaptureTab(QWidget):
 
         self._stopping = True
         self._manual_timer.stop()
+        self._hide_capture_lock_overlay()
         self._log("Richiesta arresto cattura...")
         self.navigation_card.set_live(False)
         self.force_page_combo.setEnabled(False)
@@ -437,6 +504,9 @@ class CaptureTab(QWidget):
         if worker is None or worker is not self.sender():
             return
         unexpected = bool(getattr(worker, "unexpected_exit", False)) and not self._intentional_stop
+        capture_was_locked = self._capture_lock is not None
+        self._hide_capture_lock_overlay()
+        self._capture_lock = self._acknowledged_capture_lock = None
         self.worker = None
         self._manual_timer.stop()
         self._healthy_timer.stop()
@@ -450,7 +520,14 @@ class CaptureTab(QWidget):
             self._overlay.deleteLater()
             self._overlay = None
         if unexpected:
-            self._handle_unexpected_worker_exit()
+            if capture_was_locked:
+                self._emit_alert(
+                    "worker_stopped", AlertSeverity.CRITICAL, "Cattura arrestata",
+                    "La cattura si è fermata durante la pausa. Verifica la pratica prima di riavviare.",
+                )
+                self.running_changed.emit(False)
+            else:
+                self._handle_unexpected_worker_exit()
             return
         in_flight = self._n_queued - self._n_results
         if in_flight > 0:
@@ -527,8 +604,11 @@ class CaptureTab(QWidget):
             "warning": AlertSeverity.WARNING,
             "info": AlertSeverity.INFO,
         }.get(severity_name, AlertSeverity.WARNING)
-        target_tab: int | str = "queue" if code == "extraction_failures" else 0
-        self._emit_alert(code, severity, title, message, target_tab=target_tab)
+        if code.startswith("workflow_"):
+            self._emit_alert(code, severity, title, message, target_tab="process_map", cooldown_seconds=0.0)
+        else:
+            target_tab: int | str = "queue" if code == "extraction_failures" else 0
+            self._emit_alert(code, severity, title, message, target_tab=target_tab)
 
     def _on_worker_tick(self, message: str) -> None:
         self._log(message)
@@ -570,7 +650,7 @@ class CaptureTab(QWidget):
 
     # ------------------------------------------------------------------ Forza scatto handler
     def _on_force_capture(self) -> None:
-        if self._stopping or self._manual_timer.isActive():
+        if self._stopping or self._manual_timer.isActive() or self._capture_lock is not None:
             return
         if not self.worker:
             QMessageBox.warning(self, "Nessun worker", "Avvia prima la cattura.")
@@ -592,14 +672,12 @@ class CaptureTab(QWidget):
 
     def _covers_capture_monitor(self) -> bool:
         window = self.window()
-        screens = QtGui.QGuiApplication.screens()
-        index = int(self.config.monitor_index or 1) - 1
-        target = screens[index] if 0 <= index < len(screens) else QtGui.QGuiApplication.primaryScreen()
+        target = self._capture_screen()
         return bool(window.isVisible() and not window.isMinimized() and target
                     and target.geometry().intersects(window.frameGeometry()))
 
     def _submit_manual_capture(self) -> None:
-        if self._stopping or not isinstance(self.worker, BPERCaptureWorker):
+        if self._stopping or self._capture_lock is not None or not isinstance(self.worker, BPERCaptureWorker):
             return
         if self._covers_capture_monitor():
             self._log("Scatto manuale annullato. L’edge-agent copre il monitor da acquisire.")

@@ -18,12 +18,23 @@ from ui import capture_tab
 from workers.capture import BaseCaptureWorker
 
 
+def test_workflow_notification_opens_the_map_without_a_cooldown(tab: capture_tab.CaptureTab) -> None:
+    events = []
+    tab.alert_raised.connect(events.append)
+
+    tab._on_worker_alert("workflow_jump", "warning", "Salto nel flusso", "Vista saltata.")
+
+    [event] = events
+    assert (event.target_tab, event.cooldown_seconds) == ("process_map", 0.0)
+
+
 class CaptureSource(BaseCaptureWorker):
     navigation_changed = QtCore.pyqtSignal(str, dict)
 
     def __init__(self, api_client: Any, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.choices: list[tuple[str, str, bool]] = []
+        self.resumes: list[tuple[str, int, bool]] = []
 
     def start_capture(self) -> None:
         pass
@@ -33,6 +44,9 @@ class CaptureSource(BaseCaptureWorker):
 
     def reopen_page(self, ndg: str, page: str) -> None:
         self.reopened = (ndg, page)
+
+    def resume_capture(self, job_id: str, lock_id: int) -> None:
+        self.resumes.append((job_id, lock_id, bool(visible_capture_warnings())))
 
 
 class Session(QtCore.QObject):
@@ -51,6 +65,9 @@ def tab(qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.Monkey
     widget = capture_tab.CaptureTab(config, Session())
     widget.start_capture()
     yield widget
+    if widget.worker is not None:
+        widget.stop_capture()
+        widget.worker.finished.emit()
     widget.close()
 
 
@@ -58,6 +75,81 @@ def snapshot(ndg: str) -> dict[str, Any]:
     return dict(practice_ndg=ndg, current_page="Fidi", next_page="Note", action="Apri la scheda delle note.",
                 missing=["Note"], optional=["Tooltip garanzia"], unavailable=[], captured=["Fidi"],
                 status="captured", identity_source="extracted")
+
+
+def visible_capture_warnings() -> list[QtWidgets.QDialog]:
+    return [
+        window for window in QtWidgets.QApplication.topLevelWidgets()
+        if isinstance(window, QtWidgets.QDialog)
+        and window.objectName() == "captureLockOverlay"
+        and window.isVisible()
+    ]
+
+
+def capture_lock(id_: int = 1) -> dict[str, Any]:
+    return {"capture_lock": {"id": id_, "title": "Salto nel flusso", "message": "Fidi saltata."}}
+
+
+def test_capture_lock_covers_the_configured_screen_and_ignores_close(tab: capture_tab.CaptureTab) -> None:
+    tab.worker.navigation_changed.emit("current", capture_lock())
+    [warning] = visible_capture_warnings()
+    assert warning.isFullScreen()
+    assert warning.screen() is QtWidgets.QApplication.screens()[tab.config.monitor_index - 1]
+    assert warning.windowFlags() & QtCore.Qt.WindowType.WindowStaysOnTopHint
+    assert warning.windowOpacity() == 1
+    assert "Fidi saltata." in {label.text() for label in warning.findChildren(QtWidgets.QLabel)}
+    warning.reject()
+    warning.close()
+    tab.worker.navigation_changed.emit("current", {"capture_lock": None})
+    assert warning.isVisible()
+    assert tab.worker.resumes == []
+
+
+def test_acknowledgment_hides_lock_before_resuming_and_ignores_duplicate_snapshot(
+    tab: capture_tab.CaptureTab,
+) -> None:
+    tab.worker.navigation_changed.emit("current", capture_lock(5))
+    [warning] = visible_capture_warnings()
+    warning.findChild(QtWidgets.QPushButton, "resumeCapture").click()
+    assert tab.worker.resumes == [("current", 5, False)]
+    tab.worker.navigation_changed.emit("current", capture_lock(5))
+    assert not visible_capture_warnings()
+    tab.worker.navigation_changed.emit("current", capture_lock(6))
+    assert len(visible_capture_warnings()) == 1
+
+
+def test_lock_ignores_other_sessions_but_survives_the_active_session_changing(
+    tab: capture_tab.CaptureTab,
+) -> None:
+    tab.worker.navigation_changed.emit("previous", capture_lock())
+    assert not visible_capture_warnings()
+    tab.worker.navigation_changed.emit("current", capture_lock())
+    [warning] = visible_capture_warnings()
+    tab.job_id = "next"
+    resume = warning.findChild(QtWidgets.QPushButton, "resumeCapture")
+    resume.click()
+    assert tab.worker.resumes == []
+    assert warning.isVisible()
+    tab.worker.navigation_changed.emit("next", capture_lock())
+    resume.click()
+    assert tab.worker.resumes == [("next", 1, False)]
+
+
+def test_operator_can_stop_capture_from_the_fullscreen_warning(tab: capture_tab.CaptureTab) -> None:
+    tab.worker.navigation_changed.emit("current", capture_lock())
+    [warning] = visible_capture_warnings()
+    warning.findChild(QtWidgets.QPushButton, "stopCapture").click()
+    assert not visible_capture_warnings()
+    assert tab.worker._stop_requested
+    assert tab.worker.resumes == []
+
+
+def test_watchdog_cannot_restart_a_locked_capture(tab: capture_tab.CaptureTab) -> None:
+    tab.worker.navigation_changed.emit("current", capture_lock())
+    tab.worker.unexpected_exit = True
+    tab.worker.finished.emit()
+    assert not visible_capture_warnings()
+    assert not tab.is_running()
 
 
 def test_navigation_shows_the_current_practice_and_every_outstanding_view(tab: capture_tab.CaptureTab) -> None:
@@ -68,6 +160,23 @@ def test_navigation_shows_the_current_practice_and_every_outstanding_view(tab: c
     assert [guide.views.itemText(i) for i in range(guide.views.count())] == [
         "Da acquisire · Note", "Se presente · Tooltip garanzia", "Acquisita · Fidi",
     ]
+
+
+def test_skipped_views_stay_actionable_only_if_optional(tab: capture_tab.CaptureTab) -> None:
+    progress = dict(snapshot("100"), action="")
+    tab.worker.navigation_changed.emit("current", progress)
+    tab.worker.navigation_changed.emit("current", dict(progress, skipped=["Note", "Tooltip garanzia"]))
+    guide = tab.navigation_card
+    assert guide.next_step.text() == "Prossima vista · Note"
+    assert [guide.views.itemText(i) for i in range(guide.views.count())] == [
+        "Saltata · Note", "Saltata · Tooltip garanzia", "Acquisita · Fidi",
+    ]
+    guide.views.setCurrentIndex(0)
+    assert not guide.availability_button.isEnabled()
+    guide.views.setCurrentIndex(1)
+    assert guide.availability_button.text() == "Non applicabile"
+    guide.availability_button.click()
+    assert tab.worker.choices == [("100", "Tooltip garanzia", False)]
 
 
 def test_optional_view_choice_is_bound_to_the_practice_on_screen(tab: capture_tab.CaptureTab) -> None:

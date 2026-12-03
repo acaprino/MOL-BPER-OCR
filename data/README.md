@@ -1,6 +1,8 @@
 # `data/dataset`: l'archivio delle pratiche
 
-Tutto ciò che serve per addestrare da zero, e niente altro: schermate, valori corretti e ruolo di ogni pratica. OCR, modelli e run non ci sono: si rigenerano da qui.
+Archivio storico di schermate, valori e ruoli delle pratiche. Le immagini servono come fonti
+per lo sviluppo dell'emulatore e per riprodurre le misure documentate. I dataset attivi dei
+modelli derivano dal [corpus HD dell'emulatore](../src/training/README.md).
 
 ```
 data/dataset/
@@ -10,7 +12,7 @@ data/dataset/
   valori.csv                          la verità: una riga per valore
 ```
 
-Entrambi i percorsi OCR + LiLT usano questo archivio e producono cache, dataset e checkpoint identificabili separatamente. [Confronto e aggiornamento dei modelli](../docs/ocr-lilt.md)
+Le misure storiche dei due percorsi OCR + LiLT sono documentate separatamente. [Confronto dei modelli](../docs/ocr-lilt.md)
 
 ## Nomi
 

@@ -1,10 +1,10 @@
 // Capture multi-geometry synthetic training & validation screens from a running BPER simulator server.
 //
 //   node bper-emulator/capture_training_archive.cjs --url http://127.0.0.1:8765 --out DIR
-//        --practices k1,k2,... [--reference-practices k1,k2,...]
+//        --practices k1,k2,... [--native-hd | --reference-practices k1,k2,...]
 //
 // Captures per practice:
-//   - wide (1896 x 935 at 90% browser zoom, native scale): elenco base, Tipo hover (tooltip_descrizione_bmb),
+//   - wide (1912 x 1012, native scale with --native-hd): elenco base, Tipo hover (tooltip_descrizione_bmb),
 //     B evidence hover (tooltip_evidenze_b), non-B evidence hover distractor (V/BM/BC), soggetti (8-col and 10-col),
 //     gestione-fidi base + tooltips (steps 6-8), note da richiesta, and Note a Istruttoria distractor.
 //   - reference (842 x 617, ?capture=1): canonical availableSteps for practices in --reference-practices.
@@ -147,8 +147,9 @@ async function installReader(page) {
     })();`);
 }
 
-async function captureWidePractice(page, baseUrl, practice, outDir, counters, records) {
+async function captureWidePractice(page, baseUrl, practice, outDir, counters, records, nativeHD) {
     const key = practice.key;
+    const zoom = nativeHD ? null : WIDE_CSS_ZOOM;
     const makeUrl = step => {
         const u = new URL(baseUrl);
         u.searchParams.set('practice', key);
@@ -163,7 +164,7 @@ async function captureWidePractice(page, baseUrl, practice, outDir, counters, re
     // 1. Elenco wide base
     if (steps.has(1)) {
         await page.goto(makeUrl(1));
-        await waitStep(page, key, 1, WIDE_CSS_ZOOM);
+        await waitStep(page, key, 1, zoom);
         await page.evaluate(() => {
             const sc = document.querySelector('#bl-results-scroll');
             if (sc) sc.scrollLeft = 0;
@@ -254,10 +255,22 @@ async function captureWidePractice(page, baseUrl, practice, outDir, counters, re
         }
     }
 
+    // At native HD, capture the extended table at its actual scroll position.
+    if (nativeHD && steps.has(2)) {
+        await page.goto(makeUrl(2));
+        await waitStep(page, key, 2);
+        await page.mouse.move(5, 5);
+        await settle(page);
+        records.push(await saveShot(page, outDir, key, counters, {
+            pageName: 'elenco', variant: 'destra', geometry: 'wide', kind: 'elenco-esteso',
+            stated,
+        }));
+    }
+
     // 5. Soggetti wide (8 columns) + 10 columns from Istruttoria
     if (steps.has(4)) {
         await page.goto(makeUrl(4));
-        await waitStep(page, key, 4, WIDE_CSS_ZOOM);
+        await waitStep(page, key, 4, zoom);
         await settle(page);
         records.push(await saveShot(page, outDir, key, counters, {
             pageName: 'soggetti', variant: '', geometry: 'wide', kind: 'soggetti-8col',
@@ -304,7 +317,7 @@ async function captureWidePractice(page, baseUrl, practice, outDir, counters, re
     for (const step of [5, 6, 7, 8]) {
         if (!steps.has(step)) continue;
         await page.goto(makeUrl(step));
-        await waitStep(page, key, step, WIDE_CSS_ZOOM);
+        await waitStep(page, key, step, zoom);
         if (step >= 6) {
             await page.waitForFunction(() => {
                 const t = document.querySelector('#pd-tip');
@@ -325,7 +338,7 @@ async function captureWidePractice(page, baseUrl, practice, outDir, counters, re
     // 7. Note da Richiesta (step 9) + Note a Istruttoria distractor
     if (steps.has(9)) {
         await page.goto(makeUrl(9));
-        await waitStep(page, key, 9, WIDE_CSS_ZOOM);
+        await waitStep(page, key, 9, zoom);
         await settle(page);
         records.push(await saveShot(page, outDir, key, counters, {
             pageName: 'note', variant: '', geometry: 'wide', kind: 'note-richiesta',
@@ -446,6 +459,7 @@ async function main() {
         out: { type: 'string' },
         practices: { type: 'string' },
         'reference-practices': { type: 'string' },
+        'native-hd': { type: 'boolean' },
         'include-test': { type: 'boolean' },
     } });
     if (!values.url || !values.out || !values.practices) {
@@ -454,6 +468,10 @@ async function main() {
     const keys = values.practices.split(',').map(s => s.trim()).filter(Boolean);
     const refSet = new Set((values['reference-practices'] || '').split(',').map(s => s.trim()).filter(Boolean));
     const includeTest = Boolean(values['include-test']);
+    const nativeHD = Boolean(values['native-hd']) || (!refSet.size && !includeTest);
+    if (nativeHD && (refSet.size || includeTest)) {
+        throw new Error('--native-hd requires synthetic practices at native viewport sizes');
+    }
     const outDir = path.resolve(values.out);
     await fsp.mkdir(outDir, { recursive: true });
 
@@ -487,7 +505,7 @@ async function main() {
 
         for (const practice of selected) {
             const counters = {};
-            await captureWidePractice(widePage, values.url, practice, outDir, counters, records);
+            await captureWidePractice(widePage, values.url, practice, outDir, counters, records, nativeHD);
             if (refSet.has(practice.key)) {
                 await captureReferencePractice(refPage, values.url, practice, outDir, counters, records);
             }
@@ -497,7 +515,9 @@ async function main() {
         await browser.close();
     }
 
-    await fsp.writeFile(path.join(outDir, 'shard.json'), JSON.stringify({ screens: records }, null, 2), 'utf8');
+    const meta = { screens: records };
+    if (nativeHD) meta.source = 'bper-emulator-native-hd';
+    await fsp.writeFile(path.join(outDir, 'shard.json'), JSON.stringify(meta, null, 2), 'utf8');
     console.log(`Captured ${records.length} screens for ${selected.length} practices in ${outDir}`);
 }
 

@@ -112,7 +112,7 @@ def app() -> QtCore.QCoreApplication:
 @pytest.fixture
 def capture(app: QtCore.QCoreApplication, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> SimpleNamespace:
     config = SimpleNamespace(
-        fps=100, monitor_index=1, window_title_contains="no-such-test-window",
+        fps=100, monitor_index=1, window_title_contains="PEF",
         image_scale=None, unsharp_amount=0.8, unsharp_radius=1.2,
         unsharp_threshold=2, router_mode="ml", dedup_threshold=3,
         route_retry_seconds=1.0, show_llm_debug_tab=False,
@@ -120,7 +120,7 @@ def capture(app: QtCore.QCoreApplication, monkeypatch: pytest.MonkeyPatch, reque
     client, camera, router = getattr(request, "param", CaptureClient)(), Camera(), Router()
     # The synthetic camera has its own desktop, independent of the operator's focus.
     monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda monitor: None)
-    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda title: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda title: (0, 0, *camera.image.size))
     worker = BPERCaptureWorker(config, lambda: "job", api_client=client)
     worker._mss_ctx = camera
     worker.router = router
@@ -308,6 +308,230 @@ def finish(capture: SimpleNamespace, sequence: int, ndg: str | None = None) -> d
     return capture.events[-1][1]
 
 
+def verify_practice(
+    capture: SimpleNamespace,
+    sequence: int,
+    *,
+    number: str = "31",
+    ndg: str = "100",
+    owner: str | None = None,
+) -> dict:
+    capture_frame = capture.client.frames[sequence]
+    view = capture_frame["practice_view"]
+    context = max(index for index, frame in enumerate(capture.client.frames[:sequence + 1])
+                  if frame["practice_view"] != "detail")
+    result = {
+        "_capture_sequence": sequence,
+        "_capture_context": context,
+        "_practice_view": view,
+        "_page_type": capture_frame["page_type"],
+        "_status": "OK",
+        "_practice_number": number,
+        "_practice_number_source": "elenco" if view == "list" else "dettaglio",
+        "fields": {"ndg": {"value": ndg}},
+    }
+    if owner is not None:
+        result["_capture_practice"] = owner
+    capture.client.results["job", sequence] = result
+    capture.client.result_ready.emit("job", result)
+    capture.worker._capture_once()
+    return capture.events[-1][1]
+
+
+def resume_locked_capture(capture: SimpleNamespace) -> None:
+    job, paused = capture.events[-1]
+    assert paused["process_state"] == "paused"
+    capture.worker.resume_capture(job, paused["capture_lock"]["id"])
+    acquire(capture)
+    acquire(capture)
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_jump_locks_before_acquisition_until_acknowledged_and_reverified(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+    assert verify_practice(guided, 0)["screen_practice_number"] == "31"
+
+    visit(guided, 9)
+
+    job, paused = guided.events[-1]
+    lock = paused["capture_lock"]
+    assert paused["process_state"] == "paused"
+    assert paused["screen_practice_number"] is None
+    assert lock["title"] == "Salto nel flusso"
+    assert guided.names[5] in lock["message"]
+    assert len(guided.client.frames) == 1
+    grabs = len(guided.camera.grab_threads)
+
+    guided.worker.force_capture(guided.names[9])
+    guided.worker.resume_capture(job, lock["id"] + 1)
+    guided.worker.resume_capture("other-job", lock["id"])
+    acquire(guided)
+
+    assert guided.events[-1][1]["capture_lock"] == lock
+    assert len(guided.camera.grab_threads) == grabs
+    assert len(guided.client.frames) == 1
+
+    guided.worker.resume_capture(job, lock["id"])
+    acquire(guided)
+    acquire(guided)
+
+    assert guided.events[-1][1]["capture_lock"] is None
+    assert guided.events[-1][1]["screen_practice_number"] is None
+    assert [frame["practice_view"] for frame in guided.client.frames] == ["selection", "selection"]
+    assert verify_practice(guided, 1, number="42")["screen_practice_number"] == "42"
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_resuming_waits_for_the_fresh_identity_result_before_acquiring_a_second_frame(
+    guided: SimpleNamespace,
+) -> None:
+    visit(guided, 4)
+    verify_practice(guided, 0)
+    visit(guided, 9)
+    resume_locked_capture(guided)
+    assert [frame["practice_view"] for frame in guided.client.frames] == ["selection", "selection"]
+
+    visit(guided, 5)
+    guided.worker.force_capture(guided.names[5])
+    acquire(guided)
+
+    assert [frame["page_type"] for frame in guided.client.frames] == [guided.names[4], guided.names[9]]
+    assert guided.events[-1][1]["screen_practice_number"] is None
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_manual_capture_cannot_bypass_a_workflow_jump(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+    verify_practice(guided, 0)
+
+    guided.worker.force_capture(guided.names[9])
+    guided.worker._capture_once()
+
+    assert guided.events[-1][1]["capture_lock"]["title"] == "Salto nel flusso"
+    assert [frame["page_type"] for frame in guided.client.frames] == [guided.names[4]]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_jump_still_locks_when_the_previous_read_lacks_a_number(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+    verify_practice(guided, 0)
+    visit(guided, 5)
+    result = {
+        "_capture_sequence": 1, "_capture_context": 0, "_capture_practice": "31",
+        "_practice_view": "detail", "_page_type": guided.names[5], "_status": "OK", "fields": {},
+    }
+    guided.client.results["job", 1] = result
+    guided.client.result_ready.emit("job", result)
+    guided.worker._capture_once()
+
+    visit(guided, 9)
+
+    assert guided.events[-1][1]["capture_lock"]["title"] == "Salto nel flusso"
+    assert [frame["page_type"] for frame in guided.client.frames] == [guided.names[4], guided.names[5]]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_stable_view_outside_workflow_locks_a_verified_practice(
+    guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    visit(guided, 4)
+    assert verify_practice(guided, 0)["screen_practice_number"] == "31"
+    monkeypatch.setattr(guided.router, "route",
+                        lambda _image: RouterResult(None, 0.6, {}, reason="SCARTO-fuori-processo"))
+    guided.camera.image.paste("pink", (30, 40, 180, 110))
+
+    acquire(guided)
+
+    state = guided.events[-1][1]
+    assert state["process_state"] == "paused"
+    assert state["capture_lock"]["title"] == "Vista imprevista"
+    assert [frame["page_type"] for frame in guided.client.frames] == [guided.names[4]]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_another_window_locks_during_a_verified_practice(guided: SimpleNamespace, foreground: list) -> None:
+    from frame_normalize import CaptureWindow
+
+    visit(guided, 4)
+    assert verify_practice(guided, 0)["screen_practice_number"] == "31"
+    foreground[0] = CaptureWindow(18, OTHER_PROCESS, BROWSER[0], (0, 0, 400, 300), BROWSER[1])
+
+    acquire(guided)
+
+    state = guided.events[-1][1]
+    assert state["process_state"] == "paused"
+    assert state["capture_lock"] is not None
+    assert [frame["page_type"] for frame in guided.client.frames] == [guided.names[4]]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_backtracking_does_not_lock_a_verified_practice(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+    verify_practice(guided, 0)
+    visit(guided, 5)
+    verify_practice(guided, 1)
+
+    visit(guided, 4)
+
+    assert guided.events[-1][1]["capture_lock"] is None
+    assert [frame["page_type"] for frame in guided.client.frames] == [
+        guided.names[4], guided.names[5], guided.names[4],
+    ]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_same_number_with_a_different_ndg_locks_the_active_capture(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+    assert verify_practice(guided, 0)["screen_practice_number"] == "31"
+    visit(guided, 5)
+
+    state = verify_practice(guided, 1, ndg="200")
+
+    assert state["process_state"] == "paused"
+    assert state["capture_lock"] is not None
+    assert state["screen_practice_number"] is None
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_delayed_owner_conflict_locks_after_pixels_change_in_the_same_context(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+    assert verify_practice(guided, 0)["screen_practice_number"] == "31"
+    visit(guided, 5)
+    assert guided.client.frames[1]["practice_view"] == "detail"
+
+    guided.camera.image.paste("pink", (30, 40, 180, 110))
+    guided.worker._capture_once()
+    assert len(guided.client.frames) == 2
+    assert guided.events[-1][1]["status"] == "observed"
+
+    state = verify_practice(guided, 1, number="42", ndg="200", owner="31")
+
+    assert state["process_state"] == "paused"
+    assert state["capture_lock"] is not None
+    assert state["screen_practice_number"] is None
+    assert len(guided.client.frames) == 2
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_new_number_after_list_requires_one_acknowledgement(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+    assert verify_practice(guided, 0)["screen_practice_number"] == "31"
+    visit(guided, 1)
+    assert verify_practice(guided, 1, number="42", ndg="200")["capture_lock"] is None
+    visit(guided, 5)
+    assert guided.client.frames[2]["practice_view"] == "selection"
+
+    state = verify_practice(guided, 2, number="42", ndg="200")
+
+    assert state["capture_lock"] is not None
+    assert state["screen_practice_number"] is None
+    resume_locked_capture(guided)
+    assert guided.client.frames[3]["practice_view"] == "selection"
+    confirmed = verify_practice(guided, 3, number="42", ndg="200")
+    assert confirmed["capture_lock"] is None
+    assert confirmed["screen_practice_number"] == "42"
+
+
 @pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
 def test_search_observed_between_details_starts_a_selection_even_before_a_list_capture(
     guided: SimpleNamespace,
@@ -326,12 +550,100 @@ def test_guidance_follows_a_backwards_jump_to_the_current_content_tab(guided: Si
     visit(guided, 9)
     state = finish(guided, 0, "100")
     assert state["next_page"] == guided.names[5]
-    assert "scheda" in state["action"].lower()
+    assert not state.get("action")
     visit(guided, 5)
     state = finish(guided, 1, "100")
     assert state["current_page"] == guided.names[5]
     assert state["next_page"] == guided.names[6]
-    assert "descrizione" in state["action"].lower()
+    assert not state.get("action")
+
+
+def test_guidance_marks_unacquired_views_before_the_first_verified_visit(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+    state = finish(guided, 0, "100")
+    assert state["current_step"] == "screen 4"
+    assert state["workflow_status"] == "active"
+    assert state["active_application_id"] == "bper-pef"
+    assert state["skipped"] == [guided.names[1], guided.names[2], guided.names[3]]
+    assert guided.names[2] in state["missing"]
+    assert guided.names[3] in state["optional"]
+
+
+def test_forward_jump_notifies_before_ocr_finishes(guided: SimpleNamespace) -> None:
+    alerts: list[tuple[str, str, str, str]] = []
+    guided.worker.alert.connect(lambda *args: alerts.append(args))
+    visit(guided, 4)
+    finish(guided, 0, "100")
+
+    visit(guided, 9)
+
+    assert (guided.events[-1][1]["status"], len(guided.client.get_results("job"))) == ("pending", 1)
+    [alert] = [alert for alert in alerts if alert[0] == "workflow_jump"]
+    assert guided.names[5] in alert[3]
+
+
+def test_stable_view_outside_the_workflow_notifies_during_a_practice(guided: SimpleNamespace) -> None:
+    alerts: list[tuple[str, str, str, str]] = []
+    guided.worker.alert.connect(lambda *args: alerts.append(args))
+    registry = guided.worker.registry
+    extra = PageDef("Pagina esterna al flusso", 10, "screen 10", "extra")
+    guided.worker.registry = PageRegistry([*registry.pages, extra], registry.catchall_name)
+    visit(guided, 4)
+    finish(guided, 0, "100")
+
+    visit(guided, 10)
+
+    [alert] = [alert for alert in alerts if alert[0] == "workflow_unexpected"]
+    assert extra.name in alert[3]
+
+
+def test_stable_outside_process_rejection_is_notified_without_enqueuing(
+    guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    alerts: list[tuple[str, str, str, str]] = []
+    guided.worker.alert.connect(lambda *args: alerts.append(args))
+    visit(guided, 4)
+    finish(guided, 0, "100")
+    monkeypatch.setattr(guided.router, "route", lambda _image: RouterResult(None, 0.6, {}, reason="SCARTO-fuori-processo"))
+    guided.camera.image.paste("pink", (30, 40, 180, 110))
+
+    acquire(guided)
+
+    assert len(guided.client.frames) == 1
+    assert [alert[0] for alert in alerts] == ["workflow_unexpected"]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_context_conflict_holds_fullscreen_lock_without_an_additional_toast(guided: SimpleNamespace) -> None:
+    alerts: list[tuple[str, str, str, str]] = []
+    guided.worker.alert.connect(lambda *args: alerts.append(args))
+    visit(guided, 4)
+    result = {
+        "_capture_sequence": 0, "_capture_context": 0, "_practice_view": "selection",
+        "_page_type": guided.names[4], "_status": "OK", "_practice_context_conflict": True, "fields": {},
+    }
+    guided.client.results["job", 0] = result
+    guided.client.result_ready.emit("job", result)
+
+    acquire(guided)
+    acquire(guided)
+
+    assert len(guided.client.frames) == 1
+    assert guided.events[-1][1]["capture_lock"] is not None
+    assert not alerts
+
+
+def test_revisiting_a_completed_page_does_not_notify_a_jump(guided: SimpleNamespace) -> None:
+    alerts: list[tuple[str, str, str, str]] = []
+    guided.worker.alert.connect(lambda *args: alerts.append(args))
+    visit(guided, 4)
+    finish(guided, 0, "100")
+    visit(guided, 5)
+    finish(guided, 1, "100")
+
+    visit(guided, 4)
+
+    assert not [alert for alert in alerts if alert[0] == "workflow_jump"]
 
 
 @pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
@@ -404,7 +716,7 @@ def test_late_note_from_another_vdi_cannot_follow_the_operator_back_to_the_first
     monkeypatch.setenv("EDGE_AGENT_MAX_JOBS", "2")
     release = threading.Event()
     complete = [threading.Event() for _ in range(4)]
-    numbers = {guided.names[4]: "31", guided.names[5]: "42"}
+    numbers = {guided.names[4]: "31", guided.names[8]: "42"}
 
     class Reader:
         def extract_from_image(self, image: Image.Image, screen_id: str) -> dict:
@@ -428,11 +740,13 @@ def test_late_note_from_another_vdi_cannot_follow_the_operator_back_to_the_first
         visit(guided, 4)
         assert complete[0].wait(10)
         source[0] = CaptureWindow(18, 2, "VDI 2", source[0].rect)
-        visit(guided, 5)
+        visit(guided, 8)
+        resume_locked_capture(guided)
         assert complete[1].wait(10)
         visit(guided, 9)
         source[0] = CaptureWindow(17, 2, "VDI 1", source[0].rect)
         visit(guided, 4)
+        resume_locked_capture(guided)
         assert complete[3].wait(10)
         release.set()
         assert complete[2].wait(10)
@@ -468,16 +782,19 @@ def test_new_header_inside_the_same_vdi_reacquires_the_page_in_its_own_practice(
     worker._load_registry()
     worker._mss_ctx, worker.router, worker._router_ready = guided.camera, guided.router, True
     guided.worker = worker
+    worker.navigation_changed.connect(lambda job, state: guided.events.append((job, state)))
     client.result_ready.connect(lambda job, row: complete[row["_capture_sequence"]].set(),
                                 QtCore.Qt.ConnectionType.DirectConnection)
     try:
         visit(guided, 4)
         assert complete[0].wait(8)
-        visit(guided, 9)
+        visit(guided, 5)
         assert complete[1].wait(8)
         assert [(r.practice_number, r.fields["note_della_richiesta"]["value"])
                 for r in client.get_practices("job")] == [("31", None)]
-        acquire(guided)
+        worker._capture_once()
+        assert guided.events[-1][1]["screen_practice_number"] is None
+        resume_locked_capture(guided)
         assert complete[2].wait(8)
         assert [(r.practice_number, r.fields["note_della_richiesta"]["value"])
                 for r in client.get_practices("job")] == [("31", None), ("42", "Solo B")]
@@ -821,6 +1138,7 @@ def test_not_bper_result_is_ignored_without_polluting_practice_or_retrying_same_
     worker._load_registry()
     worker._mss_ctx, worker.router, worker._router_ready = guided.camera, guided.router, True
     guided.worker = worker
+    worker.navigation_changed.connect(lambda job, state: guided.events.append((job, state)))
 
     source = [CaptureWindow(17, 2, "Nuova PEF - Google Chrome", (0, 0, 400, 300), "Chrome_WidgetWin_1")]
     monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: source[0])
@@ -839,6 +1157,7 @@ def test_not_bper_result_is_ignored_without_polluting_practice_or_retrying_same_
         # 2. User switches to Outlook; rare visual false positive reaches offline OCR -> NOT_BPER.
         source[0] = CaptureWindow(18, 3, "Posta in arrivo - Outlook", (0, 0, 400, 300), "rctrl_renwnd32")
         visit(guided, 5)
+        resume_locked_capture(guided)
         assert done[1].wait(10)
         worker._capture_once()
 

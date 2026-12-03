@@ -10,6 +10,8 @@ Se sei nuovo del progetto, leggi prima la [Sintesi per tutti](00-executive-summa
 |---|---|
 | **Vista** | La pagina insieme a ciò che si vede al momento, ad esempio la descrizione di una garanzia aperta. Una visita può tornare a una vista già acquisita. |
 | **Router di pagina** | Identifica la vista sul monitor. La conferma dei campi avviene dopo l’estrazione. |
+| **Mappa del processo** | Mostra la vista osservata, la copertura confermata e la cronologia dei passaggi. |
+| **Blocco di cattura** | Interrompe le nuove acquisizioni durante un cambio incompatibile. **Verifica e riprendi** richiede una testata PEF valida per riagganciare la pratica. |
 | **Rilevatore e lettore OCR** | Il rilevatore localizza il testo nei pixel. Il lettore trascrive i caratteri dentro ciascun riquadro. |
 | **LiLT** | Assegna un ruolo alle parole OCR usando testo e posizione, così il decodificatore può ricomporre i campi bancari. |
 
