@@ -53,6 +53,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
     _BACKOFF_MAX_EXPONENT = 10
     SCREEN_UNAVAILABLE_ALERT_SECONDS = 30.0
     EXTRACTION_FAILURE_ALERT_THRESHOLD = 3
+    _PAUSE_REJECT_REASONS = frozenset({"SCARTO-altro-applicativo", "SCARTO-vuoto"})
     navigation_changed = QtCore.pyqtSignal(str, dict)
     alert = QtCore.pyqtSignal(str, str, str, str)
     health_changed = QtCore.pyqtSignal(str, str)
@@ -87,6 +88,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._navigation = CaptureNavigation([])
         self._last_navigation: Optional[dict] = None
         self._camera_unavailable = False
+        self._process_state = "active"
+        self._source_paused = False
+        self._last_route_reason: Optional[str] = None
         self._pending_captures: dict[Tuple[str, int], Tuple[int, PageDef]] = {}
         self._recovers_navigation = callable(getattr(api_client, "navigation_decisions", None))
         self._result_connected = api_client is not None and hasattr(api_client, "result_ready")
@@ -244,16 +248,19 @@ class BPERCaptureWorker(BaseCaptureWorker):
     def _emit_navigation(self) -> None:
         if not self._active_job:
             return
-        page = None if self._camera_unavailable else self._last_routed_page
+        paused = self._process_state == "paused" and not self._camera_unavailable
+        page = None if (self._camera_unavailable or paused) else self._last_routed_page
+        status = "error" if self._camera_unavailable else ("paused" if paused else self._visit_status)
         state = self._navigation.snapshot(
             page.name if page else None,
-            "error" if self._camera_unavailable else self._visit_status,
+            status,
             self._completed_sequence,
             awaiting_selection=(self._context_interrupted or self._selection_sequence >= self._navigation.published
                                 or bool(self._tracks_selection and self._requires_selection and page
                                         and practice_view(page) == "detail")),
+            process_state="paused" if paused else "active",
         )
-        if self._context_interrupted:
+        if self._context_interrupted and not paused:
             state.update(context_changed=True, action="Contesto cambiato. Mostra la testata della pratica aperta per riprendere.")
         if self._navigation.identity_conflict and not self._conflict_alerted:
             self._conflict_alerted = True
@@ -430,6 +437,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._visit_status = "unrecognized"
         self._last_routed_page = None
         self._camera_unavailable = False
+        self._process_state = "active"
+        self._source_paused = False
+        self._last_route_reason = None
         self._clear_window_cache()
 
     def _clear_window_cache(self) -> None:
@@ -475,13 +485,21 @@ class BPERCaptureWorker(BaseCaptureWorker):
         if not job_id:
             return
 
-        recovering_camera = self._camera_unavailable
+        recovering_camera = self._camera_unavailable or self._process_state == "paused"
         raw = self._grab_raw()
-        self._camera_unavailable = raw is None
         if raw is None:
+            if self._source_paused:
+                self._camera_unavailable = False
+                self._process_state = "paused"
+                self._visit_status = "paused"
+                self._last_routed_page = None
+                self._emit_navigation()
+                return
+            self._camera_unavailable = True
             self._interrupt_context()
             self._emit_navigation()
             return
+        self._camera_unavailable = False
         if self._stop_requested:
             return
 
@@ -534,10 +552,18 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._last_route_score = score
         self._last_route_fields = fields
         if self._window_partial and page is not None:
+            self._process_state = "active"
             self._visit_status = "partial"
             self._tracker.reset()
             self._emit_navigation()
             return
+        if page is None and self._last_route_reason in self._PAUSE_REJECT_REASONS:
+            self._process_state = "paused"
+            self._visit_status = "paused"
+            self._tracker.reset()
+            self._emit_navigation()
+            return
+        self._process_state = "active"
         self._visit_status = "observed" if page else "unrecognized"
         self._emit_navigation()
 
@@ -614,9 +640,15 @@ class BPERCaptureWorker(BaseCaptureWorker):
         now = monotonic()
         previous, last_grab = self._source_context, self._last_grab_at
         self._source_context, self._last_grab_at = context, now
-        if before != after or (after and (after.pid == os.getpid() or after.is_shell)):
+        if after and (after.pid == os.getpid() or after.is_shell):
+            self._source_paused = True
             self._interrupt_context()
             return False
+        if before != after:
+            self._source_paused = False
+            self._interrupt_context()
+            return False
+        self._source_paused = False
         if previous is not None and context != previous:
             self._interrupt_context()
         elif last_grab is not None and now - last_grab >= self.CONTEXT_GAP_SECONDS:
@@ -705,6 +737,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 self._handle_capture_failure(exc)
                 return None
 
+        self._source_paused = False
         try:
             sct = self._mss_ctx
             monitors = sct.monitors  # [0]=all, [1..]=per-monitor
@@ -916,6 +949,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
     def _detect_page(self, img: Image.Image) -> Tuple[Optional[str], float, dict]:
         """Usa il classificatore locale offline per riconoscere la pagina."""
+        self._last_route_reason = None
         if self.router is None and self.classifier is None:
             return None, 0.0, {}
 
@@ -935,7 +969,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 )
                 return res.page_type, float(res.confidence), dict(res.fields or {})
             reason = getattr(res, "reason", None)
-            if reason and reason != self._last_router_error:
+            self._last_route_reason = reason
+            if reason and reason not in self._PAUSE_REJECT_REASONS and reason != self._last_router_error:
                 self.tick.emit(f"[Router] Errore riconoscimento: {reason}")
                 self._last_router_error = reason
             return None, 0.0, {}
@@ -1010,7 +1045,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 return
 
             raw = self._grab_raw()
-            self._camera_unavailable = raw is None
+            self._camera_unavailable = raw is None and not self._source_paused
             if raw is None or self._stop_requested:
                 if raw is None:
                     self._interrupt_context()

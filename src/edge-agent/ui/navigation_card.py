@@ -51,8 +51,16 @@ class NavigationCard(Card):
     def show_progress(self, progress: dict[str, Any]) -> None:
         ndg = progress.get("practice_ndg")
         page = progress.get("current_page")
+        paused = progress.get("status") == "paused" or progress.get("process_state") == "paused"
         identity = f"NDG {ndg}" if ndg else "NDG da identificare"
-        if progress.get("context_changed"):
+        if paused:
+            if progress.get("practice_number"):
+                identity = f"Pratica {progress['practice_number']}"
+            elif progress.get("coverage_ndg") or ndg:
+                identity = f"NDG {progress.get('coverage_ndg') or ndg}"
+            else:
+                identity = "Processo"
+        elif progress.get("context_changed"):
             identity = "Cambio di contesto · verifica della pratica"
         elif progress.get("new_selection"):
             identity = ("Numero pratica da verificare" if progress.get("verifying_previous")
@@ -63,16 +71,16 @@ class NavigationCard(Card):
             identity = f"Pratica {progress['resumed_practice']} ripresa · {identity}"
         elif progress.get("practice_number"):
             identity = f"Pratica {progress['practice_number']} · {identity}"
-        if progress.get("previous_practice"):
+        if not paused and progress.get("previous_practice"):
             identity += f" · precedente {progress['previous_practice']}"
-        if ndg and progress.get("identity_source") == "preceding":
+        if not paused and ndg and progress.get("identity_source") == "preceding":
             identity += " (dalla cattura precedente)"
         status = {
             "recognizing": "riconoscimento in corso",
             "observed": "vista rilevata", "partial": "visibile in parte", "pending": "estrazione in corso",
-            "captured": "acquisita", "error": "da riprovare", "review": "da riacquisire",
+            "captured": "acquisita", "paused": "in pausa", "error": "da riprovare", "review": "da riacquisire",
             "unrecognized": "vista non riconosciuta",
-        }.get(progress.get("status"), "")
+        }.get(progress.get("status"), "in pausa" if paused else "")
         self.current.setText(" · ".join(filter(None, (identity, page, status))))
         target = progress.get("next_page")
         action = progress.get("action") or ""

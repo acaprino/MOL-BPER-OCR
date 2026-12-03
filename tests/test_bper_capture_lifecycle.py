@@ -860,9 +860,6 @@ def test_not_bper_result_is_ignored_without_polluting_practice_or_retrying_same_
 
 # ------------------------------------------------------ process state: active / paused
 
-# Written before the code (.scratch/monitor-schermo/spec.md): strict, so the day the
-# state is implemented these stop being expected failures and must be unmarked.
-PROCESS_STATE_PENDING = "navigation state has no process_state yet (.scratch/monitor-schermo/spec.md)"
 BROWSER = ("Nuova PEF - Google Chrome", "Chrome_WidgetWin_1")
 # Never the test process itself: the worker skips its own windows.
 OTHER_PROCESS = os.getpid() + 1
@@ -886,14 +883,12 @@ def minimize_browser(guided: SimpleNamespace, foreground: list) -> dict:
     return guided.events[-1][1]
 
 
-@pytest.mark.xfail(strict=True, reason=PROCESS_STATE_PENDING)
 @pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
 def test_a_recognized_page_reports_the_process_as_active(guided: SimpleNamespace, foreground: list) -> None:
     visit(guided, 5)
     assert guided.events[-1][1].get("process_state") == "active"
 
 
-@pytest.mark.xfail(strict=True, reason=PROCESS_STATE_PENDING)
 @pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
 def test_minimizing_the_browser_pauses_the_process(guided: SimpleNamespace, foreground: list) -> None:
     visit(guided, 5)
@@ -901,7 +896,6 @@ def test_minimizing_the_browser_pauses_the_process(guided: SimpleNamespace, fore
     assert minimize_browser(guided, foreground).get("process_state") == "paused"
 
 
-@pytest.mark.xfail(strict=True, reason=PROCESS_STATE_PENDING)
 @pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
 def test_a_pause_is_not_reported_as_a_capture_error(guided: SimpleNamespace, foreground: list) -> None:
     # The operator did nothing wrong by lowering the browser: no monitor to verify.
@@ -910,7 +904,6 @@ def test_a_pause_is_not_reported_as_a_capture_error(guided: SimpleNamespace, for
     assert minimize_browser(guided, foreground)["status"] != "error"
 
 
-@pytest.mark.xfail(strict=True, reason=PROCESS_STATE_PENDING)
 @pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
 def test_another_application_in_front_pauses_the_process(
     guided: SimpleNamespace, foreground: list, monkeypatch: pytest.MonkeyPatch,
@@ -928,7 +921,6 @@ def test_another_application_in_front_pauses_the_process(
     assert guided.events[-1][1].get("process_state") == "paused"
 
 
-@pytest.mark.xfail(strict=True, reason=PROCESS_STATE_PENDING)
 @pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
 def test_returning_to_the_application_after_a_pause_is_active_again(
     guided: SimpleNamespace, foreground: list,

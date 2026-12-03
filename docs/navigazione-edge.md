@@ -9,6 +9,7 @@ La scheda **Cattura → Guida alla pratica** risponde a tre domande. Quale vista
 | Cambiano i pixel | Riconoscimento in corso. Il vecchio NDG può figurare accanto all’elenco come **ultimo NDG**. | L’elenco resta consultabile con la propria identità. |
 | Il router riconosce una vista | Nome della vista e attesa di stabilità. | La sola presenza a video lascia la vista da acquisire. |
 | La finestra PEF è visibile solo in parte (coperta o fuori dal bordo) | Nome della vista e richiesta di scoprirla tutta. | La vista non viene acquisita finché la finestra non torna intera. |
+| Il browser è ridotto a icona o un’altra applicazione è davanti | Processo **in pausa** senza errori né avvisi. | Al ritorno su PEF il processo torna attivo e ricontrolla il numero pratica. |
 | Il fotogramma stabile entra nella coda | Estrazione in corso. L’operatore può proseguire. | La visita rimane pendente. |
 | L’estrazione termina e sono disponibili i risultati precedenti | Vista acquisita, identità e prossima azione. | La vista passa tra le acquisite dopo l’associazione al numero pratica. |
 | La pagina è estranea, illeggibile o l’estrazione fallisce | Richiesta di mostrare PEF o di riprovare. | La copertura già confermata resta disponibile. |

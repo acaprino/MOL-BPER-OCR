@@ -75,6 +75,15 @@ class MLPageRouter(PageRouter):
         )
 
     def route(self, image: Image.Image) -> RouterResult:
+        classify_detailed = getattr(self.classifier, "classify_detailed", None)
+        if callable(classify_detailed):
+            res = classify_detailed(image)
+            return RouterResult(
+                page_type=res.label,
+                confidence=float(res.score or 0.0),
+                fields={},
+                reason=getattr(res, "rejected_by", None),
+            )
         label, score = self.classifier.classify(image)
         return RouterResult(page_type=label, confidence=float(score or 0.0), fields={})
 

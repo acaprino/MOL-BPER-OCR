@@ -210,18 +210,26 @@ class CaptureNavigation:
         self._reopened_after[ndg, name] = last_submitted
 
     def snapshot(self, page_name: str | None, status: str, completed_sequence: int | None,
-                 *, awaiting_selection: bool = False) -> dict[str, Any]:
+                 *, awaiting_selection: bool = False, process_state: str = "active") -> dict[str, Any]:
         # The worker owns a single capture job. Its current visit, once accepted,
         # is the last capture. Older acknowledgements may only advance the prefix.
         if status == "captured" and completed_sequence != self.published - 1:
             status = "pending"
+        effective_process_state = "paused" if status == "paused" else process_state
         state: dict[str, Any] = {
-            "current_page": page_name, "status": status, "practice_ndg": None,
+            "current_page": page_name, "status": status, "process_state": effective_process_state,
+            "practice_ndg": None,
             "coverage_ndg": self.ndg,
             "identity_source": "unidentified", "next_page": None,
             "missing": [], "optional": [], "unavailable": [], "captured": [],
         }
-        if awaiting_selection or (self._scoped and self._flow.awaiting_identity):
+        if status == "paused":
+            if self._scoped:
+                state.update(practice_number=self._flow.number, decision_key=self._key, browsing=self._flow.browsing)
+            state["action"] = "Cattura in pausa: torna su PEF per riprendere."
+            if self.ndg is None:
+                return state
+        elif awaiting_selection or (self._scoped and self._flow.awaiting_identity):
             for page in self.pages:
                 view = _view(page)
                 state["optional" if view and view.optional else "missing"].append(page.name)
@@ -231,7 +239,7 @@ class CaptureNavigation:
             if self._flow.identity_conflict and not awaiting_selection:
                 state["action"] = "Il numero pratica ha un NDG diverso da quello salvato. Verifica entrambi nella testata."
             return state
-        if self._scoped:
+        elif self._scoped:
             state.update(practice_number=self._flow.number, decision_key=self._key, browsing=self._flow.browsing)
             if status == "captured" and not self._flow.browsing:
                 state.update(resumed_practice=self._flow.resumed, previous_practice=self._flow.switched_from)
@@ -241,6 +249,7 @@ class CaptureNavigation:
                 "unrecognized": "Mostra Elenco Pratiche o una pagina della pratica aperta in PEF.",
                 "observed": "Mantieni aperta la schermata fino all’acquisizione.",
                 "partial": "Finestra visibile solo in parte. Scoprila tutta per acquisire questa vista.",
+                "paused": "Cattura in pausa: torna su PEF per riprendere.",
                 "pending": "Estrazione in corso. Puoi proseguire nella pratica.",
                 "error": ("Mantieni aperta la schermata per riprovare l’acquisizione." if page_name
                           else "Verifica il monitor selezionato e la finestra da acquisire."),
@@ -264,7 +273,7 @@ class CaptureNavigation:
                 optional = bool(view and view.optional)
                 state["optional" if optional else "missing"].append(page.name)
                 candidates.append((_distance(origin, view), optional, page.order, page))
-        if self._scoped and self._flow.browsing:
+        if self._scoped and self._flow.browsing and status != "paused":
             state.update(practice_ndg=None, next_page=None,
                          action="Seleziona un risultato e apri il dettaglio della pratica.")
             return state

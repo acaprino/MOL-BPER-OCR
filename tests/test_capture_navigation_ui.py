@@ -187,3 +187,19 @@ def test_partial_window_shows_partial_label_and_uncover_instruction(tab: capture
     guide = tab.navigation_card
     assert "visibile in parte" in guide.current.text()
     assert "Scoprila" in guide.next_step.text()
+
+
+def test_paused_process_displays_dedicated_pause_text_in_navigation_card(tab: capture_tab.CaptureTab) -> None:
+    progress = snapshot("100")
+    progress.update(
+        status="paused",
+        process_state="paused",
+        current_page=None,
+        next_page=None,
+        action="Cattura in pausa: torna su PEF per riprendere.",
+    )
+    tab.worker.navigation_changed.emit("current", progress)
+    guide = tab.navigation_card
+    assert "in pausa" in guide.current.text().lower()
+    assert "da riprovare" not in guide.current.text().lower()
+    assert "torna su PEF" in guide.next_step.text()
