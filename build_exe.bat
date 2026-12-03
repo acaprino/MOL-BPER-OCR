@@ -15,7 +15,7 @@ set "TEMP=%CD%\build\.tmp"
 rem ============================================================
 rem Build del pacchetto portable EdgeAgent solo offline (PyInstaller onedir)
 rem Output: dist\EdgeAgent  (da zippare per la consegna)
-rem Include: DINOv2 (riconoscimento pagine) + OCRia-nano + LiLT + detector
+rem Include: DINOv3 (page routing) + OCRia-nano + LiLT + detector
 rem Nessuna chiave API, nessuna dipendenza cloud.
 rem ============================================================
 
@@ -58,7 +58,7 @@ if errorlevel 1 (
 goto check_pyinstaller
 
 :check_venv_deps
-".venv\Scripts\python.exe" -c "import PyQt6, onnxruntime, rapidocr, transformers, tokenizers, safetensors, torch, torchvision, cv2, omegaconf, pyclipper, shapely" >nul 2>&1
+".venv\Scripts\python.exe" -c "import PyQt6, onnxruntime, rapidocr, transformers, tokenizers, safetensors, torch, torchvision, timm, cv2, omegaconf, pyclipper, shapely" >nul 2>&1
 if not errorlevel 1 goto check_pyinstaller
 
 echo [INFO] Aggiorno le dipendenze offline nel .venv esistente...
@@ -119,12 +119,11 @@ if errorlevel 1 (
     goto fail
 )
 
-rem Modello DINOv2 (repo fissato + pesi verificati con SHA-256) nella torch-cache del
-rem pacchetto: il riconoscimento delle pagine funziona senza rete dal primo avvio.
-echo [INFO] Includo il modello DINOv2 nel pacchetto...
-".venv\Scripts\python.exe" "tools\bundle_dinov2.py" "dist\EdgeAgent\torch-cache"
+rem DINOv3 checkpoint and license come from the verified local model directory.
+echo [INFO] Includo il modello DINOv3 nel pacchetto...
+".venv\Scripts\python.exe" "tools\bundle_dinov3.py" "dist\EdgeAgent\models\dinov3"
 if errorlevel 1 (
-    echo [ERRORE] Modello DINOv2 non incluso: serve la rete una volta, o la cache torch di questo PC.
+    echo [ERRORE] Modello DINOv3 non incluso: esegui python tools\bundle_dinov3.py --download models\dinov3.
     goto fail
 )
 
@@ -149,7 +148,7 @@ if errorlevel 1 (
 
 echo.
 echo [OK] Pacchetto offline pronto: %ZIP_PATH%
-echo      Funziona interamente senza rete (DINOv2 + OCRia-nano + LiLT) e non richiede alcuna chiave API.
+echo      Funziona interamente senza rete (DINOv3 + OCRia-nano + LiLT) e non richiede alcuna chiave API.
 set "RC=0"
 goto finish
 

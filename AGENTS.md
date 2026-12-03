@@ -27,7 +27,7 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
 - For crash recovery, drafts, backup paths and offline export read [session recovery](docs/recupero-sessioni.md).
 - For per-practice guidance, the process map, capture locks, revisits and missing views, read
   [edge navigation](docs/navigazione-edge.md) and [ADR 0043](docs/adr/0043-stato-pratica-e-blocco-cattura.md).
-- Maintain both offline OCR paths with their matching LiLT checkpoint. See [OCR + LiLT](docs/ocr-lilt.md) for the detector and reader used in each measured run, baseline scores and lineage, [models/README.md](models/README.md) for the promoted OCRia-nano + LiLT models, and [training](src/training/README.md) for commands. The desktop edge-agent runs strictly offline on OCRia-nano (`models/ocria-nano-rec/rec_latin.onnx`) + LiLT (`models/lilt/`) + DINOv2 (`MLPageRouter`), with all remote modes disabled (ADR 0041); the CLI batch (`main.py`) and Tkinter GUI (`gui_app.py`) keep using the configured VLM.
+- Maintain both offline OCR paths with their matching LiLT checkpoint. See [OCR + LiLT](docs/ocr-lilt.md) for the detector and reader used in each measured run, baseline scores and lineage, [models/README.md](models/README.md) for the promoted models, and [training](src/training/README.md) for commands. The desktop edge-agent runs strictly offline on OCRia-nano (`models/ocria-nano-rec/rec_latin.onnx`) + LiLT (`models/lilt/`) + DINOv3 ViT-S/16 (`MLPageRouter`, calibrated 224px linear head), with all remote modes disabled (ADR 0041); the CLI batch (`main.py`) and Tkinter GUI (`gui_app.py`) keep using the configured VLM.
 
 ## How It Works
 
@@ -77,7 +77,7 @@ The batch defaults are in `src/extraction/config.py`. The desktop job limit is r
 | `PARALLEL_WORKERS` | `4` | Batch concurrency and fallback for existing desktop configurations |
 | `EDGE_AGENT_MAX_JOBS` | `auto` in new desktop configurations | Maximum simultaneous screenshot jobs. A positive integer fixes the limit. `auto` reserves one logical CPU with a minimum of one job and a maximum of four. |
 | `EDGE_AGENT_JOB_TIMEOUT_SECONDS` | `600` | Deadline per live screenshot attempt, including IPC. On expiry the dispatcher restarts the shared reader and interrupted jobs can retry once. |
-| `EDGE_AGENT_MODELS_DIR` | `models/` (repo root or next to exe) | Override the root directory containing `ocria-nano-rec/`, `lilt/`, and optionally `det/PP-OCRv6_det_small.onnx` (ADR 0041) |
+| `EDGE_AGENT_MODELS_DIR` | `models/` (repo root or next to exe) | Override the root directory containing `dinov3/`, `ocria-nano-rec/`, `lilt/`, and optionally `det/PP-OCRv6_det_small.onnx` (ADR 0041) |
 | `EDGE_AGENT_DET_MODEL` | *(unset)* | Explicit override path for `PP-OCRv6_det_small.onnx` (fail-closed; no download fallback) |
 | `EDGE_AGENT_OCR_THREADS` | *(auto)* | Intra-op CPU thread count for ONNX Runtime (`rec_latin.onnx`) in `offline_extraction.py` |
 | `PARALLEL_ENABLED` | `1` | Enable parallel processing (`0` to disable) |
@@ -97,8 +97,8 @@ The batch defaults are in `src/extraction/config.py`. The desktop job limit is r
   ships no `[llm]`/`[api]`/`[minio]` sections, `AgentConfig.resolve_llm_settings()` always returns
   `("", "", "")`, `AgentConfig.save()` writes only `[agent]` (`router = ml`) and `[debug]`, and
   `build_exe.bat` packages zero API keys (producing `EdgeAgent_<date>_OFFLINE.zip`).
-- `build_exe.bat` bundles the DINOv2 model (pinned hub repo plus weights checked against
-  `DINOV2_WEIGHTS_SHA256`) into `dist\EdgeAgent\torch-cache` via `tools/bundle_dinov2.py` (ADR 0031)
+- `build_exe.bat` bundles the locally prepared DINOv3 weights and license into
+  `dist\EdgeAgent\models\dinov3` via `tools/bundle_dinov3.py`, which verifies the pinned SHA-256,
   and the local extraction models (`models/ocria-nano-rec/`, `models/lilt/`, and
   `PP-OCRv6_det_small.onnx`) into `dist\EdgeAgent\models` via `tools/bundle_offline_models.py`
   (ADR 0041); it fails the build otherwise.
@@ -125,8 +125,10 @@ dedicated regressions in `test_pipeline_retry_subjects.py`, `test_page_metadata.
 `test_training_evaluation.py` and `test_training_ocr_runner.py`. Archive coverage lives in
 `test_dataset_archive.py`. Tests run on Modal, not on this machine (owner's rule of 28/11/2026): `tools/modal_tests.py` is the runner. It uploads the code, the practice archive `data/dataset` (its values included) and `tests/fixtures`. `tools/modal_browser_tests.py` runs the browser tests of `tests/browser/` there, with Node, Playwright and Chrome in the container. The table of the Elenco Pratiche draws the Lato embedded in `bper-emulator/site/fonts.css`, so it measures there as on Windows; the rest of the pages asks for Segoe UI, which the container draws with Selawik. `--measure` re-measures `bper-emulator/list_font_metrics.json` there. Baseline of 28/11/2026: 256 of 256 pass; the reload test of `bper_simulator.cjs` is intermittent.
 
-`test_page_classifier.py` needs torch and runs DINOv2 on CPU (~20s) against the prototypes the app
-ships; it skips via `pytest.importorskip` where torch is absent. It rebuilds the
+`test_dinov3_router.py` runs the desktop router on held-out native HD emulator screenshots from the
+`ocria-nano-train` volume on Modal. Prepare `models/dinov3` once using `tools/bundle_dinov3.py` so the
+runner can upload the weights. `test_page_classifier.py` retains the DINOv2 benchmark on CPU against
+the previous prototypes. It skips via `pytest.importorskip` where torch is absent. It rebuilds the
 app-window-inside-a-monitor framing from the nine reference screenshots (`data/dataset/pratiche/51350695`,
 via `tools/reference_screens.py`) rather than feeding the classifier its own prototypes back, so it
 fails if the ROI, the resize or the scoring rule regress. Do not "simplify" it into classifying the
@@ -141,7 +143,7 @@ dark, to `outputs/ui-review/` for visual review.
 
 `pyproject.toml` only registers pytest's `slow` marker. `python tools/check.py` runs the fast
 lane (`python -m pytest tests -m "not slow"`) and accepts additional pytest arguments. It excludes
-the 18 DINOv2 model cases while keeping the two pure cache checks; `python -m pytest tests`
+the slow DINO model cases while keeping the pure cache checks; `python -m pytest tests`
 still runs the full suite. No default marker filter, build metadata or CI is configured.
 
 Dev dependencies for the suite install via `pip install -r requirements-dev.txt`. To
@@ -276,14 +278,15 @@ downstream effects.
 11. **Edge-agent is strictly offline and local-only (ADR 0041)** -- `LocalExtractionClient` is the
     only client the edge-agent uses, backed by `OfflineExtractionPipeline` (`offline_extraction.py`:
     local `PP-OCRv6_det_small.onnx` box detector + LlamaIndex OCRia-nano-1 `models/ocria-nano-rec/rec_latin.onnx`
-    + `models/lilt/`). `BPERCaptureWorker` always uses `MLPageRouter` (DINOv2); `LLMPageRouter` and
+    + `models/lilt/`). `BPERCaptureWorker` always uses `MLPageRouter` (local DINOv3); `LLMPageRouter` and
     `DefaultCaptureWorker` remote upload are explicitly disabled. `src/extraction/__init__.py`
     re-exports lazily via `__getattr__` so edge-agent imports of pure schema/normalization modules
     never pull in LangChain, OpenAI, or `prompts/`. Do not reintroduce remote routing, VLM calls,
     API-key prompts, or online weight downloads into the edge-agent path.
 12. **Edge-agent preprocessing** -- `BPERCaptureWorker` preprocesses via
     `image_ops.preprocess_for_ocr()` before calling `ingest_frame()`, so `LocalExtractionClient` calls
-    `extract_from_image()` (not `extract_from_screen()`), bypassing `normalize_image()`. Capture and
+    `extract_from_image()` (not `extract_from_screen()`), bypassing `normalize_image()`. The router reads
+    the normalized raw viewport before OCR preprocessing. Capture and
     extraction are decoupled: `ingest_frame()` queues and returns, the dispatcher forwards accepted slots to a separate local process. Its bounded workers share one pipeline.
     `PracticeEngine` merges the ordered results off the GUI thread during live capture. The table and Excel use the same published rows.
 13. **Every relative crop assumes window framing** -- the classifier ROI and the pipeline's
@@ -492,7 +495,7 @@ Called out individually, because the filename alone does not tell you:
 - `error_report.py` -- stdlib-only `install_excepthook()`: an exception that escapes a Qt slot is
   logged and shown. The recovery store also protects accepted work if the process terminates. Installed first thing in `main()`.
 - `bootstrap.py` -- `run_preflight()` creates/loads the local `.env` and verifies offline model
-  readiness (OCRia-nano, LiLT, `PP-OCRv6_det_small.onnx`, and local DINOv2 `torch-cache`), failing
+  readiness (DINOv3, OCRia-nano, LiLT and `PP-OCRv6_det_small.onnx`), failing
   closed without network calls or API-key prompts. Must run *before* `ui.main_window` is
   imported (Constraint 3).
 - `frame_normalize.py` -- reframes a full-monitor grab onto the app window (Constraint 13).
@@ -599,7 +602,7 @@ PyQt6>=6.5.0            # Desktop UI framework
 mss>=9.0.0             # Fast screenshot capture
 pyscreenshot>=3.1      # Screenshot fallback (Linux-only env marker)
 imagehash>=4.3.0       # pHash for frame dedup
-torch, torchvision     # DINOv2 ViT-S/14 ML page classifier (src/edge-agent/page_classifier.py)
+torch, torchvision, timm  # DINOv3 ViT-S/16 offline router (src/edge-agent/dinov3_router.py)
 openai>=1.51.0         # SDK for the page router in `llm` mode; endpoint and model come from
                        # config.ini [llm], so it also talks to non-OpenAI providers
 requests>=2.31.0       # Remote upload in DefaultCaptureWorker (generic mode only)

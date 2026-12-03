@@ -4,7 +4,7 @@ from __future__ import annotations
 llm_router.py
 
 Router di pagina ed estrazione campi basato su:
- - MLPageRouter: wrappa il classificatore a prototipi esistente
+ - MLPageRouter: uses the offline DINOv3 page classifier
  - LLMPageRouter: usa OpenAI Vision per routing + estrazione
 
 Nota: L'LLMPageRouter è implementato in modo resiliente: se manca API key o
@@ -46,7 +46,7 @@ class PageRouter:
 
 
 class MLPageRouter(PageRouter):
-    """Wrapper del classificatore a prototipi: ne è l'unico proprietario."""
+    """Owns the local classifier used by the capture worker."""
 
     def __init__(
         self,
@@ -55,25 +55,10 @@ class MLPageRouter(PageRouter):
         *,
         min_reject_margin: Optional[float] = None,
     ) -> None:
-        # Import lazily per non forzare torch su ambienti senza supporto
-        from page_classifier import (  # type: ignore
-            BPERPagePrototypeClassifier,
-            DEFAULT_CROP_ROI,
-            DEFAULT_REJECT_MARGIN,
-            DEFAULT_SIMILARITY_THRESHOLD,
-        )
+        from dinov3_router import DINOv3PageClassifier
 
-        margin = (
-            DEFAULT_REJECT_MARGIN
-            if min_reject_margin is None
-            else max(0.0, float(min_reject_margin))
-        )
-        self.classifier = classifier or BPERPagePrototypeClassifier(
-            templates_dir=templates_dir,
-            crop_roi=DEFAULT_CROP_ROI,
-            similarity_threshold=DEFAULT_SIMILARITY_THRESHOLD,
-            min_reject_margin=margin,
-            device="cpu",
+        self.classifier = classifier if classifier is not None else DINOv3PageClassifier(
+            templates_dir, min_reject_margin=max(0.0, float(min_reject_margin or 0.0)),
         )
 
     def route(self, image: Image.Image) -> RouterResult:

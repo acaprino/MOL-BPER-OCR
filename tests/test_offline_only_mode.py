@@ -12,9 +12,9 @@ from PIL import Image
 
 import app_paths
 import bootstrap
+import dinov3_router
 import llm_router
 import offline_extraction as oe
-import page_classifier
 from config import AgentConfig
 from llm_router import LLMPageRouter, MLPageRouter, REMOTE_DISABLED_REASON
 
@@ -128,7 +128,7 @@ def test_bper_capture_worker_always_initializes_ml_router_even_if_mutated(
         info=lambda: {"pages": 9, "rejects": 2, "threshold": 0.65, "device": "cpu"},
         classify_detailed=lambda _img: SimpleNamespace(label=None, score=0.0, margin=0.0, rejected_by=None),
     )
-    monkeypatch.setattr(page_classifier, "BPERPagePrototypeClassifier", lambda **_kw: fake_classifier)
+    monkeypatch.setattr(dinov3_router, "DINOv3PageClassifier", lambda *_args, **_kw: fake_classifier)
     sdk_called = Mock(side_effect=AssertionError("remote router must never initialize"))
     monkeypatch.setattr(llm_router, "OpenAI", sdk_called)
 
@@ -164,11 +164,8 @@ def test_bootstrap_preflight_succeeds_without_api_key_when_local_models_are_vali
     cfg_path.write_text("[agent]\nrouter = ml\n", encoding="utf-8")
     monkeypatch.setattr(app_paths, "env_file", lambda: tmp_path / ".env")
     monkeypatch.setattr(app_paths, "config_ini", lambda: cfg_path)
-    monkeypatch.setattr(app_paths, "torch_cache_dir", lambda: tmp_path / "torch-cache")
     monkeypatch.setattr(oe, "validate_offline_models", lambda: Mock())
-    monkeypatch.setattr(bootstrap, "_weights_present", lambda: True)
-    monkeypatch.setattr(bootstrap, "_hub_repo_present", lambda: True)
-    monkeypatch.setattr(page_classifier, "cache_is_valid", lambda _tdir: True)
+    monkeypatch.setattr(bootstrap, "verify_weights", lambda path: path)
 
     input_dialog = Mock(side_effect=AssertionError("API key prompt must not appear offline"))
     monkeypatch.setattr(QtWidgets.QInputDialog, "getText", input_dialog)
@@ -192,15 +189,12 @@ def test_bootstrap_preflight_fails_closed_when_offline_models_are_missing(
     cfg_path.write_text("[agent]\nrouter = ml\n", encoding="utf-8")
     monkeypatch.setattr(app_paths, "env_file", lambda: tmp_path / ".env")
     monkeypatch.setattr(app_paths, "config_ini", lambda: cfg_path)
-    monkeypatch.setattr(app_paths, "torch_cache_dir", lambda: tmp_path / "torch-cache")
     monkeypatch.setattr(
         oe,
         "validate_offline_models",
         Mock(side_effect=oe.OfflineModelsError("Modelli OCRia-nano mancanti")),
     )
-    monkeypatch.setattr(bootstrap, "_weights_present", lambda: True)
-    monkeypatch.setattr(bootstrap, "_hub_repo_present", lambda: True)
-    monkeypatch.setattr(page_classifier, "cache_is_valid", lambda _tdir: True)
+    monkeypatch.setattr(bootstrap, "verify_weights", lambda path: path)
     critical = Mock()
     monkeypatch.setattr(QtWidgets.QMessageBox, "critical", critical)
 
@@ -211,7 +205,7 @@ def test_bootstrap_preflight_fails_closed_when_offline_models_are_missing(
     assert "OCRia-nano" in critical.call_args.args[2]
 
 
-def test_bootstrap_preflight_fails_closed_when_dinov2_cache_is_missing_without_downloading(
+def test_bootstrap_preflight_fails_closed_when_dinov3_weights_are_missing_without_downloading(
     qapp: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     QtWidgets = pytest.importorskip("PyQt6.QtWidgets")
@@ -220,10 +214,8 @@ def test_bootstrap_preflight_fails_closed_when_dinov2_cache_is_missing_without_d
     cfg_path.write_text("[agent]\nrouter = ml\n", encoding="utf-8")
     monkeypatch.setattr(app_paths, "env_file", lambda: tmp_path / ".env")
     monkeypatch.setattr(app_paths, "config_ini", lambda: cfg_path)
-    monkeypatch.setattr(app_paths, "torch_cache_dir", lambda: tmp_path / "torch-cache")
+    monkeypatch.setattr(app_paths, "models_dir", lambda: tmp_path / "models")
     monkeypatch.setattr(oe, "validate_offline_models", lambda: Mock())
-    monkeypatch.setattr(bootstrap, "_weights_present", lambda: False)
-    monkeypatch.setattr(bootstrap, "_hub_repo_present", lambda: False)
     critical = Mock()
     monkeypatch.setattr(QtWidgets.QMessageBox, "critical", critical)
 
@@ -231,4 +223,4 @@ def test_bootstrap_preflight_fails_closed_when_dinov2_cache_is_missing_without_d
 
     assert cfg is None
     assert critical.call_count == 1
-    assert "DINOv2" in critical.call_args.args[2]
+    assert str(tmp_path / "models" / "dinov3" / "model.safetensors") in critical.call_args.args[2]

@@ -384,20 +384,20 @@ def test_reject_margin_keeps_close_pef_pages_when_far_from_scarto():
     assert result.reject_margin is not None and result.reject_margin >= 0.10
 
 
-def test_ml_page_router_enforces_default_reject_margin(monkeypatch):
-    import page_classifier
+def test_ml_page_router_passes_the_configured_reject_margin(monkeypatch: pytest.MonkeyPatch) -> None:
+    import dinov3_router
     from llm_router import MLPageRouter
 
     captured: dict = {}
 
-    def fake_clf(**kwargs):
+    def fake_clf(templates_dir: Path, **kwargs: object) -> object:
         captured.update(kwargs)
         return object()
 
-    monkeypatch.setattr(page_classifier, "BPERPagePrototypeClassifier", fake_clf)
-    MLPageRouter(TEMPLATES)
+    monkeypatch.setattr(dinov3_router, "DINOv3PageClassifier", fake_clf)
+    MLPageRouter(TEMPLATES, min_reject_margin=4.0)
 
-    assert captured["min_reject_margin"] == page_classifier.DEFAULT_REJECT_MARGIN
+    assert captured["min_reject_margin"] == 4.0
 
 
 @pytest.mark.slow

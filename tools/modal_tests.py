@@ -18,6 +18,7 @@ import modal
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "/repo"
+DINO_WEIGHTS = Path("models/dinov3/model.safetensors")
 
 app = modal.App("bper-tests")
 image = (
@@ -29,6 +30,7 @@ image = (
                  "onnxruntime>=1.20", "rapidocr>=3.10,<4", "opencv-python-headless", "omegaconf",
                  "pyclipper", "shapely")
     .pip_install("torch==2.12.0", "torchvision", "transformers==5.15.0", "tokenizers==0.22.2", "safetensors", "huggingface_hub")
+    .pip_install("timm==1.0.31")
     .env({"QT_QPA_PLATFORM": "offscreen"})
     .add_local_file(str(ROOT / "pyproject.toml"), f"{REPO}/pyproject.toml")
     .add_local_file(str(ROOT / ".env.example"), f"{REPO}/.env.example")
@@ -48,9 +50,12 @@ image = (
     .add_local_dir(str(ROOT / "tools"), f"{REPO}/tools", ignore=["**/__pycache__/**"])
     .add_local_dir(str(ROOT / "bper-emulator"), f"{REPO}/bper-emulator", ignore=["**/__pycache__/**"])
 )
+if modal.is_local() and (ROOT / DINO_WEIGHTS).is_file():
+    image = image.add_local_file(ROOT / DINO_WEIGHTS, f"{REPO}/{DINO_WEIGHTS.as_posix()}")
 
 
-@app.function(image=image, cpu=2.0, memory=4096, timeout=900, retries=0)
+@app.function(image=image, cpu=2.0, memory=4096, timeout=900, retries=0,
+              volumes={"/recvol": modal.Volume.from_name("ocria-nano-train").with_mount_options(read_only=True)})
 def run_pytest(arguments: list[str]) -> tuple[int, str]:
     done = subprocess.run([sys.executable, "-m", "pytest", *arguments], cwd=REPO, capture_output=True, text=True)
     return done.returncode, done.stdout + done.stderr

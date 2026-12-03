@@ -587,24 +587,15 @@ def test_frozen_oem_paths_resolve_bundled_models_beside_exe(
     assert verified.lilt_dir == install / "models" / "lilt"
 
 
-def test_frozen_bootstrap_prefers_bundled_torch_cache_and_sets_hf_offline(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_bootstrap_sets_model_libraries_to_offline_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     import bootstrap
 
-    install = tmp_path / "EdgeAgent"
-    (install / "torch-cache" / "hub").mkdir(parents=True)
-    monkeypatch.setattr(sys, "frozen", True, raising=False)
-    monkeypatch.setattr(sys, "executable", str(install / "EdgeAgent.exe"))
-    monkeypatch.setattr(sys, "_MEIPASS", str(install / "_internal"), raising=False)
-    monkeypatch.setenv("TORCH_HOME", str(tmp_path / "external_torch_home"))
     monkeypatch.delenv("HF_HUB_OFFLINE", raising=False)
     monkeypatch.delenv("TRANSFORMERS_OFFLINE", raising=False)
 
-    bootstrap._ensure_torch_home()
+    bootstrap._set_offline_flags()
 
     import os
-    assert os.environ["TORCH_HOME"] == str(install / "torch-cache")
     assert os.environ["HF_HUB_OFFLINE"] == "1"
     assert os.environ["TRANSFORMERS_OFFLINE"] == "1"
 

@@ -88,7 +88,7 @@ Queste funzionalità trasformano il motore batch in uno strumento in tempo reale
 
 ### Rilevamento e routing delle pagine
 
-Il worker usa `MLPageRouter` per confrontare la finestra con i prototipi DINOv2 distribuiti. La ROI del contenuto viene ridimensionata a 224 × 224 e confrontata con il coseno centrato. Le classi di scarto permettono di rifiutare una finestra estranea. Il preflight verifica gli asset locali prima dell’avvio. [Geometria del classificatore](adr/0002-riconoscimento-pagina-roi-e-coseno-centrato.md) · [Modalità offline](adr/0041-edge-agent-solo-offline.md)
+Il worker usa `MLPageRouter` per classificare la finestra con DINOv3 ViT-S/16 e una testa lineare a 224 × 224. I token spaziali dello stesso modello localizzano la finestra e allineano le viste parziali. Il preflight verifica i pesi e la geometria dei riferimenti locali prima dell’avvio. [Benchmark del router](adr/0044-corpus-emulatore-hd.md) · [Modalità offline](adr/0041-edge-agent-solo-offline.md)
 
 ### Deduplica dei frame e gate di stabilità
 
@@ -123,6 +123,6 @@ Selezionando "Generico" nella scheda di cattura si esegue `DefaultCaptureWorker`
 
 ## Note sulla maturità
 
-La suite `tests/` copre la logica locale, la cattura e i contratti asincroni. `python tools/check.py` esclude i soli casi DINOv2 marcati `slow`; la suite completa resta `python -m pytest tests`. Accuratezza e costo richiedono una baseline con provider reale. Nell’edge-agent `get_results()` pubblica solo il prefisso completato nell’ordine di acquisizione: un frame precedente lento ritarda quelli successivi, evitando di associare una schermata senza NDG alla pratica sbagliata ([ADR 0013](adr/0013-risultati-nell-ordine-di-acquisizione.md), [API Python](12-python-api.md)).
+La suite `tests/` copre la logica locale, la cattura e i contratti asincroni. `python tools/check.py` esclude i casi marcati `slow`; la suite completa resta `python -m pytest tests`. Accuratezza e costo richiedono una baseline con provider reale. Nell’edge-agent `get_results()` pubblica solo il prefisso completato nell’ordine di acquisizione: un frame precedente lento ritarda quelli successivi, evitando di associare una schermata senza NDG alla pratica sbagliata ([ADR 0013](adr/0013-risultati-nell-ordine-di-acquisizione.md), [API Python](12-python-api.md)).
 
 Una nota di sicurezza per chiunque tocchi `src/edge-agent/config.ini`: una chiave API OpenAI era stata committata nella sua sezione `[llm]` (riga 23). Il 2026-07-21 la chiave è stata rimossa dall'**intera cronologia git** (`git filter-repo` + force-push) e la riga ora è **vuota**; `AgentConfig` tratta come vuoto anche qualunque valore che inizi per `REDACTED`, perché un placeholder rimasto in giro aveva già oscurato le chiavi da ambiente rompendo il router in silenzio. La rotazione della chiave originale è ancora da confermare: va trattata come compromessa finché non è ruotata. Chi ha clonato il repo prima del 2026-07-21 deve riclonare. Fornisci la chiave reale solo in locale, e preferisci i fallback da ambiente risolti da `AgentConfig.resolve_llm_settings()` in base al provider (`GEMINI_API_KEY` / `GOOGLE_API_KEY` / `LLM_API_KEY` per gemini, `OPENAI_API_KEY` / `LLM_API_KEY` per openai): `config.ini` è tracciato, e `build_exe.bat` si rifiuta di impacchettarlo con `api_key` non vuota.

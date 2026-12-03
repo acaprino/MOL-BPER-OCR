@@ -67,13 +67,8 @@ def env_file() -> Path:
 
 
 def templates_dir() -> Path:
-    """Cartella asset BPER: catalogo delle pagine e prototipi distribuiti con l'app."""
+    """Packaged BPER page catalog and routing references."""
     return app_dir() / "assets" / "templates" / "bper"
-
-
-def torch_cache_dir() -> Path:
-    """Cache locale dei pesi torch (TORCH_HOME) per mantenere la cartella portable."""
-    return app_dir() / "torch-cache"
 
 
 def bundled_defaults_dir() -> Path:
@@ -103,7 +98,7 @@ def bundled_assets_dir() -> Path:
 
 
 def models_dir() -> Path:
-    """Cartella dei modelli offline (OCRia-nano + LiLT + detector)."""
+    """Local models directory for routing, OCR and field extraction."""
     override = os.getenv("EDGE_AGENT_MODELS_DIR", "").strip()
     if override:
         return Path(override).expanduser()

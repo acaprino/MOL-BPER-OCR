@@ -25,7 +25,7 @@ Su Windows, `run_edge_agent.bat` avvia la GUI con Python 3.12 o 3.13. I comandi 
 | `python gui_app.py` | Estrazione da file selezionati con GUI Tkinter, con valutazione facoltativa |
 | `python bper-emulator/serve_bper_simulator.py` | Simulatore web locale per esercitarsi su dati sintetici |
 
-L’edge-agent riconosce le viste con DINOv2 ed estrae i campi offline con OCRia-nano e LiLT. La CLI e l'app Tkinter usano il VLM OpenAI o Gemini configurato nel file locale `.env`. [Modelli e provenienza](models/README.md)
+L’edge-agent riconosce le viste con DINOv3 ViT-S/16 ed estrae i campi offline con OCRia-nano e LiLT. Per avviarlo da sorgente, prepara una volta i pesi con `python tools/bundle_dinov3.py --download models/dinov3`. La CLI e l'app Tkinter usano il VLM OpenAI o Gemini configurato nel file locale `.env`. [Modelli e provenienza](models/README.md)
 
 ## Chiavi API e cronologia Git
 

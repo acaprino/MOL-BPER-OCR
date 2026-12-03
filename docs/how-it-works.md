@@ -116,7 +116,7 @@ BPERCaptureWorker (QThread)
   ├── Skips unchanged visits whose extraction is pending or completed
   ├── Uses pHash to confirm an existing candidate without another router call
   ├── Preprocesses (scale, unsharp, autocontrast) when routing or extraction needs the image
-  ├── Detects page type via the local DINOv2 router
+  ├── Detects page type via the local DINOv3 router
   ├── Stability check (StabilityTracker: >= 2 concordant matches AND >= 2.0s presence, 1 miss tolerated)
   └── _upload_page() → LocalExtractionClient.ingest_frame() -- returns accepted capture sequence
                            Save pixels and page metadata in the recovery archive and replica.
@@ -153,7 +153,7 @@ BPERCaptureWorker (QThread)
   router call can delay a manual shot. Stop checks prevent later submission once control returns;
   the worker closes mss in `run()`'s `finally`, on the capture thread. Already running extraction
   calls continue in the daemon pool. See [ADR 0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md).
-- **Frame and page recognition.** The worker normalizes the capture to the application window. DINOv2 compares the window content against shipped prototypes. The desktop uses local routing throughout. The preflight requires the model and prototypes before capture starts. [Window selection](adr/0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) · [Offline desktop](adr/0041-edge-agent-solo-offline.md)
+- **Frame and page recognition.** The worker normalizes the capture to the application window. DINOv3 ViT-S/16 uses patch tokens to find and align the window and a calibrated linear head at 224 px to recognize the visible page. The preflight verifies the local checkpoint and routing references. OCR preprocessing runs when the worker acquires the stable image. [Window selection](adr/0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) · [Router benchmark](adr/0044-corpus-emulatore-hd.md)
 
 ### Recovery of desktop sessions
 

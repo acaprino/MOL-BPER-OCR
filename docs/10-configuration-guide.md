@@ -192,7 +192,7 @@ Il default è **derivato**, non un letterale: `2 + len(AREA_TO_FIELDS)` = `5` (`
 
 ### Riconoscimento pagina dell'edge-agent
 
-Il desktop impone `router = ml` anche con un vecchio file di configurazione. Il pacchetto include DINOv2 e i prototipi delle pagine. Il preflight segnala gli asset mancanti. [Modalità offline](adr/0041-edge-agent-solo-offline.md) · [Compatibilità dei prototipi](adr/0003-chiave-cache-prototipi-con-geometria.md)
+Il desktop impone `router = ml` anche con un vecchio file di configurazione. Il pacchetto usa DINOv3 con una testa lineare calibrata e riferimenti spaziali locali. Il preflight segnala gli asset mancanti. [Modelli e preparazione](../models/README.md#dinov3--riconoscimento-delle-schermate-pef)
 
 ### Configurare quale monitor cattura l'edge-agent
 
@@ -253,7 +253,7 @@ Nell’app apri Cattura, premi «Avvia» e naviga sul monitor selezionato. I fra
 .\build_exe.bat
 ```
 
-La build produce `dist/EdgeAgent` e lo ZIP datato con suffisso `_OFFLINE`. Comprende cache DINOv2, modelli di estrazione locali e configurazione del desktop. [Contenuto del pacchetto](adr/0041-edge-agent-solo-offline.md)
+La build produce `dist/EdgeAgent` e lo ZIP datato con suffisso `_OFFLINE`. Comprende il checkpoint DINOv3 con la sua licenza, i modelli di estrazione locali e la configurazione del desktop. [Preparazione dei pesi](../models/README.md#dinov3--riconoscimento-delle-schermate-pef)
 
 ### Controllare risultati e log
 
@@ -363,7 +363,7 @@ Cattura fallita 5 volte consecutive. Ultimo errore: ...
 
 ### Edge-agent: il riconoscimento locale non parte
 
-Controlla il messaggio del preflight e il log dell'agent. Il pacchetto richiede `torch-cache/` per DINOv2, i prototipi compatibili e la cartella `models/` per l'estrazione. [File richiesti e modalità offline](adr/0041-edge-agent-solo-offline.md)
+Controlla il messaggio del preflight e il log dell’agent. Il pacchetto richiede `models/dinov3/model.safetensors` e l’artefatto locale del router. La stessa cartella `models/` contiene i modelli di estrazione. [File richiesti](../models/README.md)
 
 ### Edge-agent: la pagina viene riconosciuta sempre con lo stesso nome sbagliato
 
@@ -415,7 +415,7 @@ Non può accadere da questo progetto -- non apre **nessuna** porta. Le voci `htt
 | Attività | Comando | Note |
 |---|---|---|
 | Bootstrap su Windows | `.\run_edge_agent.bat` | Crea/ripara la `.venv`, installa le dipendenze, avvia l'edge-agent |
-| Installare le dipendenze a mano | `pip install -r requirements.txt` | Il desktop usa torch per DINOv2 e LiLT |
+| Installare le dipendenze a mano | `pip install -r requirements.txt` | Il desktop usa torch per DINOv3 e LiLT |
 | Creare la configurazione | `Copy-Item .env.example .env` | Poi imposta `LLM_API_KEY` |
 | Eseguire il batch CLI | `python main.py` | Verità da `dati.csv` o da `data/dataset/valori.csv`, con fallback al workbook storico; scrive JSON + CSV di debug in `OUTPUT_DIR` |
 | Avviare la GUI Tkinter | `python gui_app.py` | CSV di GT opzionale; chiave incollabile in-app; output nella CWD |

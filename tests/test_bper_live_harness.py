@@ -625,8 +625,22 @@ def _reference_recording(tmp_path: Path) -> Path:
 
 
 @pytest.mark.slow
-def test_the_reference_screens_replay_through_the_real_worker(qapp, tmp_path) -> None:
+def test_the_reference_screens_replay_through_the_real_worker(qapp, tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     pytest.importorskip("torch", reason="DINOv2 page classifier needs torch")
+    import app_paths
+    from llm_router import MLPageRouter
+    from page_classifier import (
+        BPERPagePrototypeClassifier, DEFAULT_CROP_ROI, DEFAULT_REJECT_MARGIN, DEFAULT_SIMILARITY_THRESHOLD,
+    )
+    from workers.capture import bper_capture_worker
+
+    templates = app_paths.templates_dir()
+    classifier = BPERPagePrototypeClassifier(
+        templates, crop_roi=DEFAULT_CROP_ROI, similarity_threshold=DEFAULT_SIMILARITY_THRESHOLD,
+        min_reject_margin=DEFAULT_REJECT_MARGIN,
+    )
+    monkeypatch.setattr(bper_capture_worker, "MLPageRouter",
+                        lambda templates_dir, **_kwargs: MLPageRouter(templates_dir, classifier=classifier))
     report = lt.run_virtual_replay(_reference_recording(tmp_path), truth={})
 
     summary = report["score"]["summary"]

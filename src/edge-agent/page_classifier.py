@@ -377,6 +377,9 @@ class BPERPagePrototypeClassifier:
                 ...
     """
 
+    patch_size = PATCH_SIZE
+    localize_sweep_width = LOCALIZE_SWEEP_WIDTH
+
     def __init__(
             self,
             templates_dir: Path,
@@ -841,12 +844,17 @@ class BPERPagePrototypeClassifier:
             return None
 
         with torch.no_grad():
-            # DINOv2 restituisce direttamente l'embedding del CLS token
-            feat = self.model(tensor)  # [1, 384]
+            feat = self._class_token(tensor)  # [1, 384]
             feat = feat.view(-1)
             emb = torch.nn.functional.normalize(feat, p=2, dim=0)
 
         return emb.cpu()
+
+    def _class_token(self, tensor: Any) -> Any:
+        return self.model(tensor)
+
+    def _patch_tokens(self, tensor: Any) -> Any:
+        return self.model.forward_features(tensor)["x_norm_patchtokens"][0].cpu()
 
     def _sweep_content_box(
         self, image: Image.Image
@@ -859,20 +867,20 @@ class BPERPagePrototypeClassifier:
         assert torch is not None and T is not None and self.device is not None
 
         width, height = image.size
-        if width < PATCH_SIZE * 6 or height < PATCH_SIZE * 6:
+        patch = self.patch_size
+        if width < patch * 6 or height < patch * 6:
             return None
-        sweep_w = max(EMBED_SIDE, (min(width, LOCALIZE_SWEEP_WIDTH) // PATCH_SIZE) * PATCH_SIZE)
-        sweep_h = max(PATCH_SIZE * 6, round(sweep_w * height / width / PATCH_SIZE) * PATCH_SIZE)
+        sweep_w = max(EMBED_SIDE, (min(width, self.localize_sweep_width) // patch) * patch)
+        sweep_h = max(patch * 6, round(sweep_w * height / width / patch) * patch)
         resized = image.convert("RGB").resize((sweep_w, sweep_h), Image.Resampling.BICUBIC)
         tensor = T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])(
             T.ToTensor()(resized)
         ).unsqueeze(0).to(self.device)
 
         with torch.no_grad():
-            features = self.model.forward_features(tensor)
-            tokens = features["x_norm_patchtokens"][0].cpu()
+            tokens = self._patch_tokens(tensor)
         grid = torch.nn.functional.normalize(tokens, dim=-1).reshape(
-            sweep_h // PATCH_SIZE, sweep_w // PATCH_SIZE, -1
+            sweep_h // patch, sweep_w // patch, -1
         )
         rows, cols, dim = grid.shape
         integral = torch.zeros(rows + 1, cols + 1, dim, dtype=grid.dtype)
@@ -962,16 +970,15 @@ class BPERPagePrototypeClassifier:
         except Exception:
             return None
         with torch.no_grad():
-            feats = self.model.forward_features(tensor)
-            tokens = feats["x_norm_patchtokens"][0].cpu()
-        grid_size = side // PATCH_SIZE
+            tokens = self._patch_tokens(tensor)
+        grid_size = side // self.patch_size
         return torch.nn.functional.normalize(tokens, p=2, dim=-1).reshape(grid_size, grid_size, -1)
 
     def classify_detailed_aligned(
         self, image: Image.Image, clipped_sides: Tuple[str, ...] = ()
     ) -> "Classification":
         """Classify a clipped/covered window by matching visible spatial patch tokens against
-        the matching slice of each page prototype (single DINOv2 forward pass)."""
+        the matching slice of each page prototype."""
         base = self.classify_detailed(image)
         if not clipped_sides or self._disabled or base.rejected_by is not None:
             return base

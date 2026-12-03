@@ -1,9 +1,21 @@
 # Modelli riaddestrati
 
-Qui stanno solo i file che il progetto ha riaddestrato, nella versione corrente. A ogni nuovo candidato si
-sostituiscono i file e si aggiorna questa pagina. Lo storico delle corse e tutte le misure sono in
+Qui sono documentati i modelli locali e i checkpoint riaddestrati. A ogni nuovo candidato si
+sostituiscono i file e si aggiorna questa pagina. Lo storico delle corse di estrazione è in
 `outputs/ocria-nano-bench/PROVENIENZA.md`, in `outputs/synth-retrain-20261201/` (cartelle non versionate) e
 sui volumi Modal.
+
+## `dinov3/` — riconoscimento delle schermate PEF
+
+L’edge agent usa DINOv3 ViT-S/16 con la testa lineare a 224 px addestrata sul corpus HD dell’emulatore. La stessa rete fornisce i token spaziali per localizzare la finestra e riconoscere le viste parziali. La testa e i riferimenti spaziali sono in `src/edge-agent/assets/templates/bper/dinov3-router.json`. [Corpus e risultati](../docs/adr/0044-corpus-emulatore-hd.md)
+
+Per preparare una copia locale dei pesi del backbone e della relativa licenza:
+
+```powershell
+python tools/bundle_dinov3.py --download models/dinov3
+```
+
+La preparazione scarica la revisione fissata e verifica il SHA-256. `build_exe.bat` usa la copia locale e include la licenza. L'app legge i pesi da `models/dinov3/model.safetensors` anche se `TORCH_HOME` punta altrove.
 
 ## `ocria-nano-rec/` — riconoscitore di testo
 

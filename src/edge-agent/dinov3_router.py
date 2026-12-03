@@ -1,0 +1,158 @@
+"""Offline DINOv3 routing with the calibrated 224px linear head and spatial references."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
+import app_paths
+from page_classifier import (
+    PATCH_GRID_SIDE,
+    BPERPagePrototypeClassifier,
+    Classification,
+    _decode_patch_grids,
+    _shows_pef_table_sections,
+)
+
+BACKBONE = "vit_small_patch16_dinov3.lvd1689m"
+BACKBONE_REVISION = "3bf4720a82ec2066db88137180ff1f83a675cef0"
+WEIGHTS_NAME = "model.safetensors"
+WEIGHTS_SHA256 = "2a1ec16ae28ffa07bc0ead0241ee7df9fc26451fe6f9f839b7b3afa0a906b040"
+LICENSE_NAME = "LICENSE.md"
+ARTIFACT_NAME = "dinov3-router.json"
+PAGE_LABELS = tuple(f"screen {step}" for step in range(1, 10))
+OUTSIDE_PROCESS = "SCARTO-fuori-processo"
+SIDE = 224
+PATCH_SIZE = 16
+DIMENSION = 384
+
+
+def verify_weights(directory: Path) -> Path:
+    """Resolve the pinned checkpoint locally and reject partial or mismatched copies."""
+    path = directory / WEIGHTS_NAME
+    try:
+        with path.open("rb") as stream:
+            actual = hashlib.file_digest(stream, "sha256").hexdigest()
+    except OSError as exc:
+        raise ValueError(f"Pesi DINOv3 non disponibili in {path}.") from exc
+    if actual != WEIGHTS_SHA256:
+        raise ValueError(f"Pesi DINOv3 non validi in {path}: checksum SHA-256 diverso.")
+    return path
+
+
+def read_router_artifact(path: Path) -> dict[str, Any]:
+    """Check that the head, labels and patch grids match the promoted backbone."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        grids = data["patch_grids"]
+        labels = [str(step) for step in range(1, 10)] + ["altro-bper"]
+        if (
+            data["backbone"] != f"timm/{BACKBONE}"
+            or data["backbone_revision"] != BACKBONE_REVISION
+            or data["side"] != SIDE
+            or data["dataset"] != {"source": "bper-emulator-native-hd", "version": 1}
+            or data["labels"] != labels
+            or grids["side"] != PATCH_GRID_SIDE
+            or grids["grid"] != PATCH_GRID_SIDE // PATCH_SIZE
+            or grids["emb_dim"] != DIMENSION
+            or set(grids["pages"]) != set(PAGE_LABELS)
+        ):
+            raise ValueError("backbone, classi o geometria incompatibili")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ValueError(f"Head o riferimenti DINOv3 non validi in {path}: {exc}") from exc
+    return data
+
+
+class DINOv3PageClassifier(BPERPagePrototypeClassifier):
+    """Use one local ViT-S/16 for page routing, locating and identifying clipped windows."""
+
+    patch_size = PATCH_SIZE
+    localize_sweep_width = 1120
+
+    def __init__(self, templates_dir: Path, *, min_reject_margin: float = 0.0) -> None:
+        super().__init__(
+            templates_dir,
+            cache_path=templates_dir / ARTIFACT_NAME,
+            similarity_threshold=0.35,
+            min_reject_margin=min_reject_margin,
+        )
+
+    def _read_shipped_prototypes(self) -> dict[str, Any]:
+        return read_router_artifact(self.cache_path)
+
+    def _init_feature_extractor_and_transform(self) -> None:
+        import timm
+
+        weights = verify_weights(app_paths.models_dir() / "dinov3")
+        self.model = timm.create_model(
+            BACKBONE, pretrained=False, checkpoint_path=str(weights), dynamic_img_size=True,
+        ).to(self.device).eval()
+        self.embedding_dim = self.model.num_features
+        cfg = self.model.pretrained_cfg
+        transforms = self._T
+        self.transform = transforms.Compose([
+            transforms.Resize((SIDE, SIDE), interpolation=transforms.InterpolationMode.BICUBIC),
+            transforms.ToTensor(),
+            transforms.Normalize(cfg["mean"], cfg["std"]),
+        ])
+
+    def _load_prototypes_from_cache(self, data: dict[str, Any]) -> None:
+        torch = self._torch
+        tensor = torch.as_tensor
+        self._centre = tensor(data["centre"], dtype=torch.float32)
+        self._head_weight = tensor(data["weight"], dtype=torch.float32)
+        self._head_bias = tensor(data["bias"], dtype=torch.float32)
+        self._patch_detector = tensor(data["patch_detector"], dtype=torch.float32)
+        self._threshold = max(float(data["thresholds"]["linear"]), self.min_reject_margin)
+        if not math.isfinite(self._threshold):
+            raise ValueError(f"Soglia DINOv3 non valida in {self.cache_path}.")
+        for value, shape in (
+            (self._centre, (DIMENSION,)),
+            (self._head_weight, (len(PAGE_LABELS) + 1, DIMENSION)),
+            (self._head_bias, (len(PAGE_LABELS) + 1,)),
+            (self._patch_detector, (DIMENSION,)),
+        ):
+            if value.shape != shape or not torch.isfinite(value).all():
+                raise ValueError(f"Parametri DINOv3 non validi in {self.cache_path}.")
+        self._patch_grid_labels, self._patch_basis, self._patch_grids = _decode_patch_grids(data["patch_grids"], torch)
+
+    def _class_token(self, tensor: Any) -> Any:
+        return self.model.forward_features(tensor)[:, 0]
+
+    def _patch_tokens(self, tensor: Any) -> Any:
+        return self.model.forward_features(tensor)[0, self.model.num_prefix_tokens:].cpu()
+
+    def classify_detailed(self, image: Image.Image) -> Classification:
+        # The trained head expects the full viewport, including on wide windows.
+        return self._classify_single(image)
+
+    def _classify_single(self, image: Image.Image) -> Classification:
+        embedding = self._compute_embedding(image)
+        if embedding is None:
+            return Classification(None, 0.0, 0.0, None, None)
+
+        torch = self._torch
+        centered = torch.nn.functional.normalize(embedding - self._centre, dim=0)
+        logits = torch.nn.functional.linear(centered, self._head_weight, self._head_bias)
+        values, indexes = logits[:-1].topk(2)
+        best, second = values.tolist()
+        page_index, runner_index = indexes.tolist()
+        page = PAGE_LABELS[page_index]
+        runner_up = PAGE_LABELS[runner_index]
+        reject_margin = best - float(logits[-1])
+        score = float(torch.sigmoid(logits.new_tensor(reject_margin - self._threshold)))
+        if reject_margin <= 0.0:
+            return Classification(None, score, best - second, page, OUTSIDE_PROCESS, reject_margin)
+        if reject_margin < self._threshold or (
+            page in self._pages_without_table_sections and _shows_pef_table_sections(image)
+        ):
+            return Classification(None, score, best - second, runner_up, None, reject_margin)
+        return Classification(page, score, best - second, runner_up, None, reject_margin)
+
+    def info(self) -> dict[str, Any]:
+        return {**super().info(), "model": BACKBONE, "num_prototypes": len(self._patch_grid_labels)}

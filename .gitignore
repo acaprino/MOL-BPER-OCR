@@ -46,3 +46,4 @@ __pycache__/
 .jcode/local/
 # Retrained model weights under models/ are versioned through Git LFS (.gitattributes)
 !/models/**/*.safetensors
+/models/dinov3/

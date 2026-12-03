@@ -1054,8 +1054,8 @@ def test_failed_navigation_write_leaves_the_optional_view_available(
 
 @pytest.fixture
 def routing_models(guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    import dinov3_router
     import llm_router
-    import page_classifier
 
     sdk = Mock(side_effect=AssertionError("remote LLM router must never be called offline"))
     local = Mock()
@@ -1063,7 +1063,7 @@ def routing_models(guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> 
         label="screen 4", score=0.72, margin=0.01, rejected_by=None,
     )
     local.classify.return_value = ("screen 4", 0.72)
-    monkeypatch.setattr(page_classifier, "BPERPagePrototypeClassifier", lambda **kwargs: local)
+    monkeypatch.setattr(dinov3_router, "DINOv3PageClassifier", lambda *_args, **_kwargs: local)
     monkeypatch.setattr(llm_router, "OpenAI", sdk)
     guided.worker.config.resolve_llm_settings = lambda: ("", "", "")
     guided.sdk = sdk

@@ -4,8 +4,8 @@
 Pipeline supportata: build_exe.bat (build + copie top-level + modelli addestrati offline + zip datato).
 Lo spec da solo produce comunque un bundle avviabile: config.ini, env.template e assets
 sono nei datas e il bootstrap li semina accanto all'exe al primo avvio.
-I modelli addestrati (models/: OCRia-nano + LiLT + PP-OCRv6_det_small.onnx) e DINOv2
-(torch-cache/) vengono inclusi da build_exe.bat accanto a EdgeAgent.exe nel pacchetto OEM.
+I modelli offline (DINOv3 + OCRia-nano + LiLT + PP-OCRv6_det_small.onnx) vengono
+inclusi da build_exe.bat in models/ accanto a EdgeAgent.exe.
 """
 
 from PyInstaller.utils.hooks import (
@@ -44,6 +44,7 @@ datas += _safe_copy_metadata([
     "safetensors",
     "torch",
     "torchvision",
+    "timm",
     "huggingface-hub",
     "onnxruntime",
     "numpy",

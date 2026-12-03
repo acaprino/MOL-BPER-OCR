@@ -40,7 +40,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         - cattura screenshot del monitor intero
         - riporta l'inquadratura sulla finestra applicativa (frame_normalize)
         - dedup frame via pHash
-        - riconoscimento pagina con BPERPagePrototypeClassifier (DINOv2 ViT-S/14 + prototipi)
+        - page recognition with the local DINOv3 ViT-S/16 router
         - logica di stabilità (conteggio + permanenza, tollera 1 frame anomalo)
         - accodamento per estrazione solo quando la pagina è stabile
     """
@@ -117,7 +117,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self.registry: PageRegistry = PageRegistry.empty()
 
         # Routing (ML o LLM): l'inizializzazione vera avviene in run(), nel
-        # thread worker — il caricamento DINOv2 non deve congelare la UI.
+        # Load the page model in the worker thread so the UI stays responsive.
         self.classifier: Optional[Any] = None
         self.router: Optional[PageRouter] = None
         self._router_ready: bool = False
@@ -161,7 +161,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
     # ------------------------------------------------------------------ init classifier
 
     def _init_router(self) -> None:
-        """Inizializza sempre il router locale offline (MLPageRouter / DINOv2)."""
+        """Initialize the local offline page router."""
         try:
             templates_dir = app_paths.templates_dir()
             ignored = getattr(self.config, "ignored_remote_router", None)
@@ -183,6 +183,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
                     self.tick.emit(
                         "[BPER-ML] classifier init: "
                         f"disabled={info['disabled']} "
+                        f"model={info.get('model', 'ML')} "
                         f"num_prototypes={info['num_prototypes']} "
                         f"templates_dir={info['templates_dir']}"
                     )
@@ -658,8 +659,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 return
 
         self._last_route_attempt_ts = time.time()
-        img = self._preprocess(raw)
-        label, score, fields = self._detect_page(img)
+        label, score, fields = self._detect_page(raw)
         if self._stop_requested:
             return
         page = self.registry.resolve(label)
@@ -697,7 +697,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             )
 
         if ready is not None:
-            self._handle_stable_view(job_id, img)
+            self._handle_stable_view(job_id, self._preprocess(raw))
 
     def _stability_label(self) -> str | None:
         if self._window_partial:

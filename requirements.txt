@@ -12,6 +12,7 @@ imagehash>=4.3.0
 requests>=2.31.0
 torch
 torchvision
+timm==1.0.31           # offline DINOv3 ViT-S/16 page router
 openai>=1.51.0
 openpyxl>=3.1.2
 pyinstaller>=6.10,<7    # solo build pacchetto portable (build_exe.bat); il layout dist dipende dalla major
