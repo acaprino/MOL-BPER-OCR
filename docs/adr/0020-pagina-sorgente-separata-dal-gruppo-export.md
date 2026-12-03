@@ -1,7 +1,7 @@
-# 0020 - Separare la pagina sorgente dal gruppo di esportazione
+# 0020 — Separare la pagina sorgente dal gruppo di esportazione
 
 - **Stato:** Accettato
-- **Data:** 2026-10-16
+- **Data della decisione:** 2026-10-16
 - **Interessa:** `extraction/field_definitions.py`, `extraction/page_definitions.py`, `extraction/canonical_mapping.py`, `edge-agent/excel_export.py`
 - **Test:** `tests/test_page_metadata.py`, `tests/test_excel_export.py`
 - **Correlati:** [0004](0004-budget-retry-derivato-dalle-aree.md)

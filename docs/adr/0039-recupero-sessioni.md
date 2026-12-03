@@ -1,6 +1,9 @@
-# 0039 – Recupero locale delle sessioni dell’operatore
+# 0039 — Recupero locale delle sessioni dell’operatore
 
-**Accettata il 26 novembre 2026.** Sostituisce la scelta di conservare i dati soltanto in memoria nella [ADR 0033](0033-correzioni-dell-operatore-e-tema-proprio.md).
+- **Stato:** Accettato
+- **Data della decisione:** 2026-11-26
+
+Il recupero comprende le correzioni descritte nella [ADR 0033](0033-correzioni-ed-export.md).
 
 ## Decisione
 

@@ -1,6 +1,7 @@
-# 0040 – Assistente daemon in system tray, notifiche non invasive e resilienza di cattura
+# 0040 — Assistente daemon in system tray, notifiche non invasive e resilienza di cattura
 
-**Accettata il 2 dicembre 2026.**
+- **Stato:** Accettato
+- **Data della decisione:** 2026-12-02
 
 ## Contesto
 
@@ -14,7 +15,7 @@ L’operatore lavora in modo continuo dentro il gestionale BPER. Tenere l’Edge
    - L’avvio supporta `--tray`, `--autostart` e le corrispondenti opzioni in `config.ini` (`start_in_tray`, `auto_start_capture`, `close_to_tray`), oltre al toggle opzionale per utente **Avvia all’accesso di Windows** su `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (`win_startup.py`), senza privilegi amministrativi.
 
 2. **Politica notifiche a 3 livelli senza interruzione del flusso.**
-   - **Critici** (salvataggio interrotto, autenticazione/chiave API rifiutata, componente `mss` mancante, watchdog esaurito, eccezione imprevista instradata via `QueuedConnection` al posto di `QMessageBox` modali): notifica di sistema critica (ignora lo snooze), badge rosso sulla tray e ripristino della finestra **senza rubare il focus** (`WA_ShowWithoutActivating` + `SW_SHOWNOACTIVATE` + lampeggio taskbar `FlashWindowEx`). I messaggi inviati all’Action Center di Windows sono sanitizzati e non espongono eccezioni grezze o segreti.
+   - **Critici** (salvataggio interrotto, componente `mss` mancante, watchdog esaurito, eccezione imprevista instradata via `QueuedConnection` al posto di `QMessageBox` modali): notifica di sistema critica (ignora lo snooze), badge rosso sulla tray e ripristino della finestra **senza rubare il focus** (`WA_ShowWithoutActivating` + `SW_SHOWNOACTIVATE` + lampeggio taskbar `FlashWindowEx`). I messaggi inviati all’Action Center di Windows sono sanitizzati e non espongono eccezioni grezze o segreti.
    - **Warning importanti** (conflitto NDG/numero pratica, finestra BPER non inquadrata, copia storica degradata, 3 estrazioni fallite consecutive, schermo indisponibile per ≥ 30 s, riavvio automatico del worker, errore avvio automatico): sola notifica cliccabile (rispetta lo snooze di 30 min e il cooldown per codice) + badge ambra, **senza aprire la finestra**. Il clic sulla notifica apre in primo piano la scheda pertinente (**Coda** per `extraction_failures`, **Cattura** per gli altri).
    - **Eventi normali**: silenziosi in background (aggiornano solo tooltip e riga di stato del menu tray), eccetto l’avviso una tantum alla prima riduzione in tray.
 

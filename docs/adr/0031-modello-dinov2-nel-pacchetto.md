@@ -1,7 +1,7 @@
 # 0031 — Il pacchetto contiene il modello DINOv2
 
-- Data: 2026-11-22
-- Stato: Accettato
+- **Stato:** Accettato
+- **Data della decisione:** 2026-11-22
 
 ## Contesto
 
@@ -20,8 +20,7 @@ che lasciava i pesi al download.
   SHA-256 diverso da `DINOV2_WEIGHTS_SHA256`: in quel caso la build si ferma.
 - L'app non cambia: da pacchetto punta `TORCH_HOME` alla propria `torch-cache`, e con repo e pesi
   presenti `torch.hub` non va in rete e il pre-flight salta download e warm-up.
-- Il repository non contiene i pesi: entrano solo nel pacchetto. Da sorgente il primo avvio li
-  scarica come prima.
+- Il repository non contiene i pesi: entrano solo nel pacchetto. Anche da sorgente il preflight richiede la cache già disponibile e segnala i file mancanti (ADR 0041).
 
 ## Conseguenze e verifica
 

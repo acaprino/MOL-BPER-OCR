@@ -1,7 +1,7 @@
-# 0017 - Identità NDG condivisa tra valutazione e consolidamento
+# 0017 — Identità NDG condivisa tra valutazione e consolidamento
 
 - **Stato:** Accettato
-- **Data:** 2026-10-16
+- **Data della decisione:** 2026-10-16
 - **Interessa:** `extraction/normalization.py`, `edge-agent/practice_consolidation.py`
 - **Test:** `tests/test_normalization.py`, `tests/test_practice_consolidation.py`
 
@@ -53,7 +53,7 @@ mantengono il confronto con `norm_number_str()`.
 RAW, FILTERED e consolidamento condividono ora la stessa identità NDG.
 Questo corregge il confronto delle letture, senza cambiare il testo estratto
 o garantire che un NDG riconosciuto corrisponda ai pixel della schermata.
-L'euristica che raggruppa le pratiche per NDG resta invariata.
+Le sessioni storiche raggruppano per NDG. Nelle catture con contesto il numero pratica PEF distingue fascicoli diversi dello stesso cliente (ADR 0043).
 
 `test_ndg_classification_accepts_equivalent_identifiers` e
 `test_ndg_classification_rejects_distinct_identifiers` proteggono separatori,

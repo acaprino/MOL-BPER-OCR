@@ -1,7 +1,7 @@
 # 0026 — Celle Fidi lette per colonna sotto la testata della tabella
 
-- Data: 2026-11-07
-- Stato: Accettato
+- **Stato:** Accettato
+- **Data della decisione:** 2026-11-07
 
 ## Contesto
 
@@ -15,7 +15,7 @@ a sinistra i fidi proposti, che sono i valori revisionati.
 ## Decisione
 
 Il modello trova la riga, la testata dice cosa è ogni parola. `_fidi_cells()` parte dal numero
-di fido predetto più in alto (la riga di [ADR 0023](0023-campi-fidi-dalla-prima-riga-della-tabella.md))
+di fido predetto più in alto nella prima riga visibile di FIDI, anche quando lo scorrimento la porta a F2
 e legge i cinque campi per colonna, anche le parole che il modello ha dato ad altri ruoli o allo
 sfondo:
 
@@ -40,16 +40,20 @@ Dalle etichette revisionate nessun campo si perde: 0 su 574 in addestramento, 0 
 0 su 287 in altre pratiche revisionate, e nessuna parola etichettata cade fuori dalla sua colonna.
 
 Su 9 pratiche revisionate, misurate da modelli che non le hanno viste, con le regole di questo ADR e
-dell'[ADR 0025](0025-righe-dei-soggetti-centrate-e-testata-sulla-riga-ndg.md) due modelli passano da
+delle regole per i soggetti, oggi nell'ADR [0028](0028-tabelle-elenco-e-soggetti-lette-per-colonna.md) due modelli passano da
 275/360 a 312/360 e da 307/360 a 340/360 campi esatti, con Fidi non vuoti 88/106 e 104/106.
 
 In validazione entrambi restano a 139/146: i 7 errori sono tutti letture dell'OCR, e G5 Fidi resta
 a 22/25 contro le 23/25 richieste.
 
 La regola è ricavata dagli errori di quelle pratiche, quindi lì non è più una stima
-indipendente: la prova è il test, sigillato fino al congelamento, e non è stato eseguito. Se l'applicazione cambiasse la testata della tabella, la lettura tornerebbe ai ruoli
+indipendente: al momento della misura del 7 novembre il candidato non era ancora stato valutato sul test finale. Se l'applicazione cambiasse la testata della tabella, la lettura tornerebbe ai ruoli
 del modello invece di sbagliare colonna.
 
 `test_training_evaluation.py` copre la parola nella colonna giusta, la cella a capo, la tabella di
 destra, la cella vuota, tooltip e riga successiva, il rapporto largo, la testata letta male o
 incompleta e il numero della tabella Garanzie.
+
+### Perché la prima riga visibile
+
+I sei campi sono scalari. Unire F1, F2 e numeri della tabella Garanzie produce valori come `F1 F2 F1 F2`. La regola iniziale limitava le parole alla prima riga, anche quando il numero della successiva era visibile solo nell'OCR. Il difetto emerse sulla pratica di test 51531667: quella pratica ha guidato la scelta. Le metriche v3 e v5 documentano passaggi storici. Il decodificatore condiviso usa oggi `strict-v6-table-columns` (ADR 0028).

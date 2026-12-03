@@ -1,7 +1,7 @@
 # 0036 — Rifiutato ScreenVLM per leggere le schermate
 
-- Data: 2026-11-24
-- Stato: Rifiutato
+- **Stato:** Rifiutato
+- **Data della decisione:** 2026-11-24
 
 ## Contesto
 
@@ -48,7 +48,7 @@ Recall@50 scende da 0,557 (web) a 0,222 (PC).
 
 ## Decisione
 
-ScreenVLM non entra. Lo stack resta RapidOCR (Stadio A) e LiLT, per decisione del responsabile del progetto.
+ScreenVLM non entra. Il confronto fu eseguito contro RapidOCR A1. Il percorso desktop promosso in seguito è documentato nell’ADR 0041.
 
 ## Limiti della prova
 
@@ -65,7 +65,7 @@ ScreenVLM non entra. Lo stack resta RapidOCR (Stadio A) e LiLT, per decisione de
 ## Quando riaprire
 
 Con il controllo positivo eseguito e superato, e con la prova sul pannello ritagliato che si stacca da
-zero. Ogni nuova prova sceglie sul solo addestramento e controllo (ADR 0027, ADR 0035).
+zero. Ogni nuova prova sceglie sul solo addestramento e controllo del corpus HD (ADR 0044).
 
 ## Conseguenze e verifica
 

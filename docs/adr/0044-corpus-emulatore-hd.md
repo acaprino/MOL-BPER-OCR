@@ -1,6 +1,7 @@
-# 0044 – Screenshot HD nativi dell'emulatore per i dataset dei modelli
+# 0044 — Screenshot HD nativi dell'emulatore per i dataset dei modelli
 
-**Accettata il 3 dicembre 2026.**
+- **Stato:** Accettato
+- **Data della decisione:** 2026-12-03
 
 ## Contesto
 

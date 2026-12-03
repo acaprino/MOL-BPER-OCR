@@ -1,7 +1,7 @@
-# 0016 - Un adapter per famiglia di modelli
+# 0016 — Un adapter per famiglia di modelli
 
 - **Stato:** Accettato
-- **Data:** 2026-09-29
+- **Data della decisione:** 2026-09-29
 - **Interessa:** `extraction/model_adapters.py`, `extraction/llm_factory.py`, `extraction/vlm_client.py`
 - **Test:** `tests/test_llm_factory.py`, `tests/test_vlm_call.py`
 - **Correlati:** [0004](0004-budget-retry-derivato-dalle-aree.md)
@@ -84,6 +84,4 @@ refactoring doveva conservare: sono passati prima e dopo, e falliscono se si
 altera la strategia di Gemini 1.5, il ruolo del prompt OpenAI o la richiesta di
 JSON a Gemini 3.
 
-Il router dell'edge-agent (`edge-agent/llm_router.py`, SDK OpenAI senza
-LangChain) non passa dagli adapter e non invia un livello di ragionamento:
-anche lui lavora al default del modello.
+Gli adapter servono CLI e Tkinter. Il desktop usa il router locale dell'ADR [0041](0041-edge-agent-solo-offline.md).

@@ -1,7 +1,7 @@
 # 0024 — L'NDG del Fondo di garanzia non è un'identità
 
-- Data: 2026-11-07
-- Stato: Accettato
+- **Stato:** Accettato
+- **Data della decisione:** 2026-11-07
 
 ## Contesto
 

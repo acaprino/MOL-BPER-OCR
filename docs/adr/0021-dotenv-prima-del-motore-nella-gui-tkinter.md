@@ -1,7 +1,7 @@
-# 0021 - Caricare dotenv prima del motore nella GUI Tkinter
+# 0021 — Caricare dotenv prima del motore nella GUI Tkinter
 
 - **Stato:** Accettato
-- **Data:** 2026-10-16
+- **Data della decisione:** 2026-10-16
 - **Interessa:** `gui_app.py`
 - **Test:** `tests/test_gui_config.py`
 

@@ -76,7 +76,7 @@ Tre interfacce, un motore. Nessuna reimplementa l'estrazione; la CLI e la GUI Tk
 
 ### Edge-agent PyQt6
 
-`python src/edge-agent/edge_agent.py` (oppure `python main.py --gui` o `run_edge_agent.bat`) apre l’app PyQt6. `ui/main_window.py` contiene Cattura e Dati Estratti, più Debug LLM con `--debug`; per vedere il traffico del router serve anche `show_llm_tab=true`. `LocalExtractionClient.ingest_frame()` accoda il frame su un pool di thread daemon e restituisce la sequenza di acquisizione. Il loop può continuare mentre `ExtractionPipeline.extract_from_image()` lavora. Il backend applicativo è locale, ma l’estrazione invia immagini al provider LLM via rete. Dati Estratti consolida in una riga per pratica con `practice_consolidation.py` ed esporta Excel tramite `excel_export.py`; confidenza, costi e provenienza restano nei log.
+`python src/edge-agent/edge_agent.py` (oppure `python main.py --gui` o `run_edge_agent.bat`) apre l’app PyQt6. Il client accoda la cattura con il suo progressivo e un processo locale esegue OCRia-nano e LiLT. La tabella e l’Excel ricevono la stessa riga consolidata per pratica.
 
 ## Cattura dal vivo (edge-agent)
 
@@ -88,12 +88,7 @@ Queste funzionalità trasformano il motore batch in uno strumento in tempo reale
 
 ### Rilevamento e routing delle pagine
 
-Prima di estrarre, l'agente decide quale pagina BPER è a schermo, con la strategia impostata da `router=` in `config.ini` (implementata in **`src/edge-agent/llm_router.py`**):
-
-- **`llm`**: `LLMPageRouter` invia un frame ridotto più la ROI dell'intestazione al modello configurato in `config.ini [llm]` (il file spedito usa `gemini-3.8-flash` sull'endpoint OpenAI-compatibile di Google) con i suggerimenti di pagina da **`src/edge-agent/assets/templates/bper/prompts.json`** (10 definizioni di pagina, incluso il catch-all "Altro / Non riconosciuto"). Una guardia anti-allucinazione rifiuta qualsiasi nome di pagina non presente nelle definizioni. **È l'impostazione corrente dal 2026-08-18** ([ADR 0006](adr/0006-router-llm-come-predefinito.md)): usa testo e struttura visibili per proporre una pagina, che è ciò che il contesto reale di esercizio richiede. Costo: una chiamata per frame instradato, e 4-5 secondi di latenza.
-- **`ml`** (ripiego; resta il default nel codice quando `config.ini` manca, così l'avvio senza configurazione non fa chiamate di rete): `MLPageRouter` avvolge `BPERPagePrototypeClassifier` (**`src/edge-agent/page_classifier.py`**): embedding DINOv2 ViT-S/14 (384 dimensioni) della ROI sull'area applicativa `(0.0, 0.20, 1.0, 0.98)`, schiacciata a 224x224, confrontati con i prototipi distribuiti con l'app in `assets/templates/bper/bper_page_prototypes.json` (ADR 0030) per **similarità del coseno centrata**: al vettore della query e a quelli dei prototipi viene sottratto il centroide dei prototipi, così resta soltanto ciò che distingue una pagina dalle altre. Soglia 0.35 sul punteggio centrato. Se torch non si importa, il classificatore si disabilita con grazia invece di andare in crash. Il perché della centratura, con le misure, è in [ADR 0002](adr/0002-riconoscimento-pagina-roi-e-coseno-centrato.md).
-- **`hybrid`**: prima l’LLM, fallback su ML.
-- **`local-first`**: prova la decisione locale per margine o classe di scarto. Quando la lettura locale è incerta, consulta il router LLM configurato. Se il provider è indisponibile la vista resta da identificare. Vedi [Workflow](05-workflows.md).
+Il worker usa `MLPageRouter` per confrontare la finestra con i prototipi DINOv2 distribuiti. La ROI del contenuto viene ridimensionata a 224 × 224 e confrontata con il coseno centrato. Le classi di scarto permettono di rifiutare una finestra estranea. Il preflight verifica gli asset locali prima dell’avvio. [Geometria del classificatore](adr/0002-riconoscimento-pagina-roi-e-coseno-centrato.md) · [Modalità offline](adr/0041-edge-agent-solo-offline.md)
 
 ### Deduplica dei frame e gate di stabilità
 
@@ -101,7 +96,7 @@ Il worker confronta prima i pixel del frame normalizzato: ogni cambiamento avvia
 
 ### Guida all'operatore e forzatura manuale
 
-La [guida alla pratica](navigazione-edge.md) mostra la prossima vista raggiungibile e le viste ancora da acquisire per NDG. «Acquisisci ora» accoda un comando: il loop di cattura esegue lo scatto nel proprio thread e mantiene la pagina scelta anche dopo un errore di estrazione, finché il frame non cambia. Il comando non interrompe un routing già in corso ([ADR 0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md)). I contatori distinguono frame inviati ed elaborati; gli errori non sono annunciati come estrazioni riuscite. Un bordo rosso (`ui/overlay.py`) marca il monitor osservato.
+La [guida alla pratica](navigazione-edge.md) mostra la prossima vista raggiungibile e le viste ancora da acquisire per numero pratica PEF. «Acquisisci ora» accoda un comando: il loop di cattura esegue lo scatto nel proprio thread e mantiene la pagina scelta anche dopo un errore di estrazione, finché il frame non cambia. Il comando non interrompe un routing già in corso ([ADR 0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md)). I contatori distinguono frame inviati ed elaborati; gli errori non sono annunciati come estrazioni riuscite. Un bordo rosso (`ui/overlay.py`) marca il monitor osservato.
 
 ### Risultati dal vivo ed esportazione Excel
 

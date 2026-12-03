@@ -521,7 +521,7 @@ Sotto le garanzie la pagina prosegue con **Strategie Politiche Creditizie**, **D
 
 *Il fondo della pagina, pratica 52068422. **[O]***
 
-I sei campi vengono dalla **prima riga di FIDI**, anche quando c’è una seconda linea ([ADR 0023](adr/0023-campi-fidi-dalla-prima-riga-della-tabella.md)). I tooltip si aprono puntando la Descrizione ([2.7](#27-fidi-e-garanzie)). Schede interne della pagina: **Gestione Fidi e Garanzie**, **Note da Richiesta**, **Note a Istruttoria**, **Dettaglio BPI**.
+I sei campi vengono dalla **prima riga di FIDI**, anche quando c’è una seconda linea ([ADR 0026](adr/0026-celle-fidi-lette-per-colonna.md)). I tooltip si aprono puntando la Descrizione ([2.7](#27-fidi-e-garanzie)). Schede interne della pagina: **Gestione Fidi e Garanzie**, **Note da Richiesta**, **Note a Istruttoria**, **Dettaglio BPI**.
 
 ### 4.5 Note da Richiesta
 

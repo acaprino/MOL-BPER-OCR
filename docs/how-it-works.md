@@ -92,8 +92,7 @@ Two entry methods exist by design:
   `run_extraction_batch()` from the `extraction` package.
 - **Edge-agent** (`python src/edge-agent/edge_agent.py`, or `python main.py --gui`): PyQt6 app that
   captures BPER screens in real time, detects the page type, and runs extraction locally via
-  `LocalExtractionClient`. The direct entry runs preflight before importing the UI and engine;
-  `main.py --gui` has already imported `extraction` and requires the environment to be ready.
+  `LocalExtractionClient`. Both entry points run desktop preflight before importing the main window.
 
 Canonical metadata names five source pages; the thirteen private-sheet fields belong to
 `scheda_privati`. A separate export-group override preserves the four existing UI/Excel bands
@@ -106,7 +105,7 @@ CLI and the Tkinter GUI share `run_extraction_batch()` in `src/extraction/cli.py
 ## Edge-agent capture flow
 
 The edge-agent coordinates live extraction locally, without a separate application backend.
-The extraction models still call external providers.
+A local child process runs the OCR detector, OCRia-nano recognizer and LiLT.
 
 ```
 BPERCaptureWorker (QThread)
@@ -117,12 +116,12 @@ BPERCaptureWorker (QThread)
   ├── Skips unchanged visits whose extraction is pending or completed
   ├── Uses pHash to confirm an existing candidate without another router call
   ├── Preprocesses (scale, unsharp, autocontrast) when routing or extraction needs the image
-  ├── Detects page type via router (LLM or ML)
+  ├── Detects page type via the local DINOv2 router
   ├── Stability check (StabilityTracker: >= 2 concordant matches AND >= 2.0s presence, 1 miss tolerated)
   └── _upload_page() → LocalExtractionClient.ingest_frame() -- returns accepted capture sequence
                            Save pixels and page metadata in the recovery archive and replica.
                            Dispatch up to EDGE_AGENT_MAX_JOBS stored slots to one local child process.
-                           Its workers share ExtractionPipeline (anchor, main, conditional retry).
+                           Its workers share one OfflineExtractionPipeline.
                            Store successful results with their capture sequence.
                            Release the contiguous prefix to PracticeEngine.
                            Notify the table that consolidated rows are ready via practices_updated.
@@ -146,7 +145,7 @@ BPERCaptureWorker (QThread)
   non-error results, including `ANCHOR_UNCERTAIN`, complete the visit because headerless pages can
   still contain useful fields. The [navigation guide](navigazione-edge.md) tracks processed views by the number of the selected PEF. Older archives retain NDG-based coverage. The operator may revisit any view. Pixel identity detects small identifier changes that pHash
   can miss, but animation can keep restarting stability and cause further routing calls.
-  See [ADR 0014](adr/0014-acquisizione-per-visita-con-esito.md), which integrates ADR 0007.
+  See [ADR 0014](adr/0014-acquisizione-per-visita-con-esito.md).
 - **Manual capture and stop:** `force_capture()` only enqueues a command. The capture loop performs
   the screenshot, preprocessing and submission, bypassing routing and stability. A request for the
   same page already pending in the current visit is coalesced; a request after success may capture
@@ -154,42 +153,7 @@ BPERCaptureWorker (QThread)
   router call can delay a manual shot. Stop checks prevent later submission once control returns;
   the worker closes mss in `run()`'s `finally`, on the capture thread. Already running extraction
   calls continue in the daemon pool. See [ADR 0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md).
-- **Frame framing is load-bearing** -- `_grab_raw()` grabs the whole monitor, then
-  `frame_normalize.normalize_frame()` crops back to the application window: first the OS window rect
-  (`find_window_rect()`, ctypes/user32, driven by `config.ini` `window_title_contains`), else the
-  rectangle inferred from a uniform desktop background, else the frame unchanged. Both consumers
-  downstream use *relative* coordinates calibrated on window-sized screenshots (the classifier's
-  `DEFAULT_CROP_ROI` and the pipeline's `RETRY_AREAS` bands; `CONTENT_CROP` no longer applies on the live path, ADR 0010), so on a full-monitor frame those coordinates
-  land on different content. See `docs/adr/0001-normalizzazione-inquadratura-frame.md`.
-- **Page routing modes** (set in `src/edge-agent/config.ini` `router=`). The shipped `config.ini` is
-  `llm`; the code default `DEFAULT_ROUTER_MODE` stays `ml` **on purpose**, as the safe behaviour when
-  `config.ini` is missing: starting up with network calls under a key that may not be configured is
-  worse than starting up with a local recognizer. See
-  `docs/adr/0006-router-llm-come-predefinito.md`:
-  - `ml` (**fallback since 2026-08-18**) -- `MLPageRouter` wraps `BPERPagePrototypeClassifier`
-    (DINOv2 ViT-S/14, 384-dim, prototype
-    matching via **centered** cosine similarity: the prototype centroid is subtracted from both
-    prototypes and query, because pages of the same application share almost every pixel and the raw
-    cosine put all 9 between 0.91 and 1.00 with margins of 0.003). ROI is
-    `DEFAULT_CROP_ROI = (0.0, 0.20, 1.0, 0.98)` on the application area, squashed to 224x224 with no
-    CenterCrop. Threshold `DEFAULT_SIMILARITY_THRESHOLD = 0.35` on the centered score. Degrades
-    gracefully to disabled if torch is unavailable. First run downloads the DINOv2 weights (~84MB)
-    via torch.hub (needs internet once). See
-    `docs/adr/0002-riconoscimento-pagina-roi-e-coseno-centrato.md`.
-  - `llm` (**shipped default**) -- recognizes the page from the *text* on screen, so it is invariant
-    to window size, position and nesting depth. The prototype comparison can never be: a global
-    embedding is by construction a function of the whole frame, hence of the framing, and the
-    production framing varies per operator (local Chrome, or a remote session at any size and
-    position, possibly both within one job). Measured 8/9 against the prototype classifier's 4/9 on
-    frames nested inside a desktop, at the cost of one VLM call per routed frame and 4-5 s of
-    latency. Via the OpenAI client, provider-aware:
-    `AgentConfig.resolve_llm_settings()` (`src/edge-agent/config.py`) picks key/endpoint/model from
-    `[llm] provider`; explicit INI values are authoritative, provider defaults fill only blank
-    entries (config.ini ships `gemini` + `gemini-3.8-flash` through Google's OpenAI-compatible
-    endpoint); reads page definitions from `assets/templates/bper/prompts.json`. Router failures
-    are logged in the capture feed (deduped per distinct error).
-  - `hybrid` tries the provider first. It honors an explicit abstention and falls back to ML when the provider fails.
-  - `local-first` accepts a clear local decision and consults the configured provider on ambiguous frames. An inconclusive result leaves the view unidentified.
+- **Frame and page recognition.** The worker normalizes the capture to the application window. DINOv2 compares the window content against shipped prototypes. The desktop uses local routing throughout. The preflight requires the model and prototypes before capture starts. [Window selection](adr/0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) · [Offline desktop](adr/0041-edge-agent-solo-offline.md)
 
 ### Recovery of desktop sessions
 

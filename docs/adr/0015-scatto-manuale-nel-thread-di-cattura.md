@@ -1,7 +1,7 @@
-# 0015 - Eseguire lo scatto manuale nel thread di cattura
+# 0015 — Eseguire lo scatto manuale nel thread di cattura
 
 - **Stato:** Accettato
-- **Data:** 2026-09-11
+- **Data della decisione:** 2026-09-11
 - **Interessa:** `edge-agent/workers/capture/bper_capture_worker.py`
 - **Test:** `tests/test_bper_capture_lifecycle.py`
 - **Correlati:** [0014](0014-acquisizione-per-visita-con-esito.md)
@@ -61,8 +61,7 @@ usa e scollega la ricezione degli esiti.
 ## Conseguenze e verifica
 
 La UI invia rapidamente la richiesta; lo scatto avviene quando il ciclo la
-raggiunge. Una chiamata router già in corso può ritardarlo: il comando non interrompe
-la rete e cattura l'immagine presente quando viene eseguito. L'arresto impedisce
+raggiunge. Una chiamata router già in corso può ritardarlo: il worker termina il riconoscimento locale e cattura l'immagine presente quando viene eseguito. L'arresto impedisce
 il successivo ingest dopo che il controllo torna al worker; non cancella chiamate
 già partite né le estrazioni che proseguono nel pool.
 
