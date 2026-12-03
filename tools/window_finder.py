@@ -14,6 +14,8 @@ from window_finder import (  # noqa: E402, F401
     COLOUR_STEP,
     LINE_GAP,
     Rect,
+    WindowVisibility,
+    assess_visibility,
     colour_steps,
     edges_hold,
     frame_window,

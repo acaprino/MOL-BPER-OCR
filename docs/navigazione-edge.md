@@ -8,6 +8,7 @@ La scheda **Cattura → Guida alla pratica** risponde a tre domande. Quale vista
 |---|---|---|
 | Cambiano i pixel | Riconoscimento in corso. Il vecchio NDG può figurare accanto all’elenco come **ultimo NDG**. | L’elenco resta consultabile con la propria identità. |
 | Il router riconosce una vista | Nome della vista e attesa di stabilità. | La sola presenza a video lascia la vista da acquisire. |
+| La finestra PEF è visibile solo in parte (coperta o fuori dal bordo) | Nome della vista e richiesta di scoprirla tutta. | La vista non viene acquisita finché la finestra non torna intera. |
 | Il fotogramma stabile entra nella coda | Estrazione in corso. L’operatore può proseguire. | La visita rimane pendente. |
 | L’estrazione termina e sono disponibili i risultati precedenti | Vista acquisita, identità e prossima azione. | La vista passa tra le acquisite dopo l’associazione al numero pratica. |
 | La pagina è estranea, illeggibile o l’estrazione fallisce | Richiesta di mostrare PEF o di riprovare. | La copertura già confermata resta disponibile. |
@@ -81,4 +82,6 @@ La correzione evita di segnare Note come acquisita sulla base di una tabella fin
 
 In una prova separata con finestra Qt, worker e classificatore reali, la sorgente video riproduceva le viste di riferimento e l'estrattore forniva due NDG sintetici. La sequenza **Note A → Fidi A → Soggetti B → Note A** ha ripristinato le due viste della pratica A e ha prodotto due righe nell'Excel esportato. Questa prova verifica l'identità e la navigazione della GUI. La lettura dei valori bancari ha un proprio [protocollo di valutazione](ocr-lilt.md).
 
-Una prova aggiuntiva sul formato largo ha usato un ritaglio guidato dalle intestazioni. Ha recuperato tre soste sintetiche su Soggetti, ma nessuna delle due schermate Soggetti reali di controllo ha raggiunto il margine di accettazione di 0,10. Per la stessa vista Fidi senza popup, due ritagli hanno indicato due tooltip diversi. Il classificatore mantiene quindi la possibilità di lasciare la vista da riconoscere. L’operatore può indicarla con **Acquisisci ora**.
+Una prova aggiuntiva sul formato largo ha usato un ritaglio guidato dalle intestazioni. Ha recuperato tre soste sintetiche su Soggetti, ma nessuna delle due schermate Soggetti reali di controllo ha raggiunto il margine di accettazione di 0,10. Per la stessa vista Fidi senza popup, due ritagli hanno indicato due tooltip diversi.
+
+Con la localizzazione dal contenuto e il ripiego sul ritaglio sinistro per finestre larghe, le finestre ridimensionate fino a `1600 × 900` (zoom nativo) sono localizzate e riconosciute automaticamente senza scatto manuale (nel corpus del simulatore: 38/38 gruppi pagina a `842 × 617`, `1024 × 700`, `1280 × 897` e `1600 × 900`). **Acquisisci ora** resta necessario come ripiego sul formato largo VDI ridotto al 90% (`1912 × 1012`) e quando una variante di tooltip non raggiunge il margine di accettazione.

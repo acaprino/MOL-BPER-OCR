@@ -135,6 +135,10 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._cached_window_frame_size: Optional[Tuple[int, int]] = None
         self._cached_window_crop_hash: Optional[bytes] = None
         self._cached_window_within_os: Optional[bool] = None
+        self._cached_window_partial: bool = False
+        self._cached_window_clipped_sides: Tuple[str, ...] = ()
+        self._window_partial: bool = False
+        self._window_clipped_sides: Tuple[str, ...] = ()
         self._last_localization_sig: Optional[Tuple[Any, ...]] = None
 
         # Ultimo esito di routing, per acquisire su conferma senza re-interrogare
@@ -433,6 +437,10 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._cached_window_frame_size = None
         self._cached_window_crop_hash = None
         self._cached_window_within_os = None
+        self._cached_window_partial = False
+        self._cached_window_clipped_sides = ()
+        self._window_partial = False
+        self._window_clipped_sides = ()
 
     def _interrupt_context(self) -> None:
         """Rearm even on identical pixels. Old OCR may only finish its original slot."""
@@ -488,13 +496,16 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
         is_dup = self._is_duplicate_frame(raw)
         if is_dup:
+            if self._window_partial and self._visit_status == "partial":
+                return
             # Frame identico al precedente: e' la prova diretta che la pagina non
             # e' cambiata, cioe' esattamente cio' per cui serviva una seconda
             # risposta del router. Confermare qui costa nulla; interrogare di
             # nuovo il router costa una chiamata VLM (4-5s), e con quella cadenza
             # "due osservazioni concordi" significa tenere ferma una schermata
             # per 10-24 secondi invece dei 2 per cui le soglie erano scritte.
-            if (self._last_routed_page is not None
+            if (not self._window_partial
+                    and self._last_routed_page is not None
                     and self._tracker.candidate == self._last_routed_page.name):
                 if self._tracker.confirm(time.time()) is not None:
                     self._acquire(
@@ -522,6 +533,11 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._last_routed_page = page
         self._last_route_score = score
         self._last_route_fields = fields
+        if self._window_partial and page is not None:
+            self._visit_status = "partial"
+            self._tracker.reset()
+            self._emit_navigation()
+            return
         self._visit_status = "observed" if page else "unrecognized"
         self._emit_navigation()
 
@@ -709,6 +725,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
             # diverso. (CONTENT_CROP invece non si applica piu' al percorso
             # live: ADR 0010.)
             full_size = img.size
+            self._window_partial = False
+            self._window_clipped_sides = ()
             locator = (
                 self._locate_window_in_frame
                 if self.router is not None and callable(getattr(self.router, "locate_window", None))
@@ -740,12 +758,16 @@ class BPERCaptureWorker(BaseCaptureWorker):
             crop = frame.crop(cached)
             crop_hash = hashlib.blake2b(crop.tobytes(), digest_size=16).digest()
             if crop_hash == self._cached_window_crop_hash:
+                self._window_partial = self._cached_window_partial
+                self._window_clipped_sides = self._cached_window_clipped_sides
                 return cached
             verify = getattr(self.router, "verify_window", None)
             if edges_hold(frame, cached) and callable(verify):
                 verdict = verify(crop)
                 if verdict is not None and getattr(verdict, "label", None) is not None:
                     self._cached_window_crop_hash = crop_hash
+                    self._window_partial = self._cached_window_partial
+                    self._window_clipped_sides = self._cached_window_clipped_sides
                     self._log_localization(
                         cached, verdict.label, float(verdict.score), 0.0, "cache-revalidated", True
                     )
@@ -755,12 +777,14 @@ class BPERCaptureWorker(BaseCaptureWorker):
         location = self.router.locate_window(frame, within_os_window=within_os_window)
         if location is None:
             return None
+        partial = bool(getattr(location, "partial", False))
+        clipped_sides = tuple(getattr(location, "clipped_sides", ()))
         self._log_localization(
             location.rect,
             location.page,
             float(location.score),
             float(location.sweep_score),
-            str(location.reason),
+            f"{location.reason}|partial={partial}",
             bool(getattr(location, "from_cache", False)),
         )
         if location.rect is not None:
@@ -769,6 +793,10 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._cached_window_frame_size = frame.size
             self._cached_window_crop_hash = hashlib.blake2b(crop.tobytes(), digest_size=16).digest()
             self._cached_window_within_os = within_os_window
+            self._cached_window_partial = partial
+            self._cached_window_clipped_sides = clipped_sides
+            self._window_partial = partial
+            self._window_clipped_sides = clipped_sides
         return location.rect
 
     def _log_localization(
@@ -892,7 +920,11 @@ class BPERCaptureWorker(BaseCaptureWorker):
             return None, 0.0, {}
 
         if self.router is not None:
-            res: RouterResult = self.router.route(img)
+            route_aligned = getattr(self.router, "route_aligned", None)
+            if self._window_clipped_sides and callable(route_aligned):
+                res: RouterResult = route_aligned(img, self._window_clipped_sides)
+            else:
+                res = self.router.route(img)
             if res.page_type:
                 resolved = self.registry.resolve(res.page_type)
                 if resolved is None:

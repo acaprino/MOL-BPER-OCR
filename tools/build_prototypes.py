@@ -153,10 +153,41 @@ def main() -> None:
                          "measured, adding real crops alongside the reference screenshots "
                          "drops reference recognition from 9/9 to 1/9, while the reject "
                          "classes alone leave it at 9/9. See docs/adr/0008.")
+    ap.add_argument("--refresh-patch-grids", action="store_true",
+                    help="attach spatial patch_grids from the nine reference screenshots to the "
+                         "existing bper_page_prototypes.json without altering its frozen CLS/reject vectors.")
     args = ap.parse_args()
 
     out = Path(args.out)
-    print(f"destinazione: {out / 'bper_page_prototypes.json'}\n")
+    target_file = out / "bper_page_prototypes.json"
+    print(f"destinazione: {target_file}\n")
+    if args.refresh_patch_grids:
+        from page_classifier import (BPERPagePrototypeClassifier, DEFAULT_CROP_ROI,
+                                     DEFAULT_SIMILARITY_THRESHOLD, REJECT_PREFIX as _RP,
+                                     embedding_geometry)
+
+        existing = json.loads(target_file.read_text(encoding="utf-8"))
+        protos = existing.get("prototypes") or {}
+        n_reject = sum(1 for k in protos if k.startswith(_RP))
+        with tempfile.TemporaryDirectory() as work:
+            tmp_cache = Path(work) / "tmp_protos.json"
+            refs = {label: [screenshot] for label, screenshot in reference_screens().items()}
+            clf = BPERPagePrototypeClassifier(
+                templates_dir=out,
+                cache_path=tmp_cache,
+                crop_roi=DEFAULT_CROP_ROI,
+                similarity_threshold=DEFAULT_SIMILARITY_THRESHOLD,
+                device="cpu",
+                build_from=refs,
+            )
+            patch_grids = clf._patch_grids_payload
+        if not patch_grids:
+            raise RuntimeError("Impossibile generare patch_grids dalle schermate di riferimento.")
+        existing["geometry"] = embedding_geometry(DEFAULT_CROP_ROI, reject_classes=n_reject)
+        existing["patch_grids"] = patch_grids
+        target_file.write_text(json.dumps(existing, ensure_ascii=False), encoding="utf-8")
+        print(f"aggiornate {len(patch_grids['pages'])} griglie spaziali ({target_file.stat().st_size} bytes)")
+        return
     with tempfile.TemporaryDirectory() as work:
         crops = Path(work)
         counts = cut_crops(crops, args.per_class, args.seed, args.pages)

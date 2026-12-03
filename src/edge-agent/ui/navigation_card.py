@@ -69,7 +69,7 @@ class NavigationCard(Card):
             identity += " (dalla cattura precedente)"
         status = {
             "recognizing": "riconoscimento in corso",
-            "observed": "vista rilevata", "pending": "estrazione in corso",
+            "observed": "vista rilevata", "partial": "visibile in parte", "pending": "estrazione in corso",
             "captured": "acquisita", "error": "da riprovare", "review": "da riacquisire",
             "unrecognized": "vista non riconosciuta",
         }.get(progress.get("status"), "")

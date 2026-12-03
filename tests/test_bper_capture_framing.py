@@ -316,19 +316,40 @@ def test_unchanged_framing_warning_omits_empty_quotes_when_filter_is_blank(monke
 class _LocatingRouter:
     """Minimal router boundary with locate_window() and verify_window() call counters."""
 
-    def __init__(self, rect: tuple[int, int, int, int], *, verified: bool = True) -> None:
+    def __init__(
+        self,
+        rect: tuple[int, int, int, int],
+        *,
+        verified: bool = True,
+        partial: bool = False,
+        clipped_sides: tuple[str, ...] = (),
+    ) -> None:
         self.rect = rect
         self.verified = verified
+        self.partial = partial
+        self.clipped_sides = clipped_sides
         self.locate_calls = 0
         self.verify_calls = 0
+        self.aligned_calls = 0
 
     def route(self, _img: Image.Image) -> Any:
+        return SimpleNamespace(page_type="screen 1", confidence=0.9, fields={}, reason=None)
+
+    def route_aligned(self, _img: Image.Image, clipped_sides: tuple[str, ...]) -> Any:
+        self.aligned_calls += 1
         return SimpleNamespace(page_type="screen 1", confidence=0.9, fields={}, reason=None)
 
     def locate_window(self, _img: Image.Image, *, within_os_window: bool = False) -> Any:
         self.locate_calls += 1
         return SimpleNamespace(
-            rect=self.rect, page="screen 1", score=0.91, sweep_score=0.84, reason="localized", from_cache=False
+            rect=self.rect,
+            page="screen 1",
+            score=0.91,
+            sweep_score=0.84,
+            reason="localized",
+            from_cache=False,
+            partial=self.partial,
+            clipped_sides=self.clipped_sides,
         )
 
     def verify_window(self, _img: Image.Image) -> Any:
@@ -401,3 +422,54 @@ def test_cached_window_rect_runs_full_search_when_window_moves_and_logs_decision
         "screen_monitor.locate" in rec.message and "rect=" in rec.message and "score=" in rec.message
         for rec in caplog.records
     )
+
+
+def test_partial_window_is_recognized_without_acquiring_until_uncovered(monkeypatch) -> None:
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    clock = SimpleNamespace(now=1000.0)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.time.time", lambda: clock.now)
+
+    ingested: list[dict[str, Any]] = []
+    client = SimpleNamespace(
+        tracks_practice_selection=False,
+        ingest_frame=lambda **kw: (ingested.append(kw), len(ingested) - 1)[1],
+    )
+    partial_rect = (0, WINDOW_AT[1], WINDOW_SIZE[0] - 80, WINDOW_AT[1] + WINDOW_SIZE[1])
+    full_rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+
+    QCoreApplication.instance() or QCoreApplication([])
+    cfg = _FakeConfig()
+    cfg.window_title_contains = ""
+    worker = BPERCaptureWorker(cfg, lambda: "job", api_client=client)
+    worker._load_registry()
+    router = _LocatingRouter(partial_rect, partial=True, clipped_sides=("left",))
+    worker.router = router
+    worker._router_ready = True
+    worker._mss_ctx = _FakeMss(_busy_frame_with_window((0, WINDOW_AT[1])))
+
+    states: list[dict[str, Any]] = []
+    worker.navigation_changed.connect(lambda _job, state: states.append(state))
+
+    worker._capture_once()
+    clock.now += 5.0
+    worker._capture_once()
+
+    assert states[-1]["status"] == "partial"
+    assert states[-1]["current_page"] == worker.registry.resolve("screen 1").name
+    assert "Scoprila" in states[-1]["action"]
+    assert ingested == []
+    assert router.aligned_calls >= 1
+
+    # Uncover the window: next stable observation acquires normally.
+    router.rect = full_rect
+    router.partial = False
+    router.clipped_sides = ()
+    worker._mss_ctx = _FakeMss(_busy_frame_with_window(WINDOW_AT, fill=(242, 246, 252)))
+    clock.now += 1.0
+    worker._capture_once()
+    clock.now += 5.0
+    worker._capture_once()
+
+    assert len(ingested) == 1
+    assert ingested[0]["page_type"] == worker.registry.resolve("screen 1").name

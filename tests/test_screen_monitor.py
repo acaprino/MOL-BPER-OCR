@@ -25,10 +25,6 @@ SCREENS = [f"screen {n}" for n in range(1, 10)]
 DESKTOP = (32, 34, 38)
 FRAMING_TOLERANCE = 0.04
 
-# Ticket 05 (.scratch/monitor-schermo/issues/05-finestra-ridimensionata-e-parziale.md): framing already
-# crops the visible 90% accurately, while 5/9 tooltip/scroll variants still need partial-window recognition.
-PARTIAL_PENDING = "partial-window recognition of tooltip/scroll variants belongs to ticket 05 (.scratch/monitor-schermo/spec.md)"
-
 Rect = tuple[int, int, int, int]
 
 
@@ -228,7 +224,11 @@ def test_a_window_inside_a_remote_desktop_reaches_extraction_framed_on_the_windo
     assert _not_framed_on_the_window(sightings(remote_desktop)) == {}
 
 
-@pytest.mark.xfail(strict=True, reason=PARTIAL_PENDING)
 def test_a_window_partly_off_the_monitor_is_still_recognized_as_its_page(sightings: Callable) -> None:
     seen = sightings(dragged_past_the_left_edge)
     assert {screen: s.recognized for screen, s in seen.items() if s.recognized != s.expected} == {}
+
+
+def test_a_window_partly_off_the_monitor_is_not_acquired(sightings: Callable) -> None:
+    seen = sightings(dragged_past_the_left_edge)
+    assert {screen: s.acquired for screen, s in seen.items() if s.acquired} == {}

@@ -9,10 +9,21 @@ no page and loads no model.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 from PIL import Image
 
 Rect = tuple[int, int, int, int]
+
+
+@dataclass(frozen=True)
+class WindowVisibility:
+    """Whether a located window is completely visible or partially clipped/covered."""
+
+    partial: bool
+    clipped_sides: tuple[str, ...] = ()
+    covered_sides: tuple[str, ...] = ()
 
 COLOUR_STEP = 8    # colour change between neighbouring pixels (catches light header [246,248,250] on white)
 LINE_GAP = 2       # lines within this distance are one line; smaller than a 4 px window border
@@ -23,13 +34,17 @@ ENDPOINT_K = 3     # strongest perpendicular walls whose run endpoints seed the 
 ENDPOINT_GAP = 10  # max pixel gap when tracing a wall's continuous run to find its corner
 MIN_SIDE_COV = 0.35
 CORNER_COV = 0.80  # effective score for a weak side where both strong (>=0.85) perpendicular walls stop
-MONITOR_COV = 0.82 # below a full/covering edge (1.0), high enough for off-edge to beat inner panels
+MONITOR_COV = 0.90 # below a full edge (1.0), above an overhanging internal edge so off-edge beats inner panels
+OVERHANG_PENALTY = 0.10  # per overhanging end on a side (discriminates internal panels from true window corners)
 CONTENT_WEIGHT = 0.45  # reward enclosing the backbone's content box (prevents internal panels winning)
 AREA_WEIGHT = 0.08     # tie-breaker: among equally closed enclosures of the content, innermost wins
 EXTEND_THRESHOLD = 0.5
 MIN_WINDOW_SIDE = 200
 INTERIOR_COLOUR_MATCH = 20
 BORDER_SNAP = 6    # max width (px) of a window's own outer frame/bezel snapped onto the closed rect
+TASKBAR_MARGIN = 64  # height margin under which a top-to-bottom window counts as full usable height
+COVER_PROBE_OFFSET = 10  # skip past the window's own bezel when testing if an edge overhangs a corner
+COVER_PROBE_LEN = 20
 
 
 def _channel_step(a: np.ndarray, b: np.ndarray, threshold: int) -> np.ndarray:
@@ -278,6 +293,67 @@ def edges_hold(image: Image.Image, rect: Rect, *, min_cov: float = 0.50) -> bool
     return all(cov >= min_cov for cov in checks)
 
 
+def assess_visibility(image: Image.Image, rect: Rect) -> WindowVisibility:
+    """Classify a located window rectangle as full or partial (clipped off-edge or covered).
+
+    A window is clipped when one non-snapped side touches the monitor border while the opposite side
+    does not. A window is covered when an interior edge continues well past its corner (overhang of
+    an overlapping window).
+    """
+    width, height = image.size
+    left, top, right, bottom = rect
+    if not (0 <= left < right <= width and 0 <= top < bottom <= height):
+        return WindowVisibility(partial=False)
+
+    full_width = left == 0 and right == width
+    full_height = top == 0 and bottom >= height - TASKBAR_MARGIN
+    clipped: list[str] = []
+    if not full_width and not full_height:
+        if left == 0:
+            clipped.append("left")
+        if right == width:
+            clipped.append("right")
+        if top == 0:
+            clipped.append("top")
+        if bottom == height:
+            clipped.append("bottom")
+
+    covered: list[str] = []
+
+    def _vertical_overhang(x: int) -> bool:
+        up_hi = top - COVER_PROBE_OFFSET
+        up_lo = max(0, up_hi - COVER_PROBE_LEN)
+        if up_hi - up_lo >= 6 and _strip_coverage(image, (x - 1, up_lo, x + 1, up_hi), vertical=True) > EXTEND_THRESHOLD:
+            return True
+        dn_lo = bottom + COVER_PROBE_OFFSET
+        dn_hi = min(height, dn_lo + COVER_PROBE_LEN)
+        return dn_hi - dn_lo >= 6 and _strip_coverage(image, (x - 1, dn_lo, x + 1, dn_hi), vertical=True) > EXTEND_THRESHOLD
+
+    def _horizontal_overhang(y: int) -> bool:
+        lt_hi = left - COVER_PROBE_OFFSET
+        lt_lo = max(0, lt_hi - COVER_PROBE_LEN)
+        if lt_hi - lt_lo >= 6 and _strip_coverage(image, (lt_lo, y - 1, lt_hi, y + 1), vertical=False) > EXTEND_THRESHOLD:
+            return True
+        rt_lo = right + COVER_PROBE_OFFSET
+        rt_hi = min(width, rt_lo + COVER_PROBE_LEN)
+        return rt_hi - rt_lo >= 6 and _strip_coverage(image, (rt_lo, y - 1, rt_hi, y + 1), vertical=False) > EXTEND_THRESHOLD
+
+    if left > 0 and _vertical_overhang(left):
+        covered.append("left")
+    if right < width and _vertical_overhang(right):
+        covered.append("right")
+    if top > 0 and _horizontal_overhang(top):
+        covered.append("top")
+    if bottom < height and _horizontal_overhang(bottom):
+        covered.append("bottom")
+
+    return WindowVisibility(
+        partial=bool(clipped or covered),
+        clipped_sides=tuple(clipped),
+        covered_sides=tuple(covered),
+    )
+
+
 def frame_window(image: Image.Image, content: Rect) -> Rect:
     """The window whose content a model located at `content`, framed by the lines of colour change around it.
 
@@ -362,10 +438,19 @@ def frame_window(image: Image.Image, content: Rect) -> Rect:
     content_recall = (ix[:, :, None, None] * iy[None, None, :, :]).astype(np.float32) / content_area
 
     # Corner-defined sides on white-on-white backgrounds earn CORNER_COV when both walls terminate there.
-    eff_l = np.where(corner_l, np.maximum(cov_l, CORNER_COV), cov_l)
-    eff_r = np.where(corner_r, np.maximum(cov_r, CORNER_COV), cov_r)
-    eff_t = np.where(corner_t, np.maximum(cov_t, CORNER_COV), cov_t)
-    eff_b = np.where(corner_b, np.maximum(cov_b, CORNER_COV), cov_b)
+    # Sides that overhang a corner (covering windows or internal panel bars) pay OVERHANG_PENALTY per end.
+    eff_l = np.where(corner_l, np.maximum(cov_l, CORNER_COV), cov_l) - OVERHANG_PENALTY * (
+        ext_l_up.astype(np.float32) + ext_l_dn.astype(np.float32)
+    )
+    eff_r = np.where(corner_r, np.maximum(cov_r, CORNER_COV), cov_r) - OVERHANG_PENALTY * (
+        ext_r_up.astype(np.float32) + ext_r_dn.astype(np.float32)
+    )
+    eff_t = np.where(corner_t, np.maximum(cov_t, CORNER_COV), cov_t) - OVERHANG_PENALTY * (
+        ext_t_lt.astype(np.float32) + ext_t_rt.astype(np.float32)
+    )
+    eff_b = np.where(corner_b, np.maximum(cov_b, CORNER_COV), cov_b) - OVERHANG_PENALTY * (
+        ext_b_lt.astype(np.float32) + ext_b_rt.astype(np.float32)
+    )
 
     mean_cov = 0.25 * (eff_l + eff_r + eff_t + eff_b)
     area_frac = (widths.astype(np.float32) * heights.astype(np.float32)) / float(width * height)

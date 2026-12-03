@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PIL import Image, ImageDraw
 
-from tools.window_finder import Rect, edges_hold, frame_window
+from tools.window_finder import Rect, assess_visibility, edges_hold, frame_window
 
 MONITOR = (1280, 800)
 DESKTOP = (30, 32, 36)
@@ -93,3 +93,36 @@ def test_edges_hold_rejects_a_window_that_moved_or_disappeared() -> None:
     moved.paste(_window(), (340, 230))
     assert edges_hold(moved, (300, 200, 940, 620)) is False
     assert edges_hold(Image.new("RGB", MONITOR, DESKTOP), (300, 200, 940, 620)) is False
+
+
+def test_assess_visibility_marks_an_uncovered_window_as_full() -> None:
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    frame.paste(_window(), (300, 200))
+    vis = assess_visibility(frame, (300, 200, 940, 620))
+    assert vis.partial is False
+    assert vis.clipped_sides == ()
+    assert vis.covered_sides == ()
+
+
+def test_assess_visibility_treats_a_maximized_window_as_full() -> None:
+    frame = _window(MONITOR)
+    vis = assess_visibility(frame, (0, 0, *MONITOR))
+    assert vis.partial is False
+    assert vis.clipped_sides == ()
+
+
+def test_assess_visibility_reports_clipped_side_when_window_passes_monitor_edge() -> None:
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    frame.paste(_window(), (-80, 200))
+    vis = assess_visibility(frame, (0, 200, 560, 620))
+    assert vis.partial is True
+    assert vis.clipped_sides == ("left",)
+
+
+def test_assess_visibility_reports_covered_side_when_another_window_overlaps() -> None:
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    frame.paste(_window(), (300, 200))
+    ImageDraw.Draw(frame).rectangle((760, 150, 1000, 700), fill=(70, 72, 80))
+    vis = assess_visibility(frame, (300, 200, 760, 620))
+    assert vis.partial is True
+    assert "right" in vis.covered_sides

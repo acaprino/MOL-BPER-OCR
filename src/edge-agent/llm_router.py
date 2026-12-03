@@ -78,6 +78,18 @@ class MLPageRouter(PageRouter):
         label, score = self.classifier.classify(image)
         return RouterResult(page_type=label, confidence=float(score or 0.0), fields={})
 
+    def route_aligned(self, image: Image.Image, clipped_sides: tuple[str, ...]) -> RouterResult:
+        classify_aligned = getattr(self.classifier, "classify_detailed_aligned", None)
+        if clipped_sides and callable(classify_aligned):
+            res = classify_aligned(image, clipped_sides)
+            return RouterResult(
+                page_type=res.label,
+                confidence=float(res.score or 0.0),
+                fields={},
+                reason=res.rejected_by,
+            )
+        return self.route(image)
+
     def locate_window(self, image: Image.Image, *, within_os_window: bool = False) -> Optional[Any]:
         locate = getattr(self.classifier, "locate_window", None)
         if not callable(locate):

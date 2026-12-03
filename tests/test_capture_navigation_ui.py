@@ -174,3 +174,16 @@ def test_capture_border_leaves_the_banking_window_visible_to_native_hit_testing(
         assert overlay.mask().contains(QtCore.QPoint(3, 3))
     finally:
         overlay.close()
+
+
+def test_partial_window_shows_partial_label_and_uncover_instruction(tab: capture_tab.CaptureTab) -> None:
+    progress = snapshot("100")
+    progress.update(
+        status="partial",
+        next_page=None,
+        action="Finestra visibile solo in parte. Scoprila tutta per acquisire questa vista.",
+    )
+    tab.worker.navigation_changed.emit("current", progress)
+    guide = tab.navigation_card
+    assert "visibile in parte" in guide.current.text()
+    assert "Scoprila" in guide.next_step.text()

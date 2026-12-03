@@ -240,6 +240,7 @@ class CaptureNavigation:
                 "recognizing": "Riconoscimento della schermata in corso.",
                 "unrecognized": "Mostra Elenco Pratiche o una pagina della pratica aperta in PEF.",
                 "observed": "Mantieni aperta la schermata fino all’acquisizione.",
+                "partial": "Finestra visibile solo in parte. Scoprila tutta per acquisire questa vista.",
                 "pending": "Estrazione in corso. Puoi proseguire nella pratica.",
                 "error": ("Mantieni aperta la schermata per riprovare l’acquisizione." if page_name
                           else "Verifica il monitor selezionato e la finestra da acquisire."),
