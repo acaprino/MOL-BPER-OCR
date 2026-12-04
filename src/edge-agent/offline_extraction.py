@@ -436,7 +436,9 @@ def _detail_practice_number(
     # context strip (less prone to 7px digit noise) and identifies the open file.
     if len(tab_numbers) == 1:
         return tab_numbers[0]
-    return header_number
+    # Several open tabs and a header that matches none of them is a misread
+    # header: abstain instead of naming a practice that is not open.
+    return None
 
 
 def _elenco_practice_number(words: Sequence[dict[str, Any]]) -> str | None:
