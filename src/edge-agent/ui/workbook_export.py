@@ -6,14 +6,14 @@ from collections.abc import Callable
 
 from PyQt6 import QtCore, QtWidgets
 
-from local_extraction_client import ExportPendingError, ExportStatus, LocalExtractionClient
+from local_extraction_client import ExportPendingError, ExportReceipt, ExportStatus, LocalExtractionClient
 from .widgets import default_export_name
 
 
 class WorkbookExport(QtCore.QObject):
     settled = QtCore.pyqtSignal(bool)
     changed = QtCore.pyqtSignal(str)  # Empty means all sessions.
-    _completed = QtCore.pyqtSignal(str, int, object)
+    _completed = QtCore.pyqtSignal(str, object, object)
 
     def __init__(self, client: LocalExtractionClient, parent: QtWidgets.QWidget) -> None:
         super().__init__(parent)
@@ -43,8 +43,8 @@ class WorkbookExport(QtCore.QObject):
         caption = "Esportazione in corso…" if self.busy else "Esporta Excel"
         if button.text() != caption:
             button.setText(caption)
-        summary.setVisible(bool(job_id and (status.practices or status.pending)))
-        if job_id and (status.practices or status.pending):
+        summary.setVisible(bool(job_id and (status.practices or status.incomplete)))
+        if job_id and (status.practices or status.incomplete):
             text = self._scope(job_id, status)
             if status.outdated:
                 text += " · Excel da aggiornare"
@@ -60,12 +60,21 @@ class WorkbookExport(QtCore.QObject):
     def _scope(self, job_id: str, status: ExportStatus) -> str:
         practices = "1 pratica" if status.practices == 1 else f"{status.practices} pratiche"
         pending = "1 lettura in sospeso" if status.pending == 1 else f"{status.pending} letture in sospeso"
-        return f"Excel · Intera {self._client.session_label(job_id)} · {practices} · {pending}"
+        result = f"Excel · Intera {self._client.session_label(job_id)} · {practices} · {pending}"
+        if status.unresolved == 1:
+            result += " · 1 lettura da verificare"
+        elif status.unresolved:
+            result += f" · {status.unresolved} letture da verificare"
+        return result
 
-    def _confirm_partial(self, owner: QtWidgets.QWidget, scope: str) -> bool:
-        box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Warning, "Letture in corso", scope, parent=owner)
-        box.setInformativeText("L’Excel parziale includerà le pratiche disponibili al momento del salvataggio.")
-        wait = box.addButton("Attendi", QtWidgets.QMessageBox.ButtonRole.RejectRole)
+    def _confirm_partial(self, owner: QtWidgets.QWidget, scope: str, status: ExportStatus) -> bool:
+        title = "Letture da verificare" if status.unresolved else "Letture in corso"
+        box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Warning, title, scope, parent=owner)
+        explanation = "L’Excel parziale includerà le pratiche disponibili al momento del salvataggio."
+        if status.unresolved:
+            explanation += " Controlla in Coda le letture da verificare."
+        box.setInformativeText(explanation)
+        wait = box.addButton("Torna ai dati" if status.unresolved else "Attendi", QtWidgets.QMessageBox.ButtonRole.RejectRole)
         partial = box.addButton("Esporta parziale", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
         box.setDefaultButton(wait)
         box.setEscapeButton(wait)
@@ -87,8 +96,8 @@ class WorkbookExport(QtCore.QObject):
         self.changed.emit("")
         try:
             scope = self._scope(job_id, status)
-            allow_pending = bool(status.pending and self._confirm_partial(owner, scope))
-            if status.pending and not allow_pending:
+            allow_pending = bool(status.incomplete and self._confirm_partial(owner, scope, status))
+            if status.incomplete and not allow_pending:
                 self._release(False)
                 return
             path, _ = QtWidgets.QFileDialog.getSaveFileName(
@@ -101,7 +110,7 @@ class WorkbookExport(QtCore.QObject):
             self._selected = path, allow_pending
             self._start_selected()
         except Exception as exc:
-            self._finish("", 0, exc)
+            self._finish("", None, exc)
 
     def _start_selected(self) -> None:
         job_id = self._job_id
@@ -110,27 +119,27 @@ class WorkbookExport(QtCore.QObject):
         path, allow_pending = self._selected
         self._selected = None
         if self._edit_failed:
-            self._finish(path, 0, RuntimeError("La modifica della cella non è stata salvata. "
-                                             "Verifica i dati prima di ripetere l'esportazione."))
+            self._finish(path, None, RuntimeError("La modifica della cella non è stata salvata. "
+                                                "Verifica i dati prima di ripetere l'esportazione."))
             return
         try:
             QtCore.QThreadPool.globalInstance().start(lambda: self._save(job_id, path, allow_pending))
         except Exception as exc:
-            self._finish(path, 0, exc)
+            self._finish(path, None, exc)
 
     def _save(self, job_id: str, path: str, allow_pending: bool) -> None:
         try:
-            written = self._client.export_workbook(job_id, path, allow_pending=allow_pending)
+            receipt = self._client.export_workbook_with_status(job_id, path, allow_pending=allow_pending)
         except Exception as exc:
-            self._completed.emit(path, 0, exc)
+            self._completed.emit(path, None, exc)
         else:
-            self._completed.emit(path, written, None)
+            self._completed.emit(path, receipt, None)
 
-    @QtCore.pyqtSlot(str, int, object)
-    def _finish(self, path: str, written: int, error: Exception | None) -> None:
+    @QtCore.pyqtSlot(str, object, object)
+    def _finish(self, path: str, receipt: ExportReceipt | None, error: Exception | None) -> None:
         try:
             if isinstance(error, ExportPendingError):
-                QtWidgets.QMessageBox.warning(self._owner, "Letture in corso", str(error))
+                QtWidgets.QMessageBox.warning(self._owner, "Verifica letture", str(error))
             elif error is not None:
                 detail = str(error) or type(error).__name__
                 if self._log:
@@ -138,7 +147,8 @@ class WorkbookExport(QtCore.QObject):
                 QtWidgets.QMessageBox.critical(
                     self._owner, "Salvataggio non riuscito", f"Non riesco a salvare il file:\n{detail}",
                 )
-            elif self._job_id:
+            elif self._job_id and receipt is not None:
+                written = receipt.written
                 if self._log:
                     self._log(f"Export Excel salvata in: {path} ({written} pratiche)")
                 status = self._client.export_status(self._job_id)
@@ -146,10 +156,12 @@ class WorkbookExport(QtCore.QObject):
                 text = f"{self._client.session_label(self._job_id)} · {count} in\n{path}"
                 if status.pending:
                     text += "\n\nCi sono letture in sospeso. Verifica i risultati quando terminano."
+                if receipt.unresolved or status.unresolved:
+                    text += "\n\nControlla in Coda le letture da verificare."
                 if status.outdated:
                     text += "\n\nSono disponibili nuovi dati. Esporta di nuovo per aggiornare l’Excel."
                 QtWidgets.QMessageBox.information(
-                    self._owner, "Excel parziale salvato" if status.pending else "Excel salvato", text,
+                    self._owner, "Excel parziale salvato" if receipt.partial else "Excel salvato", text,
                 )
         finally:
             self._release(error is None)

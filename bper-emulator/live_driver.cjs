@@ -54,6 +54,10 @@ const PROBE = `(() => {
   if (s.view === 'detail') {
     const w = q('#detail-view .pd-window');
     s.page = w ? (w.dataset.page || null) : null;
+    if (s.page === 'notes') {
+      s.noteExpanded = q('#frame')?.dataset.scale === 'capture'
+        || q('#detail-view .pd-note-toggle')?.getAttribute('aria-expanded') === 'true';
+    }
     s.tooltip = shown(q('#pd-tip'));
     const d = q('#detail-view [aria-describedby="pd-tip"]');
     s.tooltipStep = d ? Number(d.dataset.tooltipStep) : null;
@@ -355,6 +359,13 @@ class Operator {
         await this.settle(s => s.view === 'detail' && s.page === (to === 'note' ? 'notes' : 'credit'), 15000, to);
     }
 
+    async expandNote() {
+        if (this.state?.view !== 'detail' || this.state.page !== 'notes') throw new Error('request note is not open');
+        if (!this.state.noteExpanded) await this.clickOn('#detail-view .pd-note-toggle[aria-expanded="false"]');
+        await this.park();
+        await this.settle(s => s.view === 'detail' && s.page === 'notes' && s.noteExpanded, 5000, 'expanded request note');
+    }
+
     async list() {
         await this.clickOn('#list-tab');
         await this.park();
@@ -437,6 +448,7 @@ class Operator {
                 else if (step.do === 'open') await this.open(step.practice);
                 else if (step.do === 'next') await this.next();
                 else if (step.do === 'tab') await this.tab(step.to);
+                else if (step.do === 'expand-note') await this.expandNote();
                 else if (step.do === 'list') await this.list();
                 else if (step.do === 'scroll-list') await this.scrollList(step.to);
                 else if (step.do === 'hover') shown = await this.hover(step.target);

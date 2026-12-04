@@ -158,6 +158,25 @@ test('the native request note opens compact and can expand from its heading', as
     assert.equal(await page.evaluate(() => location.hash), '#9');
 });
 
+test('the native request note scales its 12 px text at 90 percent', async t => {
+    const page = await open(t, '?practice=demo&loading=off#9');
+    const note = region(page, 'Testo della nota della richiesta');
+    const renderedSize = () => note.evaluate(element =>
+        Number.parseFloat(getComputedStyle(element).fontSize) * element.currentCSSZoom);
+    near(await renderedSize(), 12, 0.1, '100 percent');
+    await page.locator('#frame').evaluate(frame => frame.style.setProperty('--zoom', '1.242'));
+    near(await renderedSize(), 10.8, 0.1, '90 percent');
+});
+
+test('the native request note reverses its chevron when expanded', async t => {
+    const page = await open(t, '?practice=demo&loading=off#9');
+    const heading = page.getByRole('heading', { name: 'Nota della richiesta', exact: true });
+    const orientation = () => heading.evaluate(element => getComputedStyle(element, '::before').transform);
+    const collapsed = await orientation();
+    await heading.getByRole('button').click();
+    assert.notEqual(await orientation(), collapsed);
+});
+
 test('the capture request note shows its text without expansion', async t => {
     const page = await open(t, '?practice=demo&capture=1#9');
     const note = page.locator('[data-field="note_della_richiesta"]');

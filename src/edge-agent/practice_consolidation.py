@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import sys
 from dataclasses import dataclass
+from itertools import chain
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import app_paths
@@ -169,6 +170,11 @@ class SelectedPracticeFlow:
         if not number or number in self._conflicts or (ndg and self._customers.get(number) not in (ndg, None)):
             return None
         return number
+
+    def awaiting_association(self) -> frozenset[int]:
+        """Captures still eligible to join a practice when its header arrives."""
+        groups = chain((self._pending,), self._list_rows.values())
+        return frozenset(sequence for frames in groups for sequence, _ in frames)
 
     def accept(self, frame: dict, sequence: int) -> list[tuple[str, int, dict]]:
         if frame.get("_status") == "NOT_BPER":
@@ -409,6 +415,9 @@ class PracticeEngine:
 
     def context_closed(self, context: int) -> bool:
         return self._flow.context == context and self._flow.context_closed
+
+    def awaiting_association(self) -> frozenset[int]:
+        return self._flow.awaiting_association()
 
     def merge(self, frames: Iterable[dict], corrections: Corrections,
               *, excluded: set[int] | None = None) -> dict[int, str]:

@@ -426,6 +426,45 @@ def test_export_workbook_writes_corrections_and_shared_labels(tmp_path) -> None:
     client.shutdown()
 
 
+def test_complete_export_recovers_after_a_verified_retry_of_the_same_view(tmp_path: Path) -> None:
+    class Reader:
+        def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
+            value = img.getpixel((0, 0))
+            if value == 0:
+                raise TimeoutError("synthetic timeout")
+            fields = {"ndg": _field("123")}
+            if screen_id == "notes":
+                fields["note_della_richiesta"] = _field("Nota recuperata")
+            return {"_status": "OK", "_practice_number": str(value),
+                    "_practice_number_source": "dettaglio", "fields": fields}
+
+    app = _app()
+    client = lec.LocalExtractionClient(pipeline=Reader())
+    try:
+        job = client.start_job()
+
+        def read(page: str, pixel: int, view: str) -> None:
+            sequence = client.ingest_frame(job, Image.new("L", (3, 3), pixel), page_type=page, practice_view=view)
+            _wait_for(lambda: len(client.get_results(job)) > sequence, app)
+            assert len(client.get_results(job)) > sequence
+
+        read("header", 31, "selection")
+        read("notes", 0, "detail")
+        read("notes", 42, "selection")
+        read("header", 31, "selection")
+        output = str(tmp_path / "complete.xlsx")
+        with pytest.raises(lec.ExportPendingError):
+            client.export_workbook(job, output, allow_pending=False)
+
+        read("notes", 31, "detail")
+
+        assert client.export_workbook(job, output, allow_pending=False) == 2
+        assert not client.unexported_jobs()
+        assert _cell(output, "note_della_richiesta").value == "Nota recuperata"
+    finally:
+        client.shutdown()
+
+
 @pytest.mark.parametrize("typed", ["=1+1", "+5", "-300,50", "@x"])
 def test_formula_like_corrections_are_exported_as_inert_text(tmp_path, typed: str) -> None:
     app = _app()

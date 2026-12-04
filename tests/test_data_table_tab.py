@@ -80,6 +80,35 @@ def test_empty_state_is_shown_until_a_practice_exists(tab: DataTableTab, client,
     assert tab.stack.currentWidget() is tab.table
 
 
+def test_opening_extracted_data_follows_capture_until_a_session_is_chosen(
+    client: lec.LocalExtractionClient, qapp: QtWidgets.QApplication, tmp_path: Path,
+) -> None:
+    from config import AgentConfig
+    from ui.main_window import MainWindow
+
+    window = MainWindow(AgentConfig(config_path=tmp_path / "agent.ini"), extraction_client=client)
+    try:
+        older = _publish(client, qapp, "p1")
+        current = _publish(client, qapp, "p2")
+        window.capture_tab.job_id = current
+        window.nav.set_current(1)
+
+        assert window.data_tab.job_combo.currentData() == current
+        assert client.session_label(current) in window.data_tab.export_summary.text()
+
+        picker = window.data_tab.job_combo
+        QTest.keyClick(picker, QtCore.Qt.Key.Key_Up)
+        assert picker.currentData() == older
+        window.nav.set_current(0)
+        window.nav.set_current(1)
+
+        assert picker.currentData() == older
+    finally:
+        window.hide()
+        window.deleteLater()
+        qapp.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
 def test_practices_with_shared_ndg_have_distinct_visible_numbers(qapp: QtWidgets.QApplication) -> None:
     client = lec.LocalExtractionClient(pipeline=NumberedPipeline())
     try:

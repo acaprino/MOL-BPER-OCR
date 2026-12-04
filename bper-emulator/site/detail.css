@@ -224,13 +224,13 @@
 .pd-note-card .pd-bar { height: 17px; background: linear-gradient(#c6c5c4, #8d8b88); font-size: 7px; }
 .pd-byline, .ni-byline { height: 12px; border: 1px solid #cecbc8; padding-right: 3px; text-align: right; font-size: 7px; }
 .pd-note-body { padding: 1px 1px 6px; color: #171717; white-space: pre-wrap; font: 8.6px/9.85px Arial, sans-serif; }
-/* In the native PEF 2 note the heading expands the two-line preview. Chrome measured 12 CSS px at 100%. */
+/* In the native PEF 2 note the heading expands the two-line preview. The baseline frame zoom of 1.38 renders 12 px. */
 #frame[data-scale="native"] .pd-notes:not(.ni-page) .pd-note-card { min-height: 0; }
 #detail-view .pd-note-toggle { position: absolute; inset: 0; width: 100%; padding: 0 0 0 20px; border: 0;
   background: transparent; text-align: left; }
-.pd-note-card:has(.pd-note-toggle[aria-expanded="true"]) .pd-fold::before { transform: rotate(180deg); }
+.pd-note-card:has(.pd-note-toggle[aria-expanded="false"]) .pd-fold::before { transform: none; }
 #frame[data-scale="native"] #pd-request-note { padding: 1px; background: white; color: #111;
-  font: calc(12px / var(--zoom, 1))/1.16 Arial, Helvetica, sans-serif; overflow-wrap: anywhere; }
+  font: calc(12px / 1.38)/1.16 Arial, Helvetica, sans-serif; overflow-wrap: anywhere; }
 .pd-note-card:has(.pd-note-toggle[aria-expanded="false"]) #pd-request-note { max-height: calc(2lh + 2px); overflow: auto; }
 
 /* Note a Istruttoria (docs/guida-pef.md 4.5): grey areas of the previous note, blue headings of the current one. */

@@ -32,13 +32,14 @@ KIND = {"screen 1": "elenco", "screen 2": "elenco_dx", "screen 3": "elenco_toolt
 def walk(keys: Sequence[str]) -> Dict[str, Any]:
     steps: List[Dict[str, Any]] = [{"do": "start", "dwell_ms": 2000}]
     for key in keys:
-        # The Tipo hover shows tooltip_descrizione_bmb; the note is scrolled a viewport at a time to its end.
+        # The Tipo hover shows tooltip_descrizione_bmb. Only the expanded note gets an OCR dwell, then it is scrolled.
         # A practice with one guarantee has no screen 8: its guarantee-2 hover is skipped by the driver.
         steps += [{"do": "search", "practice": key}, {"do": "hover", "target": "tipo"},
                   {"do": "hover", "target": "evidence"}, {"do": "unhover", "dwell_ms": 0},
                   {"do": "open", "practice": key}, {"do": "next"},
                   *({"do": "hover", "target": t} for t in ("fido", "guarantee-1", "guarantee-2")),
-                  {"do": "unhover", "dwell_ms": 0}, {"do": "tab", "to": "note"}, {"do": "scroll-page"}]
+                  {"do": "unhover", "dwell_ms": 0}, {"do": "tab", "to": "note", "dwell_ms": 0},
+                  {"do": "expand-note"}, {"do": "scroll-page"}]
     return lt.load_scenario({"name": "simple", "geometry": "wide", "dwell_ms": DWELL_MS, "practices": list(keys),
                              "steps": steps})
 

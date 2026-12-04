@@ -86,6 +86,41 @@ def test_offline_export_refuses_an_existing_destination(tmp_path: Path) -> None:
     assert workbook.read_bytes() == b"operator workbook"
 
 
+def test_offline_export_reports_a_reading_that_could_not_be_assigned(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from recovery_export import export_recovery
+
+    class Reader:
+        def extract_from_image(self, image: Image.Image, screen_id: str) -> dict[str, Any]:
+            if screen_id == "notes":
+                return {"fields": {"note_della_richiesta": {"value": "Nota senza testata"}}}
+            return {"_practice_number": "31", "_practice_number_source": "dettaglio",
+                    "fields": {"ndg": {"value": "111"}}}
+
+    source, destination = tmp_path / "source", tmp_path / "output"
+    monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(source))
+    client = LocalExtractionClient(pipeline=Reader(), recovery_dir=source)
+    try:
+        image = Image.new("L", (3, 3))
+        client.ingest_frame("session", image, page_type="header", practice_view="selection")
+        client.ingest_frame("session", image, page_type="notes", practice_view="detail")
+        deadline = time.monotonic() + 10
+        while client.capture_counts("session") != (2, 2):
+            assert time.monotonic() < deadline
+            time.sleep(0.01)
+        assert any(row.state == "unassigned" for row in client.queue_snapshot().rows)
+    finally:
+        client.shutdown()
+
+    export_recovery(source, destination)
+
+    assert (destination / "sessione-001-PARZIALE.xlsx").is_file()
+    report = (destination / "riepilogo.txt").read_text(encoding="utf-8-sig")
+    assert "Fotogrammi da elaborare: nessuno" in report
+    assert "Letture da verificare: 1" in report
+
+
 def test_offline_export_refuses_a_missing_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from recovery_export import export_recovery
 

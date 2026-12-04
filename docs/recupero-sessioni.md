@@ -38,7 +38,7 @@ L’archivio conserva i dati delle sessioni anche dopo l’export. Per impostazi
 
 ## Esportazione di emergenza senza provider
 
-Con l’agent chiuso, da PowerShell nella cartella del progetto, indica una cartella di destinazione nuova. Il comando esporta il prefisso già leggibile di ogni sessione e produce un riepilogo delle catture ancora pendenti e delle bozze. Al rilancio normale si possono completare le letture interrotte.
+Con l’agent chiuso, da PowerShell nella cartella del progetto, indica una cartella di destinazione nuova. Il comando esporta il prefisso già leggibile di ogni sessione e riepiloga le letture in sospeso, quelle da verificare e le bozze. I file delle sessioni ancora incomplete riportano `-PARZIALE` nel nome. Al rilancio normale si possono completare le letture interrotte.
 
 ```powershell
 python src/edge-agent/edge_agent.py --recovery-export "D:\Lavoro\Export-recuperato"

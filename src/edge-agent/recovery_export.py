@@ -12,16 +12,18 @@ def _export_session(client: LocalExtractionClient, job: str, index: int, destina
                     report: TextIO) -> None:
     accepted, published = client.capture_counts(job)
     pending = client.pending_capture_sequences(job)
+    status = client.export_status(job)
     has_draft = client.get_cell_draft(job) is not None
-    state = "PARZIALE" if pending or has_draft else "COMPLETA"
+    state = "PARZIALE" if status.incomplete or has_draft else "COMPLETA"
     report.write(f"\n{client.session_label(job)} — {state}\n")
-    report.write(f"Fotogrammi in ordine disponibili per l'Excel: {published} su {accepted}\n")
+    report.write(f"Fotogrammi elaborati in ordine: {published} su {accepted}\n")
     numbers = ", ".join(str(sequence + 1) for sequence in pending)
     report.write(f"Fotogrammi da elaborare: {numbers or 'nessuno'}\n")
     report.write(f"Risultati completati dopo il primo fotogramma in attesa: "
                  f"{accepted - published - len(pending)}\n")
+    report.write(f"Letture da verificare: {status.unresolved}\n")
     report.write(f"Bozza da confermare: {'presente' if has_draft else 'assente'}\n")
-    if client.practice_count(job):
+    if status.practices:
         suffix = "-PARZIALE" if state == "PARZIALE" else ""
         workbook = destination / f"sessione-{index:03}{suffix}.xlsx"
         count = client.export_workbook(job, str(workbook))

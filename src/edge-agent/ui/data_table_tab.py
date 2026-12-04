@@ -207,6 +207,7 @@ class DataTableTab(QWidget):
         self._client = extraction_client
         self._export = workbook_export or WorkbookExport(extraction_client, self)
         self._current_job_id: Optional[str] = None
+        self._job_selection_is_explicit = False
         self._records: tuple[PracticeRecord, ...] = ()
         self._columns = _table_columns(self._client.get_column_labels())
         self._loading = False         # filling the table is not an edit
@@ -249,6 +250,7 @@ class DataTableTab(QWidget):
         self.job_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.job_combo.setAccessibleName("Sessione da consultare")
         self.job_combo.currentIndexChanged.connect(self._on_job_index_changed)
+        self.job_combo.activated.connect(self._remember_job_selection)
 
         self.search_box = QLineEdit(self)
         self.search_box.setPlaceholderText("Numero pratica, NDG, nome")
@@ -413,12 +415,21 @@ class DataTableTab(QWidget):
             self.group_combo.setCurrentIndex(-1)
 
     def _ensure_job_item(self, job_id: str) -> None:
-        if self.job_combo.findData(job_id) == -1:
-            self.job_combo.addItem(self._client.session_label(job_id), job_id)
+        index = self.job_combo.findData(job_id)
+        label = self._client.session_label(job_id)
+        if index == -1:
+            self.job_combo.addItem(label, job_id)
+        elif self.job_combo.itemText(index) != label:
+            self.job_combo.setItemText(index, label)
 
     def _select_job(self, job_id: str) -> None:
         self._ensure_job_item(job_id)
         self.job_combo.setCurrentIndex(self.job_combo.findData(job_id))
+
+    @QtCore.pyqtSlot(int)
+    def _remember_job_selection(self, index: int) -> None:
+        if index >= 0:
+            self._job_selection_is_explicit = True
 
     def _on_practices_updated(self, job_id: str) -> None:
         # Adding the first combo item also selects it. Defer that first render
@@ -866,8 +877,15 @@ class DataTableTab(QWidget):
 
     def set_job_id(self, job_id: Optional[str]) -> None:
         """Select a session explicitly, for example to recover a draft."""
-        if not job_id:
-            return
+        if job_id:
+            self._job_selection_is_explicit = True
+            self._display_job(job_id)
+
+    def follow_capture_job(self, job_id: Optional[str]) -> None:
+        if job_id and not self._job_selection_is_explicit:
+            self._display_job(job_id)
+
+    def _display_job(self, job_id: str) -> None:
         self._select_job(job_id)
         if self._reload_pending:
             self._load_table(job_id, results_only=True)

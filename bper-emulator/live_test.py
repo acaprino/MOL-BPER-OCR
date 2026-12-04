@@ -96,7 +96,7 @@ TAB_TARGETS = {"fidi", "note"}
 # Seconds each action takes before its page settles, with the emulator's native waits (loading.js, pef-extra.js).
 ACTION_SECONDS = {
     "start": 2.5, "search": 2.5, "open": 8.8, "next": 9.0, "tab": 2.0, "list": 0.6, "scroll-list": 0.6,
-    "hover": 0.4, "unhover": 0.4, "resize": 1.0, "wait": 0.0,
+    "hover": 0.4, "unhover": 0.4, "resize": 1.0, "wait": 0.0, "expand-note": 0.6,
     "scroll-page": 10.0,  # a long note: about two more viewports, each with its own dwell
 }
 # Cost model of one screen, calibrated on the recorded gemini-3.8-flash baseline (~$0.04/screen, CLAUDE.md).

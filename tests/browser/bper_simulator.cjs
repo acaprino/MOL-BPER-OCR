@@ -54,6 +54,19 @@ test('the Home dashboard shows the practice summaries when it has loaded', async
     }
 });
 
+test('the Home dashboard counts practices assigned to the header operator', async t => {
+    const page = await open(t, '/?loading=off');
+    const operator = (await page.locator('#operator-codes').innerText()).split('\u3000')[0];
+    const response = await page.request.get(new URL('/api/practices.json', base).href);
+    const { practices } = await response.json();
+    const assigned = practices.filter(p => p.role === 'sintetica' && p.assignee === operator);
+    const expected = assigned.filter(p => ['LAV', 'ATT', 'SOSP'].includes(p.state)).length;
+    assert.ok(expected > 0);
+    const summary = page.getByRole('region', { name: 'Da lavorare', exact: true });
+    const total = (await summary.getByText(/^\d+ pratiche di prova$/).innerText()).split(' ')[0];
+    assert.equal(Number(total), expected);
+});
+
 test('an operator can follow the dossier from the list through guarantees to notes', async t => {
     // Without the waits of the real application (tests/browser/bper_loading.cjs checks those).
     const page = await open(t, '/?loading=off');
@@ -127,6 +140,45 @@ test('the 2.0 badge explains the practice origin without entering the evidence v
     await page.getByText('2.0', { exact: true }).hover();
     assert.equal(await page.getByRole('tooltip').innerText({ timeout: 3000 }), 'Questa pratica è stata creata in PEF 2.0');
     assert.equal(await page.evaluate(() => location.hash), '#1');
+});
+
+test('hover help preserves the accessible description of the focused badge', async t => {
+    const page = await open(t, '/?practice=tip-04&loading=off');
+    const badge = page.getByRole('button', { name: '2.0', exact: true });
+    const description = () => badge.evaluate(node => {
+        const ids = node.getAttribute('aria-describedby').split(/\s+/);
+        return ids.map(id => document.getElementById(id).textContent).join(' ');
+    });
+    await badge.focus();
+    assert.equal(await description(), 'Questa pratica è stata creata in PEF 2.0');
+    await page.getByText('ABB', { exact: true }).hover();
+    assert.equal(await page.getByRole('tooltip').innerText(), 'Abbandonata');
+    assert.equal(await description(), 'Questa pratica è stata creata in PEF 2.0');
+});
+
+test('leaving a hovered hint restores the focused badge tooltip', async t => {
+    const page = await open(t, '/?practice=tip-04&loading=off');
+    await page.getByRole('button', { name: '2.0', exact: true }).focus();
+    await page.getByText('ABB', { exact: true }).hover();
+    await page.getByRole('button', { name: 'Home', exact: true }).hover();
+    assert.deepEqual(await page.getByRole('tooltip').allTextContents(), ['Questa pratica è stata creata in PEF 2.0']);
+});
+
+test('Escape dismisses a hovered hint until the pointer returns', async t => {
+    const page = await open(t, '/?practice=tip-04&loading=off');
+    const home = page.getByRole('button', { name: 'Home', exact: true });
+    await home.focus();
+    const state = page.getByText('ABB', { exact: true });
+    await state.hover();
+    const tooltip = page.getByRole('tooltip');
+    assert.equal(await tooltip.innerText(), 'Abbandonata');
+    await page.keyboard.press('Escape');
+    assert.equal(await tooltip.count(), 0);
+    await state.hover({ position: { x: 2, y: 2 } });
+    assert.equal(await tooltip.count(), 0);
+    await home.hover();
+    await state.hover();
+    assert.equal(await tooltip.innerText(), 'Abbandonata');
 });
 
 test('the actions of an abandoned practice only offer viewing and monitoring', async t => {

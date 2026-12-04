@@ -185,7 +185,7 @@ class MainWindow(QtWidgets.QMainWindow):
         layout.addLayout(right, stretch=1)
         self.setCentralWidget(root)
 
-        self.nav.page_selected.connect(self.stack.setCurrentIndex)
+        self.nav.page_selected.connect(self._on_page_selected)
         self.header.toggle_requested.connect(self._toggle_capture)
         self.header.tray_requested.connect(self.hide_to_tray)
         self.capture_tab.running_changed.connect(self._on_running_changed)
@@ -396,6 +396,12 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _apply_window_effects(self) -> None:
         win_effects.apply_window_effects(self, dark=theme.current_tokens().name == "dark")
+
+    @QtCore.pyqtSlot(int)
+    def _on_page_selected(self, index: int) -> None:
+        if self.stack.widget(index) is self.data_tab:
+            self.data_tab.follow_capture_job(self.capture_tab.get_current_job_id())
+        self.stack.setCurrentIndex(index)
 
     def _toggle_capture(self) -> None:
         if self._recovery_failed:

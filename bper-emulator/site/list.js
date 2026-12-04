@@ -185,6 +185,7 @@
   // the same layout unit as before).
   const restOffset = 10.83;
   let showCurrent = () => {};
+  let dismissCurrentHints = () => {};
   // The scroll bars of the panel shown now; a new panel stops watching the old ones.
   let resizing = [];
 
@@ -475,7 +476,7 @@
         <div class="bl-bar bl-results-bar" role="scrollbar" tabindex="0" aria-orientation="horizontal"
           aria-controls="bl-results-scroll" aria-label="Scorri le colonne dell’elenco pratiche"><div class="bl-thumb"></div></div>
         <div id="bper-evidence-tooltip" class="bl-tooltip" role="tooltip" data-field="tooltip_evidenze_b" hidden></div>
-        <div id="bper-list-hint" class="bl-tooltip bl-hint" role="tooltip" hidden></div>
+        <div class="bl-tooltip bl-hint" role="tooltip" hidden></div>
         <div class="bl-menu" role="menu" aria-label="Azioni pratica" hidden>${menuItems
           .map((item) => `<button type="button" role="menuitem" tabindex="-1">${item}</button>`).join("")}</div>
         <div class="bl-actions"><span class="bl-page" aria-current="page">1</span>
@@ -506,6 +507,10 @@
     const content = get(".bl-content");
     const tooltip = get("#bper-evidence-tooltip");
     const hint = get(".bl-hint");
+    let nextDescription = 0;
+    let hoveredHint = null;
+    let focusedHint = null;
+    let dismissedTrigger = null;
     const menu = get(".bl-menu");
     const items = [...menu.querySelectorAll("button")];
     const table = get(".bl-results");
@@ -694,7 +699,7 @@
         evidence.type = "button";
         evidence.classList.add("bl-evidence");
         evidence.setAttribute("aria-label", "Evidenze " + code);
-        evidence.setAttribute("aria-describedby", "bper-evidence-tooltip");
+        describeHint(evidence, tipOf(first));
         const hover = (event) => {
           const mark = pointed(event);
           if (!tipOf(mark)) return displayTooltip(false);
@@ -711,9 +716,6 @@
         });
         evidence.addEventListener("blur", () => displayTooltip(false));
         evidence.addEventListener("click", (event) => show(tipOf(pointed(event)) ? pointed(event) : first));
-        evidence.addEventListener("keydown", (event) => {
-          if (event.key === "Escape") displayTooltip(false);
-        });
       }
       const codeLabel = (column, code) => FILTERS[column][1].find(([, value]) => value && value === code)?.[0];
       const hints = [[cells[3], p.name], [cells[5], p.typeName ?? p.type], [cells[11], p.assigneeName],
@@ -745,7 +747,7 @@
     const upper = scroller(get(".bl-scroll"), resultsBar, table, listed.length ? settled : still, () => {
       offset = upper.offset();
       tooltip.hidden = true;
-      hint.hidden = true;
+      clearHints();
       closeMenu();
       publish();
     }, () => { if (resting && !tooltip.hidden) rest(resting); });
@@ -770,31 +772,61 @@
       const zoom = content.currentCSSZoom || box.width / content.offsetWidth;
       return [(clientX - box.left) / zoom, (clientY - box.top) / zoom];
     }
+    // Keep accessible descriptions attached to their own controls while the visible hints follow the pointer.
+    function describeHint(target, text) {
+      const description = document.createElement("span");
+      description.id = "bper-list-description-" + ++nextDescription;
+      description.hidden = true;
+      description.textContent = text;
+      content.append(description);
+      target.setAttribute("aria-describedby", description.id);
+    }
+    function paintHint() {
+      const activeHint = hoveredHint ?? focusedHint;
+      hint.hidden = !activeHint;
+      if (!activeHint) return;
+      const bounds = activeHint.target.getBoundingClientRect();
+      const [x, y] = local(activeHint.clientX ?? bounds.left + bounds.width / 2,
+        activeHint.clientY ?? bounds.top + bounds.height / 2);
+      hint.textContent = activeHint.text;
+      const right = content.clientWidth - hint.offsetWidth - 8;
+      hint.style.left = Math.max(8, Math.min(x + pointerOffset[0], right)) + "px";
+      hint.style.top = y + pointerOffset[1] + "px";
+    }
+    function clearHints() {
+      hoveredHint = focusedHint = null;
+      hint.hidden = true;
+    }
     function addHint(target, text) {
       if (!text) return;
-      const show = (clientX, clientY) => {
-        const [x, y] = local(clientX, clientY);
-        hint.textContent = text;
-        hint.hidden = false;
-        const right = content.clientWidth - hint.offsetWidth - 8;
-        hint.style.left = Math.max(8, Math.min(x + pointerOffset[0], right)) + "px";
-        hint.style.top = y + pointerOffset[1] + "px";
+      const point = event => {
+        if (dismissedTrigger === target) return;
+        hoveredHint = { target, text, clientX: event.clientX, clientY: event.clientY };
+        paintHint();
       };
-      const hide = () => { hint.hidden = true; };
-      const point = event => show(event.clientX, event.clientY);
-      target.addEventListener("pointerenter", point);
+      target.addEventListener("pointerenter", event => {
+        dismissedTrigger = null;
+        point(event);
+      });
       target.addEventListener("pointermove", point);
-      target.addEventListener("pointerleave", hide);
+      target.addEventListener("pointerleave", () => {
+        if (hoveredHint?.target !== target) return;
+        hoveredHint = null;
+        paintHint();
+      });
       if (!(target instanceof HTMLButtonElement)) return;
-      target.setAttribute("aria-describedby", "bper-list-hint");
+      describeHint(target, text);
       const showAtButton = () => {
-        const box = target.getBoundingClientRect();
-        show(box.left + box.width / 2, box.top + box.height / 2);
+        focusedHint = { target, text };
+        paintHint();
       };
       target.addEventListener("focus", showAtButton);
       target.addEventListener("click", showAtButton);
-      target.addEventListener("blur", hide);
-      target.addEventListener("keydown", event => { if (event.key === "Escape") hide(); });
+      target.addEventListener("blur", () => {
+        if (focusedHint?.target !== target) return;
+        focusedHint = null;
+        paintHint();
+      });
     }
     function follow(box, event) {
       const [x, y] = local(event.clientX, event.clientY);
@@ -898,6 +930,12 @@
       if (!menu.contains(event.target) && !event.target.closest(".bl-kebab")) closeMenu();
     });
 
+    dismissCurrentHints = () => {
+      dismissedTrigger = hoveredHint?.target ?? dismissedTrigger;
+      clearHints();
+      if (!tooltip.hidden) displayTooltip(false);
+    };
+
     // Placing a state never publishes one back: the caller already knows which state it shows.
     showCurrent = (step) => {
       currentState = step;
@@ -914,7 +952,7 @@
         tooltip.dataset.field = "tooltip_evidenze_b";
         rest(rows[0].anchor);
       }
-      hint.hidden = true;
+      clearHints();
       closeMenu();
       // Reference states 1 and 2 were captured while the bar was being dragged, so there it shows its held look.
       if (step === 3 || !capture) delete resultsBar.dataset.held;
@@ -931,6 +969,6 @@
 
   // nameLimit, settled, selectable, markRule, maxMarks and startingOffset are read by measure_list_font.cjs for the truth
   // (bper_simulator_truth.py).
-  window.BperList = { render, directory, show: (step) => showCurrent(step), nameLimit, settled,
+  window.BperList = { render, directory, show: (step) => showCurrent(step), dismissHints: () => dismissCurrentHints(), nameLimit, settled,
     selectable: selectableRule, markRule, maxMarks, startingOffset };
 })();

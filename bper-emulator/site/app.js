@@ -245,6 +245,7 @@
     const operator = profile || practices[0];
     byId("operator-name").textContent = operator.operatorName;
     byId("operator-codes").textContent = [operator.operatorId, operator.abi.padStart(5, "0"), operator.officeCode || operator.assignee].join("　");
+    window.BperHome.showOperator(home, practices, operator.operatorId);
     setCsvLink();
     if (!profile) {
       detail.replaceChildren();
@@ -381,7 +382,7 @@
     }
     const key = initial.searchParams.get("practice") || (mode === "reference" ? "reference" : "");
     if (key && !profiles.has(key)) throw new Error("La pratica richiesta non è presente in questo catalogo.");
-    window.BperHome.render(home, practices, { onSearch: showSearch });
+    window.BperHome.render(home, { onSearch: showSearch });
     window.BperSearch.render(search, reference ? [...practices, reference] : practices, { onSubmit: showResults });
     // A developer convenience, not part of the application: find a practice of the catalogue by NDG, name or number.
     if (consoleVisible) window.BperList.directory(byId("catalogue"), practices, { openPractice: p => openPractice(p) });
@@ -449,6 +450,7 @@
     window.addEventListener("hashchange", () => (location.hash === "#ricerca" ? showSearch() : showStep(readStep())));
     document.addEventListener("keydown", event => {
       if (event.ctrlKey || event.altKey || event.metaKey) return;
+      if (event.key === "Escape" && view === "list" && !event.defaultPrevented) window.BperList.dismissHints();
       if (event.key === "F2") {
         event.preventDefault();
         const url = buildUrl();

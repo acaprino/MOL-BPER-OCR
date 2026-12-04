@@ -17,9 +17,13 @@
       </section>`;
   }
 
-  function render(root, practices, { onSearch }) {
-    // Shortcut: summaries use the entire synthetic catalogue; refine when the dashboard's filters are observed.
-    const synthetic = practices.filter(practice => practice.role === "sintetica");
+  function showOperator(root, practices, operatorId) {
+    const assigned = practices.filter(practice => operatorId && practice.role === "sintetica" && practice.assignee === operatorId);
+    root.querySelector(".hm-summaries").innerHTML =
+      summary("hm-todo", "Da lavorare", WORK_TO_DO, assigned) + summary("hm-done", "Lavorate", WORK_DONE, assigned);
+  }
+
+  function render(root, { onSearch }) {
     root.innerHTML = `
       <div class="hm-content">
         <div class="hm-actions">
@@ -41,10 +45,7 @@
           <div class="hm-chips" role="group" aria-label="Filtri rapidi">${chips
             .map(chip => `<button type="button" disabled>${chip}</button>`).join("")}</div>
           <div class="hm-skeletons" role="status" aria-label="Caricamento delle pratiche"><div></div><div></div></div>
-          <div class="hm-summaries" hidden>
-            ${summary("hm-todo", "Da lavorare", WORK_TO_DO, synthetic)}
-            ${summary("hm-done", "Lavorate", WORK_DONE, synthetic)}
-          </div>
+          <div class="hm-summaries" hidden></div>
         </section>
       </div>`;
     // What "RIEPILOGO RICHIESTA STAMPE" opens was never shown: the button does nothing.
@@ -56,5 +57,5 @@
     }]]);
   }
 
-  window.BperHome = { render };
+  window.BperHome = { render, showOperator };
 })();

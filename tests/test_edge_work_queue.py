@@ -77,6 +77,52 @@ def test_queue_page_distinguishes_waiting_from_out_of_order_results(
         window.deleteLater()
 
 
+class UnidentifiedNoteReader:
+    def extract_from_image(self, img: Image.Image, screen_id: str) -> dict:
+        if screen_id == "Note":
+            return {"fields": {"note_della_richiesta": {"value": "Nota sintetica", "confidence": 1}}, "_status": "OK"}
+        return {"fields": {"ndg": {"value": "222", "confidence": 1}}, "_status": "OK",
+                "_practice_number": "42", "_practice_number_source": "dettaglio"}
+
+
+def test_queue_tells_operator_to_reacquire_a_note_from_a_previous_context(
+    qapp: QtWidgets.QApplication,
+) -> None:
+    from PyQt6 import QtWidgets
+    from local_extraction_client import LocalExtractionClient
+    from ui.queue_tab import QueueTab
+
+    client = LocalExtractionClient(pipeline=UnidentifiedNoteReader())
+    window = QtWidgets.QWidget()
+    layout = QtWidgets.QVBoxLayout(window)
+    queue = QueueTab(client, window)
+    layout.addWidget(queue)
+    window.show()
+    model = queue.table.model()
+
+    def select_note() -> None:
+        index = next(model.index(row, 2) for row in range(model.rowCount())
+                     if model.index(row, 2).data() == "Note")
+        queue.table.setCurrentIndex(index)
+
+    try:
+        image = Image.new("L", (5, 5))
+        client.ingest_frame("uno", image, page_type="Note", practice_view="detail")
+        wait_for(qapp, lambda: model.index(0, 3).data() == "Letta · pratica da associare")
+        select_note()
+        assert "testata PEF" in queue.next_action.text()
+
+        client.ingest_frame("uno", image, page_type="Testata", practice_view="selection")
+        wait_for(qapp, lambda: model.index(0, 3).data() == "Elaborata")
+        select_note()
+
+        assert "riacquisisci" in queue.next_action.text().casefold()
+    finally:
+        window.hide()
+        client.shutdown()
+        window.deleteLater()
+
+
 class HungReader:
     def extract_from_image(self, img: Image.Image, screen_id: str) -> dict:
         if screen_id == "bloccata":

@@ -17,6 +17,7 @@ class QueueRow:
     state: str
     context: int | None
     practice: str | None
+    attachable: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,8 +55,23 @@ class WorkQueue:
     def mark_assigned(self, job: str, sequence: int, state: str, practice: str) -> None:
         key = job, sequence
         if key in self._recent:
-            self._recent[key] = replace(self._recent[key], state=state, practice=practice)
+            self._recent[key] = replace(self._recent[key], state=state, practice=practice, attachable=False)
             self.revision += 1
+
+    def mark_replaced(self, job: str, sequence: int) -> None:
+        key = job, sequence
+        if key in self._recent:
+            self._recent[key] = replace(self._recent[key], state="replaced")
+            self.revision += 1
+
+    def update_attachability(self, job: str, awaiting: frozenset[int]) -> None:
+        for key, row in self._recent.items():
+            if key[0] != job or row.state != "unassigned":
+                continue
+            attachable = row.sequence in awaiting
+            if row.attachable != attachable:
+                self._recent[key] = replace(row, attachable=attachable)
+                self.revision += 1
 
     def rows(self) -> tuple[QueueRow, ...]:
         return (*self._active.values(), *reversed(self._recent.values()))

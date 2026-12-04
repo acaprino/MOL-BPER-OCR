@@ -25,6 +25,7 @@ _STATES = {
     "uncertain": "Elaborata · identificazione incerta",
     "failed": "Lettura fallita",
     "timed_out": "Tempo di lettura scaduto",
+    "replaced": "Lettura sostituita da una nuova acquisizione",
     "storage_error": "Archivio non disponibile",
 }
 _NEXT_ACTIONS = {
@@ -74,7 +75,8 @@ class _QueueModel(QtCore.QAbstractTableModel):
             return None
         row = self.rows[index.row()]
         practice = row.practice or (f"Da verificare · contesto {row.context + 1}" if row.context is not None else "—")
-        return (row.session, str(row.sequence + 1), row.page, _STATES[row.state], practice)[index.column()]
+        status = "Letta · da riacquisire" if row.state == "unassigned" and not row.attachable else _STATES[row.state]
+        return (row.session, str(row.sequence + 1), row.page, status, practice)[index.column()]
 
 
 class QueueTab(QtWidgets.QWidget):
@@ -141,6 +143,11 @@ class QueueTab(QtWidgets.QWidget):
 
     @QtCore.pyqtSlot(QtCore.QModelIndex)
     def _show_next_action(self, index: QtCore.QModelIndex) -> None:
-        action = _NEXT_ACTIONS.get(self._model.rows[index.row()].state, "") if index.isValid() else ""
+        action = ""
+        if index.isValid():
+            row = self._model.rows[index.row()]
+            action = _NEXT_ACTIONS.get(row.state, "")
+            if row.state == "unassigned" and not row.attachable:
+                action = "Riapri il fascicolo corretto in PEF e riacquisisci la vista."
         self.next_action.setText(action)
         self.next_action.setVisible(bool(action))

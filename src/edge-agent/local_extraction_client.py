@@ -33,7 +33,7 @@ except Exception:
     pass
 
 from extraction.fields import FIELD_KEYS
-from extraction.normalization import safe_field
+from extraction.normalization import is_nullish, safe_field
 
 from excel_export import build_columns, write_workbook
 from extraction_pool import DaemonThreadPool
@@ -134,10 +134,37 @@ class ExportStatus(NamedTuple):
     practices: int
     pending: int
     outdated: bool
+    unresolved: int = 0
+
+    @property
+    def incomplete(self) -> bool:
+        return bool(self.pending or self.unresolved)
+
+
+class ExportReceipt(NamedTuple):
+    written: int
+    pending: int
+    unresolved: int
+
+    @property
+    def partial(self) -> bool:
+        return bool(self.pending or self.unresolved)
 
 
 class ExportPendingError(RuntimeError):
-    """New capture work prevented a complete export."""
+    """The operator has not approved an export with missing readings."""
+
+
+_UNRESOLVED_READINGS = frozenset({"failed", "timed_out", "unassigned", "conflict"})
+_PARTIAL_EXPORT_PREFIX = "partial:"
+
+
+def _reading_view(result: dict[str, Any], practice: str | None) -> tuple[str, int, str] | None:
+    page_no = result.get("_page_no", 0)
+    page_name = result.get("_page_type") or ""
+    if practice and (page_no or page_name) and result.get("_practice_view") in {"selection", "detail"}:
+        return practice, page_no, page_name
+    return None
 
 
 class LocalExtractionClient(QtCore.QObject):
@@ -192,6 +219,8 @@ class LocalExtractionClient(QtCore.QObject):
         self._engines: dict[str, PracticeEngine] = defaultdict(PracticeEngine)
         self._records: dict[str, tuple[PracticeRecord, ...]] = {}
         self._completed: Dict[str, Dict[int, Dict[str, Any]]] = {}
+        # Unlike the visible queue, this tracks every published slot still missing from the workbook.
+        self._unresolved: dict[str, dict[int, tuple[str, int, str] | None]] = defaultdict(dict)
         self._next_capture_sequence: Dict[str, int] = {}
         # Last accepted visit, never the practice displayed by the GUI.
         self._capture_contexts: dict[str, tuple[int | None, str]] = {}
@@ -537,11 +566,16 @@ class LocalExtractionClient(QtCore.QObject):
         excluded: set[int] = set()
         assigned = engine.merge(frames, self._corrections.get(job, {}), excluded=excluded)
         records = engine.records(exportable_only=True)
+        awaiting = engine.awaiting_association()
         with self._lock:
-            for seq in assigned:
+            unresolved = self._unresolved[job]
+            for seq, practice in assigned.items():
                 if seq < start:
+                    unresolved.pop(seq, None)
                     state = "uncertain" if published[seq].get("_status") == "ANCHOR_UNCERTAIN" else "done"
-                    self._queue.mark_assigned(job, seq, state, assigned[seq])
+                    self._queue.mark_assigned(job, seq, state, practice)
+                    if state == "done":
+                        self._resolve_replaced_readings_locked(job, seq, published[seq], practice)
             for i in range(start, end):
                 result = completed.pop(i)
                 state = {
@@ -551,10 +585,34 @@ class LocalExtractionClient(QtCore.QObject):
                 }.get(result.get("_status"), "done")
                 if result.get("_practice_view") and i not in assigned and state not in {"failed", "ignored"}:
                     state = "conflict" if i in excluded else "unassigned"
-                self._queue.update(job, i, "timed_out" if result.get("_timed_out") else state, assigned.get(i))
+                if result.get("_timed_out"):
+                    state = "timed_out"
+                if state in _UNRESOLVED_READINGS:
+                    practice_at_capture = result.get("_capture_practice") if state in {"failed", "timed_out"} else None
+                    unresolved[i] = _reading_view(result, practice_at_capture)
+                practice = assigned.get(i)
+                self._queue.update(job, i, state, practice)
+                if state == "done" and practice:
+                    self._resolve_replaced_readings_locked(job, i, result, practice)
+            self._queue.update_attachability(job, awaiting)
             published.extend(frames)
             self._records[job] = records
         return True
+
+    def _resolve_replaced_readings_locked(self, job: str, sequence: int, result: dict[str, Any], practice: str) -> None:
+        """Retire failed reads after a later verified capture of the same view with business data."""
+        unresolved = self._unresolved[job]
+        target = _reading_view(result, practice)
+        if not unresolved or target is None:
+            return
+        fields = result.get("fields") or {}
+        if not any(key != "denominazione" and not is_nullish(safe_field(fields, key)["value"])
+                   for key in fields.keys() & CORRECTABLE_KEYS):
+            return
+        replaced = [slot for slot, old_target in unresolved.items() if slot < sequence and old_target == target]
+        for slot in replaced:
+            del unresolved[slot]
+            self._queue.mark_replaced(job, slot)
 
     def _queue_state(self, job: str, sequence: int, state: str) -> None:
         with self._lock:
@@ -753,49 +811,64 @@ class LocalExtractionClient(QtCore.QObject):
         with self._lock:
             records = self._records.get(job_id, ())
             pending = self._pending_frames_locked(job_id)
+            unresolved = len(self._unresolved.get(job_id, ()))
             exported = self._exported.get(job_id)
             labels = dict(self._column_labels)
-        outdated = bool(records and exported and exported != _fingerprint(records, labels))
-        return ExportStatus(len(records), pending, outdated)
+        outdated = bool(records and exported and (
+            exported.removeprefix(_PARTIAL_EXPORT_PREFIX) != _fingerprint(records, labels)
+            or (exported.startswith(_PARTIAL_EXPORT_PREFIX) and not (pending or unresolved))
+        ))
+        return ExportStatus(len(records), pending, outdated, unresolved)
 
     def export_workbook(self, job_id: str, path: str, *, allow_pending: bool = True) -> int:
-        """The only export path: corrections and shared labels included.
+        """Write the session workbook and return its number of practices."""
+        return self.export_workbook_with_status(job_id, path, allow_pending=allow_pending).written
+
+    def export_workbook_with_status(
+        self, job_id: str, path: str, *, allow_pending: bool = True,
+    ) -> ExportReceipt:
+        """Write the session workbook and report missing readings at snapshot time.
 
         Exports from one snapshot and remembers *its* fingerprint, so a result that
         lands mid-export keeps the session marked as not exported.
         """
         with self._lock:
-            if not allow_pending and self._pending_frames_locked(job_id):
-                raise ExportPendingError("Ci sono nuove letture in sospeso. Attendi oppure scegli Esporta parziale.")
             records = self._records.get(job_id, ())
+            receipt = ExportReceipt(len(records), self._pending_frames_locked(job_id),
+                                    len(self._unresolved.get(job_id, ())))
+            if not allow_pending and receipt.partial:
+                if receipt.unresolved:
+                    raise ExportPendingError("Ci sono letture da verificare in Coda. Controllale oppure scegli Esporta parziale.")
+                raise ExportPendingError("Ci sono nuove letture in sospeso. Attendi oppure scegli Esporta parziale.")
             labels = dict(self._column_labels)
         write_workbook(records, build_columns(labels), path)
-        written = len(records)
         if self._export_only:
-            return written
+            return receipt
         fingerprint = _fingerprint(records, labels)
+        if fingerprint is not None and receipt.partial:
+            fingerprint = _PARTIAL_EXPORT_PREFIX + fingerprint
         with self._writer:
             try:
                 self._write(f"export/{job_id}", json_bytes(fingerprint))
             except OSError:
                 # The workbook was committed. Keep the previous export marker and
                 # let recovery_error explain the journal fault to the operator.
-                return written
+                return receipt
             with self._lock:
                 self._exported[job_id] = fingerprint
-        return written
+        return receipt
 
     def unexported_jobs(self) -> List[str]:
         """Sessions whose exportable content differs from their last export."""
         with self._lock:
             labels = dict(self._column_labels)
             snapshot = [
-                (job_id, records, self._exported.get(job_id))
+                (job_id, records, self._exported.get(job_id), bool(self._unresolved.get(job_id)))
                 for job_id, records in self._records.items()
             ]
         pending = []
-        for job_id, records, exported in snapshot:
+        for job_id, records, exported, unresolved in snapshot:
             fingerprint = _fingerprint(records, labels)
-            if fingerprint is not None and fingerprint != exported:
+            if fingerprint is not None and (fingerprint != exported or unresolved):
                 pending.append(job_id)
         return pending
