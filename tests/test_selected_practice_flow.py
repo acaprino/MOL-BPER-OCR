@@ -1,7 +1,9 @@
 """Visible practice selection, ordered OCR and the operator's workbook."""
 
+import logging
 from pathlib import Path
 
+import pytest
 from openpyxl import load_workbook
 from PIL import Image
 
@@ -17,6 +19,8 @@ ARCHIVE = Path(__file__).resolve().parents[1] / "data" / "dataset" / "pratiche"
 # every page of one compares as the same practice, any page of the other as different.
 SUBJECTS_A, CREDIT_A, NOTES_A = "52068422/soggetti-01", "52068422/gestione-fidi-01", "52068422/note-01"
 NOTES_B = "52102599/note-01"
+# A third practice at the same scale, different from both A and B.
+NOTES_C = "51185037/note-01"
 
 
 def shot(role: str, number: str | None, page: str, **values: str) -> dict:
@@ -269,3 +273,25 @@ def test_a_confirmed_frame_does_not_vouch_for_a_headerless_frame_beside_another_
     fields = engine.records()[0].fields
     assert (fields["note_della_richiesta"]["value"], fields["tipo"]["value"], fields["descrizione"]["value"]) == (
         "Nota A", None, None)
+
+
+def test_a_different_header_is_not_trusted_once_the_practices_own_headers_disagree() -> None:
+    # Two numbered frames of 31 compare as different: this capture is resampled
+    # between frames, so "different" proves nothing and anonymous frames join as before.
+    engine = PracticeEngine()
+    engine.merge([seen(shot("selection", "31", "Soggetti", ndg="100"), SUBJECTS_A),
+                  seen(shot("detail", "31", "Note", ndg="100"), NOTES_B),
+                  seen(shot("detail", None, "Note", note_della_richiesta="Nota"), NOTES_C),
+                  seen(shot("detail", "31", "Fidi", ndg="100"), CREDIT_A)], {})
+    assert engine.records()[0].fields["note_della_richiesta"]["value"] == "Nota"
+
+
+def test_capture_navigation_does_not_log_header_refusals(caplog: pytest.LogCaptureFixture) -> None:
+    # The engine logs each refusal once; the navigation replays the same frames.
+    pages = [PageDef(name, i, f"screen {i}", name) for i, name in [(4, "Soggetti"), (5, "Fidi"), (9, "Note")]]
+    nav = CaptureNavigation(pages)
+    with caplog.at_level(logging.WARNING):
+        nav.update([seen(shot("selection", "31", "Soggetti", ndg="100"), SUBJECTS_A),
+                    seen(shot("detail", None, "Note", note_della_richiesta="Nota B"), NOTES_B),
+                    seen(shot("detail", "31", "Fidi", ndg="100"), CREDIT_A)])
+    assert [record for record in caplog.records if "header_signature" in record.getMessage()] == []

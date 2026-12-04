@@ -1320,6 +1320,44 @@ def test_an_unrecognized_view_in_the_flow_window_does_not_pause_the_process(
     assert (state["process_state"], state["status"]) == ("active", "unrecognized")
 
 
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+@pytest.mark.parametrize("reason", DINOV3_REJECTIONS)
+def test_a_new_title_of_the_flow_window_is_not_another_application(
+    guided: SimpleNamespace, foreground: list, monkeypatch: pytest.MonkeyPatch, reason: str | None,
+) -> None:
+    from frame_normalize import CaptureWindow
+
+    # The browser renames its window with the page it shows.
+    visit(guided, 5)
+    finish(guided, 0, "100")
+    foreground[0] = CaptureWindow(17, OTHER_PROCESS, "Altra pagina - Google Chrome", (0, 0, 400, 300), BROWSER[1])
+
+    state = show_unrecognized_view(guided, monkeypatch, reason)
+
+    assert (state["process_state"], state["status"]) == ("active", "unrecognized")
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_a_failed_manual_shot_does_not_make_its_window_the_flow_window(
+    guided: SimpleNamespace, foreground: list, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from frame_normalize import CaptureWindow
+
+    visit(guided, 5)
+    finish(guided, 0, "100")
+    foreground[0] = CaptureWindow(18, OTHER_PROCESS, OUTLOOK[0], (0, 0, 400, 300), OUTLOOK[1])
+    guided.client.reject = True
+    guided.worker.force_capture(guided.names[5])
+    guided.worker._capture_once()
+    guided.client.reject = False
+    foreground[0] = CaptureWindow(17, OTHER_PROCESS, BROWSER[0], (0, 0, 400, 300), BROWSER[1])
+
+    state = show_unrecognized_view(guided, monkeypatch, None)
+
+    assert (state["process_state"], state["status"]) == ("active", "unrecognized")
+
+
 # ------------------------------------------------- header signature (ADR 0048)
 
 ARCHIVE = Path(__file__).resolve().parents[1] / "data" / "dataset" / "pratiche"
@@ -1394,7 +1432,6 @@ def test_a_headerless_capture_in_the_context_forbids_keeping_it_across_unrecogni
     show_archive_view(guided, 9, NOTES_X)
     assert verify_practice(guided, 0)["screen_practice_number"] == "31"
     show_archive_view(guided, 9, SCROLLED_NOTE_Y)
-    finish(guided, 1)
     show_loading_view(guided, monkeypatch)
 
     show_archive_view(guided, 5, CREDIT_X)

@@ -160,6 +160,42 @@ def test_extract_practice_number_abstains_when_the_header_matches_no_open_tab() 
     assert oe.extract_practice_number([], lines) == (None, None)
 
 
+def test_extract_practice_number_trusts_a_header_far_from_every_open_tab() -> None:
+    # The active practice's own tab may be cut or unread: a header that is no
+    # near-miss of an open tab is not a misread of one, and abstaining would
+    # leave the practice unidentified on every page while the tabs stay open.
+    lines = [
+        _line("DETTAGLIO PRATICA"),
+        _line("PEF 2.0 - Pratica: 52032077"),
+        _line("PEF 2.0 - Pratica: 52102599"),
+        _line("N° Pratica: 51800301"),
+    ]
+
+    assert oe.extract_practice_number([], lines) == ("51800301", "dettaglio")
+
+
+def test_extract_practice_number_trusts_a_header_far_from_the_only_tab_read() -> None:
+    # The tab read may be another practice's while the active one's is unread:
+    # naming it would put the active practice's fields in another row.
+    lines = [
+        _line("DETTAGLIO PRATICA"),
+        _line("PEF 2.0 - Pratica: 52032077"),
+        _line("N° Pratica: 51800301"),
+    ]
+
+    assert oe.extract_practice_number([], lines) == ("51800301", "dettaglio")
+
+
+def test_extract_practice_number_prefers_the_only_tab_to_a_header_one_digit_away() -> None:
+    lines = [
+        _line("DETTAGLIO PRATICA"),
+        _line("PEF 2.0 - Pratica: 51350695"),
+        _line("N° Pratica: 51350696"),
+    ]
+
+    assert oe.extract_practice_number([], lines) == ("51350695", "dettaglio")
+
+
 def test_extract_practice_number_abstains_when_the_split_header_matches_no_open_tab() -> None:
     lines = [
         _line("DETTAGLIO PRATICA"),
