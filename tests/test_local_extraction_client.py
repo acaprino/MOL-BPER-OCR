@@ -71,6 +71,18 @@ def test_ingest_frame_returns_immediately_and_result_arrives_async() -> None:
     client.shutdown()
 
 
+def test_header_signature_reaches_the_published_result() -> None:
+    app = _app()
+    client = lec.LocalExtractionClient(pipeline=FakePipeline())
+    try:
+        client.ingest_frame("job", Image.new("RGB", (10, 10)), page_type="Fidi",
+                            practice_view="selection", header_signature="hs1.sintetica")
+        _wait_for(lambda: client.get_results("job"), app)
+        assert client.get_results("job")[0]["_header_signature"] == "hs1.sintetica"
+    finally:
+        client.shutdown()
+
+
 def test_pipeline_error_produces_error_result() -> None:
     app = _app()
     client = lec.LocalExtractionClient(pipeline=BrokenPipeline())

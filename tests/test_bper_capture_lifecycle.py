@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import Mock
@@ -13,6 +14,7 @@ import pytest
 from PIL import Image, ImageDraw
 from PyQt6 import QtCore
 
+from header_signature import header_signature, same_practice, signature_from_string
 from llm_router import RouterResult
 from page_registry import PageDef, PageRegistry
 from workers.capture.bper_capture_worker import BPERCaptureWorker
@@ -1316,3 +1318,121 @@ def test_an_unrecognized_view_in_the_flow_window_does_not_pause_the_process(
     state = show_unrecognized_view(guided, monkeypatch, reason)
 
     assert (state["process_state"], state["status"]) == ("active", "unrecognized")
+
+
+# ------------------------------------------------- header signature (ADR 0048)
+
+ARCHIVE = Path(__file__).resolve().parents[1] / "data" / "dataset" / "pratiche"
+
+# Two pixel-stable practices drawn at the same scale (see test_header_signature.py):
+# the pages of one compare as the same practice, a page of the other as different.
+SUBJECTS_X, CREDIT_X, LIST_X = "52068422/soggetti-01", "52068422/gestione-fidi-01", "52068422/elenco-01"
+NOTES_X = "52068422/note-01"
+CREDIT_Y = "52102599/gestione-fidi-01"
+# A note of Y scrolled past the strip: no header, so nothing proves whose it is.
+SCROLLED_NOTE_Y = "52102599/note-02"
+MONITOR = (1900, 990)
+
+
+def archive_view(screen: str) -> Image.Image:
+    """An archive screenshot cut to one monitor size, so the capture source never changes."""
+    with Image.open(ARCHIVE / f"{screen}.png") as image:
+        return image.convert("RGB").crop((0, 0, *MONITOR))
+
+
+def show_archive_view(capture: SimpleNamespace, screen_number: int, screen: str) -> None:
+    capture.router.page = f"screen {screen_number}"
+    capture.camera.monitors[1] = {"left": 0, "top": 0, "width": MONITOR[0], "height": MONITOR[1]}
+    capture.camera.image = archive_view(screen)
+    acquire(capture)
+
+
+def show_loading_view(capture: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A frame the router does not recognize, as a page that is still loading."""
+    with monkeypatch.context() as loading:
+        loading.setattr(capture.router, "route", lambda _image: RouterResult(None, 0.4, {}))
+        capture.camera.image = Image.new("RGB", MONITOR, "white")
+        acquire(capture)
+
+
+def sent_views(capture: SimpleNamespace) -> list[str]:
+    return [frame["practice_view"] for frame in capture.client.frames]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_unrecognized_frame_keeps_the_context_when_the_same_header_returns(
+    guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    show_archive_view(guided, 4, SUBJECTS_X)
+    assert verify_practice(guided, 0)["screen_practice_number"] == "31"
+    show_loading_view(guided, monkeypatch)
+
+    show_archive_view(guided, 5, CREDIT_X)
+
+    assert sent_views(guided) == ["selection", "detail"]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_unrecognized_frame_opens_a_selection_when_another_header_follows(
+    guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    show_archive_view(guided, 4, SUBJECTS_X)
+    assert verify_practice(guided, 0)["screen_practice_number"] == "31"
+    show_loading_view(guided, monkeypatch)
+
+    show_archive_view(guided, 5, CREDIT_Y)
+
+    assert sent_views(guided) == ["selection", "selection"]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_a_headerless_capture_in_the_context_forbids_keeping_it_across_unrecognized_frames(
+    guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The operator may have opened another practice's tab, already scrolled:
+    # the note cannot be placed, so the return to X must not claim it.
+    show_archive_view(guided, 9, NOTES_X)
+    assert verify_practice(guided, 0)["screen_practice_number"] == "31"
+    show_archive_view(guided, 9, SCROLLED_NOTE_Y)
+    finish(guided, 1)
+    show_loading_view(guided, monkeypatch)
+
+    show_archive_view(guided, 5, CREDIT_X)
+
+    assert sent_views(guided) == ["selection", "detail", "selection"]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_list_between_details_opens_a_selection_even_under_the_same_header(
+    guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    show_archive_view(guided, 4, SUBJECTS_X)
+    assert verify_practice(guided, 0)["screen_practice_number"] == "31"
+    show_loading_view(guided, monkeypatch)
+    show_archive_view(guided, 1, LIST_X)
+
+    show_archive_view(guided, 5, CREDIT_X)
+
+    assert sent_views(guided) == ["selection", "list", "selection"]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_acquired_frame_carries_the_header_signature_of_the_unprocessed_frame(guided: SimpleNamespace) -> None:
+    show_archive_view(guided, 4, SUBJECTS_X)
+
+    sent = signature_from_string(guided.client.frames[0]["header_signature"])
+
+    # The preprocessed image is upscaled and sharpened: its strip no longer compares.
+    assert same_practice(sent, header_signature(guided.camera.image)) is True
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_manual_capture_carries_the_header_signature_of_the_unprocessed_frame(guided: SimpleNamespace) -> None:
+    guided.camera.monitors[1] = {"left": 0, "top": 0, "width": MONITOR[0], "height": MONITOR[1]}
+    guided.camera.image = archive_view(SUBJECTS_X)
+    guided.worker.force_capture(guided.names[4])
+
+    guided.worker._capture_once()
+
+    sent = signature_from_string(guided.client.frames[0]["header_signature"])
+    assert same_practice(sent, header_signature(guided.camera.image)) is True
