@@ -34,6 +34,8 @@ Per PEF 3.0, l’esecuzione su Modal ha passato **20 test browser su 20**. I qua
 
 Per PEF 2.0, due test browser su Modal verificano l’espansione tramite tastiera in modalità nativa e il testo completo nella finestra di cattura. Il test di espansione falliva prima della modifica. [Test delle pagine PEF 2.0](../tests/browser/bper_pef_pages.cjs)
 
-La suite Python completa su Modal ha registrato **1.772 test passati**, **22 saltati** e **3 avvisi**.
+Il test della cattura HD nativa verifica che la nota contenga più di due righe e abbia esito `TRASCRITTO`. Prima dell’espansione automatica la stessa cattura dava `PARZIALE`. [Test della cattura del corpus](../tests/browser/bper_training_capture.cjs)
+
+Le suite complete su Modal hanno registrato **266 test browser passati su 266** e **1.772 test Python passati**, con **22 saltati** e **3 avvisi** nella suite Python. [Esecuzione della suite browser](https://modal.com/apps/alfio-caprino/main/ap-zoeSHo6NBIN9EPw9MCNfVx)
 
 La geometria a schermo dipende da zoom, area visibile del browser e pannelli aperti. Le misure tipografiche ricavate con il pannello Stili riguardano il singolo elemento ispezionato. I fotogrammi della registrazione documentano l’interfaccia e le interazioni. Il corpus dei modelli continua a usare PNG nativi dell’emulatore. [Contratto del corpus](adr/0044-corpus-emulatore-hd.md)
