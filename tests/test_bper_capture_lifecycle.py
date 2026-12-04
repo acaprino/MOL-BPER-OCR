@@ -1252,3 +1252,67 @@ def test_returning_to_the_application_after_a_pause_is_active_again(
     foreground[0] = CaptureWindow(17, OTHER_PROCESS, BROWSER[0], (0, 0, 400, 300), BROWSER[1])
     visit(guided, 6)
     assert guided.events[-1][1].get("process_state") == "active"
+
+
+OUTLOOK = ("Posta in arrivo - Outlook", "rctrl_renwnd32")
+# Everything the DINOv3 router can answer when it names no page: no reason at
+# all, or its single rejection class (a BPER screen outside the process).
+DINOV3_REJECTIONS = [None, "SCARTO-fuori-processo"]
+
+
+def show_unrecognized_view(guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, reason: str | None) -> dict:
+    monkeypatch.setattr(guided.router, "route", lambda _image: RouterResult(None, 0.4, {}, reason=reason))
+    guided.camera.image.paste("pink", (45, 50, 100, 95))
+    acquire(guided)
+    return guided.events[-1][1]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+@pytest.mark.parametrize("reason", DINOV3_REJECTIONS)
+def test_another_application_in_front_pauses_whatever_the_local_router_answers(
+    guided: SimpleNamespace, foreground: list, monkeypatch: pytest.MonkeyPatch, reason: str | None,
+) -> None:
+    from frame_normalize import CaptureWindow
+
+    visit(guided, 5)
+    finish(guided, 0, "100")
+    foreground[0] = CaptureWindow(18, OTHER_PROCESS, OUTLOOK[0], (0, 0, 400, 300), OUTLOOK[1])
+
+    state = show_unrecognized_view(guided, monkeypatch, reason)
+
+    assert (state["process_state"], state["status"]) == ("paused", "paused")
+    assert [frame["page_type"] for frame in guided.client.frames] == [guided.names[5]]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+@pytest.mark.parametrize("reason", DINOV3_REJECTIONS)
+def test_returning_from_another_application_is_active_again(
+    guided: SimpleNamespace, foreground: list, monkeypatch: pytest.MonkeyPatch, reason: str | None,
+) -> None:
+    from frame_normalize import CaptureWindow
+
+    visit(guided, 5)
+    finish(guided, 0, "100")
+    foreground[0] = CaptureWindow(18, OTHER_PROCESS, OUTLOOK[0], (0, 0, 400, 300), OUTLOOK[1])
+    with monkeypatch.context() as away:
+        assert show_unrecognized_view(guided, away, reason)["process_state"] == "paused"
+
+    foreground[0] = CaptureWindow(17, OTHER_PROCESS, BROWSER[0], (0, 0, 400, 300), BROWSER[1])
+    visit(guided, 6)
+
+    assert guided.events[-1][1].get("process_state") == "active"
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+@pytest.mark.parametrize("reason", DINOV3_REJECTIONS)
+def test_an_unrecognized_view_in_the_flow_window_does_not_pause_the_process(
+    guided: SimpleNamespace, foreground: list, monkeypatch: pytest.MonkeyPatch, reason: str | None,
+) -> None:
+    # Same browser window as the flow: a BPER screen outside the process is a
+    # view to report, not another application in front.
+    visit(guided, 5)
+    finish(guided, 0, "100")
+
+    state = show_unrecognized_view(guided, monkeypatch, reason)
+
+    assert (state["process_state"], state["status"]) == ("active", "unrecognized")

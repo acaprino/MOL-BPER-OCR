@@ -88,6 +88,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._requires_selection = True
         self._selection_sequence = -1
         self._source_context: tuple | None = None
+        # Window where the flow was last seen. It outlives context interruptions
+        # and locks: those are exactly when the operator has switched away.
+        self._flow_source: tuple | None = None
         self._last_grab_at: float | None = None
         self._context_interrupted = False
         self._tracks_selection = getattr(api_client, "tracks_practice_selection", False) is True
@@ -535,6 +538,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._active_job = job_id
         self._last_verified_practice = None
         self._source_context = None
+        self._flow_source = None
         self._last_grab_at = None
         self._context_interrupted = False
         self._requires_selection = True
@@ -668,14 +672,19 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._last_routed_page = page
         self._last_route_score = score
         self._last_route_fields = fields
+        if page is not None:
+            self._remember_flow_source()
         if self._window_partial and page is not None:
             self._process_state = "active"
             self._visit_status = "partial"
             self._tracker.reset()
             self._emit_navigation()
             return
-        if page is None and self._last_route_reason in self._PAUSE_REJECT_REASONS:
-            if self._last_route_reason == "SCARTO-altro-applicativo" and self._has_live_practice():
+        # The local router has no class for other applications: it answers no
+        # page, at most "outside the process". The window tells the two apart.
+        other_application = self._shows_another_window() or self._last_route_reason == "SCARTO-altro-applicativo"
+        if page is None and (other_application or self._last_route_reason in self._PAUSE_REJECT_REASONS):
+            if other_application and self._has_live_practice():
                 self._lock_capture("Applicativo diverso", "Il monitor mostra un altro applicativo durante la cattura.")
                 return
             self._process_state = "paused"
@@ -699,8 +708,19 @@ class BPERCaptureWorker(BaseCaptureWorker):
         if ready is not None:
             self._handle_stable_view(job_id, self._preprocess(raw))
 
+    def _remember_flow_source(self) -> None:
+        identity = self._source_context[2] if self._source_context else None
+        if identity is not None:
+            self._flow_source = identity
+
+    def _shows_another_window(self) -> bool:
+        """The frame comes from a known window that is not the one showing the flow."""
+        identity = self._source_context[2] if self._source_context else None
+        return identity is not None and self._flow_source is not None and identity != self._flow_source
+
     def _stability_label(self) -> str | None:
-        if self._window_partial:
+        # A paused frame never becomes a stable view, whatever reason came with it.
+        if self._window_partial or self._visit_status == "paused":
             return None
         if self._last_routed_page is not None:
             return self._last_routed_page.name
@@ -740,6 +760,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
             if view != "detail" or self._selection_sequence >= self._navigation.published:
                 return
             view = "selection"
+        # A manual shot names the flow window even where the router saw no page.
+        self._remember_flow_source()
         # A stable retry must retain this capture's selection and metadata,
         # including a manual page override of the previous router answer.
         self._last_routed_page = page
