@@ -79,6 +79,19 @@ test('training capture allows role=test with --include-test and filters rows by 
     assert.ok(!allFields.has('filiale_relazione'));
 });
 
+test('native HD captures include the expanded request note', () => {
+    const out = path.join(scratch, 'native-note');
+    const result = runCapture('--out', out, '--practices', 'demo', '--native-hd');
+    assert.equal(result.status, 0, result.stderr);
+    const shard = JSON.parse(fs.readFileSync(path.join(out, 'shard.json'), 'utf8'));
+    assert.equal(shard.source, 'bper-emulator-native-hd');
+    const screen = shard.screens.find(item => item.kind === 'note-richiesta');
+    assert.ok(screen, 'expected a native note screenshot');
+    const field = screen.rows.find(item => item.field === 'note_della_richiesta');
+    assert.equal(field?.outcome, 'TRASCRITTO');
+    assert.ok(field.value.split('\n').length > 2);
+});
+
 test('filterStatedRows removes unstated blank scheda fields while keeping stated and override fields', () => {
     const { filterStatedRows } = require(path.join(repo, 'bper-emulator/capture_training_archive.cjs'));
     const rows = [

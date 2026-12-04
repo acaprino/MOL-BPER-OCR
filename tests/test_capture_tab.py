@@ -21,6 +21,7 @@ import ui.capture_tab as capture_tab_module
 import local_extraction_client as lec
 from config import AgentConfig
 from ui.capture_tab import CaptureTab
+from ui.overlay import CaptureLockOverlay
 
 
 class ScriptedPipeline:
@@ -65,6 +66,13 @@ def test_settings_are_locked_while_capturing(tab: CaptureTab) -> None:
     assert not tab.settings_card.isEnabled()
     tab.running_changed.emit(False)
     assert tab.settings_card.isEnabled()
+
+
+def test_capture_pause_displays_the_verification_step_before_resuming() -> None:
+    overlay = CaptureLockOverlay("Applicativo diverso", "Il monitor mostra un altro applicativo.")
+    text = " ".join(label.text() for label in overlay.findChildren(QtWidgets.QLabel))
+
+    assert "testata PEF" in text and "numero pratica" in text
 
 
 def test_export_marks_the_session_as_exported(tab: CaptureTab, qapp, tmp_path, monkeypatch) -> None:

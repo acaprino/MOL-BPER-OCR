@@ -6,7 +6,7 @@ from typing import Any
 
 from PyQt6 import QtCore, QtWidgets
 
-from .widgets import Card
+from .widgets import Card, VIEW_STATUS_LABELS
 
 
 _VIEW_GROUPS = {
@@ -26,9 +26,11 @@ class NavigationCard(Card):
         self._decision_key: str | None = None
         self._choices: list[tuple[str, str]] = []
         self._skipped: frozenset[str] = frozenset()
+        self._pending_view: str | None = None
         self._live = False
         self.current = QtWidgets.QLabel(self)
         self.next_step = QtWidgets.QLabel(self)
+        self.next_step.setObjectName("cardTitle")
         for label in (self.current, self.next_step):
             label.setTextFormat(QtCore.Qt.TextFormat.PlainText)
             label.setWordWrap(True)
@@ -76,13 +78,8 @@ class NavigationCard(Card):
             identity += f" · precedente {progress['previous_practice']}"
         if not paused and ndg and progress.get("identity_source") == "preceding":
             identity += " (dalla cattura precedente)"
-        status = {
-            "recognizing": "riconoscimento in corso",
-            "observed": "vista rilevata", "partial": "visibile in parte", "pending": "estrazione in corso",
-            "captured": "acquisita", "paused": "in pausa", "error": "da riprovare", "review": "da riacquisire",
-            "unrecognized": "vista non riconosciuta",
-        }.get(progress.get("status"), "in pausa" if paused else "")
-        self.current.setText(" · ".join(filter(None, (identity, page, status))))
+        status = VIEW_STATUS_LABELS.get(progress.get("status"), "In pausa" if paused else "")
+        self.current.setText(" · ".join(filter(None, (identity, page, status.lower()))))
         target = progress.get("next_page")
         action = progress.get("action") or ""
         self.next_step.setText(f"Prossima vista · {target}\n{action}".rstrip() if target else action)
@@ -104,19 +101,25 @@ class NavigationCard(Card):
         elif coverage_ndg and not ndg:
             self.view_count.setText(f"Viste ultimo NDG {coverage_ndg}")
         else:
-            self.view_count.setText(f"Da acquisire ({len(missing)})" if ndg or progress.get("new_selection") else "Viste")
+            waiting = 1 if progress.get("status") == "pending" and page in missing else 0
+            captured = len(progress.get("captured", ()))
+            self.view_count.setText(f"{captured} acquisite · {len(missing) - waiting} da acquisire"
+                                    if ndg or progress.get("new_selection") else "Viste")
         choices = [(key, name) for key in _VIEW_GROUPS for name in progress.get(key, [])]
         skipped = frozenset(progress.get("skipped", ()))
-        if not same_practice or choices != self._choices or skipped != self._skipped:
+        pending = page if progress.get("status") == "pending" else None
+        if not same_practice or choices != self._choices or skipped != self._skipped or pending != self._pending_view:
             with QtCore.QSignalBlocker(self.views):
                 self.views.clear()
                 for index, (key, name) in enumerate(choices):
-                    label = "Saltata" if name in skipped else _VIEW_GROUPS[key]
+                    label = (VIEW_STATUS_LABELS["pending"] if name == pending
+                             else "Saltata" if name in skipped else _VIEW_GROUPS[key])
                     self.views.addItem(f"{label} · {name}", (key, name))
                     if previous and previous[1] == name:
                         self.views.setCurrentIndex(index)
             self._choices = choices
             self._skipped = skipped
+            self._pending_view = pending
         self.views.setEnabled(bool(self.views.count()))
         self._update_choice()
 
@@ -128,7 +131,7 @@ class NavigationCard(Card):
         self.set_live(False)
         identity = f" · ultimo NDG {self._ndg}" if self._ndg else ""
         self.current.setText(f"Cattura terminata{identity}")
-        self.next_step.setText("Elenco delle viste all’arresto. Consulta Dati estratti per i risultati finali.")
+        self.next_step.setText("Le letture in coda proseguono. Verifica gli esiti in Dati estratti prima di esportare.")
         self.next_step.show()
 
     def _update_choice(self) -> None:

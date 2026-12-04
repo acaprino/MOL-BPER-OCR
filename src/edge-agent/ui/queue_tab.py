@@ -27,6 +27,14 @@ _STATES = {
     "timed_out": "Tempo di lettura scaduto",
     "storage_error": "Archivio non disponibile",
 }
+_NEXT_ACTIONS = {
+    "unassigned": "Mostra la testata PEF del fascicolo per associare la lettura.",
+    "conflict": "Verifica numero pratica e NDG sulla stessa testata PEF. Riapri la pratica corretta e riacquisisci la vista.",
+    "uncertain": "Verifica numero pratica e NDG sulla testata PEF prima di esportare.",
+    "failed": "Riapri la schermata in PEF e riacquisiscila.",
+    "timed_out": "Riapri la schermata in PEF e riacquisiscila.",
+    "storage_error": "Ripristina l’accesso all’archivio prima di riprendere la cattura.",
+}
 
 
 class _QueueModel(QtCore.QAbstractTableModel):
@@ -98,6 +106,11 @@ class QueueTab(QtWidgets.QWidget):
         layout.addWidget(self.table)
         self.caption = QtWidgets.QLabel(self)
         layout.addWidget(self.caption)
+        self.next_action = QtWidgets.QLabel(self)
+        self.next_action.setWordWrap(True)
+        self.next_action.hide()
+        layout.addWidget(self.next_action)
+        self.table.selectionModel().currentRowChanged.connect(self._show_next_action)
         self._timer = QtCore.QTimer(self)
         self._timer.setInterval(250)
         self._timer.timeout.connect(self._refresh)
@@ -117,11 +130,17 @@ class QueueTab(QtWidgets.QWidget):
             return
         self._snapshot = current
         self._model.replace(current.rows)
+        self._show_next_action(self.table.currentIndex())
         count = Counter(row.state for row in current.rows)
         active = count["reading"] + count["retrying"]
         waiting = count["waiting"] + count["failed_waiting"]
-        reader = f"Lettore attivo (PID {current.pid})" if current.pid else "Lettore in attesa"
-        self.summary.setText(f"{reader}   ·   In lettura {active}/{current.limit}   ·   "
+        self.summary.setText(f"In lettura {active}   ·   "
                              f"In coda {count['queued']}   ·   In attesa delle precedenti {waiting}")
         self.caption.setText(f"Tutte le sessioni · Lavori aperti e ultimi {RECENT_LIMIT} esiti."
                              if current.rows else "Nessuna schermata acquisita.")
+
+    @QtCore.pyqtSlot(QtCore.QModelIndex)
+    def _show_next_action(self, index: QtCore.QModelIndex) -> None:
+        action = _NEXT_ACTIONS.get(self._model.rows[index.row()].state, "") if index.isValid() else ""
+        self.next_action.setText(action)
+        self.next_action.setVisible(bool(action))

@@ -131,8 +131,9 @@ class StatusHeader(QtWidgets.QFrame):
         if not self._running:
             self.toggle_button.setText("Riprendi" if selected else "Avvia")
 
-    def set_counters(self, queued: int, done: int, practices: int) -> None:
-        self.counters_label.setText(f"{done} elaborati su {queued} · {practices} pratiche")
+    def set_counters(self, queued: int, done: int, practices: int, session: str = "") -> None:
+        counts = f"{done} elaborati su {queued} · {practices} pratiche"
+        self.counters_label.setText(f"{session} · {counts}" if session else counts)
 
     def set_tray_available(self, available: bool) -> None:
         self.tray_button.setVisible(available)

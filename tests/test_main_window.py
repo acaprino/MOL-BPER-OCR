@@ -241,6 +241,27 @@ def test_nav_rail_switches_the_visible_page(window: MainWindow) -> None:
     assert window.stack.currentWidget() is window.capture_tab
 
 
+def test_returning_from_queue_keeps_the_session_under_review(
+    window: MainWindow, qapp: QtWidgets.QApplication,
+) -> None:
+    first = _publish_a_practice(window, qapp)
+    current = _publish_a_practice(window, qapp)
+    window.capture_tab.job_id = current
+    window.capture_tab.refresh_counters()
+    window.nav.set_current(1)
+    window.data_tab.set_job_id(first)
+    window.nav.set_current(2)
+    window.nav.set_current(1)
+
+    assert window.data_tab.job_combo.currentData() == first
+    assert window.extraction_client.session_label(current) in window.header.counters_label.text()
+
+
+def test_export_buttons_are_disabled_without_exportable_practices(window: MainWindow) -> None:
+    assert not window.capture_tab.export_button.isEnabled()
+    assert not window.data_tab.export_button.isEnabled()
+
+
 def test_window_effects_are_applied_once_when_the_window_is_first_shown(window: MainWindow, monkeypatch) -> None:
     from ui import win_effects
 
@@ -264,12 +285,15 @@ class BlockingPipeline:
     def __init__(self) -> None:
         self.started = threading.Event()
         self.release = threading.Event()
+        self.slow_ndg = "123"
 
     def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
+        ndg = "123"
         if screen_id == "slow":
             self.started.set()
             self.release.wait(timeout=5.0)
-        fields = {"ndg": {"value": "123", "confidence": 1.0}, "tipo": {"value": "BPI Mutui", "confidence": 1.0}}
+            ndg = self.slow_ndg
+        fields = {"ndg": {"value": ndg, "confidence": 1.0}, "tipo": {"value": "BPI Mutui", "confidence": 1.0}}
         return {"screen_id": screen_id, "fields": fields, "_status": "OK"}
 
 
@@ -312,6 +336,96 @@ def test_leave_message_without_unexported_data_still_warns_about_frames_in_fligh
     message = leave_message([], 3)
     assert "3 frame ancora in elaborazione" in message
     assert "dati non ancora esportati" not in message
+
+
+def test_export_with_pending_readings_defaults_to_waiting(
+    blocking_window: tuple[MainWindow, BlockingPipeline], qapp: QtWidgets.QApplication,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    win, pipeline = blocking_window
+    job = _publish_a_practice(win, qapp)
+    win.data_tab.set_job_id(job)
+    win.extraction_client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="slow")
+    assert pipeline.started.wait(2)
+    prompts = []
+    original_exec = QtWidgets.QMessageBox.exec
+
+    def wait_in_dialog(box: QtWidgets.QMessageBox) -> int:
+        default = box.defaultButton()
+        prompts.append((box.text(), default.text() if default else ""))
+        QtCore.QTimer.singleShot(0, default.click if default else box.reject)
+        return original_exec(box)
+
+    destinations = []
+    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", wait_in_dialog)
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *_: destinations.append(True) or ("", ""))
+    win.data_tab.export_button.click()
+
+    assert len(prompts) == 1
+    assert win.extraction_client.session_label(job) in prompts[0][0]
+    assert prompts[0][1] == "Attendi"
+    assert destinations == []
+
+
+def test_partial_export_indicates_when_later_readings_require_a_new_file(
+    blocking_window: tuple[MainWindow, BlockingPipeline], qapp: QtWidgets.QApplication,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    win, pipeline = blocking_window
+    pipeline.slow_ndg = "456"
+    job = _publish_a_practice(win, qapp)
+    win.data_tab.set_job_id(job)
+    win.extraction_client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="slow")
+    assert pipeline.started.wait(2)
+    output = tmp_path / "partial.xlsx"
+    notice = []
+    original_exec = QtWidgets.QMessageBox.exec
+
+    def choose_partial(box: QtWidgets.QMessageBox) -> int:
+        partial = next(button for button in box.buttons() if button.text() == "Esporta parziale")
+        QtCore.QTimer.singleShot(0, partial.click)
+        return original_exec(box)
+
+    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", choose_partial)
+    monkeypatch.setattr(QtWidgets.QMessageBox, "information", lambda _, title, text: notice.append((title, text)))
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *_: (str(output), ""))
+    win.data_tab.export_button.click()
+    deadline = time.monotonic() + 4
+    while not notice and time.monotonic() < deadline:
+        QTest.qWait(10)
+    assert notice and "parziale" in notice[0][0].lower()
+    assert load_workbook(output).active.max_row == 3
+
+    pipeline.release.set()
+    deadline = time.monotonic() + 5
+    while "Excel da aggiornare" not in win.data_tab.export_summary.text() and time.monotonic() < deadline:
+        QTest.qWait(10)
+    assert "Excel da aggiornare" in win.data_tab.export_summary.text()
+
+
+def test_complete_export_defers_saving_if_a_reading_starts_while_choosing_the_path(
+    blocking_window: tuple[MainWindow, BlockingPipeline], qapp: QtWidgets.QApplication,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    win, pipeline = blocking_window
+    job = _publish_a_practice(win, qapp)
+    win.data_tab.set_job_id(job)
+    output = tmp_path / "complete.xlsx"
+    notice = []
+
+    def choose_path(*_args: object) -> tuple[str, str]:
+        win.extraction_client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="slow")
+        assert pipeline.started.wait(2)
+        return str(output), ""
+
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", choose_path)
+    monkeypatch.setattr(QtWidgets.QMessageBox, "warning", lambda _, title, text: notice.append((title, text)))
+    win.data_tab.export_button.click()
+    deadline = time.monotonic() + 4
+    while not notice and time.monotonic() < deadline:
+        QTest.qWait(10)
+    assert notice and "letture in sospeso" in notice[0][1].lower()
+    assert not output.exists()
 
 
 def test_close_with_frames_in_flight_asks_even_when_nothing_is_modified(blocking_window) -> None:

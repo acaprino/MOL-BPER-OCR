@@ -222,10 +222,15 @@
   }
 
   function notesPanel(p) {
+    const native = root.closest('#frame[data-scale="native"]');
+    const title = "Nota della richiesta";
+    const heading = native ? `<button type="button" class="pd-note-toggle" data-action="toggle-note"
+      aria-controls="pd-request-note" aria-expanded="false">${title}</button>` : title;
     return `<section data-panel="notes" class="pd-notes">
-      <div class="pd-note-card"><h2 class="pd-bar pd-fold">Nota della richiesta</h2>
+      <div class="pd-note-card"><h2 class="pd-bar pd-fold">${heading}</h2>
       <div class="pd-byline">${escapeText(p.noteAuthor)}　del ${escapeText(p.created)}</div>
-      <div class="pd-note-body" data-field="note_della_richiesta">${escapeText(p.notes)}</div></div>
+      <div class="pd-note-body" id="pd-request-note" data-field="note_della_richiesta"${native
+        ? ' role="region" aria-label="Testo della nota della richiesta" tabindex="0"' : ""}>${escapeText(p.notes)}</div></div>
       <div class="pd-actions"><span class="pd-bluebtn" role="button" aria-disabled="${viewOnly}">Procedi</span></div>
       <div class="pd-actions"><span class="pd-bluebtn" role="button" aria-disabled="${viewOnly}">Avvia Step Succ. &gt;</span></div>
     </section>`;
@@ -331,6 +336,11 @@
       if (data.group) toggleGroup(data.group);
       if (data.nav) openItem(data.nav);
       if (data.action === "next") nextFromSubjects();
+      if (data.action === "toggle-note") {
+        target.setAttribute("aria-expanded", String(target.getAttribute("aria-expanded") === "false"));
+        fitPage();
+        fitScrollbars();
+      }
       if (data.action === "exit") openAlert();
       if (data.rs === "review") request(extra().TIMES.review, () => {
         subjectIndex = Math.min(subjectIndex + 1, extra().subjectsOf(practice).length - 1);
@@ -526,17 +536,17 @@
     root.querySelector(".pd-tooltip").hidden = true;
   }
 
-  // The pages of pef-extra.js are as long as what they show, like Gestione Documentale (docs.js); the reference pages
-  // keep the lengths of the reference scrollbars (detail.css).
+  // Extra pages fit their content. The native request note can grow beyond its usual scrollbar length.
   function fitPage() {
     const frame = root.querySelector(".pd-window");
     const page = root.querySelector(".pd-page");
     if (frame.dataset.page === "docs") return;
     page.style.removeProperty("min-height");
-    if (!["segnalazioni", "delibere", "logout"].includes(frame.dataset.page)) return;
+    const nativeNote = frame.dataset.page === "notes" && root.querySelector(".pd-note-toggle");
+    if (!nativeNote && !["segnalazioni", "delibere", "logout"].includes(frame.dataset.page)) return;
     const bottom = [...root.querySelectorAll(".pd-work, .pd-sidebar")].filter(node => node.offsetParent)
       .reduce((most, node) => Math.max(most, node.offsetTop + node.offsetHeight), 0);
-    if (bottom) page.style.minHeight = bottom + 14 + "px";
+    if (bottom && (!nativeNote || bottom + 14 > page.offsetHeight)) page.style.minHeight = bottom + 14 + "px";
   }
 
   // ---- Avvertenza (MOL 06 08:22): over the navigator, its left edge 31.6 px into the page, centred on the frame's

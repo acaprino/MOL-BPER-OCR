@@ -140,6 +140,30 @@ test('at native scale an inner tab answers after the red wait', async t => {
     assert.equal(await wait(page).isVisible(), false);
 });
 
+test('the native request note opens compact and can expand from its heading', async t => {
+    const page = await open(t, '?practice=demo&loading=off&visualizzazione=1#9');
+    const toggle = page.getByRole('button', { name: 'Nota della richiesta', exact: true });
+    const note = region(page, 'Testo della nota della richiesta');
+    const overflows = () => note.evaluate(element => element.scrollHeight > element.clientHeight);
+    const text = await page.locator('[data-field="note_della_richiesta"]').innerText();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await overflows(), true);
+    await toggle.press('Enter');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(await overflows(), false);
+    assert.equal(await note.innerText(), text);
+    await toggle.press('Space');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await overflows(), true);
+    assert.equal(await page.evaluate(() => location.hash), '#9');
+});
+
+test('the capture request note shows its text without expansion', async t => {
+    const page = await open(t, '?practice=demo&capture=1#9');
+    const note = page.locator('[data-field="note_della_richiesta"]');
+    assert.equal(await note.evaluate(element => element.scrollHeight > element.clientHeight), false);
+});
+
 test('at native scale a navigator move to a reference page answers after about three seconds', async t => {
     const page = await open(t, '?practice=demo#5');
     await navItem(page, 'Elenco Soggetti').click();

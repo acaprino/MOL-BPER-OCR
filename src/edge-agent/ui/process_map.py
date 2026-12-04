@@ -11,7 +11,7 @@ import theme
 from page_registry import PageDef
 from workflow import WorkflowDefinition, WorkflowLocation
 
-from .widgets import Card, CollapsiblePanel
+from .widgets import Card, CollapsiblePanel, VIEW_STATUS_LABELS
 
 
 _CAPTURE_STATUS = {
@@ -19,10 +19,6 @@ _CAPTURE_STATUS = {
     "unrecognized": "Vista non riconosciuta",
     "paused": "Cattura in pausa",
     "error": "Cattura non disponibile",
-}
-_VIEW_STATUS = {
-    "partial": "Visibile in parte", "pending": "Estrazione in corso",
-    "captured": "Acquisita", "error": "Acquisizione da riprovare", "review": "Da riacquisire",
 }
 _STATE_LABEL = {"captured": "Acquisita", "unavailable": "Non applicabile", "optional": "Se presente"}
 
@@ -48,6 +44,7 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
         self._catalog: tuple[WorkflowDefinition, tuple[PageDef, ...]] | None = None
         self._groups: list[tuple[str, list[list[tuple[str, bool]]]]] = []
         self._current: str | None = None
+        self._current_status = ""
         self._states: dict[str, str] = {}
         self.setScene(QtWidgets.QGraphicsScene(self))
         self.setAccessibleName("Schermate configurate del processo")
@@ -60,8 +57,9 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
     def update_map(self, progress: dict[str, Any]) -> None:
         catalog = progress.get("map_catalog", self._catalog)
         current = progress.get("current_page")
+        current_status = VIEW_STATUS_LABELS.get(progress.get("status"), "") if current else ""
         states = {name: key for key in _STATE_LABEL for name in progress.get(key, ())}
-        if (catalog, current, states) == (self._catalog, self._current, self._states):
+        if (catalog, current, current_status, states) == (self._catalog, self._current, self._current_status, self._states):
             return
         if catalog != self._catalog:
             self._catalog = catalog
@@ -76,7 +74,7 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
                         if name:
                             by_location.setdefault(step.location, []).append((name, step.optional))
                     self._groups.append((application.name, list(by_location.values())))
-        self._current, self._states = current, states
+        self._current, self._current_status, self._states = current, current_status, states
         self._draw()
 
     def resizeEvent(self, event: QtGui.QResizeEvent) -> None:
@@ -124,7 +122,7 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
         fill = QtGui.QBrush(marker) if active or state == "captured" else QtGui.QBrush()
         self.scene().addEllipse(x + 11, y + 13, 7, 7, QtGui.QPen(QtGui.QBrush(marker), 1.3), fill)
         self._text(x + 27, y + 6, title, width - 36, tokens.text, _font(13, True))
-        caption = f"Ora · {subtitle}" if active else subtitle
+        caption = f"Ora · {self._current_status or subtitle}" if active else subtitle
         self._text(x + 27, y + 26, caption, width - 36, tokens.text if active else tokens.text_muted, _font(11))
 
     def _draw(self) -> None:
@@ -262,12 +260,12 @@ class ProcessMap(QtWidgets.QWidget):
         page = progress.get("current_page")
         status = progress.get("status", "recognizing")
         practice = progress.get("screen_practice_number")
-        status_detail = _VIEW_STATUS.get(status, "")
+        details = [VIEW_STATUS_LABELS.get(status, "")]
         if page and progress.get("practice_number") and not practice and not progress.get("browsing"):
-            status_detail = "Pratica della schermata da verificare"
+            details.append("Pratica della schermata da verificare")
         if progress.get("manual_route"):
-            status_detail = " · ".join(filter(None, ("Vista impostata manualmente", status_detail)))
-        self._show_current(page, _CAPTURE_STATUS.get(status, "Riconoscimento in corso"), practice, status_detail)
+            details.append("Vista impostata manualmente")
+        self._show_current(page, _CAPTURE_STATUS.get(status, "Riconoscimento in corso"), practice, " · ".join(filter(None, details)))
         self._canvas.update_map(progress)
         if page or status in ("unrecognized", "paused", "error"):
             self._record_visit(page or _CAPTURE_STATUS[status], practice, progress)

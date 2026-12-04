@@ -381,7 +381,7 @@
     }
     const key = initial.searchParams.get("practice") || (mode === "reference" ? "reference" : "");
     if (key && !profiles.has(key)) throw new Error("La pratica richiesta non è presente in questo catalogo.");
-    window.BperHome.render(home, { onSearch: showSearch });
+    window.BperHome.render(home, practices, { onSearch: showSearch });
     window.BperSearch.render(search, reference ? [...practices, reference] : practices, { onSubmit: showResults });
     // A developer convenience, not part of the application: find a practice of the catalogue by NDG, name or number.
     if (consoleVisible) window.BperList.directory(byId("catalogue"), practices, { openPractice: p => openPractice(p) });

@@ -176,6 +176,7 @@
   const extendedOffset = 418;
   // The six items of the lead's screen of 27/11/2026 (Assegna is for authorised users only, docs/guida-pef.md 3.3).
   const menuItems = ["Avvia Lavorazione", "Visualizza Pratica", "Monitoraggio Pratica", "Sospendi", "Assegna", "Abbandona"];
+  const abandonedMenuItems = new Set(["Visualizza Pratica", "Monitoraggio Pratica"]);
   const opening = new Set(menuItems.slice(0, 2));
   // Hover boxes follow the pointer: reference 3 has the evidence box 11 px right of and 6 px below the
   // arrow tip (about 15 and 9 video px at 100% zoom).
@@ -474,7 +475,7 @@
         <div class="bl-bar bl-results-bar" role="scrollbar" tabindex="0" aria-orientation="horizontal"
           aria-controls="bl-results-scroll" aria-label="Scorri le colonne dell’elenco pratiche"><div class="bl-thumb"></div></div>
         <div id="bper-evidence-tooltip" class="bl-tooltip" role="tooltip" data-field="tooltip_evidenze_b" hidden></div>
-        <div class="bl-tooltip bl-hint" role="tooltip" hidden></div>
+        <div id="bper-list-hint" class="bl-tooltip bl-hint" role="tooltip" hidden></div>
         <div class="bl-menu" role="menu" aria-label="Azioni pratica" hidden>${menuItems
           .map((item) => `<button type="button" role="menuitem" tabindex="-1">${item}</button>`).join("")}</div>
         <div class="bl-actions"><span class="bl-page" aria-current="page">1</span>
@@ -621,12 +622,19 @@
           Boolean(table.querySelector(".bl-select:checked"))));
         cells[0].append(box);
       }
-      // An abandoned row shows a speech bubble after its state (4 of 4 ABB rows seen up close, none on LAV or APP);
-      // what it holds is not known.
+      const stateCode = document.createElement("span");
+      stateCode.textContent = p.state ?? "";
+      cells[7].replaceChildren(stateCode);
+      // The status code and its bubble have separate tooltips (26 November recording, 07:12–07:20).
       if (p.state === "ABB") {
-        const bubble = document.createElement("span");
+        const reason = p.role === "sintetica" ? "Pratica di prova abbandonata: verificare la finalità della richiesta." : "";
+        const bubble = document.createElement(reason ? "button" : "span");
         bubble.className = "bl-state-note";
-        bubble.setAttribute("aria-hidden", "true");
+        if (reason) {
+          bubble.type = "button";
+          bubble.setAttribute("aria-label", "Motivo abbandono");
+          addHint(bubble, reason);
+        } else bubble.setAttribute("aria-hidden", "true");
         cells[7].append(bubble);
       }
       // Each code is a mark of its own in the cell's row of marks (B, BC, BM and V in the calibration screens), among
@@ -647,6 +655,7 @@
           mark.textContent = text;
         } else {
           mark.setAttribute("aria-hidden", "true");
+          if (kind === "clip") addHint(mark, "Allegati generici");
         }
         evidence.append(mark);
         marks.push(mark);
@@ -657,9 +666,11 @@
       for (const part of codes) if (part === "V") place(part, part);
       for (const kind of ["loop", "p"]) if (others.has(kind)) place(kind);
       const anchor = marks.find((mark) => mark.textContent === "B") ?? marks.find((mark) => mark.textContent);
-      const badge = document.createElement("span");
+      const badge = document.createElement("button");
+      badge.type = "button";
       badge.className = "bl-version";
       badge.textContent = "2.0";
+      addHint(badge, "Questa pratica è stata creata in PEF 2.0");
       cells[17].append(evidence, badge);
       const kebab = document.createElement("button");
       kebab.type = "button";
@@ -704,18 +715,10 @@
           if (event.key === "Escape") displayTooltip(false);
         });
       }
-      // Denom., Tipo and Assegnata show their full value beside the pointer, at once.
-      const hints = [[cells[3], p.name], [cells[5], p.typeName ?? p.type], [cells[11], p.assigneeName]];
-      for (const [cell, text] of hints) {
-        if (!text) continue;
-        cell.classList.add("bl-has-hint");
-        cell.addEventListener("pointermove", (event) => {
-          hint.textContent = text;
-          follow(hint, event);
-          hint.hidden = false;
-        });
-        cell.addEventListener("pointerleave", () => { hint.hidden = true; });
-      }
+      const codeLabel = (column, code) => FILTERS[column][1].find(([, value]) => value && value === code)?.[0];
+      const hints = [[cells[3], p.name], [cells[5], p.typeName ?? p.type], [cells[11], p.assigneeName],
+        [stateCode, codeLabel("Stato", p.state)], [cells[8], codeLabel("Fase", p.phase)], [cells[16], p.branchName]];
+      for (const [target, text] of hints) addHint(target, text);
       return { code, description, hasTooltip, anchor, row, practice: p };
     }
 
@@ -742,6 +745,7 @@
     const upper = scroller(get(".bl-scroll"), resultsBar, table, listed.length ? settled : still, () => {
       offset = upper.offset();
       tooltip.hidden = true;
+      hint.hidden = true;
       closeMenu();
       publish();
     }, () => { if (resting && !tooltip.hidden) rest(resting); });
@@ -765,6 +769,32 @@
       const box = content.getBoundingClientRect();
       const zoom = content.currentCSSZoom || box.width / content.offsetWidth;
       return [(clientX - box.left) / zoom, (clientY - box.top) / zoom];
+    }
+    function addHint(target, text) {
+      if (!text) return;
+      const show = (clientX, clientY) => {
+        const [x, y] = local(clientX, clientY);
+        hint.textContent = text;
+        hint.hidden = false;
+        const right = content.clientWidth - hint.offsetWidth - 8;
+        hint.style.left = Math.max(8, Math.min(x + pointerOffset[0], right)) + "px";
+        hint.style.top = y + pointerOffset[1] + "px";
+      };
+      const hide = () => { hint.hidden = true; };
+      const point = event => show(event.clientX, event.clientY);
+      target.addEventListener("pointerenter", point);
+      target.addEventListener("pointermove", point);
+      target.addEventListener("pointerleave", hide);
+      if (!(target instanceof HTMLButtonElement)) return;
+      target.setAttribute("aria-describedby", "bper-list-hint");
+      const showAtButton = () => {
+        const box = target.getBoundingClientRect();
+        show(box.left + box.width / 2, box.top + box.height / 2);
+      };
+      target.addEventListener("focus", showAtButton);
+      target.addEventListener("click", showAtButton);
+      target.addEventListener("blur", hide);
+      target.addEventListener("keydown", event => { if (event.key === "Escape") hide(); });
     }
     function follow(box, event) {
       const [x, y] = local(event.clientX, event.clientY);
@@ -834,13 +864,15 @@
     }
     function showMenu(kebab, p) {
       menuFor = { kebab, practice: p };
+      // The abandoned row in the 26 November recording (08:27) only offers viewing and monitoring.
+      for (const item of items) item.hidden = p.state === "ABB" && !abandonedMenuItems.has(item.textContent);
       const dots = kebab.getBoundingClientRect();
       const [x, y] = local(dots.left + dots.width / 2, dots.top + dots.height / 2);
       menu.style.left = x - 117 + "px";
       menu.style.top = y + 9 + "px";
       menu.hidden = false;
       kebab.setAttribute("aria-expanded", "true");
-      items[0].focus();
+      items.find(item => !item.hidden).focus();
     }
     menu.addEventListener("click", (event) => {
       const item = event.target.closest("button");
@@ -852,13 +884,14 @@
       if (opens) openPractice(menuFor.practice, item.textContent === "Visualizza Pratica" ? "visualizzazione" : "lavorazione");
     });
     menu.addEventListener("keydown", (event) => {
-      const index = items.indexOf(document.activeElement);
       if (event.key === "Escape" || event.key === "Tab") {
         if (event.key === "Escape") event.preventDefault();
         closeMenu(event.key === "Escape");
       } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
-        items[(index + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+        const choices = items.filter(item => !item.hidden);
+        const index = choices.indexOf(document.activeElement);
+        choices[(index + (event.key === "ArrowDown" ? 1 : choices.length - 1)) % choices.length].focus();
       }
     });
     root.addEventListener("pointerdown", (event) => {

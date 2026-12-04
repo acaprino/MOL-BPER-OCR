@@ -185,7 +185,7 @@ class MainWindow(QtWidgets.QMainWindow):
         layout.addLayout(right, stretch=1)
         self.setCentralWidget(root)
 
-        self.nav.page_selected.connect(self._on_page_selected)
+        self.nav.page_selected.connect(self.stack.setCurrentIndex)
         self.header.toggle_requested.connect(self._toggle_capture)
         self.header.tray_requested.connect(self.hide_to_tray)
         self.capture_tab.running_changed.connect(self._on_running_changed)
@@ -202,6 +202,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.tray.hide_requested.connect(self.hide_to_tray)
         self.tray.toggle_capture_requested.connect(self._toggle_capture)
         self.tray.export_requested.connect(self._export_from_tray)
+        self.workbook_export.changed.connect(self._sync_tray_export)
         self.tray.quit_requested.connect(self.request_quit)
         self.tray.notification_clicked.connect(self._open_for_alert)
         self.tray.startup_error.connect(self._on_startup_error)
@@ -320,6 +321,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.restore_from_tray()
         self.capture_tab._on_export_excel()
 
+    @QtCore.pyqtSlot()
+    def _sync_tray_export(self) -> None:
+        self.tray.export_action.setEnabled(self.capture_tab.export_button.isEnabled())
+
     @QtCore.pyqtSlot(str, str)
     def _on_capture_health(self, health: str, detail: str) -> None:
         self.tray.set_health(health, detail)
@@ -392,15 +397,6 @@ class MainWindow(QtWidgets.QMainWindow):
     def _apply_window_effects(self) -> None:
         win_effects.apply_window_effects(self, dark=theme.current_tokens().name == "dark")
 
-    def _on_page_selected(self, index: int) -> None:
-        self.stack.setCurrentIndex(index)
-        job_id = None
-        if hasattr(self.capture_tab, "get_current_job_id"):
-            job_id = self.capture_tab.get_current_job_id()
-        # Cattura = 0, Dati Estratti = 1 (era 2 quando esisteva il tab Risultati).
-        if job_id and index == 1 and hasattr(self.data_tab, "set_job_id"):
-            self.data_tab.set_job_id(job_id)
-
     def _toggle_capture(self) -> None:
         if self._recovery_failed:
             return
@@ -434,8 +430,10 @@ class MainWindow(QtWidgets.QMainWindow):
     def _on_counters(self, queued: int, done: int) -> None:
         job_id = self.capture_tab.get_current_job_id()
         practices = self.extraction_client.practice_count(job_id) if job_id else 0
-        self.header.set_counters(queued, done, practices)
+        session = self.extraction_client.session_label(job_id) if job_id else ""
+        self.header.set_counters(queued, done, practices, session)
         self.tray.set_counters(queued, done, practices)
+        self._sync_tray_export()
 
     # ------------------------------------------------------------------ Chiusura finestra
 

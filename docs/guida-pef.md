@@ -2,7 +2,7 @@
 
 Questa pagina raccoglie in un solo posto ciò che sappiamo dell’applicativo della banca e il modo di usarlo con l’edge-agent: gli applicativi, le tipologie di pratica, come la stessa pratica appare in **Nuova PEF 3.0** e in **PEF 2.0**, ogni pagina con le sue tabelle, le varianti, i passi dell’operatore e ciò che ancora non sappiamo.
 
-Aggiornata al 28/11/2026 con la risposta della referente del data entry (fonte **[O]**). Sostituisce la precedente «Guida al data entry», che ora è il [capitolo 7](#7-uso-con-ledge-agent).
+La guida integra la risposta della referente del data entry (**[O]**) e la registrazione del 26/11/2026 (**[V26]**). Le istruzioni per la raccolta dei dati sono nel [capitolo 7](#7-uso-con-ledge-agent).
 
 ## Come leggere questa guida
 
@@ -12,6 +12,7 @@ Ogni affermazione porta la sua fonte. Una riga senza sigla viene dalla fonte dic
 |---|---|---|
 | **[A]** | Archivio reale `data/dataset`: 20 pratiche di addestramento e controllo, ottobre-novembre 2026. Le 13 pratiche di test non sono state lette per scrivere questa guida ([ADR 0027](adr/0027-ogni-pratica-ha-un-ruolo.md)). | Osservato, recente. |
 | **[V]** | 42 registrazioni dell’operatore, luglio-settembre 2025 (16,8 ore). | Osservato, ma di versioni precedenti. |
+| **[V26]** | Registrazione del 26/11/2026 di Nuova PEF 3.0 con PEF 2.0 v1.0.1592. | Osservato su una sessione. I tempi indicano la posizione nel video. |
 | **[R]** | Pagina reale salvata il 26/11/2026. | Osservato, un solo caso. |
 | **[O]** | Risposta scritta e 31 schermate della referente del data entry, 27/11/2026 ([`data/fonti/2026-11-27-referente/`](../data/fonti/2026-11-27-referente/README.md)). | Schermata: osservato, recente. Dove la riga dice «dichiarato» è la sua parola, senza schermata. |
 | **[E]** | Ricostruzione dell’emulatore `bper-emulator/`, fatta da archivio e video. | Fedele dove dice la fonte, inventata dove lo dichiara. |
@@ -72,16 +73,18 @@ Regole di scrittura: gli esempi sono **numeri di pratica** dell’archivio, di a
 
 | Applicativo | Cos’è | Stato | Cosa ci interessa |
 |---|---|---|---|
-| **Nuova PEF 3.0** | La cornice attuale: Home, Ricerca Pratica, Elenco Pratiche, schede in alto. | In uso **[A][V]** | Viste 1-3: la riga della pratica. |
-| **PEF 2.0 dentro PEF 3.0** | Le pagine di dettaglio della pratica, aperte nella scheda «PEF 2.0 - Pratica». Versioni viste: v1.0.1549-1558 **[V]**, v1.0.159x **[R]**. | In uso **[A][V][R]** | Viste 4-9: soggetti, fidi, garanzie, note. |
+| **Nuova PEF 3.0** | La cornice attuale con Home, Ricerca Pratica, Elenco Pratiche e le schede in alto. | In uso **[A][V][V26]** | Viste 1-3, dedicate alla riga della pratica. |
+| **PEF 2.0 dentro PEF 3.0** | Le pagine di dettaglio della pratica, aperte nella scheda «PEF 2.0 - Pratica». Versioni viste: v1.0.1549-1558 **[V]**, v1.0.159x **[R]**, v1.0.1592 **[V26][O]**. | In uso **[A][V][R][V26]** | Viste 4-9, dedicate a soggetti, fidi, garanzie e note. |
 | **PEF 2.0 da sola** | «PEF - Gruppo BPER», con il proprio elenco «CRUSCOTTO PRATICHE». | **Dismessa** **[V]** | Niente da riprodurre. Le sue pagine di dettaglio sono le stesse di oggi, in versioni precedenti: servono come prova. |
 | **Scheda Privati** | Applicativo separato, una pagina per cliente. Si apre da BSpace, non da PEF **[O]**. | In uso **[A][V]**; non dagli operatori della fase Checklist (dichiarato **[O]**, [capitolo 5](#5-scheda-privati)) | 13 campi su 45, **facoltativi**: in fase Checklist la Scheda non si apre ([capitolo 5](#5-scheda-privati)). |
-| **BSpace** | La pagina principale dell’applicativo della banca. «Le mie procedure» elenca, fra le altre, PEF 3.0 - Pratica Elettronica di Fido, Scheda Privati, Scheda Immobili, GEP - Gestione Perizie, Visure Catastali **[O]**. | In uso **[O]** | Il punto da cui si entra in PEF e nella Scheda Privati. |
+| **BSpace** | La pagina principale dell’applicativo della banca. «Le mie procedure» elenca, fra le altre, PEF 3.0 - Pratica Elettronica di Fido, Scheda Privati, Scheda Immobili, GEP - Gestione Perizie, Visure Catastali **[O][V26]**. | In uso **[O][V26]** | Il punto da cui si entra in PEF e nella Scheda Privati, ciascuna con il proprio collegamento. |
 | **Q-Task**, Gestione Documentale, FICS, GEP, Scheda Immobile, Outlook, Excel | Altro lavoro dell’operatore. | In uso **[V]** | Fuori ambito. Q-Task è un rischio: vi si ricopiano nota, datore di lavoro e importi, a volte con valori diversi ([capitolo 8](#8-varianti-e-casi-particolari)). |
 
 ![BSpace, Le mie procedure](img/guida-pef/bspace-procedure.png)
 
 *BSpace, «Le mie procedure»: PEF 3.0 e Scheda Privati sono due voci dello stesso elenco. **[O]**, immagine a bassa risoluzione.*
+
+A 16:44.867 si vede il dettaglio di PEF 2.0 in una scheda dedicata del browser. Da lì l’operatore continua a navigare fra Soggetti, Fidi e Note della stessa pratica **[V26]**.
 
 ### 1.2 Mappa della navigazione
 
@@ -188,7 +191,7 @@ Gli stati sono **sei e nessun altro**: il filtro della colonna Stato, «Stato di
 
 *Il filtro della colonna Stato. **[O]***
 
-Nelle righe **ABB** il codice è seguito da un’icona a fumetto, in tutte e quattro le righe viste da vicino (52080223, 52067184, 52126316, 52130861) **[A][O]**; le righe LAV e APP non l’hanno. Il significato non è noto, forse la nota di abbandono **[?]**. Si vede nell’ultima riga dell’immagine in [3.3](#33-elenco-pratiche).
+Il codice **ABB** è seguito da un fumetto nelle quattro righe esaminate da vicino **[A][O]**. Nella registrazione il tooltip del fumetto mostra il motivo di abbandono distinto dal tooltip del codice **ABB** (07:12–07:20) **[V26]**. L’emulatore usa un motivo fittizio per le pratiche sintetiche **[E]**.
 
 ### 2.4 Fase
 
@@ -226,7 +229,7 @@ La cella è una **fila di segni**, lettere e icone. Ogni segno è un’evidenza 
 | **BM** | «Origination BSTORE Mediatori»: Bstore con mediatore | codice **[A]**, tooltip **[O]** (52126316) |
 | **BC** | «Origination BSTORE Comparatori». È **un solo codice**, non B seguito da C | codice **[A]**, tooltip **[O]** (52080736) |
 | **V** | «Prodotto Voucher». È un segno separato: «B V» sono due evidenze, B e V | codice **[A]**, tooltip **[O]** (52130861) |
-| graffetta grigia | «Allegati generici». In 17 righe su 18: manca solo nella pratica in Verifica Preliminare | **[O]** legenda, **[A]** |
+| graffetta grigia | «Allegati generici». In 17 righe su 18: manca solo nella pratica in Verifica Preliminare. Nella registrazione apre la finestra Allegati. | **[O]** legenda, **[A][V26]** |
 | fumetto rosa | «Nota Commerciale in delibera» oppure «Note in Delibera»: la legenda li disegna uguali, quale dei due sia nella cella non si distingue. Solo sulle righe APP (6 su 7) | **[O]** legenda, **[A]**, **[?]** |
 | rombo | «Pratica restituita». In 4 righe su 18, senza legame con lo stato: tra B (o BC) e V | **[O]** legenda, **[A]** |
 | freccia ad anello | «Restituita da Bstore». Sulle righe con B o BC oltre la Verifica Preliminare: 6 su 6 lavorate o approvate, 3 su 5 abbandonate; mai con BM né senza codice | **[O]** legenda, **[A]** |
@@ -255,7 +258,7 @@ Da ricordare per chi legge la cella:
 
 - due voci diverse hanno la lettera **B**: «Origination BSTORE» e «Canale Chiamante BStore». Nelle schermate dell’archivio con il tooltip di B aperto il testo è sempre il primo **[A]**;
 - la legenda ha anche **C** («Pratica in Convenzione») e **FC** («Pratica fuori Convenzione»), che non c’entrano con BC;
-- il riquadro verde **2.0** in fondo alla cella non è nella legenda **[?]**;
+- il riquadro verde **2.0** in fondo alla cella indica che la pratica è stata creata in PEF 2.0. La dicitura compare al passaggio del puntatore (07:52) **[V26]**;
 - in alcune pratiche la testata di PEF 2.0 mostra un’etichetta **«Evidenze:»** con un’icona ([4.1](#41-cornice-e-testata)).
 
 ### 2.6 Soggetti e ruoli
@@ -353,15 +356,19 @@ Solo pratiche di addestramento e controllo. Ogni numero ha la sua cartella in `d
 
 ### 3.1 Home
 
-La pagina su cui si apre l’applicativo **[V]**: due menu a tendina, cinque etichette (CREDITO INTENZIONALE, DELIBERA SEMPLIFICATA, RESTITUITE, IN ATTESA, SOSPESE) e il pulsante **RICERCA**, che porta a Ricerca Pratica. Nei video resta a schermo circa tre secondi e non mostra dati.
+All’apertura, il pannello **Cruscotto Pratiche** contiene i menu **Provenienza** e **ODL** e sei filtri rapidi nell’ordine **Credito Intenzionale**, **Delibera Automatica**, **Delibera Semplificata**, **Restituite**, **In Attesa** e **Sospese**. **Riepilogo Richiesta Stampe** è accanto a **Ricerca**, che porta a Ricerca Pratica. I segnaposto del caricamento lasciano spazio ai grafici ad anello **Da lavorare** e **Lavorate**. Il secondo ha un selettore impostato su **Ultimo mese** nella sessione registrata (00:15–00:25) **[V26]**. Nei video del 2025 si vedono cinque filtri rapidi **[V]**.
 
 ### 3.2 Ricerca Pratica
 
-Il modulo di ricerca **[V]**. Criteri: ABI, NDG, numero pratica, matricola e nome dell’operatore, Stato (più valori), Evidenze, Tipo, Fase. Nei video si compila l’NDG o il numero pratica e si conferma con Invio; il modulo resta grigio per circa un secondo e mezzo, poi compare l’elenco. I riquadri «Unità Organizzativa» e «RICERCA ANAGRAFICA» e i menu aperti non sono mai stati visti **[?]**.
+Il modulo permette di cercare per ABI, NDG, numero pratica, matricola e nome dell’operatore, Stato (più valori), Evidenze, Tipo, Provenienza e Fase **[V][V26]**. Nei video del 2025 si compila l’NDG o il numero pratica e si conferma con Invio. Il modulo resta grigio per circa un secondo e mezzo, poi compare l’elenco **[V]**.
+
+A 01:25 la **Ricerca avanzata** mostra anche due intervalli **Da/A**, per **Data creazione** e **Data abbandono / delibera**, e il selettore **Archivio**, impostato su **Archivio Corrente (Ultimi 36 mesi)**. In fondo ci sono **Chiudi Ricerca Avanzata**, **Pulisci** e **Cerca** **[V26]**. Nella stessa sessione si vedono la linguetta **Unità Organizzativa** e il comando **Ricerca Anagrafica** accanto all’NDG (01:20). Il contenuto delle due viste resta da verificare **[?]**.
 
 ### 3.3 Elenco Pratiche
 
 La tabella dei risultati, viste 1-3 **[A][V]**.
+
+A 07:30, sotto la tabella e i pulsanti **Esporta in Excel** e **Richiedi Stampe**, compare **Pratiche in attesa lavorazione in BStore**. Ha una propria tabella, un contatore a zero e la scritta «Nessun risultato» **[V26]**.
 
 | Aspetto | Com’è |
 |---|---|
@@ -373,7 +380,7 @@ La tabella dei risultati, viste 1-3 **[A][V]**.
 | Casella | alcune righe hanno una casella di selezione a inizio riga, che sposta le colonne di 30 px. Serve a **RICHIEDI STAMPE**; quali righe l’abbiano è descritto sotto |
 | Tooltip | sul codice **Tipo** (nome del tipo), su **ogni segno** della cella Evidenze ([2.5](#25-evidenze)) **[O]**. In due schermate compare anche «Assegnata a» nella colonna Assegnata: se appartenga all’intestazione o alla cella, vuota in quella riga, non si vede **[?]** |
 | Legenda Icone | collegamento sopra la tabella: apre una finestra con 53 voci ([2.5](#25-evidenze)) **[O]** |
-| Menu ⋮ | Avvia Lavorazione, Visualizza Pratica, Monitoraggio Pratica, Sospendi, **Assegna**, Abbandona. Un clic sulla riga non fa nulla |
+| Menu ⋮ | Le voci disponibili variano. Nel menu a sei voci compaiono Avvia Lavorazione, Visualizza Pratica, Monitoraggio Pratica, Sospendi, **Assegna** e Abbandona **[O]**. La riga ABB registrata mostra Visualizza Pratica e Monitoraggio Pratica **[V26]**. |
 | Sotto la tabella | **ESPORTA IN EXCEL** e **RICHIEDI STAMPE**; poi la coda BStore, con una barra di scorrimento propria |
 
 Attenzione a due date: **Creazione** è il campo; **Data Ass./Del.** è la data di assegnazione, un’altra cosa.
@@ -382,7 +389,7 @@ Attenzione a due date: **Creazione** è il campo; **Data Ass./Del.** è la data 
 
 *Vista 2, pratica 51350695: scorrendo, ABI, NDG e Denom. restano fissi e coprono le colonne che passano sotto; Evidenze resta a destra. **[A]***
 
-**Le voci del menu ⋮.** I video ne mostravano cinque **[V]**; l’immagine allegata dalla referente ne ha sei, con «Assegna» fra Sospendi e Abbandona **[O]** (bassa risoluzione, di un altro operatore e di data precedente).
+**Le voci del menu ⋮.** I video del 2025 ne mostrano cinque **[V]**. L’immagine allegata dalla referente ne ha sei, con «Assegna» fra Sospendi e Abbandona **[O]**. Il menu con due voci per **ABB** è visibile a 08:28.067 ed è riprodotto nell’emulatore **[V26][E]**.
 
 ![Menu della riga](img/guida-pef/menu-riga.png)
 
@@ -398,6 +405,8 @@ Cosa fa ogni voce, come la descrive la referente (dichiarato **[O]**):
 | Avvia Lavorazione | apre la pratica in modifica e **la assegna alla matricola di chi la apre** |
 | Riavvia | per una pratica sospesa, prima di «Avvia Lavorazione». Non è nell’immagine: compare, si presume, solo sulle righe sospese **[?]** |
 | Assegna | solo per gli utenti autorizzati |
+
+**Allegati.** La graffetta nella colonna Evidenze apre una finestra **Allegati** sopra l’elenco. Dopo il caricamento, i documenti si vedono per soggetto, con intestazioni **Categoria**, **Tipologia**, **Descrizione** e **Data acquisizione**. La finestra scorre per mostrare altre categorie e controparti (07:59.933–08:10.700) **[V26]**.
 
 **La casella e RICHIEDI STAMPE.** La casella seleziona la pratica per la **stampa in PDF** della PEF (dichiarato **[O]**). Con una riga spuntata il pulsante RICHIEDI STAMPE è pieno; senza, è grigio **[O]**.
 
@@ -426,7 +435,8 @@ Quali righe hanno la casella, nelle 18 pratiche di addestramento e controllo **[
 ### 3.4 Schede in alto e finestre
 
 - Ogni pratica aperta ha la sua scheda **«PEF 2.0 - Pratica»**; **Elenco Pratiche** riporta alla lista.
-- L’**icona della scheda** cambia: un **ingranaggio** nelle tre viste di dettaglio della pratica di riferimento, aperta in lavorazione nel 2025; un **occhio** in sei pratiche dell’archivio controllate e in tutte le schermate della referente, aperte in visualizzazione nel 2026 **[A][O]**. La stessa pratica 51350695 ha l’ingranaggio nel 2025 e l’occhio il 27/11/2026. Lettura nostra **[?]**: l’icona dice come è stata aperta la pratica. L’ingranaggio però viene da una sola pratica, di un altro anno e di un’altra versione (v1.0.1556 contro v1.0.159x): un fotogramma del 2025 in visualizzazione lo confermerebbe. Il simulatore disegna sempre l’ingranaggio.
+- Dopo **Visualizza Pratica**, la scheda compare con l’occhio e mostra l’indicatore circolare mentre si carica. Il primo dettaglio visibile è **Verifica Preliminare → Elenco Soggetti** (08:29.900–08:31.300) **[V26]**.
+- Nella pratica di riferimento aperta in lavorazione nel 2025 compare l’**ingranaggio**. Le aperture in visualizzazione del 2026 mostrano l’**occhio** **[A][O][V26]**. Il simulatore associa queste icone a **Avvia Lavorazione** e **Visualizza Pratica** **[E]**.
 
 ![Icona della scheda nei due modi](img/guida-pef/linguetta-modo.png)
 - Aprire una pratica richiede circa 7 secondi nei video.
@@ -459,7 +469,7 @@ Cosa cambia da pratica a pratica nel riquadro **[A]**: Segmento Comportamentale 
 
 *La schermata ricevuta per questa domanda: nell’elenco, il tooltip «Assegnata a» sulla colonna Assegnata (pratica 51788077). **[O]***
 
-La versione in testata il 27/11/2026 è v1.0.1592 **[O]**.
+La versione in testata è v1.0.1592 nella registrazione del 26/11/2026 e nelle schermate del 27/11/2026 **[V26][O]**.
 
 ### 4.2 Navigatore
 
@@ -481,6 +491,8 @@ Il gruppo **Richiesta** aperto ha proprio le cinque voci della tabella, **[O]** 
 
 In lavorazione il pulsante **Avvia Step Succ.** può portare da Soggetti a Fidi passando per **Note Delibere Precedenti**. In visualizzazione è disabilitato: si sceglie il passo nel Navigatore.
 
+A 09:05, in visualizzazione, il gruppo **Istruttoria** viene aperto mentre resta visibile la pagina **Elenco Soggetti** di **Verifica Preliminare**. Dopo la selezione di **Gestione Fidi e Garanzie**, si apre la relativa area di lavoro e Verifica Preliminare risulta chiusa (09:10) **[V26]**.
+
 ### 4.3 Elenco Soggetti
 
 Vista 4. La tabella ha due forme, secondo il gruppo del Navigatore da cui la apri **[A][V][R]**:
@@ -491,6 +503,8 @@ Vista 4. La tabella ha due forme, secondo il gruppo del Navigatore da cui la apr
 | **Istruttoria** | le stesse, con **CR Obbligatoria** e **CR Presente** dopo Titolare effettivo — **10** |
 
 Con dieci colonne le prime tre, quelle dei campi, sono più strette e un nome lungo può andare a capo. CR Obbligatoria vale «SI»; CR Presente è un pallino. Si leggono NDG, denominazione e ruolo di ogni riga, nell’ordine a video.
+
+In **Verifica Preliminare** il puntatore sulla denominazione apre un tooltip. Sul ruolo compaiono anche riquadri con l’elenco dei ruoli (08:43–08:52) **[V26]**. A 17:07.133 è visibile la variante a dieci colonne da **Istruttoria** nella scheda dedicata del browser **[V26]**.
 
 ![Elenco Soggetti da Verifica Preliminare](img/guida-pef/elenco-soggetti-richiesta.png)
 
@@ -527,6 +541,8 @@ I sei campi vengono dalla **prima riga di FIDI**, anche quando c’è una second
 
 Vista 9: scheda interna della stessa pagina, riquadro **Nota della richiesta**. Se è chiuso va espanso; se la nota continua oltre il bordo va scorsa.
 
+La registrazione mostra due righe visibili e scorrimento interno a 09:58.700. Un clic su **Nota della richiesta** espande il testo a 10:00.667. A 12:30 l’ispezione nel browser riporta `12px Arial, Helvetica, sans-serif` per il campo espanso **[V26]**. Il simulatore riproduce i due stati in modalità nativa. La finestra di cattura apre la nota già espansa **[E]**.
+
 Nelle pratiche **Bstore** la nota inizia con un modello ricorrente **[A]**, con etichette come: Numero Finanziamento FICS, Codice immobile, Numero proposta DESK, Valore immobile presunto, IMPORTO RICHIESTO, IMPORTO INSERIMENTO PRE-VENDITA, IMPORTO PER PRIMA CASA. Nei video compare anche IMPORTO PER SECONDA CASA **[V]**. Sotto il modello c’è testo libero dell’operatore. Nelle pratiche **non Bstore** (BMS, BMM) il modello manca e la nota è tutta testo libero ([2.8](#28-cosa-cambia-nellinterfaccia-secondo-il-tipo)).
 
 Sopra il testo, a destra, una riga porta nome e matricola di chi ha scritto la nota e la data **[O]**.
@@ -535,7 +551,7 @@ Sopra il testo, a destra, una riga porta nome e matricola di chi ha scritto la n
 
 *Note da Richiesta, pratica 51350695 in visualizzazione; il testo è coperto. **[O]***
 
-**Note a Istruttoria**, la scheda accanto, **[O]** (51350695, un solo caso). Dall’alto:
+**Note a Istruttoria**, la scheda accanto. I due riquadri compaiono sia nella schermata della referente sia nella registrazione a 09:55 **[O][V26]**. La struttura della nota estesa è documentata dalla referente **[O]**:
 
 1. riquadro **«Precedente nota all’Istruttoria»**, con tre aree: «Note al quadro fidi e garanzie», «Patrimonio Responsabile/Patrimonio Netto Tangibile Richiedente/i», «Patrimonio Responsabile/Patrimonio Netto Tangibile Garante/i». Nel caso visto sono vuote;
 2. riquadro **«Nota all’istruttoria»**, con nome, matricola e data di chi l’ha scritta;
@@ -690,7 +706,7 @@ In **Cattura → Guida alla pratica** controlla l’NDG, il nome della vista e i
 | Fidi risulta acquisita, ma manca il testo dell’ipoteca. | Torna a **Istruttoria → Gestione Fidi e Garanzie**. Cerca la descrizione IPOTECA nella tabella Garanzie e apri il suo tooltip. Chiudilo per una nuova lettura della tabella di base. |
 | La pratica ha una sola garanzia. | Verifica quale descrizione è presente. Con la sola ipoteca apri il suo popup anche se è **in prima riga**. Con la cattura attiva e l’NDG identificato, seleziona il tooltip CONSAP sotto **Se presente**, scegli **Non applicabile** e prosegui. **Ripristina** lo rimette tra le viste da valutare per quella pratica. |
 | La schermata è in caricamento, appartiene a un altro applicativo oppure è stata identificata male. | Seleziona il nome corretto in **Cattura** e usa **Acquisisci ora**. Se l’agent è sul monitor da acquisire, si riduce a icona. Hai tre secondi per mostrare la pagina PEF o aprire il tooltip. Lasciala visibile durante lo scatto. Se usi un secondo monitor per l’agent, lo scatto viene richiesto subito. |
-| Torni alla ricerca e selezioni un altro risultato. | Scorri l’elenco, scegli la riga e apri il dettaglio PEF. Mostra la testata con il numero pratica. La guida avvia la checklist del fascicolo aperto. Se le Note sono già in coda e la testata è illeggibile, rendila nuovamente visibile prima di aprire un terzo risultato. Per verificare due righe con lo stesso NDG, porta il puntatore sulla rispettiva cella NDG. |
+| Torni alla ricerca e selezioni un altro risultato. | Scorri l’elenco, scegli la riga e apri il dettaglio PEF. Mostra la testata con il numero pratica. La guida avvia la checklist del fascicolo aperto. Se le Note sono già in coda e la testata è illeggibile, rendila nuovamente visibile prima di aprire un terzo risultato. Per verificare due righe con lo stesso NDG, confronta la colonna **Numero pratica**. |
 
 Prima di **Esporta Excel**, verifica che le elaborazioni attese siano terminate. Una vista elaborata indica che l’edge-agent ha ricevuto un esito per quella lettura. Per stabilire che i valori sono corretti, confrontali con le celle, le righe e i tooltip del gestionale. In **Dati estratti** puoi correggere le celle di una pratica con NDG identificato e usare **Ripristina originale** dal menu della cella. L’NDG è protetto dalle modifiche. Le correzioni confermate si recuperano anche dopo la chiusura e confluiscono nell’Excel. Il testo di una cella ancora in modifica riappare come bozza. [Ripresa dopo un arresto](recupero-sessioni.md)
 
@@ -771,14 +787,14 @@ Ordinati per effetto sulla fedeltà. «Grabber» è l’edge-agent che riconosce
 | 10 | **Casella** di selezione | **corretto il 28/11/2026**: la casella è sulle righe APP e sulle LAV in Proposta o Delibera, non sulle ABB in Istruttoria; una riga spuntata rende pieno RICHIEDI STAMPE. La stessa regola è in [`list.js`](../bper-emulator/site/list.js), `bper_simulator_truth.py` e `list_font_metrics.json`. Resta un’ipotesi che torna sulle 18 righe (scorciatoia commentata) | — | 18 righe su 18 ([3.3](#33-elenco-pratiche)) |
 | 11 | **Icone delle Evidenze** | **corrette il 28/11/2026**: per le pratiche inventate graffetta, fumetto, P e freccia seguono stato, fase e codici come nelle 18 righe di addestramento e controllo ([2.5](#25-evidenze)); il rombo e la freccia delle righe ABB restano estratti a sorte con le quote reali (4 su 18, 3 su 5), scorciatoia commentata | — | 18 righe **[A]** |
 | 12 | **Legenda Icone** e **filtri** | **corretto il 28/11/2026**: «Legenda Icone» apre la finestra con le 53 voci; l’imbuto di Tipo, Stato, Fase ed Evidenze apre «Applicazione Filtro» con le voci reali (14, 6, 9, 56) e il filtro applicato nasconde le righe che non corrispondono. Gli imbuti di ABI, D.R., Area e Filiale restano inerti: non li abbiamo mai visti aperti | — | [2.5](#25-evidenze), [3.3](#33-elenco-pratiche) |
-| 13 | Menu ⋮: voce **Assegna** | **corretto il 28/11/2026**: sei voci, con Assegna fra Sospendi e Abbandona | — | [3.3](#33-elenco-pratiche) |
-| 14 | **Icona della scheda** e fumetto delle righe ABB | **corretti il 28/11/2026**: «Avvia Lavorazione» apre in lavorazione con l’ingranaggio, «Visualizza Pratica» in visualizzazione con l’occhio (scorciatoia commentata: un solo caso per l’ingranaggio); dopo ABB c’è il fumetto, di cui non sappiamo il contenuto | — | [3.4](#34-schede-in-alto-e-finestre), [2.3](#23-stato) |
+| 13 | Azioni nel menu ⋮ | Il menu a sei voci include Assegna fra Sospendi e Abbandona. Su ABB propone Visualizza Pratica e Monitoraggio Pratica. | — | [3.3](#33-elenco-pratiche) |
+| 14 | **Icona della scheda** e fumetto delle righe ABB | «Avvia Lavorazione» apre con l’ingranaggio, «Visualizza Pratica» con l’occhio. Il fumetto delle righe ABB sintetiche mostra un motivo di esempio. | — | [3.4](#34-schede-in-alto-e-finestre), [2.3](#23-stato) |
 | 15 | Scheda **Note a Istruttoria** | **corretto il 28/11/2026**: la scheda si apre con «Precedente nota all’Istruttoria» (tre aree vuote) e «Nota all’istruttoria», la cui nota comincia con quella della richiesta e prosegue con «Note BPI Mutui:»; nessun campo estratto, e lo stato di cattura resta l’ultima vista. Manca ancora la prova che il riconoscitore dell’edge-agent non la scambi per la vista 9 | — | [4.5](#45-note-da-richiesta) |
 | 16 | Etichetta di **APP** | «Approvata», scelta come ipotesi | nessuna modifica: «Approvata» è fra i sei stati del filtro | [2.3](#23-stato) |
 | 17 | Apertura della **Scheda Privati** | pulsante nella console | pagina BSpace «Le mie procedure» con le due voci. Bassa priorità: in fase Checklist la Scheda non si apre | [capitolo 5](#5-scheda-privati) |
 | 18 | **Fidi e ruoli** delle pratiche inventate | **corretto il 28/11/2026**: primo fido «M.FOND.PRIVATI» (o l’inventato «M. IPOTECARIO» per i mutui su casa già posseduta), garanzia personale «FID LIM INATTO», garanti come «Nuovo Garante/nuovo Datore Di Pegno», cointestatari come ultima riga «Cointestazione» con il nome congiunto. Restano inventati i tooltip dei fidi diversi da M.CONSAP e la seconda linea «P. SPESE» | — | [2.6](#26-soggetti-e-ruoli), [2.7](#27-fidi-e-garanzie) |
 
-Il carattere **Lato** dell’Elenco Pratiche è **corretto il 28/11/2026**: il simulatore lo include (licenza OFL) e lo disegna in due grandezze, come il vero elenco: intestazioni in grassetto da 12,4 px, valori da 11,5 px. Le due grandezze sono state adattate su Modal alle larghezze dei fotogrammi (colonne, nome intero e nome tagliato, bordi delle colonne d’identità), che ora tornano tutte. Lato vale per la tabella e il suo menu: conteggi, Legenda, pulsanti e titoli intorno restano in Segoe UI, perché in Lato scendono di 1 px rispetto alle schermate di riferimento 1-3. Il cambio è tenuto per le larghezze dei fotogrammi e perché su Modal e su Windows si disegnano gli stessi caratteri, non per la somiglianza dei pixel: sulle schermate 1-3 la differenza sfocata è 1,51 / 1,60 / 1,57 contro 1,47 / 1,48 / 1,45 del vecchio Segoe UI disegnato con Selawik. La Scheda Privati vera usa con ogni probabilità Lato, ma nel simulatore resta in Segoe UI: sostituirlo con Lato alla stessa grandezza peggiora il confronto con le cinque schermate di 52062600 (da 1,05-1,27 a 1,22-2,11), e una ritaratura elemento per elemento, come quella che è servita all’elenco, non è stata provata. Home e Ricerca restano in Segoe UI: i loro fotogrammi video non sono nel repository, e senza misura il cambio non si giudica.
+Il carattere **Lato** dell’Elenco Pratiche è **corretto il 28/11/2026**: il simulatore lo include (licenza OFL) e lo disegna in due grandezze, come il vero elenco: intestazioni in grassetto da 12,4 px, valori da 11,5 px. Le due grandezze sono state adattate su Modal alle larghezze dei fotogrammi (colonne, nome intero e nome tagliato, bordi delle colonne d’identità), che ora tornano tutte. Lato vale per la tabella e il suo menu: conteggi, Legenda, pulsanti e titoli intorno restano in Segoe UI, perché in Lato scendono di 1 px rispetto alle schermate di riferimento 1-3. Il cambio è tenuto per le larghezze dei fotogrammi e perché su Modal e su Windows si disegnano gli stessi caratteri, non per la somiglianza dei pixel: sulle schermate 1-3 la differenza sfocata è 1,51 / 1,60 / 1,57 contro 1,47 / 1,48 / 1,45 del vecchio Segoe UI disegnato con Selawik. La Scheda Privati vera usa con ogni probabilità Lato, ma nel simulatore resta in Segoe UI: sostituirlo con Lato alla stessa grandezza peggiora il confronto con le cinque schermate di 52062600 (da 1,05-1,27 a 1,22-2,11), e una ritaratura elemento per elemento, come quella che è servita all’elenco, non è stata provata. Home e Ricerca usano Segoe UI nell’emulatore. Il confronto del 26/11/2026 documenta il loro layout. La misura del carattere in questa registrazione riguarda il campo di testo delle Note da Richiesta. [Riscontro](registrazione-pef-2026-11-26.md)
 
 **Rischio di scheda sbagliata.** «Note a Istruttoria» sta accanto a «Note da Richiesta», ha la stessa cornice e una nota che comincia con le stesse righe e prosegue con altre («Note BPI Mutui:»). Se il grabber la prende per la vista 9, `note_della_richiesta` riceve un testo credibile e più lungo del vero: un errore che a colpo d’occhio non si vede. Oggi nessuna prova lo copre (scarto 15).
 
@@ -793,7 +809,7 @@ Domande da portare a un operatore o da verificare alla prossima registrazione.
 | # | Domanda | Perché conta |
 |---|---|---|
 | 1 | Che codice a tre lettere hanno in elenco gli altri undici tipi di pratica? BMI esiste? | Conosciamo i 14 nomi e solo tre codici: BMB, BMS, BMM. |
-| 2 | Quale dei due fumetti rosa della legenda è quello della cella Evidenze? Cos’è il riquadro «2.0»? Cos’è il fumetto dopo ABB? | Sono segni nelle colonne di due campi. |
+| 2 | Quale dei due fumetti rosa della legenda è quello della cella Evidenze? | Le due voci della legenda hanno lo stesso disegno. |
 | 3 | Che codice hanno lo stato Respinta e le fasi Preistruttoria, Valutazione, Completamento? | Mai visti in una riga. |
 | 4 | Cosa indica il cronometro giallo accanto a «Evidenze:» in testata, e quando compare? | Chiesto il 27/11/2026: la schermata ricevuta mostra altro. |
 | 5 | Cosa decide la casella di selezione delle righe? Vale «oltre l’Istruttoria»? | Sposta le colonne; la regola regge su 18 righe ma è una deduzione. |
@@ -801,7 +817,7 @@ Domande da portare a un operatore o da verificare alla prossima registrazione.
 | 7 | Com’è oggi la scheda «Privati» di Analisi Soggetti? | Sappiamo che esiste, non i suoi formati. |
 | 8 | Varianti dei tooltip di fidi e garanzie (3 campi su 45) | Mai analizzate. |
 
-Limiti del metodo: i video sono campionati a un fotogramma al secondo, quindi uno stato più breve può mancare; le prove del 2025 non sono confermate sulla versione attuale. Altre domande aperte sul software sono in [Domande aperte](08-open-questions.md).
+I video del 2025 sono stati esaminati a un fotogramma al secondo. Gli stati più brevi possono mancare e le osservazioni valgono per le versioni registrate. Il [riscontro del 26/11/2026](registrazione-pef-2026-11-26.md) documenta la sessione più recente. Altre domande aperte sul software sono in [Domande aperte](08-open-questions.md).
 
 ---
 
@@ -814,6 +830,7 @@ Limiti del metodo: i video sono campionati a un fotogramma al secondo, quindi un
 | Le cinque viste della Scheda Privati | `scheda-privati-01…05` della pratica 52062600 |
 | Conteggi dei campi e gruppi di esportazione | [`field_definitions.py`](../src/extraction/field_definitions.py) |
 | Risposta della referente del 27/11/2026: testo e 31 schermate originali | [`data/fonti/2026-11-27-referente/`](../data/fonti/2026-11-27-referente/README.md), con l’indice di ogni immagine |
+| Registrazione del 26/11/2026 **[V26]** e confronto con l’emulatore | [Riscontro con tempi e risultati](registrazione-pef-2026-11-26.md) |
 | Immagini di questa guida | [`img/guida-pef/`](img/guida-pef/README.md): 31 ritagli oscurati, con la sorgente di ognuno |
 | Ricostruzione delle pagine | [README del simulatore](../bper-emulator/README.md), [`site/`](../bper-emulator/site/) |
 | Audit delle varianti (archivio e 42 video) e confronto per tipo | fuori dal repository, perché cita registrazioni reali: `D:\audit-varianti-pef\report\` (`RIEPILOGO.md`, `tipi-vs-ui.txt`), script in `tools\analyze_types*.py` |

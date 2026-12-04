@@ -218,12 +218,15 @@
 .bl-mark[data-mark="p"] { background-size: 10px 10px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='none' stroke='%23ec4989' stroke-width='2'/%3E%3Cpath d='M9.6 17.5V6.8h3.6a3.2 3.2 0 0 1 0 6.4H9.6' fill='none' stroke='%23ec4989' stroke-width='2'/%3E%3C/svg%3E"); }
 .bl-version {
   display: inline-block;
+  border: 0;
+  padding: 0;
   width: 27px;
   height: 14px;
   margin-left: 1.47px;
   background: #12859b;
   color: white;
   text-align: center;
+  font-family: inherit;
   font-size: 9px;
   line-height: 14px;
 }
@@ -250,7 +253,7 @@
   pointer-events: none;
 }
 .bl-tooltip[hidden] { display: none; }
-.bl-hint { z-index: 7; }
+.bl-hint { z-index: 7; width: max-content; max-width: min(360px, calc(100% - 16px)); white-space: normal; }
 .bl-actions {
   position: absolute;
   top: calc(221px + var(--bl-extra, 0px));
@@ -364,5 +367,5 @@
 .bl-apply { height: 30px; padding: 0 14px; border: 0; background: #17909a; color: #fff; font: inherit; cursor: pointer; }
 /* RICHIEDI STAMPE once a row is ticked; the bubble after an abandoned row's state. */
 .bl-prints.bl-active { background: #17909a; color: #fff; border-color: #17909a; }
-.bl-state-note { display: inline-block; width: 11px; height: 10px; margin-left: 6px; vertical-align: -1px; background: no-repeat center / contain
+.bl-state-note { display: inline-block; width: 11px; height: 10px; padding: 0; border: 0; margin-left: 6px; vertical-align: -1px; background: no-repeat center / contain
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 2C6 2 2 5.6 2 10c0 2.4 1.2 4.5 3.2 6L4 21l5.2-2.8c.9.2 1.8.3 2.8.3 6 0 10-3.6 10-8.5S18 2 12 2z' fill='none' stroke='%23707274' stroke-width='1.8'/%3E%3C/svg%3E"); }

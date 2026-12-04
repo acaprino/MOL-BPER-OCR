@@ -300,7 +300,7 @@ class TrayController(QtCore.QObject):
         self.status_action = self.menu.addAction("Cattura ferma · 0 pratiche")
         self.status_action.setEnabled(False)
         self.menu.addSeparator()
-        self.export_action = self.menu.addAction("Esporta Excel")
+        self.export_action = self.menu.addAction("Esporta Excel della sessione di cattura")
         self.snooze_action = self.menu.addAction(f"Silenzia notifiche ({SNOOZE_MINUTES} min)")
         self.startup_action = self.menu.addAction("Avvia all'accesso di Windows")
         self.startup_action.setCheckable(True)

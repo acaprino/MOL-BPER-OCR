@@ -14,6 +14,7 @@ os.environ.setdefault("LLM_API_KEY", "test-key")
 
 from PyQt6 import QtCore, QtWidgets
 from config import AgentConfig
+from local_extraction_client import ExportStatus
 from ui import capture_tab
 from workers.capture import BaseCaptureWorker
 
@@ -52,9 +53,14 @@ class CaptureSource(BaseCaptureWorker):
 class Session(QtCore.QObject):
     result_ready = QtCore.pyqtSignal(str, dict)
     frame_queued = QtCore.pyqtSignal(str, str)
+    frame_finished = QtCore.pyqtSignal(str, str, str)
+    practices_updated = QtCore.pyqtSignal(str)
 
     def start_job(self) -> str:
         return "current"
+
+    def export_status(self, _job_id: str) -> ExportStatus:
+        return ExportStatus(0, 0, False)
 
 
 @pytest.fixture()
@@ -69,6 +75,8 @@ def tab(qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.Monkey
         widget.stop_capture()
         widget.worker.finished.emit()
     widget.close()
+    widget.deleteLater()
+    qapp.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
 
 
 def snapshot(ndg: str) -> dict[str, Any]:

@@ -95,6 +95,13 @@ class CaptureLockOverlay(QtWidgets.QDialog):
         detail.setWordWrap(True)
         card.content.addWidget(detail)
 
+        instruction = QtWidgets.QLabel(
+            "Premi Verifica e riprendi, poi mostra la testata PEF con il numero pratica.",
+            card,
+        )
+        instruction.setWordWrap(True)
+        card.content.addWidget(instruction)
+
         stop = QtWidgets.QPushButton("Ferma cattura", card)
         stop.setObjectName("stopCapture")
         stop.setAutoDefault(False)

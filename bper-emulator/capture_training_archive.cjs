@@ -339,6 +339,9 @@ async function captureWidePractice(page, baseUrl, practice, outDir, counters, re
     if (steps.has(9)) {
         await page.goto(makeUrl(9));
         await waitStep(page, key, 9, zoom);
+        // Open the native two-line preview before recording its OCR ground truth.
+        await page.getByRole('button', { name: 'Nota della richiesta', exact: true }).click();
+        await page.mouse.move(5, 5);
         await settle(page);
         records.push(await saveShot(page, outDir, key, counters, {
             pageName: 'note', variant: '', geometry: 'wide', kind: 'note-richiesta',

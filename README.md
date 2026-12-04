@@ -11,7 +11,7 @@ Il data entrista individua la pratica in Nuova PEF, apre soggetti, fidi, garanzi
 | Mantenere RapidOCR + LiLT e OCRia-nano-1 di LlamaIndex + LiLT | [Stato dei due percorsi, risultati e ciclo di aggiornamento](docs/ocr-lilt.md) · [Comandi di training](src/training/README.md) |
 | Addestrare e misurare i modelli su screenshot HD | [Corpus dell'emulatore e comandi](src/training/README.md) · [Benchmark DINO](docs/adr/0044-corpus-emulatore-hd.md) |
 | Installare e usare l’app | [Avvio](docs/07-getting-started.md) · [Configurazione](docs/10-configuration-guide.md) |
-| Riprodurre una sessione con pratiche sintetiche | [Simulatore](bper-emulator/README.md) · [Prove di cattura e replay](bper-emulator/live_test_README.md) |
+| Riprodurre una sessione con pratiche sintetiche | [Simulatore](bper-emulator/README.md) · [Confronto con la registrazione PEF](docs/registrazione-pef-2026-11-26.md) · [Prove di cattura e replay](bper-emulator/live_test_README.md) |
 | Modificare o integrare il motore | [Architettura](docs/04-architecture.md) · [API Python](docs/12-python-api.md) · [Indice completo](docs/INDEX.md) |
 
 ## Eseguire l’applicazione

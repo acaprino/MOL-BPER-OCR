@@ -41,6 +41,19 @@ test('opening the simulator displays the HTML site from the top edge of the view
     assert.equal(await page.locator('img:visible').count(), 0);
 });
 
+test('the Home dashboard shows the practice summaries when it has loaded', async t => {
+    const page = await open(t, '/?loading=off');
+    const dashboard = page.getByRole('region', { name: 'Cruscotto Pratiche' });
+    await dashboard.waitFor({ timeout: 3000 });
+    assert.equal(await dashboard.getAttribute('aria-busy'), 'false');
+    assert.equal(await dashboard.getByRole('button', { name: 'DELIBERA AUTOMATICA' }).isVisible(), true);
+    for (const name of ['Da lavorare', 'Lavorate']) {
+        const summary = dashboard.getByRole('region', { name });
+        await summary.waitFor({ timeout: 3000 });
+        assert.match(await summary.innerText(), /\d+/);
+    }
+});
+
 test('an operator can follow the dossier from the list through guarantees to notes', async t => {
     // Without the waits of the real application (tests/browser/bper_loading.cjs checks those).
     const page = await open(t, '/?loading=off');
@@ -80,6 +93,7 @@ test('changing dossier keeps the synthetic identity through capture and reload',
     await page.getByRole('button', { name: 'Apri finestra di cattura' }).click();
     const popup = await popupEvent;
     t.after(() => popup.close());
+    await popup.locator('#frame[data-ready]').waitFor();
     await popup.reload();
     await popup.locator('#detail-view').getByText('ALBA MARTINA', { exact: true }).first().waitFor();
     assert.match(await popup.title(), /BPER/);
@@ -97,6 +111,30 @@ test('scrolling the list reveals assignment columns and the evidence tooltip', a
     await page.getByRole('button', { name: 'Evidenze B' }).locator('.bl-mark[data-mark="B"]').hover();
     await expectStep(page, 3);
     assert.equal(await page.getByRole('tooltip').innerText(), 'Origination BSTORE');
+});
+
+test('an abandoned row shows its explanation apart from the status tooltip', async t => {
+    const page = await open(t, '/?practice=tip-04&loading=off');
+    await page.getByText('ABB', { exact: true }).hover();
+    assert.equal(await page.getByRole('tooltip').innerText({ timeout: 3000 }), 'Abbandonata');
+    await page.getByRole('button', { name: 'Motivo abbandono' }).hover({ timeout: 3000 });
+    assert.match(await page.getByRole('tooltip').innerText({ timeout: 3000 }), /^Pratica di prova abbandonata/);
+    assert.equal(await page.evaluate(() => location.hash), '#1');
+});
+
+test('the 2.0 badge explains the practice origin without entering the evidence view', async t => {
+    const page = await open(t, '/?practice=demo&loading=off');
+    await page.getByText('2.0', { exact: true }).hover();
+    assert.equal(await page.getByRole('tooltip').innerText({ timeout: 3000 }), 'Questa pratica è stata creata in PEF 2.0');
+    assert.equal(await page.evaluate(() => location.hash), '#1');
+});
+
+test('the actions of an abandoned practice only offer viewing and monitoring', async t => {
+    const page = await open(t, '/?practice=tip-04&loading=off');
+    await page.getByRole('button', { name: /Azioni pratica/ }).click();
+    assert.deepEqual(await page.getByRole('menuitem').allTextContents(), ['Visualizza Pratica', 'Monitoraggio Pratica']);
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.getByRole('menuitem', { name: 'Monitoraggio Pratica' }).evaluate(item => item.matches(':focus')), true);
 });
 
 test('dragging the list bar scrolls the columns', async t => {

@@ -12,7 +12,7 @@ import uuid
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
 from PIL import Image
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
@@ -128,6 +128,16 @@ def _fingerprint(records: Sequence[PracticeRecord], labels: Dict[str, str]) -> O
     if not any(has_content(record) for record in records):
         return None
     return hashlib.sha256(json_bytes([rows, sorted(labels.items())])).hexdigest()
+
+
+class ExportStatus(NamedTuple):
+    practices: int
+    pending: int
+    outdated: bool
+
+
+class ExportPendingError(RuntimeError):
+    """New capture work prevented a complete export."""
 
 
 class LocalExtractionClient(QtCore.QObject):
@@ -573,10 +583,10 @@ class LocalExtractionClient(QtCore.QObject):
         up, and finished ones still waiting for an earlier frame to be published.
         """
         with self._lock:
-            return sum(
-                accepted - len(self._results.get(job_id, []))
-                for job_id, accepted in self._next_capture_sequence.items()
-            )
+            return sum(self._pending_frames_locked(job_id) for job_id in self._next_capture_sequence)
+
+    def _pending_frames_locked(self, job_id: str) -> int:
+        return self._next_capture_sequence.get(job_id, 0) - len(self._results.get(job_id, ()))
 
     def shutdown(self) -> None:
         """Stop scheduling work. Durable unfinished slots resume on the next launch."""
@@ -695,6 +705,10 @@ class LocalExtractionClient(QtCore.QObject):
         with self._lock:
             return dict(self._drafts[job]) if job in self._drafts else None
 
+    def draft_job_ids(self) -> tuple[str, ...]:
+        with self._lock:
+            return tuple(self._drafts)
+
     def navigation_decisions(self, job: str) -> list[dict]:
         with self._lock:
             return [dict(decision) for decision in self._navigation.get(job, [])]
@@ -735,13 +749,24 @@ class LocalExtractionClient(QtCore.QObject):
             with self._lock:
                 self._column_labels = labels
 
-    def export_workbook(self, job_id: str, path: str) -> int:
+    def export_status(self, job_id: str) -> ExportStatus:
+        with self._lock:
+            records = self._records.get(job_id, ())
+            pending = self._pending_frames_locked(job_id)
+            exported = self._exported.get(job_id)
+            labels = dict(self._column_labels)
+        outdated = bool(records and exported and exported != _fingerprint(records, labels))
+        return ExportStatus(len(records), pending, outdated)
+
+    def export_workbook(self, job_id: str, path: str, *, allow_pending: bool = True) -> int:
         """The only export path: corrections and shared labels included.
 
         Exports from one snapshot and remembers *its* fingerprint, so a result that
         lands mid-export keeps the session marked as not exported.
         """
         with self._lock:
+            if not allow_pending and self._pending_frames_locked(job_id):
+                raise ExportPendingError("Ci sono nuove letture in sospeso. Attendi oppure scegli Esporta parziale.")
             records = self._records.get(job_id, ())
             labels = dict(self._column_labels)
         write_workbook(records, build_columns(labels), path)

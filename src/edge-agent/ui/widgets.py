@@ -11,6 +11,19 @@ import theme
 from . import icons
 
 
+VIEW_STATUS_LABELS = {
+    "recognizing": "Riconoscimento in corso",
+    "observed": "Vista rilevata",
+    "partial": "Visibile in parte",
+    "pending": "In coda",
+    "captured": "Acquisita",
+    "paused": "In pausa",
+    "error": "Da riprovare",
+    "review": "Da riacquisire",
+    "unrecognized": "Vista non riconosciuta",
+}
+
+
 def default_export_name() -> str:
     """File name proposed when exporting: readable, unlike a session id."""
     return f"pratiche_{datetime.now():%Y%m%d_%H%M}.xlsx"

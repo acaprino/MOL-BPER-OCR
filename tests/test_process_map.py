@@ -42,6 +42,7 @@ def test_process_map_shows_practice_only_after_the_current_screen_is_verified(
     pending = {"current_page": "Note da Richiesta", "status": "pending", "practice_number": "31"}
     view.show_progress("session", pending)
     assert "Pratica 31" not in context.text()
+    assert "In coda" in context.text()
 
     view.show_progress("session", {**pending, "status": "captured", "screen_practice_number": "42"})
     assert "Pratica 42" in context.text()

@@ -57,6 +57,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
     _PAUSE_REJECT_REASONS = frozenset({"SCARTO-altro-applicativo", "SCARTO-vuoto"})
     _OUTSIDE_WORKFLOW = "SCARTO-fuori-processo"
     navigation_changed = QtCore.pyqtSignal(str, dict)
+    manual_capture_feedback = QtCore.pyqtSignal(str)
     alert = QtCore.pyqtSignal(str, str, str, str)
     health_changed = QtCore.pyqtSignal(str, str)
 
@@ -396,8 +397,11 @@ class BPERCaptureWorker(BaseCaptureWorker):
             if command == "manual":
                 job_id, page_name = payload
                 if job_id == self._active_job and self._capture_lock is None and not skip_grab:
-                    self._execute_manual_capture(page_name)
+                    message = self._execute_manual_capture(page_name)
                     skip_grab = True
+                else:
+                    message = "Scatto annullato. Verifica la schermata PEF e riprova."
+                self.manual_capture_feedback.emit(message)
             elif command == "resume":
                 job_id, lock_id = payload
                 if (job_id == self._active_job and self._capture_lock is not None
@@ -782,16 +786,16 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self.alert.emit(code, "warning", title, message)
         return False
 
-    def _acquire(self, job_id: str, img: Image.Image, page: PageDef, score: float, fields: dict) -> None:
+    def _acquire(self, job_id: str, img: Image.Image, page: PageDef, score: float, fields: dict) -> int | None:
         """Record acceptance; only the matching completion confirms extraction."""
         # The header belongs to this frame only: a later call must not reuse it.
         header, self._frame_header = self._frame_header, None
         if self._stop_requested or self._capture_lock is not None:
-            return
+            return None
         view = self._navigation.practice_view(page) if self._tracks_selection else ""
         if self._rechecking_after_lock:
             if view != "detail" or self._selection_sequence >= self._navigation.published:
-                return
+                return None
             view = "selection"
         # A stable retry must retain this capture's selection and metadata,
         # including a manual page override of the previous router answer.
@@ -819,7 +823,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._visit_status = "error"
             self._restart_stability(page)
             self._emit_navigation()
-            return
+            return None
         self._unrecognized_since_acquisition = False
         # An accepted shot names the flow window even where the router saw no page.
         self._remember_flow_source()
@@ -838,6 +842,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._visit_status = "pending"
         self._tracker.reset()
         self._emit_navigation()
+        return sequence
 
     # ------------------------------------------------------------------ screenshot & dedup
 
@@ -1271,51 +1276,50 @@ class BPERCaptureWorker(BaseCaptureWorker):
         if not self._stop_requested:
             self._commands.put(("manual", (self.job_id_getter(), page_name)))
 
-    def _execute_manual_capture(self, page_name: str) -> None:
+    def _execute_manual_capture(self, page_name: str) -> str:
         """Process the UI request in the same thread as automatic capture."""
         if self._capture_lock is not None:
-            return
+            return "Scatto annullato. Riprendi la cattura e riprova."
         try:
             if not self._router_ready:
-                self.tick.emit("[BPER] Forza scatto: inizializzazione in corso, riprova tra qualche secondo.")
-                return
+                return "Preparazione della cattura in corso. Riprova tra qualche secondo."
 
             job_id = self.job_id_getter()
             if not job_id:
-                self.tick.emit("[BPER] Forza scatto: nessun job attivo.")
-                return
+                return "Scatto annullato. Avvia la cattura e riprova."
 
             page = self.registry.resolve(page_name)
             if page is None:
-                self.tick.emit(f"[BPER] Forza scatto: pagina sconosciuta: '{page_name}'.")
-                return
+                return "Scatto annullato. Seleziona una vista PEF e riprova."
 
             raw = self._grab_raw()
             if self._capture_lock is not None:
-                return
+                return "Scatto annullato. Riprendi la cattura e riprova."
             self._camera_unavailable = raw is None and not self._source_paused
             if raw is None or self._stop_requested:
                 if raw is None:
                     self._interrupt_context()
                 self._emit_navigation()
-                self.tick.emit("[BPER] Forza scatto: nessuno screenshot disponibile.")
-                return
+                return "Scatto non disponibile. Mostra la schermata PEF e riprova."
             self._observe_frame(raw)
             if self._has_live_practice() and self._check_workflow_transition(page):
-                return
+                return "Scatto annullato. Verifica la pratica e riprova."
             pending = (
                 self._pending_captures.get((job_id, self._visit_pending))
                 if self._visit_pending is not None else None
             )
             if pending is not None and pending[1].name == page.name:
-                self.tick.emit(f"[BPER] «{page.name}» è già in elaborazione.")
-                return
+                return f"Vista già in coda · {page.name}"
             # Seed the same frame reference used by automatic confirmation.
             # The first manual shot may precede any automatic routing attempt.
             self._is_duplicate_frame(raw)
             self._last_route_result = None
             self._manual_route = True
             self._frame_header = self._header_of(raw)
-            self._acquire(job_id, self._preprocess(raw), page, 0.0, {})
+            sequence = self._acquire(job_id, self._preprocess(raw), page, 0.0, {})
+            if sequence is None:
+                return "Scatto non salvato. Controlla lo stato della cattura e riprova."
+            return f"Scatto accodato · {page.name}"
         except Exception as exc:  # noqa: BLE001
             self.on_error(exc)
+            return "Scatto non riuscito. Mostra la schermata PEF e riprova."
