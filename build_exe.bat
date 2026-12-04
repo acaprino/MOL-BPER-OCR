@@ -14,7 +14,7 @@ set "TEMP=%CD%\build\.tmp"
 
 rem ============================================================
 rem Build del pacchetto portable EdgeAgent solo offline (PyInstaller onedir)
-rem Output: dist\EdgeAgent  (da zippare per la consegna)
+rem Output: cartella EdgeAgent e ZIP offline in dist
 rem Include: DINOv3 (page routing) + OCRia-nano + LiLT + detector
 rem Nessuna chiave API, nessuna dipendenza cloud.
 rem ============================================================
@@ -80,40 +80,41 @@ if errorlevel 1 (
 )
 
 :clean_dist
-rem Pulizia della build precedente: evita residui nel pacchetto finale.
-if not exist "dist\EdgeAgent\backup" goto remove_old_dist
-".venv\Scripts\python.exe" -c "from pathlib import Path; import sys; p=Path(r'dist\EdgeAgent\backup'); sys.exit(p.resolve()!=p.absolute() or any(p.iterdir()))"
-if errorlevel 1 (
-    echo [ERRORE] Conserva la cartella dist\EdgeAgent in un altro percorso prima della build: backup contiene dati o non e' accessibile.
+rem Usa una cartella separata se la build precedente contiene dati di recupero.
+set "BUILD_DIST="
+for /f "delims=" %%i in ('.venv\Scripts\python.exe tools\package_portable.py --build-root dist') do set "BUILD_DIST=%%i"
+if not defined BUILD_DIST (
+    echo [ERRORE] Impossibile preparare la cartella di destinazione in dist.
     goto fail
 )
+set "PACKAGE_DIR=%BUILD_DIST%\EdgeAgent"
+echo [INFO] Cartella portable: "%PACKAGE_DIR%"
 
-:remove_old_dist
-if exist "dist\EdgeAgent" rmdir /s /q "dist\EdgeAgent" 2>nul
-if exist "dist\EdgeAgent" (
-    echo [ERRORE] dist\EdgeAgent e' in uso da un altro processo: chiudi EdgeAgent e rilancia.
+if exist "%PACKAGE_DIR%" rmdir /s /q "%PACKAGE_DIR%" 2>nul
+if exist "%PACKAGE_DIR%" (
+    echo [ERRORE] Impossibile liberare "%PACKAGE_DIR%": chiudi EdgeAgent e rilancia.
     goto fail
 )
 
 echo [INFO] Build EdgeAgent solo offline in corso (alcuni minuti: include torch/transformers/onnxruntime)...
-".venv\Scripts\python.exe" -m PyInstaller edge_agent.spec --noconfirm
+".venv\Scripts\python.exe" -m PyInstaller edge_agent.spec --distpath "%BUILD_DIST%" --noconfirm
 if errorlevel 1 (
     echo [ERRORE] Build PyInstaller fallita.
     goto fail
 )
 
 echo [INFO] Copio config, .env locale e asset nella cartella portable...
-copy /y "src\edge-agent\config.ini" "dist\EdgeAgent\config.ini" >nul
+copy /y "src\edge-agent\config.ini" "%PACKAGE_DIR%\config.ini" >nul
 if errorlevel 1 (
     echo [ERRORE] Copia di config.ini fallita.
     goto fail
 )
-xcopy /e /i /y "src\edge-agent\assets" "dist\EdgeAgent\assets" >nul
+xcopy /e /i /y "src\edge-agent\assets" "%PACKAGE_DIR%\assets" >nul
 if errorlevel 1 (
     echo [ERRORE] Copia di assets fallita.
     goto fail
 )
-copy /y "src\edge-agent\defaults\env.template" "dist\EdgeAgent\.env" >nul
+copy /y "src\edge-agent\defaults\env.template" "%PACKAGE_DIR%\.env" >nul
 if errorlevel 1 (
     echo [ERRORE] Copia di env.template fallita.
     goto fail
@@ -121,7 +122,7 @@ if errorlevel 1 (
 
 rem DINOv3 checkpoint and license come from the verified local model directory.
 echo [INFO] Includo il modello DINOv3 nel pacchetto...
-".venv\Scripts\python.exe" "tools\bundle_dinov3.py" "dist\EdgeAgent\models\dinov3"
+".venv\Scripts\python.exe" "tools\bundle_dinov3.py" "%PACKAGE_DIR%\models\dinov3"
 if errorlevel 1 (
     echo [ERRORE] Modello DINOv3 non incluso: esegui python tools\bundle_dinov3.py --download models\dinov3.
     goto fail
@@ -129,7 +130,7 @@ if errorlevel 1 (
 
 rem Modelli offline OCRia-nano + LiLT + detector verificati con SHA-256.
 echo [INFO] Includo i modelli offline OCRia-nano + LiLT nel pacchetto...
-".venv\Scripts\python.exe" "tools\bundle_offline_models.py" "dist\EdgeAgent\models"
+".venv\Scripts\python.exe" "tools\bundle_offline_models.py" "%PACKAGE_DIR%\models"
 if errorlevel 1 (
     echo [ERRORE] Modelli offline non inclusi: esegui 'git lfs pull' e verifica models/ e PP-OCRv6_det_small.onnx.
     goto fail
@@ -140,7 +141,7 @@ set "BUILD_DATE="
 for /f "delims=" %%i in ('.venv\Scripts\python.exe -c "from datetime import date; print(date.today().isoformat())"') do set "BUILD_DATE=%%i"
 if not defined BUILD_DATE set "BUILD_DATE=offline"
 set "ZIP_PATH=dist\EdgeAgent_%BUILD_DATE%_OFFLINE.zip"
-".venv\Scripts\python.exe" "tools\package_portable.py" "dist\EdgeAgent" "%ZIP_PATH%"
+".venv\Scripts\python.exe" "tools\package_portable.py" "%PACKAGE_DIR%" "%ZIP_PATH%"
 if errorlevel 1 (
     echo [ERRORE] Creazione zip fallita.
     goto fail
@@ -148,6 +149,7 @@ if errorlevel 1 (
 
 echo.
 echo [OK] Pacchetto offline pronto: %ZIP_PATH%
+echo      Cartella portable: "%PACKAGE_DIR%"
 echo      Funziona interamente senza rete (DINOv3 + OCRia-nano + LiLT) e non richiede alcuna chiave API.
 set "RC=0"
 goto finish

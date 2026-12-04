@@ -85,6 +85,42 @@ def test_release_zip_ships_the_empty_backup_folder_and_excludes_its_contents(tmp
                    for name in archive.namelist())
 
 
+def test_build_keeps_the_existing_portable_when_it_contains_a_backup(tmp_path: Path) -> None:
+    tool = Path(__file__).resolve().parents[1] / "tools" / "package_portable.py"
+    dist = tmp_path / "dist"
+    previous = dist / "EdgeAgent"
+    backup = previous / "backup" / "sessions-backup.sqlite3"
+    backup.parent.mkdir(parents=True)
+    backup.write_bytes(b"recoverable session")
+    (previous / "EdgeAgent.exe").write_bytes(b"previous build")
+
+    result = subprocess.run([sys.executable, str(tool), "--build-root", str(dist)],
+                            capture_output=True, text=True, check=True)
+    build_root = Path(result.stdout.strip())
+    assert build_root.parent == dist
+    new_app = build_root / "EdgeAgent"
+    new_app.mkdir()
+    (new_app / "EdgeAgent.exe").write_bytes(b"new build")
+    package = dist / "release.zip"
+    subprocess.run([sys.executable, str(tool), str(new_app), str(package)], check=True)
+
+    assert backup.read_bytes() == b"recoverable session"
+    assert (previous / "EdgeAgent.exe").read_bytes() == b"previous build"
+    with ZipFile(package) as archive:
+        assert archive.read("EdgeAgent/EdgeAgent.exe") == b"new build"
+        assert archive.getinfo("EdgeAgent/backup/").is_dir()
+        assert "EdgeAgent/backup/sessions-backup.sqlite3" not in archive.namelist()
+
+
+def test_clean_portable_keeps_the_standard_build_root(tmp_path: Path) -> None:
+    from tools.package_portable import portable_build_root
+
+    dist = tmp_path / "dist"
+    (dist / "EdgeAgent" / "backup").mkdir(parents=True)
+
+    assert portable_build_root(dist) == dist
+
+
 def test_release_zip_stores_trained_model_weights_uncompressed_and_deflates_config(tmp_path: Path) -> None:
     from zipfile import ZIP_DEFLATED, ZIP_STORED
 
