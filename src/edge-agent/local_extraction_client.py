@@ -252,7 +252,7 @@ class LocalExtractionClient(QtCore.QObject):
                 slots[job].add(sequence)
                 if data.startswith(b"P1\n"):
                     pending.append((job, sequence))
-                    number, page, _, view, context, practice = pending_metadata(data)
+                    number, page, _, view, context, practice, _ = pending_metadata(data)
                     page = page or f"pagina {number}"
                 elif data.startswith(b"R1\n"):
                     result = json.loads(data[3:])
@@ -298,12 +298,12 @@ class LocalExtractionClient(QtCore.QObject):
                 if self._closed:
                     return
                 data = self._store.read(f"frame/{job}/{sequence}")
-            image, page_no, page, confidence, view, context, practice = unpack_pending(data)
+            image, page_no, page, confidence, view, context, practice, header = unpack_pending(data)
         except Exception as exc:
             self._queue_state(job, sequence, "storage_error")
             self._report_recovery_failure(exc)
             return
-        self._process_frame(job, image, page_no, page, confidence, "{}", sequence, view, context, practice)
+        self._process_frame(job, image, page_no, page, confidence, "{}", sequence, view, context, practice, header)
 
     def _report_recovery_failure(self, exc: Exception) -> None:
         with self._writer:
@@ -363,12 +363,15 @@ class LocalExtractionClient(QtCore.QObject):
         confidence: float = 0.0,
         fields_json: str = "{}",
         practice_view: str = "",
+        header_signature: str | None = None,
     ) -> int:
         """Enqueue a frame and return its zero-based capture sequence for the job.
 
         Called from the capture QThread; extraction runs on the internal
         daemon pool so the capture loop never waits for extraction. A stopped
         pool raises RuntimeError without emitting frame_queued.
+        `header_signature` is the serialized identity strip of the frame as
+        captured (header_signature.py); it is published with the result.
         """
         # Reserve only accepted slots. A fast completion waits for this lock,
         # so it cannot publish before the sequence has been committed.
@@ -376,6 +379,8 @@ class LocalExtractionClient(QtCore.QObject):
             raise ValueError("Identificativo di sessione non valido.")
         if practice_view not in ("", "list", "detail", "selection", "unknown"):
             raise ValueError("Contesto di navigazione non valido.")
+        if header_signature is not None and not isinstance(header_signature, str):
+            raise ValueError("Impronta della testata non valida.")
         pixels = encode_pixels(img) if self.has_recovery else None
         with self._writer:
             if self._closed or self._pool is None:
@@ -393,7 +398,8 @@ class LocalExtractionClient(QtCore.QObject):
             practice = (engine.confirmed_practice(context, self._completed.get(job_id, {}).get(context))
                         if context is not None else None)
             if pixels is not None:
-                payload = pack_pending(pixels, page_no, page_type, confidence, practice_view, context, practice)
+                payload = pack_pending(pixels, page_no, page_type, confidence, practice_view, context, practice,
+                                       header_signature)
                 self._write(f"frame/{job_id}/{sequence}", payload)
             with self._lock:
                 if self.has_recovery:
@@ -402,6 +408,7 @@ class LocalExtractionClient(QtCore.QObject):
                     accepted = self._pool.submit(
                         self._process_frame, job_id, img, page_no, page_type,
                         confidence, fields_json, sequence, practice_view, context, practice,
+                        header_signature,
                     )
                 if not accepted:
                     raise RuntimeError("Extraction pool has stopped accepting frames")
@@ -424,6 +431,7 @@ class LocalExtractionClient(QtCore.QObject):
         practice_view: str = "",
         context: int | None = None,
         practice: str | None = None,
+        header_signature: str | None = None,
     ) -> None:
         """Pool worker: run the pipeline and publish the result."""
         screen_id = page_type if page_type else f"pagina {page_no}"
@@ -459,6 +467,8 @@ class LocalExtractionClient(QtCore.QObject):
                 result["_practice_number"] = None
                 result["_practice_context_conflict"] = True
             result["_practice_view"] = practice_view
+        if header_signature is not None:
+            result["_header_signature"] = header_signature
         result["_page_type"] = page_type
         result["_page_no"] = page_no
         result["_page_confidence"] = confidence

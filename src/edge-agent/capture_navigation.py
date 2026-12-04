@@ -50,7 +50,7 @@ class CaptureNavigation:
         self.published = 0
         self.ndg: str | None = None
         self.identity_source = "unidentified"
-        self._flow = SelectedPracticeFlow()
+        self._flow = SelectedPracticeFlow(log_refusals=False)
         self._scoped = False
         self._key: str | None = None
         self._case_ndgs: dict[str, str] = {}

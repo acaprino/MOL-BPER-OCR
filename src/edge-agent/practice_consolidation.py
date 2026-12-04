@@ -9,6 +9,7 @@ use their original NDG grouping. Both merge the same fields.
 
 from __future__ import annotations
 
+import logging
 import sys
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
@@ -21,6 +22,10 @@ if not app_paths.is_frozen() and _SRC_DIR not in sys.path:
 
 from extraction.fields import FIELD_KEYS
 from extraction.normalization import is_nullish, normalize_ndg, pick_best, safe_field
+
+from header_signature import HeaderSignature, header_distance, same_practice, signature_from_string
+
+logger = logging.getLogger(__name__)
 
 # ============================================================
 # Record
@@ -103,10 +108,32 @@ def capture_owner_conflicts(frame: dict) -> bool:
     return bool(frame.get("_practice_context_conflict") or (owner and number and owner != number))
 
 
+def _frame_header(frame: dict) -> HeaderSignature | None:
+    """Header signature captured with a frame; None when absent or unreadable."""
+    text = frame.get("_header_signature")
+    if not isinstance(text, str):
+        return None
+    try:
+        return signature_from_string(text)
+    except ValueError:
+        return None
+
+
+def _header_verdict(header: HeaderSignature | None, known: Sequence[HeaderSignature]) -> bool | None:
+    """Compare a frame's header with those of a practice: one "same" outweighs any "different"."""
+    verdicts = [same_practice(header, other) for other in known]
+    if any(verdict is True for verdict in verdicts):
+        return True
+    return False if any(verdict is False for verdict in verdicts) else None
+
+
 class SelectedPracticeFlow:
     """Assign captures to the opened PEF in capture order, including failed slots."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, log_refusals: bool = True) -> None:
+        # Two flows read the same frames (the engine and the capture navigation):
+        # only one logs, so each refusal is counted once in the field measurement.
+        self._log_refusals = log_refusals
         self.number: str | None = None
         self.browsing = False
         self.awaiting_identity = False
@@ -118,6 +145,11 @@ class SelectedPracticeFlow:
         self._conflicts: set[str] = set()
         self._list_rows: dict[str, list[tuple[int, dict]]] = {}
         self._pending: list[tuple[int, dict]] = []
+        # {practice number: {serialized signature: signature}} of the numbered
+        # frames of the current capture context (ADR 0048), and the numbers whose
+        # own frames compared as different: that capture is not pixel-stable.
+        self._headers: dict[str, dict[str, HeaderSignature]] = {}
+        self._unstable_headers: set[str] = set()
         self._ndg: str | None = None
         self.context: int | None = None
         self._context_owner: str | None = None
@@ -147,6 +179,8 @@ class SelectedPracticeFlow:
         self.context = context
         if changed_context:
             self._pending.clear()
+            self._headers.clear()
+            self._unstable_headers.clear()
             self._context_owner = None
             self.context_closed = False
         if view == "unknown":
@@ -224,9 +258,56 @@ class SelectedPracticeFlow:
                 customer = ids.pop()
         self._ndg = self._customers[number] = customer
         earlier = [(seq, row) for seq, row in list_rows if not frame_ndg(row) or frame_ndg(row) == customer]
-        earlier.extend((seq, row) for seq, row in self._pending if row.get("_capture_practice") in (None, number))
+        self._remember_header(number, frame)
+        earlier.extend(self._attachable_pending(number))
         self._pending = []
         return [(number, seq, row) for seq, row in earlier] + [(number, sequence, frame)]
+
+    def _remember_header(self, number: str, frame: dict) -> None:
+        """Keep the header of a numbered frame; two that differ mark the capture as unstable."""
+        header = _frame_header(frame)
+        if header is None:
+            return
+        known = self._headers.setdefault(number, {})
+        text = frame["_header_signature"]
+        if text in known:
+            return
+        if number not in self._unstable_headers and any(
+                same_practice(header, other) is False for other in known.values()):
+            self._unstable_headers.add(number)
+        known[text] = header
+
+    def _attachable_pending(self, number: str) -> list[tuple[int, dict]]:
+        """Pending frames that join `number`, unless their header signature refuses it (ADR 0048).
+
+        "Same" only keeps frames together and "different" only refuses an attachment:
+        on captures resampled between frames a "different" can be wrong, so it never
+        locks, alerts or closes anything, and it is not used at all once two numbered
+        frames of the practice compared as different.
+        """
+        pending = [(seq, row) for seq, row in self._pending if row.get("_capture_practice") in (None, number)]
+        if number in self._unstable_headers:
+            return pending
+        known = tuple(self._headers.get(number, {}).values())
+        headers = [_frame_header(row) for _, row in pending]
+        verdicts = [_header_verdict(header, known) for header in headers]
+        if not any(verdict is False for verdict in verdicts):
+            return pending
+        # Another practice's header was on screen between this practice's frames.
+        # A confirmed frame proves only itself: every other frame of the segment,
+        # with or without a header, may have been taken on the other practice.
+        kept = [item for item, verdict in zip(pending, verdicts) if verdict is True]
+        for (seq, row), header, verdict in zip(pending, headers, verdicts):
+            if verdict is False and self._log_refusals:
+                distances = [header_distance(header, other) for other in known]
+                logger.warning(
+                    "header_signature: frame %s (%r) of context %s not attached, verdict=different "
+                    "distances(line, bar)=%s, segment of %d, %d confirmed frames kept",
+                    seq, row.get("_page_type"), self.context,
+                    [None if pair is None else (round(pair[0], 2), round(pair[1], 2)) for pair in distances],
+                    len(pending), len(kept),
+                )
+        return kept
 
     def _list_capture(self, number: str, ndg: str | None, sequence: int, frame: dict) -> list[tuple[str, int, dict]]:
         if number not in self._customers:

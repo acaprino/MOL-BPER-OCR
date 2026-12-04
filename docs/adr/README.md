@@ -31,6 +31,7 @@
 - [0046 · Isolare il lettore in un processo con concorrenza limitata](0046-processo-locale-di-estrazione.md)
 - [0013 · Pubblicare un prefisso contiguo per sessione](0013-risultati-nell-ordine-di-acquisizione.md)
 - [0043 · Stato della pratica e blocco della cattura](0043-stato-pratica-e-blocco-cattura.md)
+- [0048 · Confrontare la testata della pratica con un’impronta senza OCR](0048-impronta-della-testata.md)
 
 ## Sessione operatore, correzioni ed export
 

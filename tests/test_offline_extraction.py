@@ -148,6 +148,71 @@ def test_extract_practice_number_reads_scrolled_detail_tab_without_header_strip(
     assert oe.extract_practice_number([], lines) == ("52032077", "dettaglio")
 
 
+def test_extract_practice_number_abstains_when_the_header_matches_no_open_tab() -> None:
+    # A header number that is none of the open PEF tabs is a misread digit, not a practice.
+    lines = [
+        _line("DETTAGLIO PRATICA"),
+        _line("PEF 2.0 - Pratica: 51350695"),
+        _line("PEF 2.0 - Pratica: 52032077"),
+        _line("N° Pratica: 51350696"),
+    ]
+
+    assert oe.extract_practice_number([], lines) == (None, None)
+
+
+def test_extract_practice_number_trusts_a_header_far_from_every_open_tab() -> None:
+    # The active practice's own tab may be cut or unread: a header that is no
+    # near-miss of an open tab is not a misread of one, and abstaining would
+    # leave the practice unidentified on every page while the tabs stay open.
+    lines = [
+        _line("DETTAGLIO PRATICA"),
+        _line("PEF 2.0 - Pratica: 52032077"),
+        _line("PEF 2.0 - Pratica: 52102599"),
+        _line("N° Pratica: 51800301"),
+    ]
+
+    assert oe.extract_practice_number([], lines) == ("51800301", "dettaglio")
+
+
+def test_extract_practice_number_trusts_a_header_far_from_the_only_tab_read() -> None:
+    # The tab read may be another practice's while the active one's is unread:
+    # naming it would put the active practice's fields in another row.
+    lines = [
+        _line("DETTAGLIO PRATICA"),
+        _line("PEF 2.0 - Pratica: 52032077"),
+        _line("N° Pratica: 51800301"),
+    ]
+
+    assert oe.extract_practice_number([], lines) == ("51800301", "dettaglio")
+
+
+def test_extract_practice_number_prefers_the_only_tab_to_a_header_one_digit_away() -> None:
+    lines = [
+        _line("DETTAGLIO PRATICA"),
+        _line("PEF 2.0 - Pratica: 51350695"),
+        _line("N° Pratica: 51350696"),
+    ]
+
+    assert oe.extract_practice_number([], lines) == ("51350695", "dettaglio")
+
+
+def test_extract_practice_number_abstains_when_the_split_header_matches_no_open_tab() -> None:
+    lines = [
+        _line("DETTAGLIO PRATICA"),
+        _line("PEF 2.0 - Pratica: 51350695"),
+        _line("PEF 2.0 - Pratica: 52032077"),
+        _line("N° Pratica:"),
+        _line("51350696"),
+    ]
+    words = [
+        _word("N°", 10, 40, 26, 54, row=1),
+        _word("Pratica:", 28, 40, 74, 54, row=1),
+        _word("51350696", 80, 40, 140, 54, row=1),
+    ]
+
+    assert oe.extract_practice_number(words, lines) == (None, None)
+
+
 def test_extract_practice_number_ignores_inactive_pef_tab_on_elenco_screen() -> None:
     # Real BPER Elenco screens can show an inactive PEF 2.0 tab for another practice.
     lines = [_line("Elenco Pratiche"), _line("PEF 2.0 - Pratica: 99999999")]
