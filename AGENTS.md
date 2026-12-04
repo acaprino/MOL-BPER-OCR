@@ -499,6 +499,7 @@ Called out individually, because the filename alone does not tell you:
   closed without network calls or API-key prompts. Must run *before* `ui.main_window` is
   imported (Constraint 3).
 - `frame_normalize.py` -- reframes a full-monitor grab onto the app window (Constraint 13).
+- `header_signature.py` -- OCR-free fingerprint of the practice identity strip, computed on the raw normalized frame: "same" keeps a capture context, "different" only refuses an attachment (ADR 0048).
 - `page_classifier.py` -- the shipped prototypes record their `embedding_geometry()`; the app refuses
   prototypes of another geometry (changed ROI, resize, model or scoring rule) instead of silently
   mismatching them, and `tools/build_prototypes.py` must rebuild them.

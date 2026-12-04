@@ -22,6 +22,7 @@ from llm_router import PageRouter, MLPageRouter, RouterResult  # type: ignore
 from .base_capture_worker import BaseCaptureWorker
 from capture_navigation import CaptureNavigation
 from frame_normalize import CaptureWindow, UNCHANGED, capture_window, find_window_rect, normalize_frame
+from header_signature import HeaderSignature, header_signature, same_practice, signature_to_string
 from image_ops import preprocess_for_ocr
 import app_paths
 from page_registry import PageDef, PageRegistry
@@ -86,6 +87,19 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._active_job: Optional[str] = None
         self._last_submitted_sequence = -1
         self._requires_selection = True
+        # Unrecognized frames (a page still loading) seen since the last acquisition.
+        # Alone they ask for a selection too, unless the next detail shows the same
+        # header as an unbroken chain of headers of this context (ADR 0048). Every
+        # other reason sets _requires_selection and prevails.
+        self._unrecognized_since_acquisition = False
+        # Header of the last acquisition, and whether every acquisition of the current
+        # context showed a header proven the same as the one before it. Only such a
+        # chain keeps the context across unrecognized frames: a frame without a
+        # header (scrolled, tooltip) could belong to another practice's tab.
+        self._context_header: HeaderSignature | None = None
+        self._context_header_chain = False
+        # Header of the raw frame handed to _acquire(), taken before OCR preprocessing.
+        self._frame_header: HeaderSignature | None = None
         self._selection_sequence = -1
         self._source_context: tuple | None = None
         # Window where the flow was last seen. It outlives context interruptions
@@ -259,10 +273,14 @@ class BPERCaptureWorker(BaseCaptureWorker):
         """Successfully extracted variants of the last identified practice."""
         return self._navigation.captured
 
+    def _selection_pending(self) -> bool:
+        """The next detail is expected to open a selection, for any reason."""
+        return self._requires_selection or self._unrecognized_since_acquisition
+
     def _awaiting_selection(self, page: PageDef | None) -> bool:
         return (
             self._context_interrupted or self._selection_sequence >= self._navigation.published
-            or bool(self._tracks_selection and self._requires_selection and page
+            or bool(self._tracks_selection and self._selection_pending() and page
                     and self._navigation.practice_view(page) == "detail")
         )
 
@@ -432,7 +450,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         # A newer screen can invalidate the visit without opening a new practice context.
         active_context_changed = (
             self._tracks_selection and self._selection_sequence >= 0
-            and not self._context_interrupted and not self._requires_selection
+            and not self._context_interrupted and not self._selection_pending()
             and ((owner_changed and capture_context == self._selection_sequence)
                  or self._navigation.context_closed_for(self._selection_sequence))
         )
@@ -542,6 +560,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._last_grab_at = None
         self._context_interrupted = False
         self._requires_selection = True
+        self._unrecognized_since_acquisition = False
+        self._context_header = self._frame_header = None
+        self._context_header_chain = False
         self._selection_sequence = (
             sequence if self._tracks_selection and not self._rechecking_after_lock and sequence >= navigation.published else -1
         )
@@ -654,6 +675,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             candidate = self._stability_label()
             if not self._window_partial and candidate is not None and self._tracker.candidate == candidate:
                 if self._tracker.confirm(time.time()) is not None:
+                    self._frame_header = self._header_of(raw)
                     self._handle_stable_view(job_id, self._preprocess(raw))
                 return
 
@@ -667,8 +689,11 @@ class BPERCaptureWorker(BaseCaptureWorker):
         if self._stop_requested:
             return
         page = self.registry.resolve(label)
-        if self._tracks_selection and (page is None or self._navigation.practice_view(page) in {"list", "unknown"}):
-            self._requires_selection = True
+        if self._tracks_selection:
+            if page is None:
+                self._unrecognized_since_acquisition = True
+            elif self._navigation.practice_view(page) in {"list", "unknown"}:
+                self._requires_selection = True
         self._last_routed_page = page
         self._last_route_score = score
         self._last_route_fields = fields
@@ -706,6 +731,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             )
 
         if ready is not None:
+            self._frame_header = self._header_of(raw)
             self._handle_stable_view(job_id, self._preprocess(raw))
 
     def _remember_flow_source(self) -> None:
@@ -753,6 +779,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
     def _acquire(self, job_id: str, img: Image.Image, page: PageDef, score: float, fields: dict) -> None:
         """Record acceptance; only the matching completion confirms extraction."""
+        # The header belongs to this frame only: a later call must not reuse it.
+        header, self._frame_header = self._frame_header, None
         if self._stop_requested or self._capture_lock is not None:
             return
         view = self._navigation.practice_view(page) if self._tracks_selection else ""
@@ -772,20 +800,33 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._visit_pending = None
         self._completed_sequence = None
         self._ignored_visit_sequence = None
+        same_header = same_practice(header, self._context_header)
         if view == "list":
             self._requires_selection = True
         elif view == "detail" and self._requires_selection:
             view = "selection"
-        sequence = self._upload_page(job_id, img, page, score, fields, view)
+        elif view == "detail" and self._unrecognized_since_acquisition and not (
+            same_header is True and self._context_header_chain and not self._context_interrupted
+        ):
+            # Only a header proven to be the one already acquired keeps the context
+            # across unrecognized frames; "different" or "not comparable" opens a selection.
+            view = "selection"
+        sequence = self._upload_page(job_id, img, page, score, fields, view, header)
         if sequence is None:
             self._visit_status = "error"
             self._restart_stability(page)
             self._emit_navigation()
             return
+        self._unrecognized_since_acquisition = False
         if view == "selection":
             self._selection_sequence = sequence
             self._requires_selection = False
             self._context_interrupted = False
+            self._context_header_chain = header is not None
+        else:
+            # A list, a frame without a header or one not proven the same ends the chain.
+            self._context_header_chain = self._context_header_chain and same_header is True
+        self._context_header = header
         self._pending_captures[(job_id, sequence)] = (self._visit_sequence, page)
         self._last_submitted_sequence = sequence
         self._visit_pending = sequence
@@ -1091,6 +1132,13 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 f"[Inquadratura] {strategy}: {w}x{h} → {fw}x{fh}"
             )
 
+    def _header_of(self, raw: Image.Image) -> HeaderSignature | None:
+        """Header signature of the normalized raw frame; best-effort, never of the OCR image."""
+        try:
+            return header_signature(raw)
+        except Exception:  # noqa: BLE001
+            return None
+
     def _preprocess(self, img: Image.Image) -> Image.Image:
         """Applica il preprocess OCR (scala, unsharp, contrasto); best-effort."""
         try:
@@ -1182,6 +1230,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         confidence: float = 0.0,
         fields: Optional[dict] = None,
         view: str = "",
+        header: HeaderSignature | None = None,
     ) -> Optional[int]:
         """Return the accepted capture sequence, or None when enqueue failed."""
         if page.order > 0:
@@ -1199,6 +1248,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
                     confidence=confidence,
                     fields_json=json.dumps(fields or {}),
                     **({"practice_view": view} if view else {}),
+                    **({"header_signature": signature_to_string(header)} if header is not None else {}),
                 )
                 self.tick.emit(f"📤 In coda per estrazione: {filename}")
                 return sequence
@@ -1260,6 +1310,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._is_duplicate_frame(raw)
             self._last_route_result = None
             self._manual_route = True
+            self._frame_header = self._header_of(raw)
             self._acquire(job_id, self._preprocess(raw), page, 0.0, {})
         except Exception as exc:  # noqa: BLE001
             self.on_error(exc)

@@ -227,6 +227,29 @@ def test_capture_ownership_survives_restart_while_another_practice_is_open(
         resumed.shutdown()
 
 
+def test_header_signature_of_a_pending_frame_survives_restart(tmp_path: Path) -> None:
+    release = threading.Event()
+
+    class Held(SyntheticExtraction):
+        def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
+            assert release.wait(15)
+            return super().extract_from_image(img, screen_id)
+
+    directory = tmp_path / "recovery"
+    client = LocalExtractionClient(pipeline=Held(), recovery_dir=directory)
+    try:
+        client.ingest_frame("job", Image.new("L", (5, 5), 7), page_type="Fidi",
+                            practice_view="selection", header_signature="hs1.sintetica")
+    finally:
+        client.shutdown()
+        release.set()
+    resumed = LocalExtractionClient(pipeline=SyntheticExtraction(), recovery_dir=directory)
+    try:
+        assert wait_results(resumed, "job", 1)[0]["_header_signature"] == "hs1.sintetica"
+    finally:
+        resumed.shutdown()
+
+
 def test_failed_checkpoint_does_not_acknowledge_frame(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from recovery_store import RecoveryStore
 
