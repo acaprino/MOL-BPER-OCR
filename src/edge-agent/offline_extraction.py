@@ -76,6 +76,8 @@ NOT_BPER_STATUS = "NOT_BPER"
 _PRACTICE_TAB_RE = re.compile(r"pef\s*2[\.,]?0?\s*[-–—]\s*pratica\s*:?\s*(\d{5,12})\b", re.IGNORECASE)
 _PRACTICE_HEADER_RE = re.compile(r"n[°º\.\s]*pratica\s*:?\s*(\d{5,12})\b", re.IGNORECASE)
 _PRACTICE_HEADER_LABEL_RE = re.compile(r"n[°º\.\s]*pratica\s*:?\s*$", re.IGNORECASE)
+# A header within this many digit edits of an open tab is taken for a misread of it.
+_MAX_MISREAD_EDITS = 2
 _DETAIL_MARKERS = (
     "dettaglio pratica",
     "tipo pratica",
@@ -432,13 +434,29 @@ def _detail_practice_number(
 
     if header_number and (not tab_numbers or header_number in tab_numbers):
         return header_number
+    # A header far from every tab read is no misread of one: the active
+    # practice's own tab was cut or unread, and the tabs read may be others.
+    if header_number and all(_digit_edits(header_number, tab) > _MAX_MISREAD_EDITS for tab in tab_numbers):
+        return header_number
     # Single open PEF tab on a confirmed detail page has a larger font than the
     # context strip (less prone to 7px digit noise) and identifies the open file.
     if len(tab_numbers) == 1:
         return tab_numbers[0]
-    # Several open tabs and a header that matches none of them is a misread
-    # header: abstain instead of naming a practice that is not open.
+    # Several open tabs and a header that is a near-miss of one of them is a
+    # misread header: abstain instead of naming a practice that is not open.
     return None
+
+
+def _digit_edits(first: str, second: str) -> int:
+    """Levenshtein distance between two digit strings (substitutions, drops, additions)."""
+    previous = list(range(len(second) + 1))
+    for index, char in enumerate(first, 1):
+        current = [index]
+        for other_index, other in enumerate(second, 1):
+            current.append(min(previous[other_index] + 1, current[other_index - 1] + 1,
+                               previous[other_index - 1] + (char != other)))
+        previous = current
+    return previous[-1]
 
 
 def _elenco_practice_number(words: Sequence[dict[str, Any]]) -> str | None:

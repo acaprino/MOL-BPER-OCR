@@ -102,7 +102,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._frame_header: HeaderSignature | None = None
         self._selection_sequence = -1
         self._source_context: tuple | None = None
-        # Window where the flow was last seen. It outlives context interruptions
+        # Window (hwnd, pid) where the flow was last seen. It outlives context interruptions
         # and locks: those are exactly when the operator has switched away.
         self._flow_source: tuple | None = None
         self._last_grab_at: float | None = None
@@ -734,15 +734,20 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._frame_header = self._header_of(raw)
             self._handle_stable_view(job_id, self._preprocess(raw))
 
-    def _remember_flow_source(self) -> None:
+    def _source_window(self) -> tuple | None:
+        """(hwnd, pid) of the window in front; its title follows the page shown and is left out."""
         identity = self._source_context[2] if self._source_context else None
-        if identity is not None:
-            self._flow_source = identity
+        return identity[:2] if identity is not None else None
+
+    def _remember_flow_source(self) -> None:
+        window = self._source_window()
+        if window is not None:
+            self._flow_source = window
 
     def _shows_another_window(self) -> bool:
         """The frame comes from a known window that is not the one showing the flow."""
-        identity = self._source_context[2] if self._source_context else None
-        return identity is not None and self._flow_source is not None and identity != self._flow_source
+        window = self._source_window()
+        return window is not None and self._flow_source is not None and window != self._flow_source
 
     def _stability_label(self) -> str | None:
         # A paused frame never becomes a stable view, whatever reason came with it.
@@ -788,8 +793,6 @@ class BPERCaptureWorker(BaseCaptureWorker):
             if view != "detail" or self._selection_sequence >= self._navigation.published:
                 return
             view = "selection"
-        # A manual shot names the flow window even where the router saw no page.
-        self._remember_flow_source()
         # A stable retry must retain this capture's selection and metadata,
         # including a manual page override of the previous router answer.
         self._last_routed_page = page
@@ -818,6 +821,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._emit_navigation()
             return
         self._unrecognized_since_acquisition = False
+        # An accepted shot names the flow window even where the router saw no page.
+        self._remember_flow_source()
         if view == "selection":
             self._selection_sequence = sequence
             self._requires_selection = False
