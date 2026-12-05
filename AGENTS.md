@@ -636,6 +636,17 @@ Not yet implemented:
 - CI/CD -- no pipeline configured
 - Docker -- no containerization
 
+## Only drive D (the owner's absolute rule)
+
+- Work only on drive D: the repository, scratch and temporary files, logs, caches, virtual environments,
+  downloads, test and measurement outputs. Never create, build or leave a file on drive C.
+- When a tool would write to C (its temporary directory, cache or state), point it at D first, for example
+  with `TMP`/`TEMP` or the tool's own setting. A tool, plugin or workflow that can only write to C is not used
+  for this project: say so to the owner instead.
+- Files already put on C by work on this project are deleted, after looking at them. Credentials and
+  configuration the owner set up there (for example Modal's) stay.
+- This holds for every agent and every subagent, as the rule on compiling does.
+
 ## Nothing is compiled on this machine (the owner's absolute rule)
 
 - Never compile, build, lint or run a test that needs a build on this machine: no `cargo`, `tauri`, `tsc`, `vite build`,
