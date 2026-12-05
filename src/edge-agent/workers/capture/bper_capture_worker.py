@@ -28,6 +28,8 @@ import app_paths
 from page_registry import PageDef, PageRegistry
 from practice_consolidation import capture_owner_conflicts
 from stability import StabilityTracker
+from page_classifier import shows_nothing
+from text_views import FIDI_PAGE, FIDI_SCREENS
 from window_finder import edges_hold
 
 logger = logging.getLogger(__name__)
@@ -117,7 +119,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._last_route_reason: Optional[str] = None
         self._last_route_result: Optional[RouterResult] = None
         self._manual_route = False
-        self._pending_captures: dict[Tuple[str, int], Tuple[int, PageDef]] = {}
+        # Per capture: its visit, its page and whether the reader names its view from the text (ADR 0050).
+        self._pending_captures: dict[Tuple[str, int], Tuple[int, PageDef, bool]] = {}
         self._recovers_navigation = callable(getattr(api_client, "navigation_decisions", None))
         self._result_connected = api_client is not None and hasattr(api_client, "result_ready")
         if self._result_connected:
@@ -167,8 +170,12 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._cached_window_within_os: Optional[bool] = None
         self._cached_window_partial: bool = False
         self._cached_window_clipped_sides: Tuple[str, ...] = ()
+        self._cached_window_rejected: bool = False  # found but no page: changed pixels need a fresh search
         self._window_partial: bool = False
         self._window_clipped_sides: Tuple[str, ...] = ()
+        # The last grab found no BPER window: framing left the whole monitor (UNCHANGED, ADR 0050).
+        self._unframed: bool = False
+        self._framing_paused: bool = False  # paused for no window or a blank one: the next frame resumes the visit
         self._last_localization_sig: Optional[Tuple[Any, ...]] = None
 
         # Ultimo esito di routing, per acquisire su conferma senza re-interrogare
@@ -383,7 +390,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         """Cross-thread entry point: enqueue only, including very fast completions."""
         self._commands.put(("result", (
             job_id, result.get("_capture_sequence"), result.get("_status"), capture_owner_conflicts(result),
-            bool(result.get("_practice_context_conflict")), result.get("_capture_context"),
+            bool(result.get("_practice_context_conflict")), result.get("_capture_context"), result.get("_page_type"),
         )))
 
     def _drain_commands(self) -> bool:
@@ -437,7 +444,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
     def _complete_capture(
         self, job_id: str, sequence: Optional[int], status: Optional[str], owner_changed: bool,
-        source_conflict: bool = False, capture_context: int | None = None,
+        source_conflict: bool = False, capture_context: int | None = None, page_type: str | None = None,
     ) -> None:
         """An old completion cannot change the pending state of a newer visit."""
         if sequence is None or job_id != self._active_job:
@@ -478,7 +485,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             # A pre-crash frame can advance the prefix but cannot confirm this monitor visit.
             self._emit_navigation()
             return
-        _, page = pending
+        _, page, _ = pending
         if status == "NOT_BPER":
             if current and self._has_live_practice():
                 self._lock_capture("Vista fuori dal flusso", "La schermata letta non appartiene all’applicativo previsto.")
@@ -508,11 +515,16 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._emit_navigation()
             return
         self._consecutive_extraction_errors = 0
+        # The reader names a Gestione Fidi view from its text (ADR 0050).
+        read = self.registry.resolve(page_type) if page_type and page_type != page.name else None
+        page = read or page
         # ANCHOR_UNCERTAIN can contain useful fields from pages without an NDG.
         if current:
             self._visit_pending = None
             self._visit_status = "captured"
             self._completed_sequence = sequence
+            if read is not None:
+                self._last_routed_page = read
         self.tick.emit(f"✅ Estrazione completata per «{page.name}»")
         self._emit_navigation()
 
@@ -595,6 +607,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._cached_window_within_os = None
         self._cached_window_partial = False
         self._cached_window_clipped_sides = ()
+        self._cached_window_rejected = False
         self._window_partial = False
         self._window_clipped_sides = ()
 
@@ -656,6 +669,14 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._camera_unavailable = False
         if self._stop_requested:
             return
+        if self._unframed or shows_nothing(raw):
+            # Before dedup: a maximized window that lost its rectangle shows the same pixels as the routed frame, and
+            # a blank one (a page still loading) would open a visit that the same page, back, opens again.
+            self._wait_for_bper_window()
+            return
+        if self._framing_paused:  # the window is back: the visit it showed goes on
+            self._framing_paused = False
+            self._process_state = "active"
 
         if self._observe_frame(raw) or recovering_camera:
             self._emit_navigation()
@@ -737,6 +758,19 @@ class BPERCaptureWorker(BaseCaptureWorker):
         if ready is not None:
             self._frame_header = self._header_of(raw)
             self._handle_stable_view(job_id, self._preprocess(raw))
+
+    def _wait_for_bper_window(self) -> None:
+        """A monitor frame without the BPER window, or a blank one, is never routed (ADR 0050): capture pauses.
+
+        Unseen, the operator may open another practice, so the gap counts as an unrecognized frame (ADR 0048).
+        """
+        if self._tracks_selection:
+            self._unrecognized_since_acquisition = True
+        # The visit keeps its status: the same pixels back are the same visit, pending or captured.
+        self._process_state = "paused"
+        self._framing_paused = True
+        self._tracker.reset()
+        self._emit_navigation()
 
     def _source_window(self) -> tuple | None:
         """(hwnd, pid) of the window in front; its title follows the page shown and is left out."""
@@ -836,7 +870,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             # A list, a frame without a header or one not proven the same ends the chain.
             self._context_header_chain = self._context_header_chain and same_header is True
         self._context_header = header
-        self._pending_captures[(job_id, sequence)] = (self._visit_sequence, page)
+        self._pending_captures[(job_id, sequence)] = (self._visit_sequence, page, self._reads_view_from_text(page))
         self._last_submitted_sequence = sequence
         self._visit_pending = sequence
         self._visit_status = "pending"
@@ -1004,6 +1038,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             img, strategy = normalize_frame(
                 img, mon, lambda: self._window_rect(after), content_locator=locator
             )
+            self._unframed = strategy == UNCHANGED
             self._announce_framing(strategy, full_size, img.size)
             self._mark_capture_recovered()
             return img
@@ -1031,7 +1066,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 self._window_clipped_sides = self._cached_window_clipped_sides
                 return cached
             verify = getattr(self.router, "verify_window", None)
-            if edges_hold(frame, cached) and callable(verify):
+            if not self._cached_window_rejected and edges_hold(frame, cached) and callable(verify):
                 verdict = verify(crop)
                 if verdict is not None and getattr(verdict, "label", None) is not None:
                     self._cached_window_crop_hash = crop_hash
@@ -1064,6 +1099,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._cached_window_within_os = within_os_window
             self._cached_window_partial = partial
             self._cached_window_clipped_sides = clipped_sides
+            self._cached_window_rejected = location.page is None
             self._window_partial = partial
             self._window_clipped_sides = clipped_sides
         return location.rect
@@ -1101,10 +1137,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
         """Dichiara nel feed quale strategia ha inquadrato il frame.
 
         Una volta sola per strategia: a 3 FPS una riga per frame seppellirebbe il
-        log. UNCHANGED e' l'unica che vale un avviso, perche' significa che al
-        classificatore arriva un monitor intero mentre i prototipi sono
-        screenshot di finestra, ed e' un fallimento che altrimenti si legge solo
-        come pagina sbagliata con punteggio mediocre.
+        log. UNCHANGED e' l'unica che vale un avviso: un monitor intero senza la
+        finestra BPER non va al riconoscimento (ADR 0050), quindi la cattura
+        automatica resta sospesa finche' la finestra non torna inquadrata.
         """
         if strategy == self._last_framing_strategy:
             return
@@ -1118,18 +1153,18 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 detail = f"Nessuna finestra col titolo «{title_filter}»"
                 alert_msg = (
                     f"Nessuna finestra «{title_filter}» trovata sul monitor: "
-                    "il riconoscimento automatico può risultare impreciso."
+                    "la cattura automatica è sospesa finché la finestra non torna visibile."
                 )
             else:
                 detail = "Nessuna finestra applicativa rilevata sul monitor"
                 alert_msg = (
                     "Nessuna finestra applicativa rilevata sul monitor: "
-                    "il riconoscimento automatico può risultare impreciso."
+                    "la cattura automatica è sospesa finché la finestra non torna visibile."
                 )
             self.tick.emit(
                 f"⚠️ Inquadratura non normalizzata (unchanged): il frame resta {w}x{h}. "
-                f"{detail} e nessuno sfondo uniforme attorno: il riconoscimento pagina lavora "
-                "fuori distribuzione e sbaglierà."
+                f"{detail} e nessuno sfondo uniforme attorno: la cattura automatica è sospesa "
+                "finché la finestra non torna inquadrata."
             )
             self.alert.emit(
                 "framing_unchanged",
@@ -1206,14 +1241,15 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 res = self.router.route(img)
             self._last_route_result = res
             if res.page_type:
-                resolved = self.registry.resolve(res.page_type)
+                label = self._page_for_reader(res.page_type)
+                resolved = self.registry.resolve(label)
                 if resolved is None:
                     return None, float(res.confidence), {}
                 self._last_router_error = None
                 self.tick.emit(
                     f"[Router] Riconosciuta: «{resolved.name}» (score={res.confidence:.3f})"
                 )
-                return res.page_type, float(res.confidence), dict(res.fields or {})
+                return label, float(res.confidence), dict(res.fields or {})
             reason = getattr(res, "reason", None)
             self._last_route_reason = reason
             if reason and reason not in self._PAUSE_REJECT_REASONS and reason != self._last_router_error:
@@ -1225,10 +1261,20 @@ class BPERCaptureWorker(BaseCaptureWorker):
         label, score = self.classifier.classify(img) if self.classifier else (None, 0.0)
         self._last_route_result = RouterResult(label, float(score or 0.0), {})
         if label is not None:
+            label = self._page_for_reader(label)
             resolved = self.registry.resolve(label)
             shown = resolved.name if resolved else label
             self.tick.emit(f"[ML] Riconosciuta: «{shown}» (score={score:.3f})")
         return label, float(score or 0.0), {}
+
+    def _reads_view_from_text(self, page: PageDef) -> bool:
+        """An automatic Gestione Fidi capture: the reader names its view; a manual shot keeps the operator's."""
+        return page.template == FIDI_PAGE and not self._manual_route
+
+    def _page_for_reader(self, label: str) -> str:
+        """Gestione Fidi and its tooltips are one page for the router; the reader names the view from its text."""
+        page = self.registry.resolve(label)
+        return FIDI_PAGE if page is not None and page.template in FIDI_SCREENS.values() else label
 
     # ------------------------------------------------------------------ upload
 
@@ -1259,6 +1305,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
                     fields_json=json.dumps(fields or {}),
                     **({"practice_view": view} if view else {}),
                     **({"header_signature": signature_to_string(header)} if header is not None else {}),
+                    # A view chosen by hand keeps its name (ADR 0050).
+                    **({"view_from_text": True} if self._reads_view_from_text(page) else {}),
                 )
                 self.tick.emit(f"📤 In coda per estrazione: {filename}")
                 return sequence
@@ -1308,7 +1356,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 self._pending_captures.get((job_id, self._visit_pending))
                 if self._visit_pending is not None else None
             )
-            if pending is not None and pending[1].name == page.name:
+            # A capture whose view the text will name does not hold the operator's choice of that view.
+            if pending is not None and pending[1].name == page.name and not pending[2]:
                 return f"Vista già in coda · {page.name}"
             # Seed the same frame reference used by automatic confirmation.
             # The first manual shot may precede any automatic routing attempt.

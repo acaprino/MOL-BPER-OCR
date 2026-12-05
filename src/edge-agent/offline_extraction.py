@@ -47,6 +47,8 @@ from training.evaluation import decode_fields  # noqa: E402
 from training.model import predict as lilt_predict  # noqa: E402
 from training.schema import field_role  # noqa: E402
 
+from text_views import fidi_screen  # noqa: E402
+
 # ============================================================
 # Constants & artifact integrity contract
 # ============================================================
@@ -898,7 +900,7 @@ class OfflineExtractionPipeline:
             lilt_ms = round((time.perf_counter() - lilt_started) * 1000)
 
         total_ms = round((time.perf_counter() - started) * 1000)
-        return build_extraction_result(
+        result = build_extraction_result(
             screen_id,
             decoded,
             _role_confidences(predicted_roles, probabilities),
@@ -909,3 +911,6 @@ class OfflineExtractionPipeline:
             lilt_ms=lilt_ms,
             model_name=self._model_name,
         )
+        # The client reads it only for a frame captured as Gestione Fidi (ADR 0050).
+        result["_fidi_view"] = fidi_screen(lines)
+        return result

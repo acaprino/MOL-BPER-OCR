@@ -6,6 +6,98 @@ Il corpus `emulator-hd-v1` contiene PNG da **1912 × 1012** per il PEF e da
 dell'emulatore. Ogni pratica sintetica appartiene a un solo gruppo. Le registrazioni
 sono fonti per lo sviluppo e la verifica di fedeltà dell'emulatore.
 
+## Qualsiasi risoluzione e dimensione di finestra
+
+L'edge-agent deve funzionare a qualsiasi risoluzione del monitor e con qualsiasi
+dimensione della finestra del browser, massimizzata o no
+([ADR 0049](../../docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md)).
+`emulator-hd-v1` ha una sola dimensione PEF: nessun modello addestrato su questo corpus
+è verificato per il requisito, e il router non lo soddisfa. Il 4 dicembre 2026 ha rifiutato
+Gestione Fidi e scambiato la variante dell'Elenco in Chrome massimizzato su un
+monitor 1920 × 1200.
+
+Un nuovo dataset contiene ogni vista e ogni negativo a più dimensioni, impaginate dal
+browser e mai ridimensionate. Le misure si leggono per forma e per fascia di larghezza
+e di proporzione, partendo dalla colonna di controllo 1912 × 1012.
+
+### Etichette 7 e 8 dei corpus catturati prima del 4 dicembre 2026
+
+Fino al 4 dicembre 2026 l'emulatore dava le viste 7 e 8 alle prime due righe delle
+Garanzie. La [guida](../../docs/guida-pef.md#27-fidi-e-garanzie) le definisce dal testo:
+7 è il tooltip di CONSAP DR BIS, 8 quello di IPOTECA, in qualunque riga. `emulator-hd-v1`,
+`emulator-shapes-v1`, `emulator-shapes-v2` ed `emulator-shapes-train-v1` sono stati catturati
+con la regola vecchia. I valori dei campi sono giusti, ma i nomi delle viste 7 e 8 sono
+sbagliati quando la prima garanzia non è CONSAP DR BIS. Nel catalogo predefinito
+dell'emulatore succede in 69 pratiche inventate su 78. Lo stesso vale per la testa del
+router distribuita e per ogni misura per vista fatta su questi corpus. Una nuova cattura va
+in una nuova radice versionata, mai in una di queste.
+
+Fotogrammi con etichetta 7 o 8, per corpus. Nessun fotogramma passa da 8 a 7. Le
+etichette corrette sono nella radice `labels-7-8-v1` del volume: un manifest per corpus,
+ricavato dai valori del DOM di quel corpus. I lettori le applicano solo se le ricevono
+(`read_shape_corpus(root, labels=...)`, `routing_examples(screens, labels=...)`). Senza
+manifest leggono le etichette per riga.
+
+| Corpus | Gruppo | Da 7 a 8 | Tooltip senza campo | Etichetta giusta |
+|---|---|---:|---:|---:|
+| `emulator-hd-v1` | addestramento | 83 | 33 | 55 |
+| `emulator-hd-v1` | controllo | 8 | 1 | 13 |
+| `emulator-hd-v1` | test | 10 | 3 | 7 |
+| `emulator-shapes-v1` | controllo | 88 | 11 | 143 |
+| `emulator-shapes-v1` | test | 110 | 33 | 77 |
+| `emulator-shapes-v2` | controllo | 128 | 16 | 208 |
+| `emulator-shapes-v2` | test | 160 | 48 | 112 |
+| `emulator-shapes-train-v1` | addestramento | 1.586 | 655 | 1.029 |
+
+Il desktop chiede al router solo la pagina Gestione Fidi e legge le viste da 5 a 8 dal
+testo del tooltip ([ADR 0050](../../docs/adr/0050-vista-gestione-fidi-letta-dal-testo.md),
+proposto). Il riconoscimento della pagina non dipende dalle etichette 7 e 8.
+
+### Set per forma di finestra
+
+Due radici del volume `ocria-nano-train` contengono le pratiche di `emulator-hd-v1`
+catturate a più dimensioni, con i valori attesi dei campi. Ogni radice ha il suo marcatore
+e la cattura rifiuta di sovrascriverla.
+
+| Radice | Pratiche | Contenuto |
+|---|---|---|
+| `emulator-shapes-v2` | controllo e test | 13 forme nominate, 3 dimensioni casuali per pratica (90), la Home in ogni dimensione |
+| `emulator-shapes-train-v1` | addestramento | le stesse forme, 3 dimensioni casuali per pratica (360), anche scorse fino in fondo, 377 Home |
+| `emulator-shapes-control-random-v1` | controllo | 6 dimensioni casuali per pratica (90, 18 per fascia di larghezza e 30 per fascia di proporzione), la colonna 1912 × 1012, la Home in ogni forma, viste 7 e 8 dal testo |
+| `emulator-shapes-control-small-v1` | controllo | 3 dimensioni casuali per pratica sotto i 1400 px di larghezza (45, da 1029 a 1397 px), la colonna 1912 × 1012, la Home in ogni forma, viste 7 e 8 dal testo. Serve alla fascia sotto i 1400 px, che nel gruppo di test di `emulator-shapes-v2` ha solo 17 viste |
+| `emulator-shapes-test-random-v1` | test, letto una volta | come il controllo, con altre 90 dimensioni; il lettore lo apre solo con `unseal=True`. Misura unica del candidato congelato il 5 dicembre 2026 (ADR 0050): 724 viste su 733, la cella più bassa al 98,34 %. Non va più usato per scegliere o tarare |
+
+Le dimensioni casuali vanno da 1024 a 3840 px di larghezza e da 600 a 2100 di altezza,
+con proporzioni tra 1,2 e 2,6. Le estrae un seme ricavato dalla pratica. Il lettore
+`tools/window_shape_corpus.py` conta come vista 1 l'Elenco che entra intero, uguale
+alle colonne estese, e scarta i tooltip identici alla pagina sotto, elencandoli.
+
+Ogni comando parte con `.\.venv\Scripts\python.exe -m modal run` dalla radice del progetto.
+Ogni cattura ha una prova breve (`shapes-smoke`, `shapes-train-smoke`) da lanciare prima.
+
+| Passo | Comando |
+|---|---|
+| Cattura controllo e test | `tools/modal_synth_retrain.py --stage shapes-capture` |
+| Cattura addestramento | `tools/modal_synth_retrain.py --stage shapes-train-capture` |
+| Router distribuito, per forma | `tools/modal_shape_routing.py` |
+| Lettura dei campi distribuita, per forma | `tools/modal_shape_extraction.py` |
+| Testa del router: scelta sul controllo | `tools/modal_train_shape_router.py::main` |
+| Curva per numero di dimensioni casuali | `tools/modal_train_shape_router.py::curve` |
+| Candidato nel router del desktop, sul controllo | `tools/modal_train_shape_router.py::check --candidate <nome> --rule split` |
+| Tempo per fotogramma | `tools/modal_train_shape_router.py::timing` |
+| Misura unica sul test del candidato congelato | `tools/modal_train_shape_router.py::freeze --candidate <nome> --rule split` |
+| Cattura del lotto di controllo sotto i 1400 px | `tools/modal_synth_retrain.py --stage lot-control-small-capture` (prova: `lot-control-small-smoke`) |
+| Testa misurata nell'artefatto del desktop | `tools/modal_train_shape_router.py::promote` |
+| Localizzatore della finestra, sul controllo | `tools/modal_train_shape_router.py::locate_rerun` e `::desktop_shipped` |
+| Guardia delle schermate vuote, sul controllo | `tools/modal_train_shape_router.py::blank_guard_run` |
+
+`freeze` scrive in `shape-router-v1/frozen/` e rifiuta ogni altra misura sul test finché
+quella cartella contiene un candidato.
+`promote` scrive in `src/edge-agent/assets/templates/bper/dinov3-router.json` la testa misurata sul
+lotto di test. Rifiuta una testa con un hash diverso da quello registrato prima della misura, o che il
+desktop non sa eseguire, e lascia invariati backbone, riferimenti spaziali e rilevatore.
+I test per forma girano con `tools/modal_tests.py --args "tests/test_window_shape_corpus.py tests/test_dinov3_router.py"`.
+
 ## Preparare i dataset
 
 Esegui i comandi dalla radice del progetto. Ogni elaborazione gira su Modal.
@@ -57,3 +149,41 @@ usa le viste PEF etichettate per il router. [Risultati e criteri](../../docs/adr
 Per riprodurre le metriche e la provenienza delle versioni già distribuite,
 consulta [la cronologia dei modelli](../../docs/ocr-lilt.md) e
 [l'inventario dei pesi](../../models/README.md).
+
+## Aggiungere una vista, uno step o un applicativo
+
+Questi passi evitano gli errori che hanno lasciato il router valido a una sola
+dimensione di finestra.
+
+1. **Emulatore.** Riproduci la vista e i suoi stati (tooltip, schede interne,
+   scorrimenti) con un URL o un gesto ripetibile. Le etichette vengono dal DOM.
+   Una vista si identifica dal suo contenuto, come la definisce la
+   [guida](../../docs/guida-pef.md), mai dalla posizione: riga, ordine o indice. Aggiungi
+   un test che sposta il contenuto in un'altra riga e controlla che l'etichetta resti la
+   stessa. L'emulatore ha numerato i tooltip delle garanzie per riga fino al 4 dicembre
+   2026, e la vista 7 mostrava l'ipoteca in 57 pratiche inventate su 78.
+2. **Negativi.** Cattura anche le pagine dell'applicativo raggiungibili ma fuori
+   catalogo: home, ricerca, schede vicine. La Home PEF mancava, e nessuna misura
+   diceva come la trattava il router.
+3. **Dimensioni.** Cattura ogni stato con le forme nominate e con le dimensioni
+   casuali, nelle pratiche di addestramento, controllo e test. Lascia impaginare la
+   pagina al browser: uno screenshot ridimensionato o ritagliato non equivale a
+   un'altra finestra. Tre forme con PNG da 1920 × 945 (finestra massimizzata, zoom
+   90 % e 110 %) hanno dato errori diversi. Quando una finestra bassa fa scorrere la
+   pagina, cattura anche le posizioni scorse.
+4. **Stato della pagina.** Usa la procedura di cattura del corpus: caricamento
+   concluso, clic che aprono il contenuto, mouse lontano dai tooltip. Una prova a mano
+   senza questi passi dà numeri diversi.
+5. **Catalogo ed etichette.** Aggiorna il [catalogo dei processi](../../processes/README.md),
+   il catalogo delle viste `src/edge-agent/assets/templates/bper/prompts.json` e le
+   etichette del router in `tools/dino_router_benchmark.py`.
+6. **Addestramento e soglie.** Addestra con tutte le dimensioni. Scegli soglie e
+   checkpoint sul gruppo di controllo e misura il test una volta sul candidato congelato.
+7. **Misura.** Leggi prima la colonna di controllo: deve riprodurre il risultato
+   pubblicato. Poi controlla ogni forma e ogni fascia con la soglia dell'ADR 0049. Un
+   totale alto non basta.
+8. **Percorso reale.** Prova anche la finestra con schede e barra degli indirizzi,
+   inquadrata da `normalize_frame()`, massimizzata e ridotta.
+9. **Test e documenti.** Aggiungi i casi ai test per forma e aggiorna questa pagina e
+   [l'inventario dei modelli](../../models/README.md). Se cambia una regola, scrivi un
+   nuovo ADR.

@@ -54,7 +54,8 @@ if modal.is_local() and (ROOT / DINO_WEIGHTS).is_file():
     image = image.add_local_file(ROOT / DINO_WEIGHTS, f"{REPO}/{DINO_WEIGHTS.as_posix()}")
 
 
-@app.function(image=image, cpu=2.0, memory=4096, timeout=900, retries=0,
+# The per-shape router cases of tests/test_dinov3_router.py route about 2,500 window-shape screens: about 10 minutes.
+@app.function(image=image, cpu=2.0, memory=4096, timeout=3600, retries=0,
               volumes={"/recvol": modal.Volume.from_name("ocria-nano-train").with_mount_options(read_only=True)})
 def run_pytest(arguments: list[str]) -> tuple[int, str]:
     done = subprocess.run([sys.executable, "-m", "pytest", *arguments], cwd=REPO, capture_output=True, text=True)

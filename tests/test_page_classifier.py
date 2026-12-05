@@ -318,6 +318,32 @@ def test_a_blank_desktop_is_rejected_by_a_named_class(classifier):
     assert result.rejected_by is not None
 
 
+# ------------------------------------------------- window inside an OS window (ADR 0050, point 9)
+
+def test_an_unsure_whole_window_answer_does_not_read_a_remote_desktop_whole(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The model's answers are given: an unsure page for the whole remote desktop, the same page, no surer, for the
+    # window found in it. The window does not fill the desktop, so the router reads the window and not the desktop.
+    from page_classifier import Classification
+
+    nested = (300, 200, 1500, 900)
+    clf = object.__new__(BPERPagePrototypeClassifier)
+    clf._disabled = False
+    clf.model = object()
+    clf._patch_detector = object()
+    clf._os_viewport = None
+    monkeypatch.setattr(clf, "classify_detailed", lambda _image: Classification("screen 4", 0.6, 0.5, "screen 5", None))
+    monkeypatch.setattr(clf, "_sweep_content_box", lambda _image: (0.9, nested))
+    monkeypatch.setattr(clf, "classify_detailed_aligned",
+                        lambda _image, _sides=(): Classification("screen 4", 0.5, 0.5, "screen 5", None))
+    monkeypatch.setattr("window_finder.frame_window", lambda _image, box: box)
+    desktop = Image.new("RGB", (1920, 1080), (25, 68, 127))
+    desktop.paste((240, 240, 248), nested)
+
+    location = clf.locate_window(desktop, within_os_window=True)
+
+    assert (location.rect, location.page) == (nested, "screen 4")
+
+
 # ------------------------------------------------- reject-margin guard
 
 def _stub_classifier(vectors: dict[str, list[float]], *, min_reject_margin: float) -> BPERPagePrototypeClassifier:

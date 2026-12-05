@@ -38,11 +38,14 @@ class CaptureClient(QtCore.QObject):
         self.submitted.set()
         return sequence
 
-    def complete(self, sequence: int, status: str = "OK", job: str = "job", ndg: str | None = None) -> None:
+    def complete(
+        self, sequence: int, status: str = "OK", job: str = "job", ndg: str | None = None, page: str | None = None,
+    ) -> None:
+        # `page` is the view the reader resolved from the text (ADR 0050); without it the submitted view is kept.
         frames = [frame for frame in self.frames if frame["job_id"] == job]
         result = {
             "_capture_sequence": sequence, "_status": status,
-            "_page_type": frames[sequence]["page_type"], "fields": {"ndg": {"value": ndg}},
+            "_page_type": page or frames[sequence]["page_type"], "fields": {"ndg": {"value": ndg}},
         }
         self.results[job, sequence] = result
         self.result_ready.emit(job, result)
@@ -139,6 +142,15 @@ def acquire(capture: SimpleNamespace) -> None:
     capture.worker._capture_once()
     capture.clock.now += 3
     capture.worker._capture_once()
+
+
+def frame_by_the_window_in_front(capture: SimpleNamespace) -> None:
+    """The shipped filter (config.ini) names no title: the window in front frames the capture, whatever its title.
+
+    Under the fixture's "PEF" filter a window titled otherwise frames nothing, and an unframed frame is
+    never routed (ADR 0050).
+    """
+    capture.worker.config.window_title_contains = ""
 
 
 def test_queued_page_is_not_reported_as_completed(capture: SimpleNamespace) -> None:
@@ -304,8 +316,8 @@ def visit(capture: SimpleNamespace, screen: int) -> None:
     acquire(capture)
 
 
-def finish(capture: SimpleNamespace, sequence: int, ndg: str | None = None) -> dict:
-    capture.client.complete(sequence, ndg=ndg)
+def finish(capture: SimpleNamespace, sequence: int, ndg: str | None = None, page: str | None = None) -> dict:
+    capture.client.complete(sequence, ndg=ndg, page=page)
     capture.worker._capture_once()
     return capture.events[-1][1]
 
@@ -654,6 +666,7 @@ def test_switching_windows_rechecks_identical_pixels_before_a_late_completion(
     guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, new_source: tuple,
 ) -> None:
     from frame_normalize import CaptureWindow
+    frame_by_the_window_in_front(guided)
     source = [CaptureWindow(17, 2, "VDI 1", (0, 0, 400, 300))]
     monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda monitor: source[0])
     visit(guided, 5)
@@ -671,6 +684,7 @@ def test_switch_during_pixel_grab_discards_the_mixed_frame(
     guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from frame_normalize import CaptureWindow
+    frame_by_the_window_in_front(guided)
     first = CaptureWindow(17, 2, "VDI 1", (0, 0, 400, 300))
     second = CaptureWindow(18, 2, "VDI 2", first.rect)
     source = iter([first, first, first, second])
@@ -716,9 +730,12 @@ def test_late_note_from_another_vdi_cannot_follow_the_operator_back_to_the_first
     from local_extraction_client import LocalExtractionClient
 
     monkeypatch.setenv("EDGE_AGENT_MAX_JOBS", "2")
+    frame_by_the_window_in_front(guided)
     release = threading.Event()
     complete = [threading.Event() for _ in range(4)]
-    numbers = {guided.names[4]: "31", guided.names[8]: "42"}
+    # A Gestione Fidi tooltip is captured as its page; the reader names it from its text (ADR 0050).
+    numbers = {guided.names[4]: "31", guided.names[5]: "42"}
+    views = {guided.names[5]: "screen 8"}
 
     class Reader:
         def extract_from_image(self, image: Image.Image, screen_id: str) -> dict:
@@ -726,7 +743,7 @@ def test_late_note_from_another_vdi_cannot_follow_the_operator_back_to_the_first
                 assert release.wait(10)
                 return {"fields": {"note_della_richiesta": {"value": "Solo B"}}}
             return {"_practice_number": numbers[screen_id], "_practice_number_source": "dettaglio",
-                    "fields": {"ndg": {"value": "100", "confidence": 1}}}
+                    "fields": {"ndg": {"value": "100", "confidence": 1}}, "_fidi_view": views.get(screen_id)}
 
     client = LocalExtractionClient(pipeline=Reader())
     worker = BPERCaptureWorker(guided.worker.config, lambda: "job", api_client=client)
@@ -925,8 +942,79 @@ def test_unavailable_tooltips_are_scoped_to_the_identified_practice(guided: Simp
     other = finish(guided, 1, "200")
     assert tooltip in other["optional"] and not other["unavailable"]
     visit(guided, 8)
-    restored = finish(guided, 2, "100")
+    restored = finish(guided, 2, "100", page=tooltip)  # The reader names the tooltip from its text.
     assert tooltip in restored["captured"] and not restored["unavailable"]
+
+
+# Gestione Fidi and its tooltips are one page for the router; the reader names the view from its text (ADR 0050).
+
+
+@pytest.mark.parametrize("screen", [5, 6, 7, 8])
+def test_a_gestione_fidi_view_is_submitted_as_its_page_for_the_reader(guided: SimpleNamespace, screen: int) -> None:
+    visit(guided, screen)
+
+    [frame] = guided.client.frames
+    assert (frame["page_type"], frame["page_no"], frame.get("view_from_text")) == (guided.names[5], 5, True)
+
+
+def test_a_view_outside_gestione_fidi_is_submitted_as_the_router_names_it(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+
+    [frame] = guided.client.frames
+    assert (frame["page_type"], frame.get("view_from_text")) == (guided.names[4], None)
+
+
+@pytest.mark.parametrize("screen", [5, 8])
+def test_a_manual_gestione_fidi_capture_keeps_the_chosen_view(guided: SimpleNamespace, screen: int) -> None:
+    guided.worker.force_capture(guided.names[screen])
+    guided.worker._capture_once()
+
+    [frame] = guided.client.frames
+    assert (frame["page_type"], frame.get("view_from_text")) == (guided.names[screen], None)
+
+
+def test_a_manual_base_view_shot_is_queued_while_the_text_names_the_pending_capture(
+    guided: SimpleNamespace,
+) -> None:
+    visit(guided, 8)
+
+    guided.worker.force_capture(guided.names[5])
+    guided.worker._capture_once()
+
+    assert [(f["page_type"], f.get("view_from_text")) for f in guided.client.frames] == [
+        (guided.names[5], True), (guided.names[5], None)]
+
+
+def test_a_manual_shot_of_the_pending_view_is_still_coalesced(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+
+    guided.worker.force_capture(guided.names[4])
+    guided.worker._capture_once()
+
+    assert len(guided.client.frames) == 1
+
+
+def test_the_map_shows_the_view_the_reader_names(guided: SimpleNamespace) -> None:
+    visit(guided, 8)
+
+    state = finish(guided, 0, "100", page=guided.names[7])
+
+    assert state["current_page"] == guided.names[7]
+    assert guided.names[7] in state["captured"] and guided.names[5] not in state["captured"]
+
+
+def test_a_tooltip_opening_on_gestione_fidi_restarts_the_stability_wait(guided: SimpleNamespace) -> None:
+    guided.router.page = "screen 5"
+    guided.camera.image.paste((101, 20, 90), (30, 40, 180, 110))
+    guided.worker._capture_once()
+    guided.clock.now += 1.5
+    guided.router.page = "screen 8"
+    guided.camera.image.paste((102, 20, 90), (30, 40, 180, 110))  # The tooltip opens on the same page.
+    guided.worker._capture_once()
+    guided.clock.now += 1.0
+    guided.worker._capture_once()
+
+    assert guided.client.frames == []
 
 
 def test_optional_view_can_be_restored_before_recapture(guided: SimpleNamespace) -> None:
@@ -1122,6 +1210,7 @@ def test_not_bper_result_is_ignored_without_polluting_practice_or_retrying_same_
     from frame_normalize import CaptureWindow
     from local_extraction_client import LocalExtractionClient
 
+    frame_by_the_window_in_front(guided)
     done = [threading.Event(), threading.Event()]
 
     class Reader:
@@ -1231,6 +1320,7 @@ def test_another_application_in_front_pauses_the_process(
 ) -> None:
     from frame_normalize import CaptureWindow
 
+    frame_by_the_window_in_front(guided)
     visit(guided, 5)
     finish(guided, 0, "100")
     foreground[0] = CaptureWindow(18, OTHER_PROCESS, "Posta in arrivo - Outlook", (0, 0, 400, 300), "rctrl_renwnd32")
@@ -1276,6 +1366,7 @@ def test_another_application_in_front_pauses_whatever_the_local_router_answers(
 ) -> None:
     from frame_normalize import CaptureWindow
 
+    frame_by_the_window_in_front(guided)
     visit(guided, 5)
     finish(guided, 0, "100")
     foreground[0] = CaptureWindow(18, OTHER_PROCESS, OUTLOOK[0], (0, 0, 400, 300), OUTLOOK[1])
@@ -1293,6 +1384,7 @@ def test_returning_from_another_application_is_active_again(
 ) -> None:
     from frame_normalize import CaptureWindow
 
+    frame_by_the_window_in_front(guided)
     visit(guided, 5)
     finish(guided, 0, "100")
     foreground[0] = CaptureWindow(18, OTHER_PROCESS, OUTLOOK[0], (0, 0, 400, 300), OUTLOOK[1])
@@ -1329,6 +1421,7 @@ def test_a_new_title_of_the_flow_window_is_not_another_application(
     from frame_normalize import CaptureWindow
 
     # The browser renames its window with the page it shows.
+    frame_by_the_window_in_front(guided)
     visit(guided, 5)
     finish(guided, 0, "100")
     foreground[0] = CaptureWindow(17, OTHER_PROCESS, "Altra pagina - Google Chrome", (0, 0, 400, 300), BROWSER[1])
@@ -1386,10 +1479,12 @@ def show_archive_view(capture: SimpleNamespace, screen_number: int, screen: str)
 
 
 def show_loading_view(capture: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A frame the router does not recognize, as a page that is still loading."""
+    """A frame the router does not recognize, as a page that is still loading: its progress bar, no header. A
+    frame of one colour would never reach the router (ADR 0050)."""
     with monkeypatch.context() as loading:
         loading.setattr(capture.router, "route", lambda _image: RouterResult(None, 0.4, {}))
         capture.camera.image = Image.new("RGB", MONITOR, "white")
+        capture.camera.image.paste((80, 80, 80), (650, 480, 1250, 510))
         acquire(capture)
 
 
@@ -1473,3 +1568,142 @@ def test_manual_capture_carries_the_header_signature_of_the_unprocessed_frame(gu
 
     sent = signature_from_string(guided.client.frames[0]["header_signature"])
     assert same_practice(sent, header_signature(guided.camera.image)) is True
+
+
+# ------------------------------------- frames without the BPER window (owner's decision, 05/12/2026, ADR 0050)
+
+
+def lose_the_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No window rectangle and no uniform border around the content: normalize_frame leaves the whole monitor."""
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+
+
+def test_a_frame_without_the_bper_window_never_reaches_the_router(
+    capture: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lose_the_window(monkeypatch)
+
+    for _ in range(3):
+        capture.worker._capture_once()
+        capture.clock.now += 3
+
+    assert (capture.router.calls, capture.client.frames) == (0, [])
+
+
+def test_a_view_is_not_acquired_from_the_same_pixels_once_its_window_is_lost(
+    capture: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capture.worker._capture_once()  # routed through its window: the view is the stability candidate
+    lose_the_window(monkeypatch)  # a maximized window: the whole monitor shows the very same pixels
+
+    capture.clock.now += 3
+    capture.worker._capture_once()
+
+    assert capture.client.frames == []
+
+
+def test_a_pending_view_is_confirmed_when_its_window_returns_with_the_same_pixels(
+    guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    visit(guided, 4)
+    with monkeypatch.context() as lost:
+        lose_the_window(lost)
+        guided.worker._capture_once()
+
+    state = finish(guided, 0)
+
+    assert (state["process_state"], state["status"]) == ("active", "captured")
+
+
+def test_a_captured_view_is_not_acquired_again_when_its_window_returns_with_the_same_pixels(
+    guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    visit(guided, 4)
+    finish(guided, 0)
+    with monkeypatch.context() as lost:
+        lose_the_window(lost)
+        guided.worker._capture_once()
+
+    acquire(guided)
+
+    assert [frame["page_type"] for frame in guided.client.frames] == [guided.names[4]]
+
+
+def show_a_blank_frame(capture: SimpleNamespace) -> None:
+    """One capture of a blank window, as a page that is still loading shows it, then the same pixels as before."""
+    before = capture.camera.image.copy()
+    capture.camera.image.paste((255, 255, 255), (0, 0, *capture.camera.image.size))
+    capture.worker._capture_once()
+    capture.camera.image.paste(before)
+
+
+def test_a_pending_view_is_confirmed_when_its_pixels_return_after_a_blank_frame(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+    show_a_blank_frame(guided)
+
+    state = finish(guided, 0)
+
+    assert (state["process_state"], state["status"]) == ("active", "captured")
+
+
+def test_a_captured_view_is_not_acquired_again_when_its_pixels_return_after_a_blank_frame(
+    guided: SimpleNamespace,
+) -> None:
+    visit(guided, 4)
+    finish(guided, 0)
+    show_a_blank_frame(guided)
+
+    acquire(guided)
+
+    assert [frame["page_type"] for frame in guided.client.frames] == [guided.names[4]]
+
+
+def test_capture_waits_in_pause_while_the_bper_window_is_missing(
+    guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lose_the_window(monkeypatch)
+
+    guided.worker._capture_once()
+
+    state = guided.events[-1][1]
+    assert (state["process_state"], state["status"]) == ("paused", "paused")
+
+
+def test_acquisition_waits_for_the_bper_window_and_resumes_when_it_returns(
+    capture: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with monkeypatch.context() as lost:
+        lose_the_window(lost)
+        acquire(capture)
+    acquired_while_lost = len(capture.client.frames)
+
+    acquire(capture)
+
+    assert (acquired_while_lost, [frame["page_type"] for frame in capture.client.frames]) == (0, ["Pagina A"])
+
+
+def test_a_manual_shot_is_taken_while_the_bper_window_is_missing(
+    capture: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lose_the_window(monkeypatch)
+
+    capture.worker.force_capture("Pagina B")
+    capture.worker._capture_once()
+
+    assert [frame["page_type"] for frame in capture.client.frames] == ["Pagina B"]
+
+
+@pytest.mark.parametrize("capture", [PracticeCaptureClient], indirect=True)
+def test_a_gap_without_the_bper_window_opens_a_selection_when_another_header_follows(
+    guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Unseen, the operator may have opened another practice: the gap counts as an unrecognized frame.
+    show_archive_view(guided, 4, SUBJECTS_X)
+    assert verify_practice(guided, 0)["screen_practice_number"] == "31"
+    with monkeypatch.context() as lost:
+        lose_the_window(lost)
+        acquire(guided)
+
+    show_archive_view(guided, 5, CREDIT_Y)
+
+    assert sent_views(guided) == ["selection", "selection"]

@@ -8,7 +8,7 @@ from typing import Any, Callable, Sequence
 import app_paths
 from page_registry import PageDef
 from practice_consolidation import SelectedPracticeFlow, frame_ndg
-from workflow import WorkflowDefinition, WorkflowState, WorkflowStateMachine, WorkflowStep
+from screen_workflow import WorkflowDefinition, WorkflowState, WorkflowStateMachine, WorkflowStep
 
 
 logger = logging.getLogger(__name__)

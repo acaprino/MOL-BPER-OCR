@@ -6,6 +6,15 @@ Stages (each persists its outputs on Modal volumes ``ocria-nano-train`` and ``bp
     modal run tools/modal_synth_retrain.py --stage eval-baseline
     modal run tools/modal_synth_retrain.py --stage train-lilt
     modal run tools/modal_synth_retrain.py --stage download --rec-run h-x1.5-w1-s0 --lilt-dir <remote_dir>
+    modal run tools/modal_synth_retrain.py --stage shapes-smoke     # 2 control practices, every shape, own root
+    modal run tools/modal_synth_retrain.py --stage shapes-capture   # tools/window_shape_corpus.py test set (v2)
+    modal run tools/modal_synth_retrain.py --stage shapes-train-smoke    # 2 training practices, training contract
+    modal run tools/modal_synth_retrain.py --stage shapes-train-capture  # the training set (emulator-shapes-train-v1)
+    modal run tools/modal_synth_retrain.py --stage lot-control-smoke    # 3 control practices at their lot sizes
+    modal run tools/modal_synth_retrain.py --stage lot-control-capture  # CONTROL_LOT: control practices, 90 sizes
+    modal run tools/modal_synth_retrain.py --stage lot-test-smoke       # 2 test practices, structure only
+    modal run tools/modal_synth_retrain.py --stage lot-test-capture     # TEST_LOT, sealed
+    modal run tools/modal_synth_retrain.py --stage lot-control-small-capture  # CONTROL_SMALL_LOT: under 1400 px
 
 All browser rendering, OCR, alignment, dataset sealing, and GPU training run on Modal.
 """
@@ -111,6 +120,7 @@ browser_image = (
     .add_local_dir(str(ROOT / "src" / "training"), f"{REPO}/src/training", ignore=["**/__pycache__/**"])
     .add_local_dir(str(ROOT / "src" / "extraction"), f"{REPO}/src/extraction", ignore=["**/__pycache__/**"])
     .add_local_python_source("tools.emulator_hd_corpus")
+    .add_local_python_source("tools.window_shape_corpus", "tools.dino_router_benchmark", "tools.content_labels")
 )
 
 
@@ -573,6 +583,272 @@ def finalize_synthetic_archive(captured_shards: int, expected_keys: list[str]) -
         "valori_csv": valori_csv,
         "screen_meta": screen_meta,
     }
+
+
+# ============================================================
+# Window-shape test set: the same emulator states at the window shapes an operator can have
+# ============================================================
+
+
+@app.function(image=browser_image, cpu=2.0, memory=4096, timeout=1800, volumes={"/recvol": rec_vol})
+def capture_shape_shard(
+    root: str, shape: str, shard_idx: int, practices: list[str], home: bool, scroll_bottom: bool = False,
+) -> dict[str, Any]:
+    """Capture one shard of practices at one window shape, laid out natively by Chrome, into ``root``."""
+    from PIL import Image
+
+    from tools.window_shape_corpus import SHAPES_MARKER, screen_file, shape_family, shape_spec
+
+    began = time.time()
+    spec = shape_spec(shape)
+    port = 8765
+    server = _serve_simulator(port)
+    with tempfile.TemporaryDirectory(prefix=f"shape-{shape}-{shard_idx}-") as tmp_dir:
+        work = Path(tmp_dir)
+        try:
+            cmd = [
+                "node", "bper-emulator/capture_training_archive.cjs",
+                "--url", f"http://127.0.0.1:{port}",
+                "--out", str(work),
+                "--practices", ",".join(practices),
+                "--native-hd", "--window-shape",
+                "--viewport", f"{spec.viewport[0]}x{spec.viewport[1]}",
+                "--scale", str(spec.scale),
+                *(["--home"] if home else []),
+                *(["--scroll-bottom"] if scroll_bottom else []),
+            ]
+            done = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True)
+            if done.returncode != 0:
+                raise RuntimeError(f"Shape {shape} shard {shard_idx} failed:\n{done.stdout}\n{done.stderr}")
+        finally:
+            server.terminate()
+            server.wait(timeout=10)
+
+        meta = json.loads((work / "shard.json").read_text(encoding="utf-8"))
+        if meta["source"] != SHAPES_MARKER["source"]:
+            raise ValueError("Unexpected screenshot provenance in window-shape capture")
+        for entry in meta["screens"]:
+            img_bytes = (work / entry["file"]).read_bytes()
+            with Image.open(io.BytesIO(img_bytes)) as im:
+                entry["width"], entry["height"] = im.size
+            practice = entry["practice"] or ""
+            entry["file"] = screen_file(shape, practice, entry["screen"].rsplit("/", 1)[-1])
+            entry.update(shape=shape, family=shape_family(shape), practice=practice,
+                         screen=entry["file"].removesuffix(".png"), sha256=hashlib.sha256(img_bytes).hexdigest())
+            del entry["text_file"]
+            destination = Path(root) / entry["file"]
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(img_bytes)
+        _write_json(Path(root) / "capture-shards" / f"{shape}-{shard_idx:02d}.json", meta)
+        rec_vol.commit()
+    return {"shape": shape, "shard": shard_idx, "practices": len(practices), "screens": len(meta["screens"]),
+            "dropped": len(meta.get("dropped", [])), "seconds": round(time.time() - began)}
+
+
+def _shape_issues(
+    screens: list[dict[str, Any]], dropped: list[dict[str, Any]], roles: dict[str, str], marker: dict[str, Any],
+) -> dict[str, list[str]]:
+    """Sizes off the contract, states missing at some shape unless recorded as dropped, one image under two labels.
+
+    States at the top are read against the control shape. A state scrolled to the bottom exists only where the page
+    scrolls, so it is checked only against its own pair's top states.
+    """
+    from tools.content_labels import ROW_LABELLED, content_label
+    from tools.window_shape_corpus import (
+        BOTTOM, HOME_DIR, HOME_KIND, contract_shapes, home_shapes, shape_label, shape_spec,
+    )
+
+    kinds: dict[tuple[str, str], list[str]] = defaultdict(list)
+    bottoms: dict[tuple[str, str], list[str]] = defaultdict(list)
+    labels_of_image: dict[tuple[str, str, str], set[str]] = defaultdict(set)
+    sizes = []
+    for s in screens:
+        (bottoms if s.get("scroll") == BOTTOM else kinds)[s["shape"], s["practice"]].append(s["kind"])
+        if (label := shape_label(s["kind"])) is not None:
+            labels_of_image[s["shape"], s["practice"] or HOME_DIR, s["sha256"]].add(label)
+        if (s["width"], s["height"]) != shape_spec(s["shape"]).pixels:
+            sizes.append(f"{s['screen']}: {s['width']}x{s['height']}")
+    lost: dict[tuple[str, str], list[str]] = defaultdict(list)
+    for d in dropped:
+        if d.get("scroll") != BOTTOM:
+            lost[d["shape"], d["practice"]].append(d["kind"])
+    by_shape = contract_shapes(marker, list(roles))
+    expected = {(shape, practice) for shape, practices in by_shape.items() for practice in practices}
+    expected |= {(shape, "") for shape in home_shapes(marker, list(by_shape))}
+    states = [f"{shape}/{practice or HOME_DIR}: missing" for shape, practice in sorted(expected - set(kinds))]
+    states += [f"{shape}/{practice or HOME_DIR}: outside the contract" for shape, practice in sorted(set(kinds) - expected)]
+    # The control shape must hold every state: it is the reference the other shapes are read against.
+    states += [f"control/{practice}: dropped {kind}" for (shape, practice), found in sorted(lost.items())
+               if shape == "control" for kind in found]
+    for (shape, practice), found in sorted(kinds.items()):
+        # The Home page has one state; the training set has no Home at control to read it against.
+        reference = [HOME_KIND] if not practice else list(kinds.get(("control", practice), []))
+        for kind in lost[shape, practice]:
+            if kind in reference:
+                reference.remove(kind)
+            else:
+                states.append(f"{shape}/{practice}: dropped {kind}, a state control does not have")
+        if sorted(found) != sorted(reference):
+            states.append(f"{shape}/{practice or HOME_DIR}: {sorted(found)} != control less drops {sorted(reference)}")
+    for (shape, practice), found in sorted(bottoms.items()):
+        extra = sorted(Counter(found) - Counter(kinds.get((shape, practice), [])) - Counter(lost[shape, practice]))
+        if extra:
+            states.append(f"{shape}/{practice or HOME_DIR}: bottom states without their top state {extra}")
+    conflicts = [f"{shape}/{practice}: one image labelled {sorted(labels)}"
+                 for (shape, practice, _), labels in sorted(labels_of_image.items()) if len(labels) > 1]
+    # Views 7 and 8 are named by the field their tooltip fills (docs/guida-pef.md 2.7), never by the guarantee's row.
+    content = [f"{s['screen']}: view {ROW_LABELLED[s['kind']]}, its tooltip gives {found}"
+               for s in screens if s["kind"] in ROW_LABELLED
+               and (found := content_label(r["field"] for r in s["rows"] if r["outcome"] != "VUOTO"))
+               != ROW_LABELLED[s["kind"]]]
+    return {"sizes": sizes, "states": states, "label_conflicts": conflicts, "content_labels": content}
+
+
+BLOCKING_ISSUES = ("sizes", "states", "content_labels")
+
+
+def _publishable(issues: dict[str, list[str]]) -> bool:
+    """A set is published only without size, state or 7/8 content issues; label conflicts are reported."""
+    return not any(issues[name] for name in BLOCKING_ISSUES)
+
+
+def _control_against_hd(screens: list[dict[str, Any]]) -> dict[str, Any]:
+    """Whether the control shape reproduces the published HD corpus byte for byte."""
+    from tools.emulator_hd_corpus import _read_csv
+
+    published = {row["Schermata"]: row["SHA256"] for row in _read_csv(Path(HD_ROOT) / "archive" / "schermate.csv")}
+    same, different, missing = 0, [], []
+    for s in screens:
+        if s["shape"] != "control" or not s["practice"]:
+            continue
+        key = f"{s['practice']}/{s['screen'].rsplit('/', 1)[-1]}"
+        if key not in published:
+            missing.append(key)
+        elif published[key] == s["sha256"]:
+            same += 1
+        else:
+            different.append(f"{key} ({s['kind']})")
+    return {"same": same, "different": different, "missing": missing}
+
+
+@app.function(image=browser_image, cpu=1.0, memory=2048, timeout=600, volumes={"/recvol": rec_vol})
+def finalize_shape_corpus(
+    root: str, shards: list[tuple[str, int]], roles: dict[str, str], marker: dict[str, Any],
+) -> dict[str, Any]:
+    """Check the shards, write the tables and the summary, and write the marker last when nothing blocks it."""
+    sys.path.insert(0, f"{REPO}/src")
+    from tools.window_shape_corpus import HOME_DIR, RANDOM, contract_shapes, shape_family
+    from training.schema import vocabulary
+
+    rec_vol.reload()
+    out = Path(root)
+    screens: list[dict[str, Any]] = []
+    dropped: list[dict[str, Any]] = []
+    for shape, index in shards:
+        meta = json.loads((out / "capture-shards" / f"{shape}-{index:02d}.json").read_text(encoding="utf-8"))
+        screens.extend(meta["screens"])
+        dropped.extend({"shape": shape, **entry} for entry in meta.get("dropped", []))
+    screens.sort(key=lambda s: s["screen"])
+    if len({s["screen"] for s in screens}) != len(screens):
+        raise ValueError("The window-shape capture has duplicate screens")
+    shapes = list(dict.fromkeys(shape for shape, _ in shards))
+    issues = _shape_issues(screens, dropped, roles, marker)
+    clipped: dict[str, Counter[str]] = defaultdict(Counter)
+    for s in screens:
+        clipped[s["shape"]].update(r["field"] for r in s["rows"] if r["outcome"] == "PARZIALE")
+    label_of = {key: label.strip() for label, key in vocabulary()[1].items()}
+    # The Home page shows no practice: its DOM rows are no truth of the 45 fields, so it has none here.
+    valori = [row for s in screens if s["practice"] for row in _normalize_truth_rows(s["screen"], s["rows"], label_of)]
+
+    _write_csv(out / "pratiche.csv", ["Pratica", "Ruolo"], [[p, roles[p]] for p in sorted(roles)])
+    _write_csv(out / "schermate.csv",
+               ["Schermata", "Forma", "Famiglia", "Pratica", "Vista", "Scorrimento", "File", "SHA256", "Larghezza",
+                "Altezza"],
+               [[s["screen"], s["shape"], s["family"], s["practice"], s["kind"], s.get("scroll", "top"), s["file"],
+                 s["sha256"], str(s["width"]), str(s["height"])] for s in screens])
+    _write_csv(out / "valori.csv", ["Schermata", "Campo", "Chiave", "Valore", "Esito"], valori)
+    # The states a window could not show: read with the scores, so a shape never looks better for skipping them.
+    _write_csv(out / "escluse.csv", ["Forma", "Pratica", "Vista", "Scorrimento", "Selettore", "Riquadro"],
+               [[d["shape"], d["practice"], d["kind"], d.get("scroll", "top"), d["selector"],
+                 json.dumps(d["box"], separators=(",", ":"))]
+                for d in sorted(dropped, key=lambda d: (d["shape"], d["practice"], d["kind"]))])
+    published = _publishable(issues)
+    contract = contract_shapes(marker, list(roles))
+    summary = {
+        "corpus": marker, "root": root, "published": published, "screens": len(screens), "values": len(valori),
+        "by_scroll": dict(Counter(s.get("scroll", "top") for s in screens)),
+        "by_shape": dict(Counter(s["shape"] for s in screens)),
+        "by_family": dict(Counter(s["family"] for s in screens)),
+        "by_role": dict(Counter(roles.get(s["practice"], HOME_DIR) for s in screens)),
+        "by_kind": dict(Counter(s["kind"] for s in screens)),
+        "by_outcome": dict(Counter(row[4] for row in valori)),
+        "sizes": {shape: sorted({f"{s['width']}x{s['height']}" for s in screens if s["shape"] == shape}) for shape in shapes},
+        "random_viewports": {practice: [shape.removeprefix("random-") for shape, found in contract.items()
+                                        if practice in found and shape_family(shape) == RANDOM]
+                             for practice in sorted(roles)},
+        "views_by_practice": {practice or HOME_DIR: dict(sorted(Counter(s["kind"] for s in screens
+                                                                       if s["practice"] == practice).items()))
+                              for practice in sorted({s["practice"] for s in screens})},
+        "issues": issues,
+        "dropped_by_shape": {shape: dict(Counter(f"{d['kind']}@{d.get('scroll', 'top')}" for d in dropped
+                                                 if d["shape"] == shape))
+                             for shape in dict.fromkeys(d["shape"] for d in dropped)},
+        "dropped": dropped,
+        "control_vs_hd": _control_against_hd(screens),
+        "clipped_fields": {shape: dict(counts) for shape, counts in clipped.items() if counts},
+    }
+    summary["tables_sha256"] = {name: hashlib.sha256((out / name).read_bytes()).hexdigest()
+                                for name in ("pratiche.csv", "schermate.csv", "valori.csv", "escluse.csv")}
+    _write_json(out / "summary.json", summary)
+    if published:
+        (out / "corpus.json").write_text(json.dumps(marker), encoding="utf-8")
+    rec_vol.commit()
+    return summary
+
+
+def _shape_jobs(
+    root: str, roles: dict[str, str], shard_size: int, marker: dict[str, Any],
+) -> list[tuple[str, str, int, list[str], bool, bool]]:
+    """The capture shards of a set: (root, shape, shard, practices, home, scroll_bottom). A named shape takes every
+    practice in shards of ``shard_size``; a random size its own practices in one shard. The Home page goes with the
+    first shard of each shape that has it; the training set also scrolls each state to the bottom."""
+    from tools.window_shape_corpus import NAMED, SHAPES_TRAIN_MARKER, contract_shapes, home_shapes, shape_family
+
+    training = marker == SHAPES_TRAIN_MARKER
+    shapes = contract_shapes(marker, list(roles))
+    homes = home_shapes(marker, list(shapes))
+    jobs = []
+    for shape, found in shapes.items():
+        keys = sorted(found)
+        size = shard_size if shape_family(shape) == NAMED else len(keys)
+        jobs += [(root, shape, index, keys[start:start + size], index == 0 and shape in homes, training)
+                 for index, start in enumerate(range(0, len(keys), size))]
+    return jobs
+
+
+@app.function(image=browser_image, cpu=1.0, memory=2048, timeout=3600, volumes={"/recvol": rec_vol})
+def capture_shape_corpus(root: str, roles: dict[str, str], shard_size: int, marker: dict[str, Any]) -> dict[str, Any]:
+    """Named shapes in shards of practices, each random shape with its practices, and the Home page where the set has
+    it. The training set (its own marker) also captures each state scrolled to the bottom."""
+    from tools.emulator_hd_corpus import _read_csv
+    from tools.window_shape_corpus import set_roles
+
+    rec_vol.reload()
+    if (Path(root) / "corpus.json").exists():
+        raise FileExistsError(f"Window-shape corpus already published at {root}. Use a new version for a new capture.")
+    if not roles or not set(roles.values()) <= set_roles(marker):
+        raise ValueError(f"Practice roles outside the set {marker}: {roles}")
+    hd_roles = {row["Pratica"]: row["Ruolo"] for row in _read_csv(Path(HD_ROOT) / "archive" / "pratiche.csv")}
+    if any(hd_roles.get(practice) != role for practice, role in roles.items()):
+        raise ValueError("A practice's role differs from its role in the HD corpus")
+    jobs = _shape_jobs(root, roles, shard_size, marker)
+    results = list(capture_shape_shard.starmap(jobs, return_exceptions=True))
+    failed = [f"{job[1]} shard {job[2]}: {result}" for job, result in zip(jobs, results)
+              if isinstance(result, BaseException)]
+    if failed:  # every failing shard in one run, not one per rerun
+        raise RuntimeError(f"{len(failed)} of {len(jobs)} window-shape shards failed:\n" + "\n\n".join(failed))
+    summary = finalize_shape_corpus.remote(root, [(job[1], job[2]) for job in jobs], roles, marker)
+    return {**summary, "shards": results}
 
 
 # ============================================================
@@ -1199,6 +1475,94 @@ def _stage_capture() -> None:
     print(json.dumps(summary, ensure_ascii=False, indent=2), flush=True)
 
 
+def _shape_roles(smoke: bool) -> dict[str, str]:
+    """The window-shape practices: control as development panel, test as held-out panel; no training practice.
+
+    The smoke takes two control practices only: it is where the capture and the scoring get debugged, and test values
+    must not steer either (ADR 0027).
+    """
+    _local_synthetic_keys()  # refuses split keys absent from the emulator catalog
+    if smoke:
+        return dict.fromkeys(VAL_SYNTH_PRACTICES[:2], "controllo")
+    return {**dict.fromkeys(VAL_SYNTH_PRACTICES, "controllo"), **dict.fromkeys(TEST_SYNTH_PRACTICES, "test")}
+
+
+def _training_roles(smoke: bool) -> dict[str, str]:
+    """The training set: the practices of the HD corpus's training split, never a control or test practice."""
+    keys = sorted(set(_local_synthetic_keys()) - set(VAL_SYNTH_PRACTICES) - set(TEST_SYNTH_PRACTICES))
+    return dict.fromkeys(keys[:2] if smoke else keys, "addestramento")
+
+
+def _stage_shapes(smoke: bool, shard_size: int, training: bool = False) -> None:
+    from tools.window_shape_corpus import (
+        SHAPES_MARKER, SHAPES_ROOT, SHAPES_TRAIN_MARKER, SHAPES_TRAIN_ROOT, output_path,
+    )
+
+    roles = _training_roles(smoke) if training else _shape_roles(smoke)  # both refuse keys absent from the catalog
+    # Each smoke gets its own disposable root, so the measurements (--root) can read it before the set exists.
+    kind = "train-smoke" if training else "smoke"
+    stamp = time.strftime('%Y%m%dT%H%M%S', time.gmtime())
+    root = f"/recvol/emulator-shapes-{kind}-{stamp}" if smoke else SHAPES_TRAIN_ROOT if training else SHAPES_ROOT
+    call = capture_shape_corpus.spawn(root, roles, shard_size, SHAPES_TRAIN_MARKER if training else SHAPES_MARKER)
+    print(f"Capturing the window-shape set into {root}. Modal call: {call.object_id}", flush=True)
+    summary = call.get()
+    _write_json(output_path("smoke-summary" if smoke else "capture-summary", root), summary)
+    print(json.dumps(summary, ensure_ascii=False, indent=2), flush=True)
+    if not summary["published"]:
+        raise SystemExit(f"{root} was not published: see issues in the summary")
+
+
+# The lot smokes: views 7 and 8 together (sim-013), IPOTECA only in the first row (sim-014), a guarantee that fills no
+# field before IPOTECA (tip-05), each to show only the views its tooltip text supports. The test lot's smoke is read
+# for its structure only: no value, image or model touches it (ADR 0027).
+LOT_SMOKE_PRACTICES = {"controllo": ("sim-013", "sim-014", "tip-05"), "test": TEST_SYNTH_PRACTICES[:2]}
+LOT_PRACTICES = {"controllo": VAL_SYNTH_PRACTICES, "test": TEST_SYNTH_PRACTICES}
+
+
+# What this machine keeps of a sealed lot's capture: its structure, no value count, outcome, field or selector.
+SEALED_SUMMARY_KEYS = ("corpus", "root", "published", "screens", "by_scroll", "by_shape", "by_family", "by_kind",
+                       "sizes", "random_viewports", "views_by_practice", "issues", "dropped_by_shape", "tables_sha256",
+                       "shards")
+
+
+def _lot_summary(summary: dict[str, Any], lot: Any) -> dict[str, Any]:
+    from tools.window_shape_corpus import SEALED
+
+    if lot.marker not in SEALED:
+        return summary
+    return {key: summary[key] for key in SEALED_SUMMARY_KEYS if key in summary}
+
+
+def _lot_stage(stage: str) -> tuple[Any, bool]:
+    """The lot a ``lot-<lot>-smoke|capture`` stage captures, and whether it is the smoke."""
+    from tools.window_shape_corpus import CONTROL_LOT, CONTROL_SMALL_LOT, TEST_LOT
+
+    lots = {"lot-control": CONTROL_LOT, "lot-test": TEST_LOT, "lot-control-small": CONTROL_SMALL_LOT}
+    name, _, step = stage.rpartition("-")
+    if name not in lots or step not in ("smoke", "capture"):
+        raise ValueError(f"Unknown stage: {stage!r}")
+    return lots[name], step == "smoke"
+
+
+def _stage_lot(lot: Any, smoke: bool, shard_size: int) -> None:
+    """Capture a random lot (tools/window_shape_corpus.py CONTROL_LOT, TEST_LOT) into its own root; a smoke into a
+    disposable root beside it. Of a sealed lot only its structure comes back here (_lot_summary)."""
+    from tools.window_shape_corpus import output_path
+
+    _local_synthetic_keys()  # refuses split keys absent from the emulator catalog
+    roles = dict.fromkeys((LOT_SMOKE_PRACTICES if smoke else LOT_PRACTICES)[lot.role], lot.role)
+    stamp = time.strftime('%Y%m%dT%H%M%S', time.gmtime())
+    root = f"{lot.root}-smoke-{stamp}" if smoke else lot.root
+    call = capture_shape_corpus.spawn(root, roles, shard_size, lot.marker)
+    print(f"Capturing {lot.marker['source']} into {root}. Modal call: {call.object_id}", flush=True)
+    summary = _lot_summary(call.get(), lot)
+    _write_json(output_path("smoke-summary" if smoke else "capture-summary", root), summary)
+    print(json.dumps({key: summary[key] for key in ("root", "published", "screens", "by_shape", "issues",
+                                                     "views_by_practice", "dropped_by_shape")}, indent=2), flush=True)
+    if not summary["published"]:
+        raise SystemExit(f"{root} was not published: see issues in the summary")
+
+
 @app.local_entrypoint()
 def main(
     stage: str,
@@ -1209,6 +1573,7 @@ def main(
     lilt_patience: int = 3,
     lilt_dir: str = "",
     download_to: str = "",
+    shard_size: int = 10,
 ) -> None:
     output = ROOT / "outputs" / "emulator-hd-v1"
     _validate_safe_name(rec_run, "rec_run")
@@ -1216,6 +1581,12 @@ def main(
         print(json.dumps(capture_smoke.remote(["demo", "tip-05"]), ensure_ascii=False, indent=2), flush=True)
     elif stage == "capture":
         _stage_capture()
+    elif stage in {"shapes-smoke", "shapes-capture"}:
+        _stage_shapes(stage == "shapes-smoke", shard_size)
+    elif stage in {"shapes-train-smoke", "shapes-train-capture"}:
+        _stage_shapes(stage == "shapes-train-smoke", shard_size, training=True)
+    elif stage.startswith("lot-"):
+        _stage_lot(*_lot_stage(stage), shard_size)
     elif stage == "ocr-lines":
         call = build_hd_line_datasets.spawn()
         print(f"HD OCR line dataset call: {call.object_id}", flush=True)

@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from math import inf, nextafter
+from pathlib import Path
 from typing import Any
 
-from tools.emulator_hd_corpus import HDScreen
+from tools.content_labels import DROPPED, apply_labels, read_labels
+from tools.emulator_hd_corpus import HD_MARKER, HDScreen
 
 PAGES = tuple(str(step) for step in range(1, 10))
 REJECTS = ("altro-bper",)
@@ -40,12 +42,17 @@ def emulator_label(kind: str) -> str | None:
     return EMULATOR_LABELS.get(kind)
 
 
-def routing_examples(screens: list[HDScreen]) -> list[Example]:
-    """Use only the emulator states explicitly labeled for the PEF router."""
+def routing_examples(screens: list[HDScreen], labels: Path | None = None) -> list[Example]:
+    """Use only the emulator states explicitly labeled for the PEF router. With ``labels``, the corpus's
+    tools/content_labels.py manifest, a row-labelled Fidi tooltip takes its content label; a field-less one is left
+    out."""
+    content = {} if labels is None else apply_labels(
+        ((shot.file, shot.sha256, shot.kind, emulator_label(shot.kind)) for shot in screens),
+        read_labels(labels, HD_MARKER))
     examples = [
-        Example(shot.file, label, SPLIT_OF_ROLE[shot.role], shot.practice, shot.size)
+        Example(shot.file, content.get(shot.file, label), SPLIT_OF_ROLE[shot.role], shot.practice, shot.size)
         for shot in screens
-        if (label := emulator_label(shot.kind)) is not None
+        if (label := emulator_label(shot.kind)) is not None and content.get(shot.file) != DROPPED
     ]
     for split in SPLIT_OF_ROLE.values():
         missing = set(PAGES + REJECTS) - {row.label for row in examples if row.split == split}

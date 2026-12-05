@@ -2,6 +2,14 @@
 //
 //   node bper-emulator/capture_training_archive.cjs --url http://127.0.0.1:8765 --out DIR
 //        --practices k1,k2,... [--native-hd | --reference-practices k1,k2,...]
+//        [--window-shape [--viewport WxH] [--scale F] [--home] [--scroll-bottom]]
+//
+// --window-shape captures only the wide PEF states (no Scheda Privati, no reference) for the window-shape test set
+// (tools/window_shape_corpus.py): the browser lays the page out natively at --viewport (CSS px, default 1912x1012)
+// with device scale factor --scale (default 1), so the PNG is viewport x scale pixels. --home adds the application's
+// Home page once, as it opens with no practice: a page outside the nine catalogue views that the router must reject.
+// A tooltip state the window cannot show whole is left out and listed under `dropped` in shard.json. --scroll-bottom
+// (training captures) adds every state again with the page scrolled to its bottom, where the window scrolls it.
 //
 // Captures per practice:
 //   - wide (1912 x 1012, native scale with --native-hd): elenco base, Tipo hover (tooltip_descrizione_bmb),
@@ -147,13 +155,73 @@ async function installReader(page) {
     })();`);
 }
 
-async function captureWidePractice(page, baseUrl, practice, outDir, counters, records, nativeHD) {
+// Window-shape mode: a short window scrolls #stage, and the hash steps keep that scroll. Each step opens at the top,
+// as a page the operator opens does. With --scroll-bottom each state is also captured with #stage scrolled to its
+// bottom, the other end the operator reaches, wherever the stage scrolls at all.
+async function stageToTop(page) {
+    await page.evaluate(() => document.getElementById('stage')?.scrollTo(0, 0));
+}
+
+// Scrolls #stage to `position`; false for the bottom of a stage that does not scroll, a state the window has once.
+async function placeStage(page, position) {
+    return page.evaluate(position => {
+        const stage = document.getElementById('stage');
+        if (!stage) return position === 'top';
+        stage.scrollTo(0, position === 'top' ? 0 : stage.scrollHeight);
+        return position === 'top' || stage.scrollTop > 0;
+    }, position);
+}
+
+// Whether a hover left #stage at its bottom: Playwright scrolls a hovered cell into view when it is off screen.
+async function stageAtBottom(page) {
+    return page.evaluate(() => {
+        const stage = document.getElementById('stage');
+        return Boolean(stage) && stage.scrollTop > 0 && stage.scrollTop >= stage.scrollHeight - stage.clientHeight - 1;
+    });
+}
+
+// Window-shape mode: a tooltip state is labelled only if its tooltip is on screen from top to bottom and starts on
+// screen. Its right edge may pass the window's: the evidence tooltip does so at the trained 1912 x 1012 too.
+// Returns null when it is, else the box that kept it off screen.
+async function offScreenBox(page, selector) {
+    const box = await page.evaluate(sel => {
+        const node = document.querySelector(sel);
+        if (!node || node.hidden) return { hidden: true };
+        const r = node.getBoundingClientRect();
+        return { top: r.top, left: r.left, bottom: r.bottom, right: r.right, width: innerWidth, height: innerHeight };
+    }, selector);
+    const off = box.hidden || box.top < -1 || box.left < -1 || box.bottom > box.height + 1 || box.left >= box.width;
+    return off ? box : null;
+}
+
+// `dropped` (window-shape mode) receives the tooltip states this window cannot show, with the box that ruled each out:
+// they are not captured, and the corpus check reads them instead of finding a state missing. Each record carries
+// `scroll`, the stage position it was captured at.
+async function captureWidePractice(page, baseUrl, practice, outDir, counters, records, nativeHD, windowShape = false, dropped = [], scrollBottom = false) {
     const key = practice.key;
     const zoom = nativeHD ? null : WIDE_CSS_ZOOM;
+    const positions = windowShape && scrollBottom ? ['top', 'bottom'] : ['top'];
+    let position = 'top';
+    // The pass's stage position; false when the bottom pass meets a stage that does not scroll.
+    const place = async () => !windowShape || placeStage(page, position);
+    const shoot = async options => {
+        const record = await saveShot(page, outDir, key, counters, options);
+        records.push(windowShape ? { ...record, scroll: position } : record);
+    };
+    const shown = async (selector, kind) => {
+        if (!windowShape) return true;
+        let box = await offScreenBox(page, selector);
+        if (!box && position === 'bottom' && !await stageAtBottom(page)) box = { scrolledAway: true };
+        if (box) dropped.push({ practice: key, kind, scroll: position, selector, box });
+        return !box;
+    };
     const makeUrl = step => {
         const u = new URL(baseUrl);
         u.searchParams.set('practice', key);
         u.searchParams.set('loading', 'off');
+        // Same URL, same document: the bottom pass must reload, or it would start from the top pass's last state
+        // (an open Istruttoria tab or panel) instead of the step's.
+        if (position === 'bottom') u.searchParams.set('pass', 'bottom');
         u.hash = String(step);
         return u.href;
     };
@@ -162,21 +230,22 @@ async function captureWidePractice(page, baseUrl, practice, outDir, counters, re
     const stated = Array.isArray(practice.provenance?.stated) ? new Set(practice.provenance.stated) : null;
 
     // 1. Elenco wide base
-    if (steps.has(1)) {
+    for (position of steps.has(1) ? positions : []) {
         await page.goto(makeUrl(1));
         await waitStep(page, key, 1, zoom);
         await page.evaluate(() => {
             const sc = document.querySelector('#bl-results-scroll');
             if (sc) sc.scrollLeft = 0;
         });
+        if (position === 'bottom' && !await place()) continue;
         await page.mouse.move(5, 5);
         await settle(page);
-        records.push(await saveShot(page, outDir, key, counters, {
+        await shoot({
             pageName: 'elenco', variant: '', geometry: 'wide', kind: 'elenco-base',
             includeEmpty: ['evidenze', 'tooltip_evidenze_b', 'tooltip_descrizione_bmb'],
             override: { tooltip_evidenze_b: { value: '', outcome: 'VUOTO' }, tooltip_descrizione_bmb: { value: '', outcome: 'VUOTO' } },
             stated,
-        }));
+        });
 
         // 2. Elenco wide: hover Tipo -> tooltip_descrizione_bmb
         if (practice.typeName && practice.typeName.trim()) {
@@ -192,8 +261,8 @@ async function captureWidePractice(page, baseUrl, practice, outDir, counters, re
                     const h = document.querySelector('#list-view .bl-hint');
                     return h && !h.hidden ? h.textContent.trim() : '';
                 });
-                if (hintInfo) {
-                    records.push(await saveShot(page, outDir, key, counters, {
+                if (hintInfo && await shown('#list-view .bl-hint', 'elenco-tip-tipo')) {
+                    await shoot({
                         pageName: 'elenco', variant: 'tooltip', geometry: 'wide', kind: 'elenco-tip-tipo',
                         includeEmpty: ['evidenze', 'tooltip_evidenze_b'],
                         override: {
@@ -201,7 +270,7 @@ async function captureWidePractice(page, baseUrl, practice, outDir, counters, re
                             tooltip_evidenze_b: { value: '', outcome: 'VUOTO' },
                         },
                         stated,
-                    }));
+                    });
                 }
                 await page.mouse.move(5, 5);
                 await settle(page);
@@ -218,12 +287,14 @@ async function captureWidePractice(page, baseUrl, practice, outDir, counters, re
                     return t && !t.hidden && t.textContent.trim().length > 0;
                 });
                 await settle(page);
-                records.push(await saveShot(page, outDir, key, counters, {
-                    pageName: 'elenco', variant: 'tooltip', geometry: 'wide', kind: 'elenco-tip-b',
-                    includeEmpty: ['evidenze', 'tooltip_descrizione_bmb'],
-                    override: { tooltip_descrizione_bmb: { value: '', outcome: 'VUOTO' } },
-                    stated,
-                }));
+                if (await shown('#bper-evidence-tooltip', 'elenco-tip-b')) {
+                    await shoot({
+                        pageName: 'elenco', variant: 'tooltip', geometry: 'wide', kind: 'elenco-tip-b',
+                        includeEmpty: ['evidenze', 'tooltip_descrizione_bmb'],
+                        override: { tooltip_descrizione_bmb: { value: '', outcome: 'VUOTO' } },
+                        stated,
+                    });
+                }
                 await page.mouse.move(5, 5);
                 await settle(page);
             }
@@ -240,15 +311,18 @@ async function captureWidePractice(page, baseUrl, practice, outDir, counters, re
                     return t && !t.hidden && t.textContent.trim().length > 0;
                 });
                 await settle(page);
-                records.push(await saveShot(page, outDir, key, counters, {
-                    pageName: 'elenco', variant: 'tooltip', geometry: 'wide', kind: `elenco-distractor-${otherMark.toLowerCase()}`,
-                    includeEmpty: ['evidenze', 'tooltip_evidenze_b', 'tooltip_descrizione_bmb'],
-                    override: {
-                        tooltip_evidenze_b: { value: '', outcome: 'VUOTO' },
-                        tooltip_descrizione_bmb: { value: '', outcome: 'VUOTO' },
-                    },
-                    stated,
-                }));
+                const kind = `elenco-distractor-${otherMark.toLowerCase()}`;
+                if (await shown('#bper-evidence-tooltip', kind)) {
+                    await shoot({
+                        pageName: 'elenco', variant: 'tooltip', geometry: 'wide', kind,
+                        includeEmpty: ['evidenze', 'tooltip_evidenze_b', 'tooltip_descrizione_bmb'],
+                        override: {
+                            tooltip_evidenze_b: { value: '', outcome: 'VUOTO' },
+                            tooltip_descrizione_bmb: { value: '', outcome: 'VUOTO' },
+                        },
+                        stated,
+                    });
+                }
                 await page.mouse.move(5, 5);
                 await settle(page);
             }
@@ -256,27 +330,37 @@ async function captureWidePractice(page, baseUrl, practice, outDir, counters, re
     }
 
     // At native HD, capture the extended table at its actual scroll position.
-    if (nativeHD && steps.has(2)) {
+    for (position of nativeHD && steps.has(2) ? positions : []) {
+        // A training capture reloads per pass; step 2 is the Elenco scrolled right, reached from step 1 as the test set
+        // reached it (a fresh load at #2 does not always settle where the whole table fits, as at zoom 90 %).
+        if (scrollBottom) {
+            await page.goto(makeUrl(1));
+            await waitStep(page, key, 1, zoom);
+        }
         await page.goto(makeUrl(2));
-        await waitStep(page, key, 2);
+        try {
+            await waitStep(page, key, 2);
+        } catch (error) {
+            // In the training capture some practices at zoom 90 % never settle on step 2 (cause not established): the
+            // state is recorded as dropped rather than failing the shard. Any other capture still fails loudly.
+            if (!scrollBottom || error.name !== 'TimeoutError') throw error;
+            const screen = await page.evaluate(() => document.querySelector('#screen')?.value ?? null);
+            dropped.push({ practice: key, kind: 'elenco-esteso', scroll: position, selector: '#screen', box: { unsettled: true, screen } });
+            continue;
+        }
+        if (!await place()) continue;
         await page.mouse.move(5, 5);
         await settle(page);
-        records.push(await saveShot(page, outDir, key, counters, {
-            pageName: 'elenco', variant: 'destra', geometry: 'wide', kind: 'elenco-esteso',
-            stated,
-        }));
+        await shoot({ pageName: 'elenco', variant: 'destra', geometry: 'wide', kind: 'elenco-esteso', stated });
     }
 
     // 5. Soggetti wide (8 columns) + 10 columns from Istruttoria
-    if (steps.has(4)) {
+    for (position of steps.has(4) ? positions : []) {
         await page.goto(makeUrl(4));
         await waitStep(page, key, 4, zoom);
+        if (!await place()) continue;
         await settle(page);
-        records.push(await saveShot(page, outDir, key, counters, {
-            pageName: 'soggetti', variant: '', geometry: 'wide', kind: 'soggetti-8col',
-            includeEmpty: SUBJECT_SLOTS,
-            stated,
-        }));
+        await shoot({ pageName: 'soggetti', variant: '', geometry: 'wide', kind: 'soggetti-8col', includeEmpty: SUBJECT_SLOTS, stated });
         const openedIst = async () => {
             const istBtn = page.locator('[data-group="IST"]').first();
             if (await istBtn.count() && await istBtn.isVisible()) {
@@ -304,62 +388,93 @@ async function captureWidePractice(page, baseUrl, practice, outDir, counters, re
         };
         if (await openedIst()) {
             await page.waitForFunction(() => !!document.querySelector('[data-panel="subjects"][data-under="IST"]:not([hidden])'));
+            if (!await place()) continue;
             await settle(page);
-            records.push(await saveShot(page, outDir, key, counters, {
-                pageName: 'soggetti', variant: '', geometry: 'wide', kind: 'soggetti-10col',
-                includeEmpty: SUBJECT_SLOTS,
-                stated,
-            }));
+            await shoot({ pageName: 'soggetti', variant: '', geometry: 'wide', kind: 'soggetti-10col', includeEmpty: SUBJECT_SLOTS, stated });
         }
     }
 
     // 6. Gestione Fidi wide (step 5 + available tooltips 6, 7, 8)
     for (const step of [5, 6, 7, 8]) {
-        if (!steps.has(step)) continue;
-        await page.goto(makeUrl(step));
-        await waitStep(page, key, step, zoom);
-        if (step >= 6) {
-            await page.waitForFunction(() => {
-                const t = document.querySelector('#pd-tip');
-                return t && !t.hidden && t.textContent.trim().length > 0;
+        for (position of steps.has(step) ? positions : []) {
+            await page.goto(makeUrl(step));
+            await waitStep(page, key, step, zoom);
+            if (!await place()) continue;
+            if (step >= 6) {
+                await page.waitForFunction(() => {
+                    const t = document.querySelector('#pd-tip');
+                    return t && !t.hidden && t.textContent.trim().length > 0;
+                });
+                // A hovered cell is on screen: in a short window the operator scrolls its row, and the tooltip, into
+                // view. The bottom pass keeps the stage at its bottom instead, and drops a tooltip that is off screen.
+                if (windowShape && position === 'top') await page.locator('#pd-tip').scrollIntoViewIfNeeded();
+            }
+            await settle(page);
+            const kind = step === 5 ? 'fidi-base' : `fidi-tip-${step}`;
+            if (step >= 6 && !await shown('#pd-tip', kind)) continue;
+            await shoot({
+                pageName: 'gestione-fidi',
+                variant: step >= 6 ? 'tooltip' : '',
+                geometry: 'wide',
+                kind,
+                includeEmpty: FINANCIAL_TOOLTIPS,
+                stated,
             });
         }
-        await settle(page);
-        records.push(await saveShot(page, outDir, key, counters, {
-            pageName: 'gestione-fidi',
-            variant: step >= 6 ? 'tooltip' : '',
-            geometry: 'wide',
-            kind: step === 5 ? 'fidi-base' : `fidi-tip-${step}`,
-            includeEmpty: FINANCIAL_TOOLTIPS,
-            stated,
-        }));
     }
 
     // 7. Note da Richiesta (step 9) + Note a Istruttoria distractor
-    if (steps.has(9)) {
+    for (position of steps.has(9) ? positions : []) {
         await page.goto(makeUrl(9));
         await waitStep(page, key, 9, zoom);
+        if (!await place()) continue;
         // Open the native two-line preview before recording its OCR ground truth.
         await page.getByRole('button', { name: 'Nota della richiesta', exact: true }).click();
+        if (position === 'bottom' && !await place()) continue;
         await page.mouse.move(5, 5);
         await settle(page);
-        records.push(await saveShot(page, outDir, key, counters, {
-            pageName: 'note', variant: '', geometry: 'wide', kind: 'note-richiesta',
-            stated,
-        }));
+        await shoot({ pageName: 'note', variant: '', geometry: 'wide', kind: 'note-richiesta', stated });
         const istTab = page.locator('[data-panel="tabs"] button[data-page="istruttoria"]').first();
         if (await istTab.count() && await istTab.isVisible()) {
             await istTab.click();
             await page.waitForFunction(() => !!document.querySelector('[data-panel="istruttoria"]:not([hidden])'));
+            if (!await place()) continue;
             await settle(page);
-            records.push(await saveShot(page, outDir, key, counters, {
+            await shoot({
                 pageName: 'note', variant: 'istruttoria', geometry: 'wide', kind: 'note-distractor-istruttoria',
                 includeEmpty: ['note_della_richiesta'],
                 override: { note_della_richiesta: { value: '', outcome: 'VUOTO' } },
                 stated,
-            }));
+            });
         }
     }
+}
+
+// The Home page as a fresh session opens it (?loading=off skips its 7 s dashboard wait): it shows no practice, so
+// one capture per run stands for every practice. Its record has no practice. With --scroll-bottom it is captured
+// again at the bottom of a stage that scrolls.
+async function captureHome(page, baseUrl, outDir, records, positions = ['top']) {
+    for (const position of positions) {
+        const u = new URL(baseUrl);
+        u.searchParams.set('loading', 'off');
+        await page.goto(u.href);
+        await page.waitForFunction(() =>
+            document.querySelector('#frame[data-ready]') &&
+            document.getElementById('home-view')?.hidden === false &&
+            document.querySelector('#home-view .hm-summaries')?.hidden === false);
+        if (position === 'bottom' && !await placeStage(page, position)) continue;
+        await page.mouse.move(5, 5);
+        await settle(page);
+        const counters = { home: position === 'top' ? 0 : 1 };
+        const record = await saveShot(page, outDir, 'home', counters, { pageName: 'home', variant: '', geometry: 'wide', kind: 'home' });
+        records.push({ ...record, practice: null, scroll: position });
+    }
+}
+
+function parseViewport(text) {
+    const match = /^(\d+)x(\d+)$/.exec(text);
+    if (!match) throw new Error('Not a viewport (WIDTHxHEIGHT): ' + text);
+    return { width: Number(match[1]), height: Number(match[2]) };
 }
 
 async function captureReferencePractice(page, baseUrl, practice, outDir, counters, records) {
@@ -464,9 +579,14 @@ async function main() {
         'reference-practices': { type: 'string' },
         'native-hd': { type: 'boolean' },
         'include-test': { type: 'boolean' },
+        'window-shape': { type: 'boolean' },
+        viewport: { type: 'string' },
+        scale: { type: 'string' },
+        home: { type: 'boolean' },
+        'scroll-bottom': { type: 'boolean' },
     } });
     if (!values.url || !values.out || !values.practices) {
-        throw new Error('Usage: capture_training_archive.cjs --url URL --out DIR --practices k1,k2 [--reference-practices k1] [--include-test]');
+        throw new Error('Usage: capture_training_archive.cjs --url URL --out DIR --practices k1,k2 [--reference-practices k1] [--include-test] [--window-shape [--viewport WxH] [--scale F] [--home] [--scroll-bottom]]');
     }
     const keys = values.practices.split(',').map(s => s.trim()).filter(Boolean);
     const refSet = new Set((values['reference-practices'] || '').split(',').map(s => s.trim()).filter(Boolean));
@@ -475,6 +595,14 @@ async function main() {
     if (nativeHD && (refSet.size || includeTest)) {
         throw new Error('--native-hd requires synthetic practices at native viewport sizes');
     }
+    const windowShape = Boolean(values['window-shape']);
+    const scrollBottom = Boolean(values['scroll-bottom']);
+    if (!windowShape && (values.viewport || values.scale || values.home || scrollBottom)) {
+        throw new Error('--viewport, --scale, --home and --scroll-bottom belong to --window-shape');
+    }
+    const wideViewport = values.viewport ? parseViewport(values.viewport) : WIDE_VIEWPORT;
+    const scale = values.scale ? Number(values.scale) : 1;
+    if (!(scale > 0 && Number.isFinite(scale))) throw new Error('Not a device scale factor: ' + values.scale);
     const outDir = path.resolve(values.out);
     await fsp.mkdir(outDir, { recursive: true });
 
@@ -497,8 +625,9 @@ async function main() {
     });
 
     const records = [];
+    const dropped = [];
     try {
-        const widePage = await browser.newPage({ viewport: WIDE_VIEWPORT, deviceScaleFactor: 1 });
+        const widePage = await browser.newPage({ viewport: wideViewport, deviceScaleFactor: scale });
         widePage.setDefaultTimeout(12000);
         await installReader(widePage);
 
@@ -506,9 +635,11 @@ async function main() {
         refPage.setDefaultTimeout(12000);
         await installReader(refPage);
 
+        if (values.home) await captureHome(widePage, values.url, outDir, records, scrollBottom ? ['top', 'bottom'] : ['top']);
         for (const practice of selected) {
             const counters = {};
-            await captureWidePractice(widePage, values.url, practice, outDir, counters, records, nativeHD);
+            await captureWidePractice(widePage, values.url, practice, outDir, counters, records, nativeHD, windowShape, dropped, scrollBottom);
+            if (windowShape) continue;
             if (refSet.has(practice.key)) {
                 await captureReferencePractice(refPage, values.url, practice, outDir, counters, records);
             }
@@ -519,7 +650,8 @@ async function main() {
     }
 
     const meta = { screens: records };
-    if (nativeHD) meta.source = 'bper-emulator-native-hd';
+    if (windowShape) Object.assign(meta, { source: 'bper-emulator-window-shapes', viewport: wideViewport, scale, scrollBottom, dropped });
+    else if (nativeHD) meta.source = 'bper-emulator-native-hd';
     await fsp.writeFile(path.join(outDir, 'shard.json'), JSON.stringify(meta, null, 2), 'utf8');
     console.log(`Captured ${records.length} screens for ${selected.length} practices in ${outDir}`);
 }

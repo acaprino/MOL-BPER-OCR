@@ -42,7 +42,7 @@
         8
       ],
       "shared": "Dettaglio pratica con sidebar blu a sinistra, banner pratica in alto, tabella fidi e tabella garanzie.",
-      "differs_by": "quale tooltip e' aperto, e su quale riga"
+      "differs_by": "quale tooltip e' aperto: nessuno, un fido, la garanzia CONSAP DR BIS o l'ipoteca, in qualunque riga"
     }
   ],
   "pages": [
@@ -217,8 +217,9 @@
     },
     {
       "order": 7,
-      "name": "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 1)",
-      "slug": "gestione-fidi-tooltip-garanzie-riga1",
+      "name": "Gestione Fidi e Garanzie - Tooltip CONSAP DR BIS",
+      "former_names": ["Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 1)"],
+      "slug": "gestione-fidi-tooltip-consap-dr-bis",
       "template": "screen 7",
       "signature": "Tabella Garanzie con il popup della garanzia CONSAP DR BIS: nel riferimento la prima riga mostra la descrizione estesa con DR SOSTEGNI BIS. Nelle altre pratiche individuare la garanzia per descrizione anche se cambia riga.",
       "excludes": [
@@ -233,14 +234,15 @@
         "phase": "Istruttoria",
         "step": "Gestione Fidi e Garanzie",
         "content_tab": "Gestione Fidi e Garanzie",
-        "within_page_state": "tooltip della garanzia CONSAP DR BIS, prima riga nel riferimento"
+        "within_page_state": "tooltip della garanzia CONSAP DR BIS, in qualunque riga"
       },
       "revisitable": true
     },
     {
       "order": 8,
-      "name": "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 2)",
-      "slug": "gestione-fidi-tooltip-garanzie-riga2",
+      "name": "Gestione Fidi e Garanzie - Tooltip IPOTECA",
+      "former_names": ["Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 2)"],
+      "slug": "gestione-fidi-tooltip-ipoteca",
       "template": "screen 8",
       "signature": "Tabella Garanzie con il popup della garanzia IPOTECA I GR.: nel riferimento la seconda riga mostra IPOTECA DI PRIMO GRADO. Nelle altre pratiche individuare l'ipoteca per descrizione anche se cambia riga.",
       "excludes": [
@@ -255,7 +257,7 @@
         "phase": "Istruttoria",
         "step": "Gestione Fidi e Garanzie",
         "content_tab": "Gestione Fidi e Garanzie",
-        "within_page_state": "tooltip della garanzia IPOTECA I GR., seconda riga nel riferimento"
+        "within_page_state": "tooltip della garanzia IPOTECA I GR., in qualunque riga"
       },
       "revisitable": true
     },

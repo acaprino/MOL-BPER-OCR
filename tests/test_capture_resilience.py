@@ -240,6 +240,19 @@ def test_framing_unchanged_emits_warning_alert_once(
     assert framing_alerts[0][1] == "warning"
 
 
+def test_framing_unchanged_alert_says_capture_is_suspended(
+    resilient_worker: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rw = resilient_worker
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda title: None)
+    rw.cameras[0].image = Image.effect_noise((400, 300), 100).convert("RGB")
+
+    rw.worker._capture_once()
+
+    [alert] = [a for a in rw.alerts if a[0] == "framing_unchanged"]
+    assert "sospesa" in alert[3]
+
+
 def test_three_consecutive_extraction_errors_emit_warning_and_reset_on_success(
     resilient_worker: SimpleNamespace,
 ) -> None:

@@ -37,7 +37,7 @@ archive_volume = modal.Volume.from_name("ocria-nano-train").with_mount_options(r
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("torch==2.12.0", "torchvision", "timm==1.0.31", "Pillow>=10.0.0")
-    .add_local_python_source("tools.dino_router_benchmark", "tools.emulator_hd_corpus")
+    .add_local_python_source("tools.dino_router_benchmark", "tools.emulator_hd_corpus", "tools.content_labels")
 )
 
 if modal.is_local():

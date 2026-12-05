@@ -85,7 +85,8 @@ test('an operator can follow the dossier from the list through guarantees to not
     assert.match(await detail.innerText(), /ALBA LUCA/);
     await detail.getByRole('button', { name: /Avvia Step Succ/ }).click();
     await expectStep(page, 5);
-    for (const step of [6, 7, 8]) {
+    // demo lists FID LIM INATTO and IPOTECA: the credit tooltip and state 8, no state 7 (docs/guida-pef.md 2.7).
+    for (const step of [6, 8]) {
         await detail.locator(`[data-tooltip-step="${step}"]`).hover();
         await expectStep(page, step);
         assert.ok((await detail.getByRole('tooltip').innerText()).length > 12);

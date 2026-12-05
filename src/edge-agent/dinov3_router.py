@@ -1,4 +1,4 @@
-"""Offline DINOv3 routing with the calibrated 224px linear head and spatial references."""
+"""Offline DINOv3 routing with a calibrated linear head and spatial references."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from page_classifier import (
     Classification,
     _decode_patch_grids,
     _shows_pef_table_sections,
+    shows_nothing,
 )
 
 BACKBONE = "vit_small_patch16_dinov3.lvd1689m"
@@ -27,7 +28,13 @@ LICENSE_NAME = "LICENSE.md"
 ARTIFACT_NAME = "dinov3-router.json"
 PAGE_LABELS = tuple(f"screen {step}" for step in range(1, 10))
 OUTSIDE_PROCESS = "SCARTO-fuori-processo"
-SIDE = 224
+EMPTY_FRAME = "SCARTO-vuoto"  # the capture pauses on it, as on another application
+SIDES = (224, 448)  # input sides of the trained heads; the artifact names its own
+# The emulator-native training corpora (ADR 0044, 0049): no head is trained on video frames or historical screenshots.
+DATASETS = (
+    {"source": "bper-emulator-native-hd", "version": 1},
+    {"source": "bper-emulator-window-shapes-train", "version": 1},
+)
 PATCH_SIZE = 16
 DIMENSION = 384
 
@@ -54,8 +61,9 @@ def read_router_artifact(path: Path) -> dict[str, Any]:
         if (
             data["backbone"] != f"timm/{BACKBONE}"
             or data["backbone_revision"] != BACKBONE_REVISION
-            or data["side"] != SIDE
-            or data["dataset"] != {"source": "bper-emulator-native-hd", "version": 1}
+            or type(data["side"]) is not int
+            or data["side"] not in SIDES
+            or data["dataset"] not in DATASETS
             or data["labels"] != labels
             or grids["side"] != PATCH_GRID_SIDE
             or grids["grid"] != PATCH_GRID_SIDE // PATCH_SIZE
@@ -75,6 +83,7 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
     localize_sweep_width = 1120
 
     def __init__(self, templates_dir: Path, *, min_reject_margin: float = 0.0) -> None:
+        self._side: int = SIDES[0]  # the artifact's own, read while the base class loads it
         super().__init__(
             templates_dir,
             cache_path=templates_dir / ARTIFACT_NAME,
@@ -83,7 +92,9 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
         )
 
     def _read_shipped_prototypes(self) -> dict[str, Any]:
-        return read_router_artifact(self.cache_path)
+        data = read_router_artifact(self.cache_path)
+        self._side = data["side"]
+        return data
 
     def _init_feature_extractor_and_transform(self) -> None:
         import timm
@@ -96,7 +107,7 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
         cfg = self.model.pretrained_cfg
         transforms = self._T
         self.transform = transforms.Compose([
-            transforms.Resize((SIDE, SIDE), interpolation=transforms.InterpolationMode.BICUBIC),
+            transforms.Resize((self._side, self._side), interpolation=transforms.InterpolationMode.BICUBIC),
             transforms.ToTensor(),
             transforms.Normalize(cfg["mean"], cfg["std"]),
         ])
@@ -132,6 +143,8 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
         return self._classify_single(image)
 
     def _classify_single(self, image: Image.Image) -> Classification:
+        if shows_nothing(image):  # the head answers a page even for a blank or loading window
+            return Classification(None, 0.0, 0.0, None, EMPTY_FRAME)
         embedding = self._compute_embedding(image)
         if embedding is None:
             return Classification(None, 0.0, 0.0, None, None)

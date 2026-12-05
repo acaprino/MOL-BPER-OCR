@@ -112,6 +112,8 @@ BPERCaptureWorker (QThread)
   ├── Drains queued manual requests and extraction acknowledgements
   ├── Captures screenshot via mss (whole monitor)
   ├── Normalizes framing to the app window via frame_normalize.normalize_frame()
+  ├── Skips a frame left UNCHANGED (no window rectangle, no uniform border, no BPER window found by the router's
+  │   locator): capture pauses and nothing is routed; the visit shown before goes on when the window returns (ADR 0050)
   ├── Compares pixel identity: changed frame starts a new visit and stability interval
   ├── Skips unchanged visits whose extraction is pending or completed
   ├── Uses pHash to confirm an existing candidate without another router call
@@ -153,7 +155,7 @@ BPERCaptureWorker (QThread)
   router call can delay a manual shot. Stop checks prevent later submission once control returns;
   the worker closes mss in `run()`'s `finally`, on the capture thread. Already running extraction
   calls continue in the daemon pool. See [ADR 0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md).
-- **Frame and page recognition.** The worker normalizes the capture to the application window. DINOv3 ViT-S/16 uses patch tokens to find and align the window and a calibrated linear head at 224 px to recognize the visible page. The preflight verifies the local checkpoint and routing references. OCR preprocessing runs when the worker acquires the stable image. [Window selection](adr/0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) · [Router benchmark](adr/0044-corpus-emulatore-hd.md)
+- **Frame and page recognition.** The worker normalizes the capture to the application window. DINOv3 ViT-S/16 uses patch tokens to find and align the window and a linear head at 448 px, trained on many window sizes, to recognize the visible page; the offline reader names the Gestione Fidi view from the tooltip text (ADR 0050). A blank frame is never routed: capture pauses and the visit keeps its status. Inside an OS window the page is read whole only when it fills the window below the toolbar; a window nested in a remote desktop is located and read on its own, page or not. The preflight verifies the local checkpoint and routing references. OCR preprocessing runs when the worker acquires the stable image. [Window selection](adr/0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) · [Router benchmark](adr/0044-corpus-emulatore-hd.md)
 
 ### Recovery of desktop sessions
 

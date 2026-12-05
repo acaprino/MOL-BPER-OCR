@@ -172,6 +172,10 @@
     </section>`;
   }
 
+  // States 7 and 8 are the CONSAP DR BIS and the IPOTECA guarantee tooltips, known by their text and not by their row
+  // (docs/guida-pef.md 2.7); any other guarantee tooltip opens over state 5, as one of a further row does.
+  const GUARANTEE_STEP = { tooltip_descrizione_consap_dr_bis: 7, tooltip_descrizione_ipoteca: 8 };
+
   function tipButton(row, step) {
     const label = escapeText(row.description);
     if (!row.tooltip) return label;
@@ -191,8 +195,8 @@
       field(tipButton(row, i === 0 ? 6 : 5), "descrizione", i + 1), field(escapeText(row.due), "scadenza", i + 1),
       field(escapeText(row.amount), "importo_euro", i + 1), field(escapeText(row.operation), "tipo_op", i + 1)
     ]);
-    const guaranteeRows = p.guarantees.map((row, i) => [
-      escapeText(row.id), tipButton(row, i < 2 ? 7 + i : 5),
+    const guaranteeRows = p.guarantees.map(row => [
+      escapeText(row.id), tipButton(row, GUARANTEE_STEP[row.tooltipField] ?? 5),
       escapeText(row.creditId), escapeText(row.ndgName), escapeText(row.amount), escapeText(row.operation)
     ]);
     // In visualizzazione the Refresh buttons are drawn greyed (MOL 05 06:53). The lower blocks (pef-extra.js) start

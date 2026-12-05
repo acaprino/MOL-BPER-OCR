@@ -83,7 +83,8 @@
       ]
     },
     {
-      "name": "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 1)",
+      "name": "Gestione Fidi e Garanzie - Tooltip CONSAP DR BIS",
+      "former_names": ["Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 1)"],
       "order": 7, "template": "screen 7",
       "hints": "È aperto il tooltip della garanzia CONSAP DR BIS nella tabella GARANZIE. Leggi nel popup il riferimento al fondo prima casa DR Sostegni Bis. La stessa garanzia può occupare righe diverse secondo la pratica.",
       "evidence_texts": ["457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS", "IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS", "DR SOSTEGNI BIS"],
@@ -92,7 +93,8 @@
       ]
     },
     {
-      "name": "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 2)",
+      "name": "Gestione Fidi e Garanzie - Tooltip IPOTECA",
+      "former_names": ["Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 2)"],
       "order": 8, "template": "screen 8",
       "hints": "È aperto il tooltip dell'ipoteca di primo grado nella tabella GARANZIE. Trascrivi la descrizione estesa dal popup. L'ipoteca può essere anche l'unica garanzia e trovarsi in prima riga.",
       "evidence_texts": ["55-IPOTECA DI PRIMO GRADO", "IPOTECA DI PRIMO GRADO"],

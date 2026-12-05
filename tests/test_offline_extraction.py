@@ -459,6 +459,33 @@ def test_offline_pipeline_extract_from_image_end_to_end(monkeypatch: pytest.Monk
     assert result["_meta_agg"]["estimated_cost_usd"] == 0.0
 
 
+def test_offline_pipeline_reports_the_fidi_view_its_text_shows(monkeypatch: pytest.MonkeyPatch) -> None:
+    chars = list("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz :.-°")
+    # Widest last: the reader batches the lines from the shortest crop.
+    boxes = [
+        [[10, 10], [180, 10], [180, 30], [10, 30]],
+        [[10, 40], [220, 40], [220, 60], [10, 60]],
+        [[10, 70], [320, 70], [320, 90], [10, 90]],
+        [[10, 100], [420, 100], [420, 120], [10, 120]],
+    ]
+    texts = ["DETTAGLIO PRATICA", "N° Pratica: 51350695", "NDG: 12345678 - ROSSI MARIO", "55-IPOTECA DI PRIMO GRADO"]
+    monkeypatch.setattr(oe, "lilt_predict", lambda _m, _t, example, _r: (
+        ["O"] * len(example["words"]), [0.99] * len(example["words"])))
+    pipeline = oe.OfflineExtractionPipeline(
+        detector=lambda _rgb, **_kwargs: SimpleNamespace(boxes=boxes),
+        rec_session=_StubRecSession(chars, texts),
+        lilt_model=object(),
+        tokenizer=object(),
+        roles=["O"],
+        chars=chars,
+        stretch=1.5,
+    )
+
+    result = pipeline.extract_from_image(Image.new("RGB", (480, 140), "white"), "Gestione Fidi e Garanzie")
+
+    assert result["_fidi_view"] == "screen 8"
+
+
 def test_offline_pipeline_returns_anchor_uncertain_when_detector_finds_no_boxes() -> None:
     chars = list("ABC")
     pipeline = oe.OfflineExtractionPipeline(

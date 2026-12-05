@@ -21,13 +21,27 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
   [versioned BPER emulator corpus](src/training/README.md) for model training, calibration,
   validation and test. Each synthetic practice stays in one split. Video frames and historical
   screenshots are source material for emulator fidelity and are excluded from model datasets.
-  The dataset and evaluation contract is recorded in [ADR 0044](docs/adr/0044-corpus-emulatore-hd.md).
+  The dataset and evaluation contract is recorded in [ADR 0044](docs/adr/0044-corpus-emulatore-hd.md),
+  with window sizes in [ADR 0049](docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md).
+- **Any resolution, any window size (owner requirement, 2026-12-04).** The edge-agent must
+  recognize every view and extract its fields at any monitor resolution and any browser
+  window size, maximized or not. This binds every offline model (DINOv3 router, OCR, LiLT)
+  and every view, step or application added to the flow later. `emulator-hd-v1` holds one
+  PEF size (1912 x 1012). The shipped router head (448 px) is trained on the window-shape
+  corpus and was measured once on the sealed test lot at random sizes (ADR 0050); the field
+  reading (OCR + LiLT) is verified at window sizes only by the ADR 0049 measurements and drops
+  past about 2800 px of width. Every new dataset captures each
+  view and the off-catalogue pages (PEF Home, Note a Istruttoria) natively at many window
+  sizes, never by resizing screenshots, and every measurement reports per shape and per
+  size bucket, with the 1912 x 1012 control column checked first. Before adding a view,
+  step or application, follow the
+  [checklist](src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo).
 - For the bank operator's steps, clues on screen and field list read [the data-entry guide](docs/guida-pef.md).
 - The desktop replica and its history default to `backup/` next to the entry script or portable executable. Release archives include that directory empty.
 - For crash recovery, drafts, backup paths and offline export read [session recovery](docs/recupero-sessioni.md).
 - For per-practice guidance, the process map, capture locks, revisits and missing views, read
   [edge navigation](docs/navigazione-edge.md) and [ADR 0043](docs/adr/0043-stato-pratica-e-blocco-cattura.md).
-- Maintain both offline OCR paths with their matching LiLT checkpoint. See [OCR + LiLT](docs/ocr-lilt.md) for the detector and reader used in each measured run, baseline scores and lineage, [models/README.md](models/README.md) for the promoted models, and [training](src/training/README.md) for commands. The desktop edge-agent runs strictly offline on OCRia-nano (`models/ocria-nano-rec/rec_latin.onnx`) + LiLT (`models/lilt/`) + DINOv3 ViT-S/16 (`MLPageRouter`, calibrated 224px linear head), with all remote modes disabled (ADR 0041); the CLI batch (`main.py`) and Tkinter GUI (`gui_app.py`) keep using the configured VLM.
+- Maintain both offline OCR paths with their matching LiLT checkpoint. See [OCR + LiLT](docs/ocr-lilt.md) for the detector and reader used in each measured run, baseline scores and lineage, [models/README.md](models/README.md) for the promoted models, and [training](src/training/README.md) for commands. The desktop edge-agent runs strictly offline on OCRia-nano (`models/ocria-nano-rec/rec_latin.onnx`) + LiLT (`models/lilt/`) + DINOv3 ViT-S/16 (`MLPageRouter`, 448 px linear head trained on window shapes; the Gestione Fidi view is read from the text, ADR 0050), with all remote modes disabled (ADR 0041); the CLI batch (`main.py`) and Tkinter GUI (`gui_app.py`) keep using the configured VLM.
 
 ## How It Works
 

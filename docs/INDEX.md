@@ -8,7 +8,8 @@
 | Capire prossima vista, ritorni, errori e viste mancanti per pratica | [Navigazione dell’edge-agent](navigazione-edge.md) |
 | Riprendere una sessione, una bozza o una copia di sicurezza | [Recupero dopo un arresto](recupero-sessioni.md) |
 | Aggiornare e confrontare i due percorsi OCR con LiLT | [Modelli e ciclo di aggiornamento](ocr-lilt.md) · [Comandi](../src/training/README.md) |
-| Preparare training, validazione e test a partire da screenshot HD | [Corpus dell'emulatore](../src/training/README.md) · [Benchmark del router](adr/0044-corpus-emulatore-hd.md) |
+| Preparare training, validazione e test a partire da screenshot HD | [Corpus dell'emulatore](../src/training/README.md) · [Benchmark del router](adr/0044-corpus-emulatore-hd.md) · [Qualsiasi risoluzione e finestra](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) |
+| Aggiungere una vista, uno step o un applicativo al flusso | [Procedura](../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo) · [Catalogo dei processi](../processes/README.md) |
 | Provare la navigazione senza aprire l’applicativo bancario | [Simulatore](../bper-emulator/README.md) · [Cattura e replay](../bper-emulator/live_test_README.md) · [Piano delle prove dinamiche](piano-prove-dinamiche-simulatore.md) |
 
 ## Applicazione e sviluppo

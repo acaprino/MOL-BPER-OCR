@@ -38,8 +38,10 @@ from extraction.normalization import is_nullish, safe_field
 from excel_export import build_columns, write_workbook
 from extraction_pool import DaemonThreadPool
 from extraction_service import ExtractionService, ImageReader, worker_limit
+from page_registry import PageRegistry
 from practice_consolidation import CORRECTABLE_KEYS, PracticeEngine, PracticeRecord, correction_key, has_content
 from session_frames import encode_pixels, json_bytes, pack_pending, pending_metadata, unpack_pending
+from text_views import FIDI_SCREENS
 from work_queue import QueueSnapshot, WorkQueue
 
 PARALLEL_WORKERS = int(os.getenv("PARALLEL_WORKERS", "4"))
@@ -159,6 +161,14 @@ _UNRESOLVED_READINGS = frozenset({"failed", "timed_out", "unassigned", "conflict
 _PARTIAL_EXPORT_PREFIX = "partial:"
 
 
+def _page_catalog() -> PageRegistry | None:
+    """The catalog that names a view read from the text; without it a frame keeps the view it was captured as."""
+    try:
+        return PageRegistry.load(app_paths.templates_dir() / "prompts.json")
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
 def _reading_view(result: dict[str, Any], practice: str | None) -> tuple[str, int, str] | None:
     page_no = result.get("_page_no", 0)
     page_name = result.get("_page_type") or ""
@@ -214,6 +224,8 @@ class LocalExtractionClient(QtCore.QObject):
                 pipeline = self._service
             self._pool = DaemonThreadPool(max_workers=limit)
         self._pipeline = pipeline
+        # The catalog names Gestione Fidi views read from the text and brings saved page names up to date.
+        self._pages = _page_catalog()
 
         self._results: Dict[str, List[Dict[str, Any]]] = {}
         self._engines: dict[str, PracticeEngine] = defaultdict(PracticeEngine)
@@ -285,19 +297,26 @@ class LocalExtractionClient(QtCore.QObject):
             elif kind == "export":
                 self._exported[job] = json.loads(data)
             elif kind == "navigation":
-                self._navigation[job] = json.loads(data)
+                self._navigation[job] = [
+                    {**decision, "page": self._current_page_name(decision.get("page"))}
+                    if isinstance(decision, dict) else decision
+                    for decision in json.loads(data)
+                ]
             elif kind == "frame":
                 sequence = int(tail[0])
                 slots[job].add(sequence)
                 if data.startswith(b"P1\n"):
                     pending.append((job, sequence))
-                    number, page, _, view, context, practice, _ = pending_metadata(data)
-                    page = page or f"pagina {number}"
+                    number, page, _, view, context, practice, _, _ = pending_metadata(data)
+                    page = self._current_page_name(page) or f"pagina {number}"
                 elif data.startswith(b"R1\n"):
                     result = json.loads(data[3:])
                     if result["_capture_sequence"] != sequence:
                         raise ValueError("Progressivo del risultato incoerente.")
-                    recovered[job][sequence] = _checked_result(result)
+                    result = _checked_result(result)
+                    if result.get("_page_type"):
+                        result["_page_type"] = self._current_page_name(result["_page_type"])
+                    recovered[job][sequence] = result
                     page = result.get("_page_type") or result.get("screen_id") or "Schermata"
                     view = result.get("_practice_view", "")
                     context, practice = result.get("_capture_context"), result.get("_capture_practice")
@@ -337,12 +356,13 @@ class LocalExtractionClient(QtCore.QObject):
                 if self._closed:
                     return
                 data = self._store.read(f"frame/{job}/{sequence}")
-            image, page_no, page, confidence, view, context, practice, header = unpack_pending(data)
+            image, page_no, page, confidence, view, context, practice, header, from_text = unpack_pending(data)
         except Exception as exc:
             self._queue_state(job, sequence, "storage_error")
             self._report_recovery_failure(exc)
             return
-        self._process_frame(job, image, page_no, page, confidence, "{}", sequence, view, context, practice, header)
+        self._process_frame(job, image, page_no, page, confidence, "{}", sequence, view, context, practice, header,
+                            from_text)
 
     def _report_recovery_failure(self, exc: Exception) -> None:
         with self._writer:
@@ -403,6 +423,7 @@ class LocalExtractionClient(QtCore.QObject):
         fields_json: str = "{}",
         practice_view: str = "",
         header_signature: str | None = None,
+        view_from_text: bool = False,
     ) -> int:
         """Enqueue a frame and return its zero-based capture sequence for the job.
 
@@ -411,6 +432,7 @@ class LocalExtractionClient(QtCore.QObject):
         pool raises RuntimeError without emitting frame_queued.
         `header_signature` is the serialized identity strip of the frame as
         captured (header_signature.py); it is published with the result.
+        `view_from_text` marks a frame captured as Gestione Fidi: its view is the one its text shows (ADR 0050).
         """
         # Reserve only accepted slots. A fast completion waits for this lock,
         # so it cannot publish before the sequence has been committed.
@@ -438,7 +460,7 @@ class LocalExtractionClient(QtCore.QObject):
                         if context is not None else None)
             if pixels is not None:
                 payload = pack_pending(pixels, page_no, page_type, confidence, practice_view, context, practice,
-                                       header_signature)
+                                       header_signature, view_from_text)
                 self._write(f"frame/{job_id}/{sequence}", payload)
             with self._lock:
                 if self.has_recovery:
@@ -447,7 +469,7 @@ class LocalExtractionClient(QtCore.QObject):
                     accepted = self._pool.submit(
                         self._process_frame, job_id, img, page_no, page_type,
                         confidence, fields_json, sequence, practice_view, context, practice,
-                        header_signature,
+                        header_signature, view_from_text,
                     )
                 if not accepted:
                     raise RuntimeError("Extraction pool has stopped accepting frames")
@@ -471,8 +493,10 @@ class LocalExtractionClient(QtCore.QObject):
         context: int | None = None,
         practice: str | None = None,
         header_signature: str | None = None,
+        view_from_text: bool = False,
     ) -> None:
         """Pool worker: run the pipeline and publish the result."""
+        page_type = self._current_page_name(page_type)  # a capture saved before a rename
         screen_id = page_type if page_type else f"pagina {page_no}"
 
         self._queue_state(job_id, capture_sequence, "reading")
@@ -508,6 +532,8 @@ class LocalExtractionClient(QtCore.QObject):
             result["_practice_view"] = practice_view
         if header_signature is not None:
             result["_header_signature"] = header_signature
+        if view_from_text:
+            page_no, page_type = self._view_from_text(result, page_no, page_type)
         result["_page_type"] = page_type
         result["_page_no"] = page_no
         result["_page_confidence"] = confidence
@@ -543,6 +569,18 @@ class LocalExtractionClient(QtCore.QObject):
             self.practices_updated.emit(job_id)
         self.frame_finished.emit(job_id, screen_id, str(result.get("_status") or "OK"))
         self.result_ready.emit(job_id, dict(result))
+
+    def _current_page_name(self, name: Any) -> Any:
+        """A page name saved before the catalog renamed its page, brought to the current name (prompts.json)."""
+        return self._pages.current_name(name) if self._pages is not None and isinstance(name, str) else name
+
+    def _view_from_text(self, result: dict[str, Any], page_no: int, page_type: str) -> tuple[int, str]:
+        """The Gestione Fidi view the reader read from the text; a failed or unnamed read keeps the captured view."""
+        if result.get("_status") == "ERROR":
+            return page_no, page_type
+        label = result.get("_fidi_view")
+        page = self._pages.resolve(label) if self._pages is not None and label in FIDI_SCREENS.values() else None
+        return (page.order, page.name) if page is not None else (page_no, page_type)
 
     def _publish_completed(self, job: str, incoming: dict[int, dict]) -> bool:
         """The single writer merges off the UI lock and publishes the prefix atomically."""

@@ -14,9 +14,8 @@ from llm_router import LLMPageRouter, REMOTE_DISABLED_REASON, RouterResult
 CATALOG = app_paths.templates_dir() / "prompts.json"
 SEARCH = "Risultato ricerca"
 NOTES = "Note da Richiesta"
-GUARANTEE = "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie"
-CONSAP = f"{GUARANTEE} (riga 1)"
-MORTGAGE = f"{GUARANTEE} (riga 2)"
+CONSAP = "Gestione Fidi e Garanzie - Tooltip CONSAP DR BIS"
+MORTGAGE = "Gestione Fidi e Garanzie - Tooltip IPOTECA"
 OTHER = "Altro / Non riconosciuto"
 
 

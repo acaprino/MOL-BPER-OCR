@@ -1,6 +1,6 @@
 # 0044 — Screenshot HD nativi dell'emulatore per i dataset dei modelli
 
-- **Stato:** Accettato
+- **Stato:** Accettato. La dimensione unica del corpus è superata dall'[ADR 0049](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md).
 - **Data della decisione:** 2026-12-03
 
 ## Contesto

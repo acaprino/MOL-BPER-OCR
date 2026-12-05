@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any
 
-from PIL import Image
+from PIL import Image, ImageStat
 
 from page_registry import PageRegistry
 
@@ -72,6 +72,15 @@ PATCH_SIZE = 14
 LOCALIZE_SWEEP_WIDTH = 672
 LOCALIZE_ASPECTS = (0.9, 1.1, 1.3, 1.6, 1.9, 2.2)
 DIRECT_WINDOW_CONFIDENCE = 0.70
+# A browser's viewport fills its OS window but for the toolbar above it: at most this share of a side, or
+# OS_VIEWPORT_MIN_PX, to the left, right and bottom. Measured: 18 px at most around a framed window, 60 px at least
+# around one nested in a remote desktop (outputs/shape-router-v2/app-probes/nested-window.json).
+OS_VIEWPORT_INSET = 0.01
+OS_VIEWPORT_MIN_PX = 16
+# Grey-level spread, at 256 px wide, under which a frame shows nothing to read. A uniform frame is 0; the flattest
+# control screenshots are 5.5 (a Home page in a 3654 px window) and 6.3 (a target page), so 2 keeps every one of them
+# (outputs/shape-router-v2/app-probes/blank-stddev.json).
+EMPTY_FRAME_MAX_STDDEV = 2.0
 
 # Griglia spaziale dei patch token per il riconoscimento di finestre parziali (stesso DINOv2).
 PATCH_GRID_SIDE = 336  # 24x24 patch da 14 px
@@ -204,6 +213,29 @@ def _decode_patch_grids(
         grids.append(torch_mod.from_numpy((q_np * (s_np / 127.0)).copy()))
     stacked = torch_mod.stack(grids, dim=0).permute(0, 3, 1, 2).contiguous()  # [N, k, G, G]
     return labels, basis, stacked
+
+
+def shows_nothing(image: Image.Image) -> bool:
+    """A frame of one colour, as a blank monitor or a page still loading shows it."""
+    grey = image.convert("L")
+    if not grey.width or not grey.height:
+        return False
+    grey = grey.resize((256, max(1, round(256 * grey.height / grey.width))), Image.Resampling.BICUBIC)
+    return ImageStat.Stat(grey).stddev[0] < EMPTY_FRAME_MAX_STDDEV
+
+
+def _fills_os_window(rect: Tuple[int, int, int, int], size: Tuple[int, int]) -> bool:
+    """Whether a located window is the OS window's own viewport: flush with its left, right and bottom edges."""
+    left, _top, right, bottom = rect
+    width, height = size
+    side = max(OS_VIEWPORT_MIN_PX, round(OS_VIEWPORT_INSET * width))
+    foot = max(OS_VIEWPORT_MIN_PX, round(OS_VIEWPORT_INSET * height))
+    return left <= side and width - right <= side and height - bottom <= foot
+
+
+def _toolbar_digest(image: Image.Image, viewport: Tuple[int, int, int, int]) -> bytes:
+    """The pixels above a browser viewport: the same toolbar is the same window, showing the same kind of page."""
+    return hashlib.blake2b(image.crop((0, 0, image.width, viewport[1])).tobytes(), digest_size=16).digest()
 
 
 def _shows_pef_table_sections(image: Image.Image) -> bool:
@@ -456,6 +488,9 @@ class BPERPagePrototypeClassifier:
         self._proto_matrix_centered = None  # [N, D], centroide sottratto
         self._proto_mean = None  # [D], centroide dei prototipi
         self._patch_detector = None  # [D], vettore contrastivo per la ricerca densa sui patch token
+        # The OS window size, the viewport last found filling it and its toolbar's digest: while the toolbar is the
+        # same, a browser window is framed once rather than on every capture.
+        self._os_viewport: Optional[Tuple[Tuple[int, int], Tuple[int, int, int, int], bytes]] = None
         self._patch_grid_labels: List[str] = []
         self._patch_basis = None  # [D, k], base SVD per le griglie patch di pagina
         self._patch_grids = None  # [N, k, G, G], griglie spaziali delle pagine di riferimento
@@ -922,21 +957,36 @@ class BPERPagePrototypeClassifier:
         """Locate the BPER window rectangle from frame pixels using patch tokens + edge framing."""
         if self._disabled or self.model is None or self._patch_detector is None:
             return WindowLocation(None, None, 0.0, 0.0, "disabled")
+        if shows_nothing(image):  # nothing to find: the capture pauses on it without a search
+            return WindowLocation(None, None, 0.0, 0.0, "empty-frame")
+
+        from window_finder import assess_visibility, frame_window
 
         direct: Optional[Classification] = None
+        confident = False
         if within_os_window:
             direct = self.classify_detailed(image)
-            if direct.label is not None and direct.score >= DIRECT_WINDOW_CONFIDENCE:
+            confident = direct.label is not None and direct.score >= DIRECT_WINDOW_CONFIDENCE
+            memo = self._os_viewport
+            if confident and memo is not None and memo[0] == image.size and memo[2] == _toolbar_digest(image, memo[1]):
+                # The same browser window as last framed, its toolbar unchanged: its page still fills it.
                 return WindowLocation(None, direct.label, direct.score, 0.0, "direct-os-window")
 
         sweep = self._sweep_content_box(image)
         if sweep is None:
+            if confident:
+                return WindowLocation(None, direct.label, direct.score, 0.0, "direct-os-window")
             return WindowLocation(None, None, 0.0, 0.0, "sweep-empty")
         sweep_score, content_box = sweep
 
-        from window_finder import assess_visibility, frame_window
-
         rect = frame_window(image, content_box)
+        if confident and _fills_os_window(rect, image.size):
+            # The page is the OS window's own viewport. A window nested in a remote desktop leaves a margin, and
+            # there the whole-window answer, however confident, does not say where the page is. Without a toolbar
+            # (full screen) nothing tells the same window again: it is framed on every capture.
+            toolbar = rect[1] >= OS_VIEWPORT_MIN_PX
+            self._os_viewport = (image.size, rect, _toolbar_digest(image, rect)) if toolbar else None
+            return WindowLocation(None, direct.label, direct.score, sweep_score, "direct-os-window")
         if within_os_window and rect == (0, 0, image.width, image.height):
             return WindowLocation(None, None, 0.0, sweep_score, "no-nested-window")
 
@@ -946,8 +996,11 @@ class BPERPagePrototypeClassifier:
         verdict = self.classify_detailed_aligned(candidate, align_sides)
         if verdict.label is None:
             reason = f"rejected:{verdict.rejected_by}" if verdict.rejected_by else "unrecognized"
-            return WindowLocation(None, None, verdict.score, sweep_score, reason)
-        if within_os_window and direct is not None and direct.label is not None and verdict.score <= direct.score:
+            # Inside an OS window the window found is handed back even when it is no page: the router reads it, not
+            # the remote desktop around it, which the head can take for a page.
+            return WindowLocation(rect if within_os_window else None, None, verdict.score, sweep_score, reason)
+        if (direct is not None and direct.label is not None and not confident and verdict.score <= direct.score
+                and _fills_os_window(rect, image.size)):  # never a remote desktop read whole
             return WindowLocation(None, direct.label, direct.score, sweep_score, "os-window-better")
         return WindowLocation(
             rect, verdict.label, verdict.score, sweep_score, "localized",

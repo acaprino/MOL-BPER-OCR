@@ -225,7 +225,8 @@ def test_catalog_reads_existing_sqlite_dossiers_on_every_request(tmp_path: Path)
         assert len(data["practices"]) == 78
         first = next(p for p in data["practices"] if p["key"] == "demo")
         assert first["name"] == "ALBA MARTINA"
-        assert first["availableSteps"] == list(range(1, 10))
+        # demo lists FID LIM INATTO and IPOTECA, no CONSAP DR BIS: no state 7 (docs/guida-pef.md 2.7).
+        assert first["availableSteps"] == [1, 2, 3, 4, 5, 6, 8, 9]
         with sqlite3.connect(db) as conn:
             conn.execute("UPDATE subject SET name = ? WHERE ndg = ?", ("PROVA EMILIA", first["ndg"]))
         with get(instance, "/api/practices.json") as response:

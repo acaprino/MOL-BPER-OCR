@@ -8,7 +8,8 @@
 | Perché un frame viene ignorato o rimane in attesa? | [Ammissione BPER](0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) · [Visita e stabilità](0014-acquisizione-per-visita-con-esito.md) |
 | A quale fascicolo finiscono le Note se l’operatore cambia pratica? | [Contesto PEF](0043-stato-pratica-e-blocco-cattura.md) · [Ordine delle catture](0013-risultati-nell-ordine-di-acquisizione.md) |
 | Cosa si recupera dopo un blocco? | [Processo del lettore](0046-processo-locale-di-estrazione.md) · [Sessione e correzioni](0039-recupero-sessioni.md) |
-| Quali immagini si possono usare per misurare un nuovo modello? | [Corpus HD e split per pratica](0044-corpus-emulatore-hd.md) · [Ruoli dell’archivio storico](0027-ogni-pratica-ha-un-ruolo.md) |
+| Quali immagini si possono usare per misurare un nuovo modello? | [Corpus HD e split per pratica](0044-corpus-emulatore-hd.md) · [Qualsiasi risoluzione e finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) · [Ruoli dell’archivio storico](0027-ogni-pratica-ha-un-ruolo.md) |
+| Cosa serve per aggiungere una vista, uno step o un applicativo al flusso? | [Qualsiasi risoluzione e finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) · [Procedura](../../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo) |
 
 ## Desktop offline e distribuzione
 
@@ -23,6 +24,7 @@
 - [0042 · Verificare che il frame appartenga a una vista BPER ammessa](0042-inquadratura-finestra-attiva-e-guardie-non-bper.md)
 - [0002 · Confrontare le pagine DINOv2 sul contenuto della finestra](0002-riconoscimento-pagina-roi-e-coseno-centrato.md)
 - [0038 · Rifiutare una falsa pagina Note quando sono visibili intestazioni tabellari](0038-evidenze-del-router.md)
+- [0050 · Leggere dal testo la vista di Gestione Fidi](0050-vista-gestione-fidi-letta-dal-testo.md)
 
 ## Cattura e navigazione per pratica
 
@@ -64,6 +66,7 @@
 - [0032 · Conservare schermate e verità della CLI in `data/dataset`](0032-data-in-una-sola-radice.md)
 - [0027 · Conservare il ruolo e la tracciabilità delle pratiche storiche](0027-ogni-pratica-ha-un-ruolo.md)
 - [0044 · Screenshot HD nativi dell'emulatore per i dataset dei modelli](0044-corpus-emulatore-hd.md)
+- [0049 · Riconoscere ed estrarre a qualsiasi risoluzione e dimensione di finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md)
 
 ## Alternative valutate e rifiutate
 

@@ -1,0 +1,28 @@
+{
+ "written": "2026-12-04, before any candidate is scored on the relabelled control panels or the control lot; pinned on the volume (/recvol/shape-router-v2/rule.json) before the scorer runs, which refuses to run without it",
+ "question": "Which router head goes to the single test measurement: the frozen squash-448 head or a squash-448 head retrained on the relabelled training set?",
+ "candidates": {
+  "frozen": "/recvol/shape-router-v1/frozen/squash-448-head.json, unchanged, with its stored threshold",
+  "retrained": "squash-448 class token, the frozen head's fit (500 LBFGS iterations, L2 1e-8, its frame weights and seed), trained on emulator-shapes-train-v1 read with /recvol/labels-7-8-v1/emulator-shapes-train-v1.json; training Home frames byte-identical to a Home of either control panel (v2 or the lot) are left out; threshold by the frozen head's rule (split) on the negatives of the emulator-shapes-v2 control panel only"
+ },
+ "panels": {
+  "v2": "emulator-shapes-v2 read with /recvol/labels-7-8-v1/emulator-shapes-v2.json, control panel only (control practices, Home at named shapes and at control practices' random sizes)",
+  "lot": "emulator-shapes-control-random-v1, every random size; its control column is scored apart and is not a cell of the choice (v2 holds that column)"
+ },
+ "answer": "F2: the head's page at threshold max(head threshold, 0.10) (config.ini local_margin_min), refused when the page is drawn without the table sections the frame shows; Elenco 1/2 is the head's own answer; for a Gestione Fidi frame (label 5-8) the head routes to 5-8 the view is src/edge-agent/text_views.fidi_screen() on the shipped OCR's lines of the frame, and such a frame without OCR lines counts as wrong",
+ "cells": [
+  "each named shape of v2",
+  "random width <1400, 1400-1999, 2000-2799, 2800-3499, >=3500 (tools/window_shape_corpus.lot_width_bucket), v2 and lot random sizes pooled",
+  "random aspect <1.6, 1.6-1.9, >1.9, v2 and lot random sizes pooled"
+ ],
+ "cell_accepted": {"correct_rate_at_least": 0.97, "false_accepts": 0, "home_accepted": 0},
+ "choice": [
+  "a candidate whose every cell is accepted beats one with a failing cell",
+  "then the higher lowest cell correct rate",
+  "then the fewer errors over the whole panel, each frame once (wrong or refused targets, false accepts, Home accepted)",
+  "a tie keeps the frozen head",
+  "the rule names a head even when neither passes every cell; whether the named head passes is reported apart, and the lead decides whether it goes to the test measurement"
+ ],
+ "freeze": "the named head is frozen in /recvol/shape-router-v2/frozen only when the desktop router (MLPageRouter with the head swapped in, at the same threshold) gives the same page as the scored answers for every frame of the panels",
+ "not_in_the_choice": "the desktop path (the app's normalize_frame with the router's locate_window on composed monitor frames: uniform and cluttered desktops, an OS window rectangle with the 0.70 shortcut, windows past the monitor's edge) and the latency per frame at 2 and 4 cores are measured on both heads and reported; they do not change the choice. No test practice, test panel or test lot is read."
+}

@@ -1032,8 +1032,9 @@ test('at native scale the description tooltip is a 25 px box in Segoe UI', async
 });
 
 test('opened by a screen key, the tooltip sits 80% across the description cell, 20 px under a point 20% down it', async t => {
+    // sim-005 lists CONSAP DR BIS and IPOTECA, so it has states 7 and 8 (docs/guida-pef.md 2.7); demo has no state 7.
     for (const step of [6, 7, 8]) {
-        const page = await open(t, `?practice=demo&loading=off#${step}`);
+        const page = await open(t, `?practice=sim-005&loading=off#${step}`);
         const { popup, cell } = await tipBox(page);
         near(popup.left, cell.left + 0.8 * cell.width, 1, `left at #${step}`);
         near(popup.top, cell.top + 0.2 * cell.height + 20, 1, `top at #${step}`);
@@ -1049,6 +1050,47 @@ test('hovered, the tooltip opens 20 px under the pointer with its left edge at i
     const { popup } = await tipBox(page);
     near(popup.left, x, 1, 'left');
     near(popup.top, y + 20, 1, 'top');
+});
+
+// States 7 and 8 are the CONSAP DR BIS and the IPOTECA guarantee tooltips, told apart by their text, not by their
+// row (docs/guida-pef.md 2.7 and the step table: "la garanzia si riconosce dal testo, non dalla riga").
+const guarantee = (id, description, tooltip, tooltipField) =>
+    ({ id, creditId: 'F1', description, ndgName: '', amount: '1.000,00', operation: 'Nuova', tooltip, tooltipField });
+const CONSAP = guarantee('G-C', 'CONSAP DR BIS', '457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS', 'tooltip_descrizione_consap_dr_bis');
+const MORTGAGE = guarantee('G-I', 'IPOTECA I GR.', '55-IPOTECA DI PRIMO GRADO', 'tooltip_descrizione_ipoteca');
+const PERSONAL = guarantee('G-P', 'FID LIM INATTO', '49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO', null);
+
+async function tooltipOfState(page, step) {
+    await page.evaluate(step => BperDetail.show(step), step);
+    const tooltip = page.getByRole('tooltip');
+    return await tooltip.count() ? (await tooltip.textContent()).trim() : null;
+}
+
+test('opened by a screen key, state 7 is the CONSAP DR BIS tooltip and 8 the IPOTECA one with IPOTECA first', async t => {
+    const page = await openAlone(t, { guarantees: [MORTGAGE, CONSAP] });
+    assert.equal(await tooltipOfState(page, 7), CONSAP.tooltip);
+    assert.equal(await tooltipOfState(page, 8), MORTGAGE.tooltip);
+});
+
+test('a guarantee tooltip that fills no field is not state 7', async t => {
+    const page = await openAlone(t, { guarantees: [PERSONAL, MORTGAGE] });
+    assert.equal(await tooltipOfState(page, 7), null);
+});
+
+test('a CONSAP DR BIS guarantee below the second row is still state 7', async t => {
+    const page = await openAlone(t, { guarantees: [PERSONAL, MORTGAGE, CONSAP] });
+    assert.equal(await tooltipOfState(page, 7), CONSAP.tooltip);
+});
+
+test('hovering the IPOTECA description of an invented practice that lists it first reports state 8', async t => {
+    const probe = await open(t, '?practice=demo&loading=off#5');
+    const first = (await catalog(probe)).find(p => p.role === 'sintetica' && p.availableSteps.includes(5)
+        && p.guarantees[0]?.tooltipField === MORTGAGE.tooltipField);
+    assert.ok(first, 'an invented practice with the IPOTECA guarantee in its first row');
+    const page = await open(t, `?practice=${first.key}&loading=off#5`);
+    await page.locator('#detail-view').getByRole('button', { name: MORTGAGE.description, exact: true }).hover();
+    await page.waitForFunction(() => location.hash !== '#5', undefined, { timeout: 1000 });
+    assert.equal(await page.evaluate(() => location.hash), '#8');
 });
 
 test('at capture scale the frame keeps the box of the reference screenshots', async t => {

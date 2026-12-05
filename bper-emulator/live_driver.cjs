@@ -26,8 +26,8 @@ const HOVER = {
     evidence: '#list-view .bl-evidence .bl-mark[data-mark="B"]',
     tipo: '#list-view .bl-results tbody [data-field="tipo"]',
     fido: '#detail-view [data-tooltip-step="6"]',
-    'guarantee-1': '#detail-view [data-tooltip-step="7"]',
-    'guarantee-2': '#detail-view [data-tooltip-step="8"]',
+    'guarantee-consap': '#detail-view [data-tooltip-step="7"]',
+    'guarantee-ipoteca': '#detail-view [data-tooltip-step="8"]',
 };
 const TAB_STEP = { fidi: '5', note: '9' };
 

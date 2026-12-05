@@ -56,9 +56,15 @@ NAME_TO_CLUSTER = {
     "Elenco Soggetti": "4",
     "Gestione Fidi e Garanzie": "5",
     "Gestione Fidi e Garanzie - Tooltip Descrizione Fidi": "6",
+    "Gestione Fidi e Garanzie - Tooltip CONSAP DR BIS": "7",
+    "Gestione Fidi e Garanzie - Tooltip IPOTECA": "8",
+    "Note da Richiesta": "9",
+}
+# Views 7 and 8 were named by the guarantee row until 05/12/2026 (processes/bper-p1.json, former_names).
+# Frames labelled under those names follow the row, not the tooltip text (ADR 0050).
+FORMER_NAME_TO_CLUSTER = {
     "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 1)": "7",
     "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 2)": "8",
-    "Note da Richiesta": "9",
 }
 
 
@@ -68,7 +74,7 @@ PAGE_NAMES = {v: k for k, v in NAME_TO_CLUSTER.items()}
 def _cluster_from_name(name: Optional[str]) -> Optional[str]:
     if not name:
         return None
-    return NAME_TO_CLUSTER.get(name, "altro")
+    return NAME_TO_CLUSTER.get(name) or FORMER_NAME_TO_CLUSTER.get(name, "altro")
 
 
 def main() -> None:
@@ -156,8 +162,8 @@ def main() -> None:
             "3": "Risultato ricerca - Tooltip mostrata", "4": "Elenco Soggetti",
             "5": "Gestione Fidi e Garanzie",
             "6": "Gestione Fidi e Garanzie - Tooltip Descrizione Fidi",
-            "7": "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 1)",
-            "8": "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 2)",
+            "7": PAGE_NAMES["7"],
+            "8": PAGE_NAMES["8"],
             "9": "Note da Richiesta",
             "altro-bper": "BPER Gestione Pratiche, fuori dal processo P1",
             "altro-app": "applicativo diverso",

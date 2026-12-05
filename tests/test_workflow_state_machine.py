@@ -9,7 +9,7 @@ import pytest
 import app_paths
 from extraction.fields import FIELD_KEYS
 from page_registry import PageRegistry
-from workflow import WorkflowDefinition, WorkflowStateMachine
+from screen_workflow import WorkflowDefinition, WorkflowStateMachine
 
 
 def step(key: str, tab: str, *, optional: bool = False) -> dict[str, Any]:

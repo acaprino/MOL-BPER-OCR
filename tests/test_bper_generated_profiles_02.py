@@ -404,12 +404,13 @@ def test_the_guarantee_operation_follows_the_state(profiles: list[dict]) -> None
 
 @pytest.mark.parametrize("field", ["tooltip_descrizione_m_consap", "tooltip_descrizione_consap_dr_bis"])
 def test_each_public_guarantee_tooltip_is_reachable_in_at_least_two_practices(profiles: list[dict], field: str) -> None:
-    # The truth reads tooltips from the first credit line and the first two guarantees (capture states 6-8).
-    assert sum(any(r["tooltipField"] == field for r in (*p["fidi"][:1], *p["guarantees"][:2])) for p in profiles) >= 2
+    # The truth reads the first credit line's tooltip (capture state 6) and the CONSAP DR BIS and IPOTECA guarantee
+    # tooltips in any row (states 7 and 8, docs/guida-pef.md 2.7).
+    assert sum(any(r["tooltipField"] == field for r in (*p["fidi"][:1], *p["guarantees"])) for p in profiles) >= 2
 
 
 def test_the_mortgage_tooltip_is_reachable_in_every_practice(profiles: list[dict]) -> None:
-    assert [p["key"] for p in profiles if not any(g["tooltipField"] == "tooltip_descrizione_ipoteca" for g in p["guarantees"][:2])] == []
+    assert [p["key"] for p in profiles if not any(g["tooltipField"] == "tooltip_descrizione_ipoteca" for g in p["guarantees"])] == []
 
 
 # ============================================================

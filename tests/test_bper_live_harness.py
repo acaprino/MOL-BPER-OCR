@@ -209,6 +209,21 @@ def test_any_list_screen_adopted_on_the_list_is_right() -> None:
     assert _outcomes(report) == ["right"]
 
 
+def _read_as(page_no: int) -> List[Dict[str, Any]]:
+    # The worker adopts Gestione Fidi as screen 5; the reader names the view from its text (ADR 0050).
+    adoptions = lt.with_read_views([{**_adoption(12.3, "screen 5"), "sequence": 3}],
+                                   [{"_capture_sequence": 3, "_page_no": page_no}])
+    return _outcomes(lt.score_run([_segment(10.0, 14.0, "screen 8")], adoptions, frames=[]))
+
+
+def test_a_gestione_fidi_capture_read_as_the_view_on_screen_is_right() -> None:
+    assert _read_as(8) == ["right"]
+
+
+def test_a_gestione_fidi_capture_read_as_another_view_is_wrong() -> None:
+    assert _read_as(5) == ["wrong"]
+
+
 def test_a_long_dwell_without_adoption_is_missed() -> None:
     report = lt.score_run([_segment(10.0, 14.0)], [], frames=[])
 
@@ -287,6 +302,15 @@ def test_the_oracle_reads_only_the_ndg_from_a_list_frame() -> None:
 
     assert oracle.extract_from_image(Image.new("RGB", (8, 8)), "Risultato ricerca")["fields"] == {
         "ndg": {"value": "123", "confidence": 1.0}}
+
+
+def test_the_oracle_names_the_gestione_fidi_view_on_screen() -> None:
+    probes = [{"t": 0.0, "state": {"label": "screen 8", "kind": "page", "ndg": "123"}}]
+    oracle = lt.OraclePipeline(lambda: probes, {}, lambda: 1.0)
+
+    result = oracle.extract_from_image(Image.new("RGB", (8, 8)), "Gestione Fidi e Garanzie")
+
+    assert result["_fidi_view"] == "screen 8"
 
 
 def test_a_list_dwell_sets_no_field_expectation() -> None:
@@ -538,6 +562,7 @@ def test_the_window_frame_is_saved_when_it_is_the_exposed_emulator_window(qapp) 
     window = (200, 150, 800, 630)
     desktop = Image.new("RGB", (MONITOR["width"], MONITOR["height"]), (32, 34, 38))
     desktop.paste(Image.new("RGB", (600, 480), "white"), window[:2])
+    desktop.paste((20, 40, 80), (320, 300, 680, 316))  # a line of the page: a blank one is never routed (ADR 0050)
     saved: List[Any] = []
     worker = lt.make_harness_worker(_Config(), lambda: "job", None, recorder=lt.Recorder(),
                                     rect_provider=lambda _title: window, own_rect=lambda: window,

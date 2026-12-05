@@ -42,7 +42,7 @@
   },
   {
    "do": "hover",
-   "target": "guarantee-1"
+   "target": "guarantee-ipoteca"
   },
   {
    "do": "unhover",
@@ -81,7 +81,7 @@
   },
   {
    "do": "hover",
-   "target": "guarantee-1"
+   "target": "guarantee-ipoteca"
   },
   {
    "do": "unhover",
@@ -120,7 +120,7 @@
   },
   {
    "do": "hover",
-   "target": "guarantee-1"
+   "target": "guarantee-consap"
   },
   {
    "do": "unhover",
@@ -141,12 +141,12 @@
   },
   {
    "do": "hover",
-   "target": "guarantee-1",
+   "target": "guarantee-consap",
    "dwell_ms": 1000
   },
   {
    "do": "hover",
-   "target": "guarantee-2",
+   "target": "guarantee-ipoteca",
    "dwell_ms": 1000
   },
   {

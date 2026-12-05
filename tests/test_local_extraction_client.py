@@ -15,9 +15,12 @@ os.environ.setdefault("LLM_API_KEY", "test-key")
 from PIL import Image
 from PyQt6.QtCore import QCoreApplication
 
+import app_paths
 import local_extraction_client as lec
 from excel_export import build_columns
 from openpyxl import load_workbook
+from capture_navigation import CaptureNavigation
+from page_registry import PageRegistry
 from practice_consolidation import consolidate
 
 
@@ -620,3 +623,209 @@ def test_practice_count_counts_practices_with_content_only() -> None:
     assert broken.practice_count(broken_job) == 0
     client.shutdown()
     broken.shutdown()
+
+
+# ============================================================
+# Gestione Fidi views read from the text (ADR 0050)
+# ============================================================
+
+PAGE_NAMES = {page.order: page.name for page in PageRegistry.load(app_paths.templates_dir() / "prompts.json").pages}
+
+
+class TextViewPipeline:
+    """A reader that reports the Gestione Fidi view its text shows, or fails."""
+
+    def __init__(self, reading: dict[str, Any] | Exception) -> None:
+        self.reading = reading
+
+    def extract_from_image(self, img: Image.Image, screen_id: str) -> dict:
+        if isinstance(self.reading, Exception):
+            raise self.reading
+        return {"screen_id": screen_id, "fields": {"ndg": _field("123")}, "_status": "OK", **self.reading}
+
+
+def _read_fidi_frame(pipeline: Any, *, view_from_text: bool = True) -> tuple[str, int]:
+    app = _app()
+    client = lec.LocalExtractionClient(pipeline=pipeline)
+    try:
+        client.ingest_frame("job", Image.new("RGB", (10, 10)), page_no=5, page_type=PAGE_NAMES[5],
+                            **({"view_from_text": True} if view_from_text else {}))
+        _wait_for(lambda: client.get_results("job"), app)
+        [result] = client.get_results("job")
+        return result["_page_type"], result["_page_no"]
+    finally:
+        client.shutdown()
+
+
+def test_a_fidi_frame_takes_the_view_its_text_shows() -> None:
+    assert _read_fidi_frame(TextViewPipeline({"_fidi_view": "screen 8"})) == (PAGE_NAMES[8], 8)
+
+
+def test_a_manual_fidi_capture_keeps_the_chosen_view() -> None:
+    reading = TextViewPipeline({"_fidi_view": "screen 8"})
+
+    assert _read_fidi_frame(reading, view_from_text=False) == (PAGE_NAMES[5], 5)
+
+
+@pytest.mark.parametrize("reading", [
+    RuntimeError("lettore fermo"), {}, {"_fidi_view": "screen 3"}, {"_fidi_view": "screen 12"},
+    {"_fidi_view": "screen 8", "fields": {"ndg": {"value": "123", "confidence": float("nan")}}},
+    {"_fidi_view": "screen 8", "_status": "ERROR"},
+], ids=["failed", "without-text-view", "outside-fidi", "unknown", "rejected-fields", "reader-error"])
+def test_a_fidi_frame_keeps_its_view_without_a_fidi_text_view(reading: dict[str, Any] | Exception) -> None:
+    assert _read_fidi_frame(TextViewPipeline(reading)) == (PAGE_NAMES[5], 5)
+
+
+def test_a_fidi_frame_keeps_its_view_when_the_page_catalog_is_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(app_paths, "templates_dir", lambda: tmp_path)
+
+    assert _read_fidi_frame(TextViewPipeline({"_fidi_view": "screen 8"})) == (PAGE_NAMES[5], 5)
+
+
+def test_a_saved_fidi_frame_takes_the_view_its_text_shows(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication,
+) -> None:
+    client = lec.LocalExtractionClient(pipeline=TextViewPipeline({"_fidi_view": "screen 7"}),
+                                       recovery_dir=tmp_path / "session")
+    try:
+        client.ingest_frame("job", Image.new("L", (2, 2)), page_no=5, page_type=PAGE_NAMES[5], view_from_text=True)
+        _wait_for(lambda: client.frames_in_progress() == 0, qapp)
+        assert [(r["_page_type"], r["_page_no"]) for r in client.get_results("job")] == [(PAGE_NAMES[7], 7)]
+    finally:
+        client.shutdown()
+
+
+def test_a_fidi_frame_read_after_a_restart_takes_the_view_its_text_shows(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication,
+) -> None:
+    directory = tmp_path / "session"
+    client = lec.LocalExtractionClient(pipeline=BrokenPipeline(), recovery_dir=directory)
+    try:
+        client.ingest_frame("job", Image.new("L", (2, 2)), page_no=5, page_type=PAGE_NAMES[5], view_from_text=True)
+        _wait_for(lambda: client.frames_in_progress() == 0, qapp)
+    finally:
+        client.shutdown()
+    restored = lec.LocalExtractionClient(pipeline=TextViewPipeline({"_fidi_view": "screen 7"}),
+                                         recovery_dir=directory)
+    try:
+        _wait_for(lambda: restored.frames_in_progress() == 0, qapp)
+        assert [(r["_page_type"], r["_page_no"]) for r in restored.get_results("job")] == [(PAGE_NAMES[7], 7)]
+    finally:
+        restored.shutdown()
+
+
+# Sessions saved while views 7 and 8 were named by the guarantee row open on the same views under their current
+# names (src/edge-agent/assets/templates/bper/prompts.json, former_names).
+CURRENT_VIEW_NAMES = {7: "Gestione Fidi e Garanzie - Tooltip CONSAP DR BIS", 8: "Gestione Fidi e Garanzie - Tooltip IPOTECA"}
+FORMER_VIEW_NAMES = {
+    7: "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 1)",
+    8: "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 2)",
+}
+
+
+def _session_saved_under_former_names(
+    directory: Path, pipeline: Any, monkeypatch: pytest.MonkeyPatch, qapp: QCoreApplication,
+) -> None:
+    """A session written by a version whose catalog named views 7 and 8 by the guarantee row."""
+    with monkeypatch.context() as patch:
+        patch.setattr(app_paths, "templates_dir", lambda: directory.parent / "former-catalog")
+        client = lec.LocalExtractionClient(pipeline=pipeline, recovery_dir=directory)
+        try:
+            client.ingest_frame("job", Image.new("L", (2, 2)), page_no=8, page_type=FORMER_VIEW_NAMES[8])
+            _wait_for(lambda: client.frames_in_progress() == 0, qapp)
+            client.record_navigation_decision("job", "123", FORMER_VIEW_NAMES[7], "skip", 0)
+        finally:
+            client.shutdown()
+
+
+@pytest.mark.parametrize("export_only", [False, True], ids=["capture", "offline-export"])
+def test_a_result_saved_under_a_former_view_name_opens_under_its_current_name(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
+    export_only: bool,
+) -> None:
+    directory = tmp_path / "session"
+    _session_saved_under_former_names(directory, TextViewPipeline({}), monkeypatch, qapp)
+
+    restored = lec.LocalExtractionClient(
+        **({"export_only": True} if export_only else {"pipeline": TextViewPipeline({})}), recovery_dir=directory)
+    try:
+        assert [r["_page_type"] for r in restored.get_results("job")] == [CURRENT_VIEW_NAMES[8]]
+    finally:
+        restored.shutdown()
+
+
+def test_a_navigation_choice_saved_under_a_former_view_name_opens_under_its_current_name(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    directory = tmp_path / "session"
+    _session_saved_under_former_names(directory, TextViewPipeline({}), monkeypatch, qapp)
+
+    restored = lec.LocalExtractionClient(pipeline=TextViewPipeline({}), recovery_dir=directory)
+    try:
+        assert [d["page"] for d in restored.navigation_decisions("job")] == [CURRENT_VIEW_NAMES[7]]
+    finally:
+        restored.shutdown()
+
+
+def test_a_capture_saved_under_a_former_view_name_is_read_under_its_current_name(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    directory = tmp_path / "session"
+    _session_saved_under_former_names(directory, BrokenPipeline(), monkeypatch, qapp)
+
+    restored = lec.LocalExtractionClient(pipeline=TextViewPipeline({}), recovery_dir=directory)
+    try:
+        _wait_for(lambda: restored.frames_in_progress() == 0, qapp)
+        assert [r["_page_type"] for r in restored.get_results("job")] == [CURRENT_VIEW_NAMES[8]]
+    finally:
+        restored.shutdown()
+
+
+class ReadAsPipeline(TextViewPipeline):
+    """A reader that records the view name each frame is read under."""
+
+    def __init__(self) -> None:
+        super().__init__({})
+        self.read_as: list[str] = []
+
+    def extract_from_image(self, img: Image.Image, screen_id: str) -> dict:
+        self.read_as.append(screen_id)
+        return super().extract_from_image(img, screen_id)
+
+
+def test_a_capture_saved_under_a_former_view_name_is_read_as_its_current_name(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    directory = tmp_path / "session"
+    _session_saved_under_former_names(directory, BrokenPipeline(), monkeypatch, qapp)
+    reader = ReadAsPipeline()
+
+    restored = lec.LocalExtractionClient(pipeline=reader, recovery_dir=directory)
+    try:
+        _wait_for(lambda: restored.frames_in_progress() == 0, qapp)
+        assert reader.read_as == [CURRENT_VIEW_NAMES[8]]
+    finally:
+        restored.shutdown()
+
+
+def test_a_session_saved_under_former_view_names_fills_the_same_steps_of_the_process(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    directory = tmp_path / "session"
+    _session_saved_under_former_names(directory, TextViewPipeline({}), monkeypatch, qapp)
+    restored = lec.LocalExtractionClient(pipeline=TextViewPipeline({}), recovery_dir=directory)
+    try:
+        # After the update the operator captures the same view again.
+        restored.ingest_frame("job", Image.new("L", (2, 2)), page_no=8, page_type=CURRENT_VIEW_NAMES[8])
+        _wait_for(lambda: len(restored.get_results("job")) == 2, qapp)
+        navigation = CaptureNavigation(
+            PageRegistry.load(app_paths.templates_dir() / "prompts.json").acquirable("ml"))
+
+        navigation.update(restored.get_results("job"), restored.navigation_decisions("job"))
+
+        state = navigation.snapshot(None, "observed", None)
+        assert (state["captured"], state["unavailable"]) == ([CURRENT_VIEW_NAMES[8]], [CURRENT_VIEW_NAMES[7]])
+    finally:
+        restored.shutdown()

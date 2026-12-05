@@ -21,20 +21,39 @@ def test_header_signature_survives_the_pending_round_trip() -> None:
     image, *header = unpack_pending(data)
 
     assert image.size == (3, 2)
-    assert tuple(header) == (5, "Fidi", 0.9, "detail", 3, "31", SIGNATURE)
-    assert pending_metadata(data) == (5, "Fidi", 0.9, "detail", 3, "31", SIGNATURE)
+    assert tuple(header) == (5, "Fidi", 0.9, "detail", 3, "31", SIGNATURE, False)
+    assert pending_metadata(data) == (5, "Fidi", 0.9, "detail", 3, "31", SIGNATURE, False)
+
+
+def test_a_view_to_read_from_the_text_survives_the_pending_round_trip() -> None:
+    data = pack_pending(_pixels(), 5, "Fidi", 0.9, "detail", 3, "31", SIGNATURE, view_from_text=True)
+
+    assert pending_metadata(data) == (5, "Fidi", 0.9, "detail", 3, "31", SIGNATURE, True)
+
+
+def test_pending_frame_saved_before_text_views_keeps_its_view() -> None:
+    legacy = b"P1\n" + json_bytes([5, "Fidi", 0.9, "detail", 3, "31", SIGNATURE]) + b"\n" + _pixels()
+
+    assert pending_metadata(legacy) == (5, "Fidi", 0.9, "detail", 3, "31", SIGNATURE, False)
 
 
 def test_pending_frame_saved_before_header_signatures_reads_as_none() -> None:
     legacy = b"P1\n" + json_bytes([5, "Fidi", 0.9, "detail", 3, "31"]) + b"\n" + _pixels()
 
-    assert pending_metadata(legacy) == (5, "Fidi", 0.9, "detail", 3, "31", None)
+    assert pending_metadata(legacy) == (5, "Fidi", 0.9, "detail", 3, "31", None, False)
 
 
 def test_pending_frame_predating_practice_selection_reads_as_none() -> None:
     legacy = b"P1\n" + json_bytes([5, "Fidi", 0.9]) + b"\n" + _pixels()
 
-    assert pending_metadata(legacy) == (5, "Fidi", 0.9, "", None, None, None)
+    assert pending_metadata(legacy) == (5, "Fidi", 0.9, "", None, None, None, False)
+
+
+def test_a_text_view_flag_of_another_type_is_refused() -> None:
+    corrupt = b"P1\n" + json_bytes([5, "Fidi", 0.9, "detail", 3, "31", SIGNATURE, "yes"]) + b"\n" + _pixels()
+
+    with pytest.raises(ValueError):
+        pending_metadata(corrupt)
 
 
 def test_header_signature_of_another_type_is_refused() -> None:

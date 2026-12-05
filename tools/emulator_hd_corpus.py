@@ -21,6 +21,7 @@ class HDScreen:
     file: str
     kind: str
     size: tuple[int, int]
+    sha256: str = ""
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
@@ -54,7 +55,8 @@ def read_hd_corpus(root: Path) -> list[HDScreen]:
         size = int(row["Larghezza"]), int(row["Altezza"])
         entry = meta[screen.replace("/", "__")]
         validate_geometry(entry["geometry"], size)
-        screens.append(HDScreen(screen, practice, roles[practice], row["File"], entry["kind"], size))
+        screens.append(HDScreen(screen, practice, roles[practice], row["File"], entry["kind"], size,
+                                row.get("SHA256", "")))
     if set(roles) != {shot.practice for shot in screens}:
         raise ValueError("Some emulator practices have no captured screens")
     return screens

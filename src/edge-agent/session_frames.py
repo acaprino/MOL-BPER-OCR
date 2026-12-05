@@ -22,12 +22,12 @@ def encode_pixels(image: Image.Image) -> bytes:
 
 def pack_pending(pixels: bytes, page_no: int, page_type: str, confidence: float,
                  view: str, context: int | None, practice: str | None,
-                 header_signature: str | None = None) -> bytes:
-    return (b"P1\n" + json_bytes([page_no, page_type, confidence, view, context, practice, header_signature])
-            + b"\n" + pixels)
+                 header_signature: str | None = None, view_from_text: bool = False) -> bytes:
+    header = [page_no, page_type, confidence, view, context, practice, header_signature, view_from_text]
+    return b"P1\n" + json_bytes(header) + b"\n" + pixels
 
 
-def _read_header(source: io.BytesIO) -> tuple[int, str, float, str, int | None, str | None, str | None]:
+def _read_header(source: io.BytesIO) -> tuple[int, str, float, str, int | None, str | None, str | None, bool]:
     if source.readline() != b"P1\n":
         raise ValueError("Formato della cattura in attesa sconosciuto.")
     header = json.loads(source.readline())
@@ -37,7 +37,9 @@ def _read_header(source: io.BytesIO) -> tuple[int, str, float, str, int | None, 
         header.extend([None, None])
     if len(header) == 6:  # Captures predating the header signature.
         header.append(None)
-    page_no, page_type, confidence, view, context, practice, header_signature = header
+    if len(header) == 7:  # Captures predating views read from the text (ADR 0050).
+        header.append(False)
+    page_no, page_type, confidence, view, context, practice, header_signature, view_from_text = header
     if view not in ("", "list", "detail", "selection", "unknown"):
         raise ValueError("Contesto della cattura non riconosciuto.")
     if context is not None and (type(context) is not int or context < 0 or not view):
@@ -47,17 +49,19 @@ def _read_header(source: io.BytesIO) -> tuple[int, str, float, str, int | None, 
         raise ValueError("Identificativo della pratica di cattura non valido.")
     if header_signature is not None and not isinstance(header_signature, str):
         raise ValueError("Impronta della testata non valida.")
-    return page_no, page_type, confidence, view, context, practice, header_signature
+    if type(view_from_text) is not bool:
+        raise ValueError("Origine della vista non valida.")
+    return page_no, page_type, confidence, view, context, practice, header_signature, view_from_text
 
 
-def pending_metadata(data: bytes) -> tuple[int, str, float, str, int | None, str | None, str | None]:
+def pending_metadata(data: bytes) -> tuple[int, str, float, str, int | None, str | None, str | None, bool]:
     with io.BytesIO(data) as source:
         return _read_header(source)
 
 
 def unpack_pending(
     data: bytes,
-) -> tuple[Image.Image, int, str, float, str, int | None, str | None, str | None]:
+) -> tuple[Image.Image, int, str, float, str, int | None, str | None, str | None, bool]:
     with io.BytesIO(data) as source:
         header = _read_header(source)
         with Image.open(io.BytesIO(source.read())) as image:

@@ -5,9 +5,19 @@ sostituiscono i file e si aggiorna questa pagina. Lo storico delle corse di estr
 `outputs/ocria-nano-bench/PROVENIENZA.md`, in `outputs/synth-retrain-20261201/` (cartelle non versionate) e
 sui volumi Modal.
 
+Il router e la lettura dei campi distribuiti sono misurati per forma di finestra, come richiede
+l'[ADR 0049](../docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md). Il router con la
+testa a 448 px supera il 97 % in ogni forma e fascia sul lotto di test ([ADR 0050](../docs/adr/0050-vista-gestione-fidi-letta-dal-testo.md));
+la lettura dei campi regge fino a circa 2800 px di larghezza e poi cala. I risultati per forma e per
+fascia sono nelle sezioni Verifica dei due ADR.
+
 ## `dinov3/` — riconoscimento delle schermate PEF
 
-L’edge agent usa DINOv3 ViT-S/16 con la testa lineare a 224 px addestrata sul corpus HD dell’emulatore. La stessa rete fornisce i token spaziali per localizzare la finestra e riconoscere le viste parziali. La testa e i riferimenti spaziali sono in `src/edge-agent/assets/templates/bper/dinov3-router.json`. [Corpus e risultati](../docs/adr/0044-corpus-emulatore-hd.md)
+L’edge agent usa DINOv3 ViT-S/16 con una testa lineare a 448 px addestrata su `emulator-shapes-train-v1`, le pratiche di addestramento catturate a molte dimensioni di finestra. La stessa rete fornisce i token spaziali per localizzare la finestra e riconoscere le viste parziali; quei riferimenti vengono ancora dal corpus HD. Testa e riferimenti sono in `src/edge-agent/assets/templates/bper/dinov3-router.json`, scritto da `tools/modal_train_shape_router.py::promote` ([ADR 0050](../docs/adr/0050-vista-gestione-fidi-letta-dal-testo.md)). La testa a 224 px addestrata sul solo corpus HD, distribuita fino al 5 dicembre 2026, falliva fuori da 1912 × 1012 ([ADR 0044](../docs/adr/0044-corpus-emulatore-hd.md), [ADR 0049](../docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md)).
+
+La testa nomina la pagina; la vista di Gestione Fidi (da 5 a 8) la legge il testo del tooltip. Le viste 7 e 8 dei corpus catturati prima del 4 dicembre 2026 seguono la riga della garanzia e non il testo, quindi la testa non le distingue in modo affidabile e il desktop non glielo chiede. [Dettagli](../src/training/README.md#etichette-7-e-8-dei-corpus-catturati-prima-del-4-dicembre-2026)
+
+**Misura.** Sul lotto di test, letto una volta il 5 dicembre 2026, ogni forma e fascia supera il 97 % (724 viste su 733), senza pagine accettate per errore. Una schermata di un solo colore (vuota o in caricamento) non arriva alla testa. Su monitor composti, una finestra annidata in un desktop remoto viene localizzata e letta da sola. Numeri e limiti sono nell'ADR 0050.
 
 Per preparare una copia locale dei pesi del backbone e della relativa licenza:
 

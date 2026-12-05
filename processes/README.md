@@ -46,6 +46,11 @@ di BPER. Nessuna descrizione diceva che quell'applicativo non fa parte del proce
   a chi tara un classificatore: sono le distinzioni difficili, e sono note in anticipo.
 - **`pages[]`** — per ogni pagina: `order`, `name`, `slug`, `template`, `signature` (cosa
   la caratterizza), **`excludes`** (cosa la esclude), `fields` (i campi che vivono lì).
+  Una pagina rinominata ha anche **`former_names`**, con i nomi che aveva prima. Il catalogo
+  dell'app (`src/edge-agent/assets/templates/bper/prompts.json`) ha lo stesso campo: le
+  sessioni salvate con un nome vecchio si riaprono sulla stessa pagina con il nome nuovo. Si
+  nomina una vista dal suo contenuto, mai dalla posizione: dal 5 dicembre 2026 le viste 7 e 8
+  si chiamano «Tooltip CONSAP DR BIS» e «Tooltip IPOTECA», non più «(riga 1)» e «(riga 2)».
 - **`catchall`** - la categoria di scarto per una vista ambigua o esterna al processo.
 
 ## Navigazione fra le viste
@@ -102,6 +107,10 @@ riconoscerle. I campi e le colonne dell’export si verificano nelle
 1. Nuovo file `<id>.json` con la stessa struttura.
 2. Impostare `sequence`, e aggiornare `next` del processo che lo precede.
 3. Aggiungere la riga alla tabella qui sopra.
+4. Rendere le nuove viste riconoscibili ed estraibili a qualsiasi risoluzione e
+   dimensione di finestra, con le pagine fuori catalogo come negativi. Segui la
+   [procedura di addestramento](../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo)
+   e l'[ADR 0049](../docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md).
 
 Il candidato naturale è il gestionale di istruttoria mutui che compare nelle registrazioni:
 oggi è materiale da respingere, e diventerebbe un processo a sé con le proprie pagine.

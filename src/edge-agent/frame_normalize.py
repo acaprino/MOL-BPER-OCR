@@ -88,6 +88,14 @@ def _window_class_name(api: Any, hwnd: int) -> str:
     return buf.value if length > 0 else ""
 
 
+def covers_monitor(rect: Rect, monitor: Dict[str, int]) -> bool:
+    """Whether a window shows on this monitor, beyond the invisible border a maximized neighbour reaches into it."""
+    left, top, right, bottom = rect
+    width = min(monitor["left"] + monitor["width"], right) - max(monitor["left"], left)
+    height = min(monitor["top"] + monitor["height"], bottom) - max(monitor["top"], top)
+    return min(width, height) >= _MIN_CROP_SIDE
+
+
 def capture_window(monitor: Dict[str, int]) -> CaptureWindow | None:
     """Sample the active application window on this monitor, regardless of its title."""
     if sys.platform != "win32":
@@ -104,8 +112,7 @@ def capture_window(monitor: Dict[str, int]) -> CaptureWindow | None:
         width, height = monitor["width"], monitor["height"]
         if (not hwnd or is_shell_window(class_name)
                 or not api.GetWindowRect(hwnd, ctypes.byref(rect))
-                or max(left, rect.left) >= min(left + width, rect.right)
-                or max(top, rect.top) >= min(top + height, rect.bottom)):
+                or not covers_monitor((rect.left, rect.top, rect.right, rect.bottom), monitor)):
             # Focus may be on a second monitor, the taskbar, or the desktop:
             # inspect the top-level window actually covering the monitor center.
             point = w.POINT(left + width // 2, top + height // 2)
@@ -126,9 +133,10 @@ def capture_window(monitor: Dict[str, int]) -> CaptureWindow | None:
         return None
 
 # Strategia che ha prodotto l'inquadratura, riportata da normalize_frame().
-# UNCHANGED non e' un dettaglio: significa che al classificatore arriva un frame
-# che sappiamo fuori distribuzione, la condizione che faceva riconoscere 1 pagina
-# su 9. Va detta a voce, non lasciata deducibile dai punteggi.
+# UNCHANGED non e' un dettaglio: il frame resta il monitor intero, fuori
+# distribuzione, la condizione che faceva riconoscere 1 pagina su 9. Va detta a
+# voce, non lasciata deducibile dai punteggi; BPERCaptureWorker non instrada
+# questi frame (ADR 0050).
 WINDOW_RECT = "window-rect"
 CONTENT_RECT = "content-rect"
 UNCHANGED = "unchanged"

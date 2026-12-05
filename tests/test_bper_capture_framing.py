@@ -50,9 +50,18 @@ class _FakeMss:
         pass
 
 
+def _page(size: tuple[int, int], fill: tuple[int, int, int] | str = "white") -> Image.Image:
+    """A page with a line of text away from its edges: a frame of one colour shows nothing and is never routed
+    (ADR 0050), and the edges stay the window's own."""
+    page = Image.new("RGB", size, fill)
+    width, height = size
+    page.paste((20, 40, 80), (width // 5, height // 3, width * 3 // 5, height // 3 + max(2, height // 20)))
+    return page
+
+
 def _monitor_with_window() -> Image.Image:
     frame = Image.new("RGB", (MONITOR["width"], MONITOR["height"]), DESKTOP)
-    frame.paste(Image.new("RGB", WINDOW_SIZE, "white"), WINDOW_AT)
+    frame.paste(_page(WINDOW_SIZE), WINDOW_AT)
     return frame
 
 
@@ -311,8 +320,10 @@ class _LocatingRouter:
         verified: bool = True,
         partial: bool = False,
         clipped_sides: tuple[str, ...] = (),
+        page: str | None = "screen 1",
     ) -> None:
         self.rect = rect
+        self.page = page
         self.verified = verified
         self.partial = partial
         self.clipped_sides = clipped_sides
@@ -331,7 +342,7 @@ class _LocatingRouter:
         self.locate_calls += 1
         return SimpleNamespace(
             rect=self.rect,
-            page="screen 1",
+            page=self.page,
             score=0.91,
             sweep_score=0.84,
             reason="localized",
@@ -349,7 +360,7 @@ def _busy_frame_with_window(at: tuple[int, int], fill: tuple[int, int, int] = (2
     """A monitor whose corners differ (so detect_app_rect returns None) containing one sharp window."""
     frame = Image.new("RGB", (MONITOR["width"], MONITOR["height"]), DESKTOP)
     frame.paste(Image.new("RGB", (MONITOR["width"], 40), (15, 60, 110)), (0, 0))
-    frame.paste(Image.new("RGB", WINDOW_SIZE, fill), at)
+    frame.paste(_page(WINDOW_SIZE, fill), at)
     return frame
 
 
@@ -386,6 +397,23 @@ def test_cached_window_rect_revalidates_cheaply_when_page_changes_in_stationary_
     assert second is not None and second.size == WINDOW_SIZE
     assert router.locate_calls == 1
     assert router.verify_calls == 1
+
+
+def test_a_window_found_but_rejected_is_searched_again_when_its_pixels_change(monkeypatch) -> None:
+    # A rejected window (PEF Home in a remote desktop) is no page: once it shows one, the locator decides again
+    # where the page is and whether it is whole, not a quick check of the old rectangle.
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    router = _LocatingRouter(rect, page=None)
+    worker = _tracking_worker(_busy_frame_with_window(WINDOW_AT), window_filter="")
+    worker.router = router
+    worker._grab_raw()
+    worker._mss_ctx = _FakeMss(_busy_frame_with_window(WINDOW_AT, fill=(240, 245, 252)))
+
+    worker._grab_raw()
+
+    assert (router.locate_calls, router.verify_calls) == (2, 0)
 
 
 def test_cached_window_rect_runs_full_search_when_window_moves_and_logs_decision(monkeypatch, caplog) -> None:

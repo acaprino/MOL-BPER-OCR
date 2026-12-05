@@ -15,6 +15,7 @@ CSV_LABELS = {key: label.strip() for label, key in run_path(str(_schema))["vocab
 FINANCIAL_TOOLTIPS = (
     "tooltip_descrizione_m_consap", "tooltip_descrizione_consap_dr_bis", "tooltip_descrizione_ipoteca",
 )
+GUARANTEE_STEP = {"tooltip_descrizione_consap_dr_bis": 7, "tooltip_descrizione_ipoteca": 8}
 CREDIT_FIELDS = {
     "n_fido": "id", "rapporto": "account", "descrizione": "description",
     "scadenza": "due", "importo_euro": "amount", "tipo_op": "operation",
@@ -154,11 +155,15 @@ def _tooltip_targets(practice: dict) -> dict[int, tuple[str | None, str]]:
     if evidence and text and text.strip():
         # Codes stand side by side ("B V"); the tooltip shown is the B code's.
         targets[3] = ("tooltip_evidenze_b" if "B" in evidence.split() else None, text)
-    for start, rows in ((6, practice["fidi"][:1]), (7, practice["guarantees"][:2])):
-        for step, row in enumerate(rows, start):
-            text = row.get("tooltip")
-            if row.get("description") and text and text.strip():
-                targets[step] = (row.get("tooltipField"), text)
+    # State 6 is the first credit line's tooltip. States 7 and 8 are the CONSAP DR BIS and the IPOTECA guarantee
+    # tooltips, in whatever row (docs/guida-pef.md 2.7); the first such row opens, as in detail.js GUARANTEE_STEP.
+    rows = [(6, row) for row in practice["fidi"][:1]]
+    rows += [(GUARANTEE_STEP[row.get("tooltipField")], row) for row in practice["guarantees"]
+             if row.get("tooltipField") in GUARANTEE_STEP]
+    for step, row in rows:
+        text = row.get("tooltip")
+        if step not in targets and row.get("description") and text and text.strip():
+            targets[step] = (row.get("tooltipField"), text)
     return targets
 
 

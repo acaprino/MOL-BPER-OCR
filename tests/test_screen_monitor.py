@@ -21,6 +21,8 @@ from PyQt6 import QtCore
 pytestmark = pytest.mark.slow
 
 MONITOR: dict[str, int] = {"left": 0, "top": 0, "width": 1920, "height": 1080}
+# Gestione Fidi is one page for the router; the reader names its tooltip views from the text (ADR 0050).
+ADOPTED_AS = {"screen 6": "screen 5", "screen 7": "screen 5", "screen 8": "screen 5"}
 SCREENS = [f"screen {n}" for n in range(1, 10)]
 DESKTOP = (32, 34, 38)
 FRAMING_TOLERANCE = 0.04
@@ -163,7 +165,7 @@ def _sight(router: Any, screen: str, scene: Scene) -> Sighting:
         worker._capture_once()
     left, top, right, bottom = scene.visible
     return Sighting(
-        expected=worker.registry.resolve(screen).name,
+        expected=worker.registry.resolve(ADOPTED_AS.get(screen, screen)).name,
         recognized=states[-1]["current_page"] if states else None,
         acquired=[frame["page_type"] for frame in client.frames],
         framed=framed.size if framed is not None else (0, 0),

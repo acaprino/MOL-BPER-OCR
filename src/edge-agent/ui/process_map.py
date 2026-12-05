@@ -9,7 +9,7 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 import theme
 from page_registry import PageDef
-from workflow import WorkflowDefinition, WorkflowLocation
+from screen_workflow import WorkflowDefinition, WorkflowLocation
 
 from .widgets import Card, CollapsiblePanel, VIEW_STATUS_LABELS
 

@@ -14,7 +14,7 @@
     {"do": "tab", "to": "note"},
     {"do": "tab", "to": "fidi"},
     {"do": "hover", "target": "fido"},
-    {"do": "hover", "target": "guarantee-1"},
+    {"do": "hover", "target": "guarantee-consap"},
     {"do": "unhover", "dwell_ms": 0},
     {"do": "tab", "to": "note"},
     {"do": "search", "practice": "gen-032"},

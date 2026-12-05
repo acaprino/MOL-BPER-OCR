@@ -90,7 +90,7 @@ PAGE_FAMILY = {
 PAGE_ONLY_FAMILIES = {"elenco"}
 PRACTICE_MODES = {"lavorazione", "visualizzazione"}
 DEFAULT_MODE = "lavorazione"
-HOVER_TARGETS = {"evidence", "tipo", "fido", "guarantee-1", "guarantee-2"}
+HOVER_TARGETS = {"evidence", "tipo", "fido", "guarantee-consap", "guarantee-ipoteca"}
 SCROLL_TARGETS = {"start", "middle", "end"}
 TAB_TARGETS = {"fidi", "note"}
 # Seconds each action takes before its page settles, with the emulator's native waits (loading.js, pef-extra.js).
@@ -663,6 +663,8 @@ class OraclePipeline:
             "fields": {k: {"value": v, "confidence": 1.0} for k, v in values.items() if v != ""},
             "_status": "OK",
             "_oracle": {"label": label, "ndg": ndg},
+            # A perfect reader also names the Gestione Fidi view from the text (ADR 0050).
+            **({"_fidi_view": label} if PAGE_FAMILY.get(label or "") == "fidi" else {}),
         }
 
 
@@ -824,20 +826,23 @@ def make_harness_worker(
             recorder.last_route = routed
             return label, score, fields
 
-        def _acquire(self, job_id: str, img: Any, page: Any, score: float, fields: dict) -> None:
+        def _acquire(self, job_id: str, img: Any, page: Any, score: float, fields: dict) -> Optional[int]:
             frame = recorder.current
             # A confirming duplicate frame is not routed again: the answer it confirms is the last route.
             route = frame.get("routed") or recorder.last_route or {}
             recorder.last_acquired_t = frame.get("t")
+            adoption = {
+                "t": frame.get("t"), "t_acquire": recorder.clock(), "frame": frame.get("index"),
+                "page": page.template or page.name, "name": page.name, "score": score,
+                "margin": route.get("margin"), "runner_up": route.get("runner_up"),
+                "by": "confirm" if frame.get("dup") else "route",
+            }
             with recorder.lock:
-                recorder.adoptions.append({
-                    "t": frame.get("t"), "t_acquire": recorder.clock(), "frame": frame.get("index"),
-                    "page": page.template or page.name, "name": page.name, "score": score,
-                    "margin": route.get("margin"), "runner_up": route.get("runner_up"),
-                    "by": "confirm" if frame.get("dup") else "route",
-                })
+                recorder.adoptions.append(adoption)
             frame["acquired"] = page.name
-            super()._acquire(job_id, img, page, score, fields)
+            # The capture sequence ties the adoption to the view the reader publishes for it.
+            adoption["sequence"] = super()._acquire(job_id, img, page, score, fields)
+            return adoption["sequence"]
 
     worker = HarnessWorker(config, job_id_getter, api_client)
     worker.tick.connect(recorder.tick, QtCore.Qt.ConnectionType.DirectConnection)
@@ -1144,11 +1149,29 @@ def run_replay(
         ticks=recorder.ticks)
 
 
+def with_read_views(adoptions: Sequence[Dict[str, Any]], results: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Adoptions named by the Gestione Fidi view the reader read from the text (ADR 0050).
+
+    The worker adopts Gestione Fidi as its page, screen 5, and the client publishes the view the text shows: the
+    adoption is scored on that view, so a reader that misnames a tooltip scores as a wrong adoption.
+    """
+    read = {r.get("_capture_sequence"): r.get("_page_no") for r in results}
+    named = []
+    for adoption in adoptions:
+        page_no = read.get(adoption.get("sequence")) if adoption.get("sequence") is not None else None
+        view = f"screen {page_no}" if isinstance(page_no, int) else None
+        if PAGE_FAMILY.get(adoption["page"]) == "fidi" and PAGE_FAMILY.get(view or "") == "fidi":
+            adoption = {**adoption, "page": view, "adopted_as": adoption["page"]}
+        named.append(adoption)
+    return named
+
+
 def build_report(*, mode: str, frames: List[Dict[str, Any]], adoptions: List[Dict[str, Any]],
                  probes: Sequence[Dict[str, Any]], start: float, end: float, fps: float,
                  results: List[Dict[str, Any]], truth: Dict[str, Dict[str, Any]], guard: PrivacyGuard,
                  ticks: Sequence[Tuple[float, str]], **extra: Any) -> Dict[str, Any]:
     segments = truth_segments(probes, end)
+    adoptions = with_read_views(adoptions, results)
     score = score_run(segments, adoptions, frames, fps=fps)
     consolidation = _consolidation(results, segments)
     records = consolidation.pop("records")

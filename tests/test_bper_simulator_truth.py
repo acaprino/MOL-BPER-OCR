@@ -117,15 +117,37 @@ def test_absent_subject_slots_are_explicitly_empty(practice: dict, tmp_path: Pat
 
 def test_financial_fields_use_the_first_credit_line(practice: dict, tmp_path: Path) -> None:
     truth = loaded(practice, tmp_path)
-    assert all(truth[f"screen {step}"]["importo_euro"] == "81.250,50" for step in range(5, 9))
-    assert truth["screen 7"]["rapporto"] == "001 00000001"
+    # The fixture has no CONSAP DR BIS guarantee, so no screen 7 (docs/guida-pef.md 2.7).
+    assert all(truth[f"screen {step}"]["importo_euro"] == "81.250,50" for step in (5, 6, 8))
+    assert truth["screen 8"]["rapporto"] == "001 00000001"
 
 
-def test_tooltip_follows_product_even_when_guarantees_change_position(practice: dict, tmp_path: Path) -> None:
+# Screens 7 and 8 are the CONSAP DR BIS and the IPOTECA guarantee tooltips, known by their text and not by their row
+# (docs/guida-pef.md 2.7: "la garanzia si riconosce dal testo, non dalla riga").
+CONSAP_ROW = {"description": "CONSAP DR BIS", "tooltip": "457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS",
+              "tooltipField": "tooltip_descrizione_consap_dr_bis"}
+
+
+def test_the_ipoteca_tooltip_is_screen_8_in_the_first_guarantee_row(practice: dict, tmp_path: Path) -> None:
     truth = loaded(practice, tmp_path)
-    assert truth["screen 7"]["tooltip_descrizione_ipoteca"] == "55-IPOTECA DI PRIMO GRADO"
+    assert truth["screen 8"].get("tooltip_descrizione_ipoteca") == "55-IPOTECA DI PRIMO GRADO"
+
+
+def test_a_guarantee_tooltip_that_fills_no_field_is_not_screen_7(practice: dict) -> None:
+    practice["guarantees"].reverse()  # the personal guarantee first, as invented practices with a guarantor have it
+    assert 7 not in available_steps(practice)
+
+
+def test_the_consap_dr_bis_tooltip_is_screen_7_below_the_second_guarantee_row(practice: dict, tmp_path: Path) -> None:
+    practice["guarantees"].append(CONSAP_ROW)
+    truth = loaded(practice, tmp_path)
+    assert truth["screen 7"].get("tooltip_descrizione_consap_dr_bis") == CONSAP_ROW["tooltip"]
+
+
+def test_the_credit_tooltip_screen_carries_no_guarantee_tooltip(practice: dict, tmp_path: Path) -> None:
+    truth = loaded(practice, tmp_path)
     assert not truth["screen 6"].get("tooltip_descrizione_m_consap")
-    assert not truth["screen 8"].get("tooltip_descrizione_ipoteca")
+    assert not truth["screen 6"].get("tooltip_descrizione_ipoteca")
 
 
 def test_missing_tooltips_remove_only_their_capture_steps(practice: dict, tmp_path: Path) -> None:

@@ -1,6 +1,6 @@
 # Lettura locale delle schermate con RapidOCR, OCRia-nano e LiLT
 
-L'edge-agent distribuisce il rilevatore PP-OCRv6 small, il riconoscitore latino di **LlamaIndex OCRia-nano-1** riaddestrato sulle righe BPER e LiLT. Il percorso RapidOCR con LiLT resta disponibile come confronto offline. I nuovi dataset di entrambi i percorsi partono dagli screenshot HD nativi dell'emulatore. [Comandi e dati](../src/training/README.md) · [Decisione sul corpus](adr/0044-corpus-emulatore-hd.md)
+L'edge-agent distribuisce il rilevatore PP-OCRv6 small, il riconoscitore latino di **LlamaIndex OCRia-nano-1** riaddestrato sulle righe BPER e LiLT. Il percorso RapidOCR con LiLT resta disponibile come confronto offline. I nuovi dataset di entrambi i percorsi partono dagli screenshot nativi dell'emulatore, catturati a più dimensioni di finestra. [Comandi e dati](../src/training/README.md) · [Decisione sul corpus](adr/0044-corpus-emulatore-hd.md) · [Qualsiasi risoluzione e finestra](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md)
 
 ## Che cosa riconosce ogni modello
 
