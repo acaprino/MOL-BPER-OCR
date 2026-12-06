@@ -142,10 +142,10 @@ def test_extract_practice_number_reads_split_header_label_and_digits() -> None:
     assert oe.extract_practice_number(words, lines) == ("51788077", "dettaglio")
 
 
-def test_extract_practice_number_reads_scrolled_detail_tab_without_header_strip() -> None:
+def test_extract_practice_number_abstains_on_a_tab_without_an_active_header() -> None:
     lines = [_line("PEF 2.0 - Pratica: 52032077"), _line("Gestione Fidi e Garanzie"), _line("Totale garanzie proposte: 0")]
 
-    assert oe.extract_practice_number([], lines) == ("52032077", "dettaglio")
+    assert oe.extract_practice_number([], lines) == (None, None)
 
 
 def test_extract_practice_number_abstains_when_the_header_matches_no_open_tab() -> None:
@@ -186,14 +186,14 @@ def test_extract_practice_number_trusts_a_header_far_from_the_only_tab_read() ->
     assert oe.extract_practice_number([], lines) == ("51800301", "dettaglio")
 
 
-def test_extract_practice_number_prefers_the_only_tab_to_a_header_one_digit_away() -> None:
+def test_extract_practice_number_abstains_on_near_match_with_only_one_visible_tab() -> None:
     lines = [
         _line("DETTAGLIO PRATICA"),
         _line("PEF 2.0 - Pratica: 51350695"),
         _line("N° Pratica: 51350696"),
     ]
 
-    assert oe.extract_practice_number([], lines) == ("51350695", "dettaglio")
+    assert oe.extract_practice_number([], lines) == (None, None)
 
 
 def test_extract_practice_number_abstains_when_the_split_header_matches_no_open_tab() -> None:

@@ -31,6 +31,7 @@ image = (
                  "pyclipper", "shapely")
     .pip_install("torch==2.12.0", "torchvision", "transformers==5.15.0", "tokenizers==0.22.2", "safetensors", "huggingface_hub")
     .pip_install("timm==1.0.31")
+    .pip_install("pytest-bdd==9.0.1")
     .env({"QT_QPA_PLATFORM": "offscreen"})
     .add_local_file(str(ROOT / "pyproject.toml"), f"{REPO}/pyproject.toml")
     .add_local_file(str(ROOT / ".env.example"), f"{REPO}/.env.example")

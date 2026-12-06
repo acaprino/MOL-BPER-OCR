@@ -2,11 +2,11 @@
 
 La scheda **Cattura → Guida alla pratica** risponde a tre domande. Quale vista è sul monitor? Quale gesto conviene fare adesso? Quali viste mancano a questo fascicolo? La guida segue l’operatore anche quando passa direttamente alle note o riapre una pratica precedente. Per i gesti nel gestionale e i valori da copiare vedi la [guida al data entry](guida-pef.md).
 
-Apri **Mappa** per vedere il percorso della pratica, la schermata sul monitor e la **Cronologia** delle visite. La cronologia conserva l'ordine dei passaggi, inclusi i ritorni. Il numero pratica appare accanto alla schermata corrente dopo la verifica.
+Apri **Mappa** per vedere i collegamenti tra le viste, la schermata sul monitor e la **Cronologia**. Ogni ritorno crea una visita. Se l’OCR identifica un tooltip di Gestione Fidi, aggiorna il nome della visita esistente. Accanto a un dettaglio verificato compaiono il numero pratica e gli ultimi stato e fase PEF disponibili.
 
 ## Riprendere dopo un blocco
 
-Durante una pratica attiva, un cambio incompatibile di finestra o applicativo, una vista imprevista, un salto con viste mancanti o un conflitto di identità può aprire **Cattura in pausa** a schermo intero.
+Durante una pratica attiva, un cambio incompatibile di finestra o applicativo, una vista imprevista, un salto con viste obbligatorie mancanti o un conflitto di identità può aprire **Cattura in pausa** a schermo intero. I tooltip sono facoltativi. Da Gestione Fidi puoi passare direttamente a Note da Richiesta.
 
 1. Premi **Verifica e riprendi** per avviare la verifica, oppure **Ferma cattura** per terminare.
 2. Porta in primo piano un dettaglio PEF con la testata della pratica leggibile.
@@ -25,7 +25,7 @@ Le estrazioni già in coda conservano il contesto dello scatto. Quando il browse
 | Il browser è ridotto a icona | Processo **in pausa**. | Al ritorno su PEF il processo ricontrolla il numero pratica. |
 | Un altro applicativo è davanti durante una pratica attiva | **Cattura in pausa** con scelta di ripresa o arresto. | La verifica della testata precede le nuove acquisizioni. |
 | Il fotogramma stabile entra nella coda | Estrazione in corso. L’operatore può proseguire. | La visita rimane pendente. |
-| L’estrazione termina e sono disponibili i risultati precedenti | Vista acquisita, identità e prossima azione. | La vista passa tra le acquisite dopo l’associazione al numero pratica. |
+| L’estrazione termina e sono disponibili i risultati precedenti | Vista acquisita se l’identità è verificata e i campi minimi sono leggibili. In caso di lettura incompleta la guida chiede una nuova acquisizione. | La copertura avanza con le letture complete. |
 | La pagina è estranea, illeggibile o l’estrazione fallisce | Richiesta di mostrare PEF o di riprovare. | La copertura già confermata resta disponibile. |
 | Si apre un secondo fascicolo e poi si torna al primo | Copertura del numero pratica nella testata del dettaglio. | Ciascuna pratica conserva le proprie viste acquisite e non applicabili nella sessione. |
 
@@ -39,7 +39,7 @@ Su Windows il worker controlla la finestra sul monitor scelto prima e dopo lo sc
 |---|---|
 | Torna in ricerca, scorre i risultati o apre un tooltip dell’elenco | Il fascicolo precedente resta disponibile. Una riga di elenco con numero pratica leggibile può contribuire a quel fascicolo quando il suo dettaglio viene aperto. |
 | Seleziona una riga e apre il dettaglio PEF | La guida attende il numero pratica della testata. Un numero nuovo apre una nuova riga e una checklist propria, anche per lo stesso NDG. Riaprire un numero già lavorato recupera la sua checklist. |
-| Acquisisce le Note mentre il numero pratica è illeggibile | La lettura resta salvata. In **Coda** compare **Letta · pratica da associare**. Mostrare di nuovo la testata prima di cambiare pratica permette di associare le note alla visita. |
+| Acquisisce le Note mentre il numero pratica è illeggibile | La lettura resta salvata. Se la pratica è già verificata, l’associazione può usare la corrispondenza tra le impronte delle due testate. In **Coda** le letture prive di riscontro rimangono da verificare. |
 | Si passa a un altro risultato prima di identificare la visita | La nota incerta rimane nell’archivio della sessione e fuori dall’Excel. In **Coda** compare **Letta · da riacquisire**. Riaprire il fascicolo corretto e riacquisire la nota. |
 
 **Esempio.** La pratica 31 e la 42 hanno entrambe NDG 100. Accodi le Note della 31 e passi alla 42. In **Coda → Pratica** le Note conservano il numero 31. Anche se la 42 termina prima, il risultato verificato delle Note aggiorna la 31. Riaprendo la 31 ritrovi le sue viste mancanti. In **Dati estratti** usa la colonna fissa **Numero pratica** per distinguere le due righe. In Excel trovi il numero nel commento alla cella NDG.
@@ -67,7 +67,7 @@ A parità di distanza, una vista base precede un tooltip. L’ordine di catalogo
 - Il worker associa ogni invio a sessione, numero progressivo e visita. Una risposta tardiva aggiorna la copertura nella sequenza originale. Solo la risposta della visita attuale può cambiarne lo stato sul monitor. [Ordine di acquisizione](adr/0013-risultati-nell-ordine-di-acquisizione.md) · [Esito per visita](adr/0014-acquisizione-per-visita-con-esito.md)
 - **Ferma** disabilita i comandi di cattura mentre la finestra continua a rispondere. Una chiamata al router già iniziata può durare fino alla risposta o al timeout. Alla fine del worker la GUI riabilita **Avvia** e conserva la lista delle viste aggiornata fino all'arresto. Le estrazioni già accodate possono ancora aggiornare **Dati estratti**. Alla chiusura l'operatore decide cosa fare delle sessioni da esportare.
 - La tabella riceve i risultati pubblicati in ordine. Se è nascosta, prepara l’aggiornamento per quando viene aperta. Se è visibile, riunisce i risultati arrivati insieme e aggiorna le righe cambiate. Un editor di cella aperto mantiene la precedenza sul ridisegno.
-- Con **Acquisisci ora** sullo stesso monitor, l'agent si riduce a icona e attende tre secondi. Porta PEF in primo piano, mostra la vista scelta e mantienila visibile fino allo scatto. Riapri l'agent dalla barra delle applicazioni per leggere l’esito vicino al comando. Il **Registro attività** conserva le ultime 1.000 righe nella GUI.
+- Con **Acquisisci ora** sullo stesso monitor, l'agent si riduce a icona e attende tre secondi. Porta PEF in primo piano e rendi visibile la finestra intera fino allo scatto. Riapri l'agent dalla barra delle applicazioni per leggere l’esito vicino al comando. Il **Registro attività** conserva le ultime 1.000 righe nella GUI.
 - All’apertura, **Dati estratti** propone la sessione di cattura finché ne scegli una espressamente. **Esporta Excel** usa la sessione mostrata nella scheda da cui lo avvii. Il riepilogo distingue le letture in sospeso da quelle da verificare. **Coda** mostra gli esiti recenti. Una nuova acquisizione con dati della stessa pratica verificata e della stessa vista sostituisce la lettura fallita. Se vuoi salvare le pratiche disponibili con letture ancora mancanti, scegli **Esporta parziale**. Quando arrivano dati nuovi, accanto all’export compare **Excel da aggiornare**.
 
 La Scheda Privati contribuisce ai 45 campi ma ha un proprio applicativo e resta fuori dalle nove viste del router. I suoi 13 campi sono facoltativi: nella fase Checklist la Scheda non si apre e restano vuoti ([guida, capitolo 5](guida-pef.md#5-scheda-privati)). Alla riapertura la guida recupera le visite e le decisioni per fascicolo. Attende una nuova immagine per identificare la pagina attualmente sul monitor. Per misurare il router si usa il corpus HD dell'emulatore. [Ripresa della sessione](recupero-sessioni.md) · [Benchmark del router](adr/0044-corpus-emulatore-hd.md)
@@ -81,7 +81,7 @@ python bper-emulator/live_test.py record --scenario bper-emulator/live_scenarios
 python bper-emulator/live_test.py replay --recording outputs/ritorno-pratica --out outputs/ritorno-pratica-report
 ```
 
-In `report.md` confrontare per ogni sosta la vista attesa, la classe adottata e le viste mancate. Il punteggio del replay accorpa le tre varianti di Elenco Pratiche. Per verificare proprio lo scorrimento e il tooltip occorre controllare anche la colonna **Adopted as**. I valori iniettati dal simulatore verificano il raggruppamento per NDG.
+In `report.md` confrontare per ogni sosta la vista attesa, la classe adottata e le viste mancate. Il punteggio del replay accorpa le tre varianti di Elenco Pratiche. Per verificare lo scorrimento e il tooltip occorre controllare anche la colonna **Adopted as**. I valori iniettati dal simulatore verificano il raggruppamento per numero pratica, anche con lo stesso NDG.
 
 ### Riscontro del 26 novembre 2026
 

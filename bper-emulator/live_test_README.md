@@ -58,8 +58,9 @@ dalla lista al momento, non da costanti, così reggono ai cambi della lista.
 latenza da pagina pronta a cattura; per segmento: verità, esito, prototipo migliore e punteggio), `report.json` (tutto,
 compreso il registro di ogni fotogramma: strategia di `frame_normalize`, visita, duplicato, instradamento, margine),
 `driver.log`, `scenario.json` e, dal vivo, `frames/` con i soli fotogrammi **già ritagliati sulla finestra
-dell'emulatore**, salvati quando cambiano. "Una riga per pratica" usa di norma un estrattore oracolo (la verità
-dell'emulatore per lo stato a schermo): misura il raggruppamento a NDG perfetto, non la qualità dell'estrazione.
+dell'emulatore**, salvati quando cambiano. L’oracolo usa il numero pratica osservato nel momento dello scatto e
+i valori di riferimento dell’emulatore. Così il report misura il raggruppamento anche per due pratiche con lo
+stesso NDG. L’accuratezza del lettore offline ha un protocollo dedicato. [Misure di OCRia-nano e LiLT](../docs/ocr-lilt.md)
 `python bper-emulator/live_test.py rescore --run CARTELLA` ricalcola il punteggio di una prova già fatta.
 
 Come leggere il report: una sosta è un segmento in cui la pagina mostra lo stesso stato; `right` vuol dire che

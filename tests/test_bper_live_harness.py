@@ -9,11 +9,13 @@ DINOv2 classifier on a virtual clock.
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
 from PIL import Image
+from pytest_bdd import given, scenario, then, when
 
 import live_test as lt
 
@@ -318,6 +320,59 @@ def test_a_list_dwell_sets_no_field_expectation() -> None:
     screens = {"screen 1": {"ndg": "1", "stato": "LAV"}, "screen 9": {"ndg": "1", "note_della_richiesta": "n"}}
 
     assert lt.expected_fields(segments, screens, "1") == {"ndg", "note_della_richiesta"}
+
+
+@given("che il simulatore registra due pratiche con lo stesso NDG", target_fixture="practice_recording")
+def same_customer_recording() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    probes = [
+        {"t": t, "state": {"view": "detail", "page": "notes", "ndg": "100", "practice_number": number}}
+        for t, number in ((1.0, "10031"), (5.0, "10042"))
+    ]
+    truth = {}
+    for number in ("10031", "10042"):
+        fields = {"ndg": "100", "note_della_richiesta": f"Nota della pratica {number}"}
+        truth[number] = {"key": number, "practice_number": number, "record": fields, "screens": {"screen 9": fields}}
+    return probes, truth
+
+
+@when("il replay elabora entrambi gli scatti dopo il cambio di pratica", target_fixture="replay_report")
+def replay_captures_after_the_switch(
+    qapp: Any, practice_recording: tuple[list[dict[str, Any]], dict[str, dict[str, Any]]],
+) -> dict[str, Any]:
+    from local_extraction_client import LocalExtractionClient
+
+    probes, truth = practice_recording
+    pipeline = lt.OraclePipeline(lambda: probes, {number: item["screens"] for number, item in truth.items()})
+    client = LocalExtractionClient(pipeline=pipeline)
+    job = client.start_job()
+    try:
+        # Both frames finish with the later probe already available.
+        for t in (2.0, 6.0):
+            image = Image.new("RGB", (8, 8))
+            image.info[lt._ORACLE_CAPTURE_TIME] = t
+            client.ingest_frame(job, image, 9, "Note da Richiesta", practice_view="selection")
+        deadline = time.monotonic() + 5.0
+        while len(client.get_results(job)) < 2 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        return lt.build_report(
+            mode="replay", frames=[], adoptions=[], probes=probes, start=1.0, end=9.0, fps=3,
+            results=client.get_results(job), truth=truth, guard=lt.PrivacyGuard(), ticks=[],
+        )
+    finally:
+        client.shutdown()
+
+
+@then("il report confronta ogni nota con il numero pratica dello scatto")
+def check_replay_note_ownership(replay_report: dict[str, Any]) -> None:
+    consolidation = replay_report["consolidation"]
+    assert consolidation["shown_practice_numbers"] == consolidation["row_practice_numbers"] == ["10031", "10042"]
+    assert {number: row["fields"]["note_della_richiesta"]["status"]
+            for number, row in replay_report["comparison"].items()} == {"10031": "OK", "10042": "OK"}
+
+
+@scenario("features/practice_recovery.feature", "Il replay distingue due pratiche con lo stesso NDG")
+def test_replay_preserves_two_practices_with_the_same_ndg() -> None:
+    pass
 
 
 # ============================================================ cost and role guards

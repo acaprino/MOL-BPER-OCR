@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Collection
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
+
+import app_paths
+from extraction.normalization import is_nullish, safe_field
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -23,6 +30,12 @@ class WorkflowStep:
     optional: bool
     expected_fields: tuple[str, ...]
     location: WorkflowLocation
+    required_fields: tuple[str, ...] = ()
+
+
+def missing_required_fields(result: dict[str, Any], required: tuple[str, ...]) -> list[str]:
+    fields = result.get("fields") or {}
+    return [key for key in required if is_nullish(safe_field(fields, key)["value"])]
 
 
 @dataclass(frozen=True)
@@ -36,6 +49,12 @@ class WorkflowApplication:
 class WorkflowDefinition:
     id: str
     applications: tuple[WorkflowApplication, ...]
+    revision: int = 1
+    transitions: tuple[tuple[str, str], ...] = ()
+
+    def step_for(self, prototype_key: str) -> WorkflowStep | None:
+        return next((step for app in self.applications for step in app.steps
+                     if step.prototype_key.casefold() == prototype_key.casefold()), None)
 
     @classmethod
     def load(cls, path: Path) -> WorkflowDefinition:
@@ -54,7 +73,33 @@ class WorkflowDefinition:
         keys = [step.prototype_key.casefold() for application in applications for step in application.steps]
         if len(application_ids) != len(applications) or len(set(keys)) != len(keys):
             raise ValueError("Duplicate application ID or prototype key")
-        return cls(_text(data["id"]), applications)
+        revision = data.get("revision", 1)
+        if not isinstance(revision, int) or isinstance(revision, bool) or revision < 1:
+            raise ValueError("Invalid workflow revision")
+        raw_transitions = data.get("transitions", [])
+        if not isinstance(raw_transitions, list) or any(
+            not isinstance(edge, list) or len(edge) != 2 for edge in raw_transitions
+        ):
+            raise ValueError("Invalid workflow transitions")
+        transitions = tuple((_text(source).casefold(), _text(target).casefold())
+                            for source, target in raw_transitions)
+        if len(set(transitions)) != len(transitions) or any(
+            source == target or source not in keys or target not in keys
+            for source, target in transitions
+        ):
+            raise ValueError("Invalid workflow transition")
+        return cls(_text(data["id"]), applications, revision, transitions)
+
+
+def load_installed_workflow() -> WorkflowDefinition:
+    asset_dirs = (app_paths.app_dir() / "assets", app_paths.bundled_assets_dir())
+    for directory in dict.fromkeys(asset_dirs):
+        path = directory / "workflow.json"
+        try:
+            return WorkflowDefinition.load(path)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            logger.warning("Cannot load workflow from %s: %s", path, exc)
+    return WorkflowDefinition("", ())
 
 
 def _entries(value: Any) -> list:
@@ -81,7 +126,10 @@ def _read_step(data: dict[str, Any]) -> WorkflowStep:
     key = _text(data["prototype_key"])
     if key.upper().startswith("SCARTO"):
         raise ValueError("Reject prototypes cannot be workflow steps")
-    return WorkflowStep(key, role, optional, tuple(_text(field) for field in fields), location)
+    required = data.get("required_fields", [])
+    if not isinstance(required, list) or not set(required) <= set(fields):
+        raise ValueError("Required fields must be among the expected fields")
+    return WorkflowStep(key, role, optional, tuple(_text(field) for field in fields), location, tuple(required))
 
 
 @dataclass(frozen=True)

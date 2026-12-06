@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pytest_bdd import given, scenario, then, when
 
 pytestmark = pytest.mark.usefixtures("isolated_edge_backup")
 from PIL import Image
@@ -18,6 +19,7 @@ from PyQt6.QtCore import QCoreApplication
 
 os.environ.setdefault("LLM_API_KEY", "offline-test")
 from local_extraction_client import LocalExtractionClient
+from extraction_service import ImageReader
 
 
 class SyntheticExtraction:
@@ -178,9 +180,11 @@ def test_replay_keeps_late_results_with_the_selected_practice(
         offline.shutdown()
 
 
-def test_capture_ownership_survives_restart_while_another_practice_is_open(
+@given("che l'archivio contiene una nota pendente della pratica 31 e una testata della 42",
+       target_fixture="interrupted_session")
+def interrupt_capture_with_a_pending_note(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-) -> None:
+) -> tuple[Path, ImageReader, int | None]:
     from PyQt6.QtCore import Qt
 
     monkeypatch.setenv("EDGE_AGENT_MAX_JOBS", "2")
@@ -215,16 +219,37 @@ def test_capture_ownership_survives_restart_while_another_practice_is_open(
     finally:
         client.shutdown()
         release.set()
-    resumed = LocalExtractionClient(pipeline=Reader(), recovery_dir=directory)
+    return directory, Reader(), original_context
+
+
+@when("si riapre la sessione interrotta", target_fixture="recovered_capture")
+def resume_interrupted_capture(
+    interrupted_session: tuple[Path, ImageReader, int | None],
+) -> list[tuple[str | None, Any]]:
+    directory, reader, original_context = interrupted_session
+    resumed = LocalExtractionClient(pipeline=reader, recovery_dir=directory)
     try:
         results = wait_results(resumed, "session", 4)
         assert results[1]["_capture_context"] == original_context == results[0]["_capture_context"]
         assert results[1]["_capture_practice"] == "31"
         assert results[2]["_capture_context"] != original_context
-        assert [(r.practice_number, r.fields["note_della_richiesta"]["value"])
-                for r in resumed.get_practices("session")] == [("31", "Solo A"), ("42", None)]
+        return [(r.practice_number, r.fields["note_della_richiesta"]["value"])
+                for r in resumed.get_practices("session")]
     finally:
         resumed.shutdown()
+
+
+@then("la nota recuperata appartiene alla pratica 31")
+def check_recovered_note(recovered_capture: list[tuple[str | None, Any]]) -> None:
+    assert recovered_capture == [("31", "Solo A"), ("42", None)]
+
+
+# The crash test also executes this module directly, without pytest configuration.
+@scenario("features/practice_recovery.feature",
+          "Il ripristino conserva la pratica originale di una nota in sospeso",
+          features_base_dir=str(Path(__file__).parent))
+def test_capture_ownership_survives_restart_while_another_practice_is_open() -> None:
+    pass
 
 
 def test_header_signature_of_a_pending_frame_survives_restart(tmp_path: Path) -> None:

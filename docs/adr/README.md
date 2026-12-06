@@ -25,6 +25,7 @@
 - [0002 · Confrontare le pagine DINOv2 sul contenuto della finestra](0002-riconoscimento-pagina-roi-e-coseno-centrato.md)
 - [0038 · Rifiutare una falsa pagina Note quando sono visibili intestazioni tabellari](0038-evidenze-del-router.md)
 - [0050 · Leggere dal testo la vista di Gestione Fidi](0050-vista-gestione-fidi-letta-dal-testo.md)
+- [0051 · Verifica delle catture PEF](0051-verifica-delle-catture-pef.md)
 
 ## Cattura e navigazione per pratica
 

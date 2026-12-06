@@ -40,7 +40,8 @@ from extraction_pool import DaemonThreadPool
 from extraction_service import ExtractionService, ImageReader, worker_limit
 from page_registry import PageRegistry
 from practice_consolidation import CORRECTABLE_KEYS, PracticeEngine, PracticeRecord, correction_key, has_content
-from session_frames import encode_pixels, json_bytes, pack_pending, pending_metadata, unpack_pending
+from screen_workflow import load_installed_workflow, missing_required_fields
+from session_frames import CaptureStamp, encode_pixels, json_bytes, pack_pending, pending_metadata, unpack_pending
 from text_views import FIDI_SCREENS
 from work_queue import QueueSnapshot, WorkQueue
 
@@ -157,7 +158,7 @@ class ExportPendingError(RuntimeError):
     """The operator has not approved an export with missing readings."""
 
 
-_UNRESOLVED_READINGS = frozenset({"failed", "timed_out", "unassigned", "conflict"})
+_UNRESOLVED_READINGS = frozenset({"failed", "timed_out", "unassigned", "conflict", "incomplete"})
 _PARTIAL_EXPORT_PREFIX = "partial:"
 
 
@@ -169,11 +170,33 @@ def _page_catalog() -> PageRegistry | None:
         return None
 
 
-def _reading_view(result: dict[str, Any], practice: str | None) -> tuple[str, int, str] | None:
+class _ReadingView(NamedTuple):
+    practice: str | None
+    context: int | None
+    page_no: int
+    page: str
+    process: str | None
+    revision: int | None
+    digest: str | None
+    provisional: bool
+
+    def replaces(self, previous: _ReadingView) -> bool:
+        if self.provisional or (self.process, self.revision) != (previous.process, previous.revision):
+            return False
+        same_practice = previous.practice == self.practice
+        if previous.provisional:
+            same_opening = previous.practice is None and self.context is not None and self.context == previous.context
+            return bool((same_practice or same_opening) and self.digest and self.digest == previous.digest)
+        return same_practice and (self.page_no, self.page) == (previous.page_no, previous.page)
+
+
+def _reading_view(result: dict[str, Any], practice: str | None) -> _ReadingView | None:
     page_no = result.get("_page_no", 0)
     page_name = result.get("_page_type") or ""
-    if practice and (page_no or page_name) and result.get("_practice_view") in {"selection", "detail"}:
-        return practice, page_no, page_name
+    if (page_no or page_name) and result.get("_practice_view") in {"list", "selection", "detail"}:
+        return _ReadingView(practice, result.get("_capture_context"), page_no, page_name,
+                            result.get("_process_id"), result.get("_process_revision"), result.get("_capture_digest"),
+                            bool(result.get("_unresolved_view")))
     return None
 
 
@@ -217,7 +240,9 @@ class LocalExtractionClient(QtCore.QObject):
         self._queue = WorkQueue()
         self._worker_limit = 0
         if not export_only:
-            limit = worker_limit(PARALLEL_WORKERS)
+            # The shipped reader serializes OCR and LiLT. Dispatch only one job
+            # to it so the remaining captures wait before their timeout starts.
+            limit = 1 if pipeline is None else worker_limit(PARALLEL_WORKERS)
             self._worker_limit = limit
             if pipeline is None:
                 self._service = ExtractionService(limit)
@@ -226,14 +251,16 @@ class LocalExtractionClient(QtCore.QObject):
         self._pipeline = pipeline
         # The catalog names Gestione Fidi views read from the text and brings saved page names up to date.
         self._pages = _page_catalog()
+        self.workflow = load_installed_workflow()
 
         self._results: Dict[str, List[Dict[str, Any]]] = {}
         self._engines: dict[str, PracticeEngine] = defaultdict(PracticeEngine)
         self._records: dict[str, tuple[PracticeRecord, ...]] = {}
         self._completed: Dict[str, Dict[int, Dict[str, Any]]] = {}
         # Unlike the visible queue, this tracks every published slot still missing from the workbook.
-        self._unresolved: dict[str, dict[int, tuple[str, int, str] | None]] = defaultdict(dict)
+        self._unresolved: dict[str, dict[int, _ReadingView | None]] = defaultdict(dict)
         self._next_capture_sequence: Dict[str, int] = {}
+        self._job_processes: dict[str, str] = {}
         # Last accepted visit, never the practice displayed by the GUI.
         self._capture_contexts: dict[str, tuple[int | None, str]] = {}
         self._lock = threading.Lock()
@@ -307,7 +334,8 @@ class LocalExtractionClient(QtCore.QObject):
                 slots[job].add(sequence)
                 if data.startswith(b"P1\n"):
                     pending.append((job, sequence))
-                    number, page, _, view, context, practice, _, _ = pending_metadata(data)
+                    number, page, _, view, context, practice, _, _, stamp = pending_metadata(data)
+                    process = stamp.process_id if stamp is not None else None
                     page = self._current_page_name(page) or f"pagina {number}"
                 elif data.startswith(b"R1\n"):
                     result = json.loads(data[3:])
@@ -320,8 +348,11 @@ class LocalExtractionClient(QtCore.QObject):
                     page = result.get("_page_type") or result.get("screen_id") or "Schermata"
                     view = result.get("_practice_view", "")
                     context, practice = result.get("_capture_context"), result.get("_capture_practice")
+                    process = result.get("_process_id")
                 else:
                     raise ValueError("Formato del fotogramma non riconosciuto.")
+                if process and self._job_processes.setdefault(job, process) != process:
+                    raise ValueError("Processi diversi nella stessa sessione di cattura.")
                 captures[job, sequence] = page, view, context, practice
             else:
                 raise ValueError("Versione dell'archivio delle sessioni non riconosciuta.")
@@ -338,7 +369,7 @@ class LocalExtractionClient(QtCore.QObject):
             self._publish_completed(job, recovered[job])
         self.recovered_jobs = tuple(job for job in sorted(slots, key=self._started.__getitem__))
         if self._pool is not None:
-            for job, sequence in sorted(pending):
+            for job, sequence in sorted(pending, key=lambda pair: (self._started[pair[0]][0], pair[1])):
                 self._pool.submit(self._resume_frame, job, sequence)
 
     def pending_capture_sequences(self, job: str) -> tuple[int, ...]:
@@ -356,13 +387,13 @@ class LocalExtractionClient(QtCore.QObject):
                 if self._closed:
                     return
                 data = self._store.read(f"frame/{job}/{sequence}")
-            image, page_no, page, confidence, view, context, practice, header, from_text = unpack_pending(data)
+            image, page_no, page, confidence, view, context, practice, header, from_text, stamp = unpack_pending(data)
         except Exception as exc:
             self._queue_state(job, sequence, "storage_error")
             self._report_recovery_failure(exc)
             return
         self._process_frame(job, image, page_no, page, confidence, "{}", sequence, view, context, practice, header,
-                            from_text)
+                            from_text, stamp)
 
     def _report_recovery_failure(self, exc: Exception) -> None:
         with self._writer:
@@ -443,9 +474,13 @@ class LocalExtractionClient(QtCore.QObject):
         if header_signature is not None and not isinstance(header_signature, str):
             raise ValueError("Impronta della testata non valida.")
         pixels = encode_pixels(img) if self.has_recovery else None
+        stamp = self._capture_stamp(img, page_type, view_from_text) if practice_view and self.workflow.id else None
         with self._writer:
             if self._closed or self._pool is None:
                 raise RuntimeError("Extraction pool has stopped accepting frames")
+            process = self._job_processes.get(job_id)
+            if process and (stamp is None or stamp.process_id != process):
+                raise ValueError("La sessione appartiene a un altro processo. Avvia una nuova sessione di cattura.")
             self._register_job_locked(job_id)
             label = self.session_label(job_id)
             sequence = self._next_capture_sequence.get(job_id, 0)
@@ -460,7 +495,7 @@ class LocalExtractionClient(QtCore.QObject):
                         if context is not None else None)
             if pixels is not None:
                 payload = pack_pending(pixels, page_no, page_type, confidence, practice_view, context, practice,
-                                       header_signature, view_from_text)
+                                       header_signature, view_from_text, stamp)
                 self._write(f"frame/{job_id}/{sequence}", payload)
             with self._lock:
                 if self.has_recovery:
@@ -469,16 +504,30 @@ class LocalExtractionClient(QtCore.QObject):
                     accepted = self._pool.submit(
                         self._process_frame, job_id, img, page_no, page_type,
                         confidence, fields_json, sequence, practice_view, context, practice,
-                        header_signature, view_from_text,
+                        header_signature, view_from_text, stamp,
                     )
                 if not accepted:
                     raise RuntimeError("Extraction pool has stopped accepting frames")
                 self._queue.accept(job_id, sequence, label, page_type or f"pagina {page_no}", context, practice)
                 self._capture_contexts[job_id] = context, practice_view
                 self._next_capture_sequence[job_id] = sequence + 1
+                if stamp is not None:
+                    self._job_processes[job_id] = stamp.process_id
 
         self.frame_queued.emit(job_id, page_type)
         return sequence
+
+    def _capture_stamp(self, img: Image.Image, name: str, view_from_text: bool) -> CaptureStamp:
+        page = self._pages.resolve(name) if self._pages is not None else None
+        digest = None
+        if page is not None and page.template in FIDI_SCREENS.values():
+            pixels = hashlib.blake2b(f"{img.mode}:{img.size}".encode(), digest_size=16)
+            pixels.update(img.tobytes())
+            digest = pixels.hexdigest()
+        templates = tuple(FIDI_SCREENS.values()) if view_from_text else (page.template,) if page is not None else ()
+        requirements = tuple((key, step.required_fields) for key in templates
+                             if (step := self.workflow.step_for(key)) is not None)
+        return CaptureStamp(self.workflow.id, self.workflow.revision, digest, requirements)
 
     def _process_frame(
         self,
@@ -494,6 +543,7 @@ class LocalExtractionClient(QtCore.QObject):
         practice: str | None = None,
         header_signature: str | None = None,
         view_from_text: bool = False,
+        stamp: CaptureStamp | None = None,
     ) -> None:
         """Pool worker: run the pipeline and publish the result."""
         page_type = self._current_page_name(page_type)  # a capture saved before a rename
@@ -534,10 +584,18 @@ class LocalExtractionClient(QtCore.QObject):
             result["_header_signature"] = header_signature
         if view_from_text:
             page_no, page_type = self._view_from_text(result, page_no, page_type)
+            result["_unresolved_view"] = result.get("_fidi_view") not in FIDI_SCREENS.values()
         result["_page_type"] = page_type
         result["_page_no"] = page_no
         result["_page_confidence"] = confidence
         result["_capture_sequence"] = capture_sequence
+        if stamp is not None:
+            result.update(_process_id=stamp.process_id, _process_revision=stamp.process_revision,
+                          _capture_digest=stamp.image_digest)
+            if stamp.view_requirements and result.get("_status") not in {"ERROR", "NOT_BPER"}:
+                required = next((fields for key, fields in stamp.view_requirements
+                                 if not view_from_text or key == result.get("_fidi_view")), ())
+                result["_missing_required_fields"] = missing_required_fields(result, required)
 
         try:
             _log_extraction(job_id, result)
@@ -567,7 +625,7 @@ class LocalExtractionClient(QtCore.QObject):
 
         if merged:
             self.practices_updated.emit(job_id)
-        self.frame_finished.emit(job_id, screen_id, str(result.get("_status") or "OK"))
+        self.frame_finished.emit(job_id, page_type or screen_id, str(result.get("_status") or "OK"))
         self.result_ready.emit(job_id, dict(result))
 
     def _current_page_name(self, name: Any) -> Any:
@@ -594,7 +652,7 @@ class LocalExtractionClient(QtCore.QObject):
                 state = "failed_waiting" if result.get("_status") == "ERROR" else "waiting"
                 practice = (engine.confirmed_practice(sequence, result)
                             if result.get("_capture_context") == sequence else None)
-                self._queue.update(job, sequence, state, practice)
+                self._queue.update(job, sequence, state, practice, page=result.get("_page_type"))
         end = start
         while end in completed:
             end += 1
@@ -609,11 +667,14 @@ class LocalExtractionClient(QtCore.QObject):
             unresolved = self._unresolved[job]
             for seq, practice in assigned.items():
                 if seq < start:
-                    unresolved.pop(seq, None)
-                    state = "uncertain" if published[seq].get("_status") == "ANCHOR_UNCERTAIN" else "done"
+                    result = published[seq]
+                    state = self._assigned_state(result)
                     self._queue.mark_assigned(job, seq, state, practice)
-                    if state == "done":
-                        self._resolve_replaced_readings_locked(job, seq, published[seq], practice)
+                    if state == "incomplete":
+                        unresolved[seq] = _reading_view(result, practice)
+                    else:
+                        unresolved.pop(seq, None)
+                        self._resolve_replaced_readings_locked(job, seq, result, practice)
             for i in range(start, end):
                 result = completed.pop(i)
                 state = {
@@ -621,21 +682,31 @@ class LocalExtractionClient(QtCore.QObject):
                     "ANCHOR_UNCERTAIN": "uncertain",
                     "NOT_BPER": "ignored",
                 }.get(result.get("_status"), "done")
-                if result.get("_practice_view") and i not in assigned and state not in {"failed", "ignored"}:
+                practice = assigned.get(i)
+                if practice:
+                    state = self._assigned_state(result)
+                elif result.get("_practice_view") and state not in {"failed", "ignored"}:
                     state = "conflict" if i in excluded else "unassigned"
+                    if state == "unassigned" and result.get("_practice_view") == "list" and not result.get("_practice_number"):
+                        state = "browsing"
                 if result.get("_timed_out"):
                     state = "timed_out"
                 if state in _UNRESOLVED_READINGS:
-                    practice_at_capture = result.get("_capture_practice") if state in {"failed", "timed_out"} else None
-                    unresolved[i] = _reading_view(result, practice_at_capture)
-                practice = assigned.get(i)
+                    owner = result.get("_capture_practice") if state in {"failed", "timed_out"} else practice
+                    unresolved[i] = _reading_view(result, owner) if state in {"failed", "timed_out", "incomplete"} else None
                 self._queue.update(job, i, state, practice)
-                if state == "done" and practice:
+                if state in {"done", "uncertain"} and practice:
                     self._resolve_replaced_readings_locked(job, i, result, practice)
             self._queue.update_attachability(job, awaiting)
             published.extend(frames)
             self._records[job] = records
         return True
+
+    @staticmethod
+    def _assigned_state(result: dict[str, Any]) -> str:
+        if result.get("_missing_required_fields") or result.get("_unresolved_view"):
+            return "incomplete"
+        return "uncertain" if result.get("_status") == "ANCHOR_UNCERTAIN" else "done"
 
     def _resolve_replaced_readings_locked(self, job: str, sequence: int, result: dict[str, Any], practice: str) -> None:
         """Retire failed reads after a later verified capture of the same view with business data."""
@@ -644,10 +715,13 @@ class LocalExtractionClient(QtCore.QObject):
         if not unresolved or target is None:
             return
         fields = result.get("fields") or {}
-        if not any(key != "denominazione" and not is_nullish(safe_field(fields, key)["value"])
-                   for key in fields.keys() & CORRECTABLE_KEYS):
+        if not any(
+            key != "denominazione" and not is_nullish(safe_field(fields, key)["value"])
+            for key in fields.keys() & CORRECTABLE_KEYS
+        ):
             return
-        replaced = [slot for slot, old_target in unresolved.items() if slot < sequence and old_target == target]
+        replaced = [slot for slot, old_target in unresolved.items()
+                    if slot < sequence and old_target is not None and target.replaces(old_target)]
         for slot in replaced:
             del unresolved[slot]
             self._queue.mark_replaced(job, slot)

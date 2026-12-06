@@ -263,6 +263,37 @@ def test_another_practices_header_is_refused_beside_a_confirmed_frame() -> None:
     assert (fields["note_della_richiesta"]["value"], fields["descrizione"]["value"]) == ("Nota A", None)
 
 
+def test_a_matching_header_cannot_attach_an_unverified_conflicting_ndg() -> None:
+    opening = seen(shot("selection", "31", "Soggetti", ndg="100"), SUBJECTS_A)
+    opening["fields"]["ndg"]["confidence"] = 0.8
+    unverified = seen(shot("detail", None, "Note", ndg="101", note_della_richiesta="Nota incompatibile"), NOTES_A)
+    unverified["_practice_identity_unverified"] = True
+    verified = seen(shot("detail", "31", "Fidi", ndg="100"), CREDIT_A)
+    verified["fields"]["ndg"]["confidence"] = 0.9
+
+    engine = PracticeEngine()
+    engine.merge([opening, unverified, verified], {})
+
+    row, = engine.records()
+    assert row.ndg == "100"
+    assert row.fields["note_della_richiesta"]["value"] is None
+
+
+def test_a_numberless_note_with_a_matching_owned_header_can_publish_before_a_switch() -> None:
+    note = seen(shot("detail", None, "Note", note_della_richiesta="Nota A"), NOTES_A)
+    note.update(_practice_identity_unverified=True, _capture_practice="31")
+    engine = PracticeEngine()
+    engine.merge([
+        seen(shot("selection", "31", "Soggetti", ndg="100"), SUBJECTS_A),
+        note,
+        dict(shot("selection", "42", "Soggetti", ndg="100"), _capture_context=2),
+    ], {})
+
+    assert [(row.practice_number, row.fields["note_della_richiesta"]["value"]) for row in engine.records()] == [
+        ("31", "Nota A"), ("42", None),
+    ]
+
+
 def test_a_confirmed_frame_does_not_vouch_for_a_headerless_frame_beside_another_header() -> None:
     engine = PracticeEngine()
     engine.merge([seen(shot("selection", "31", "Soggetti", ndg="100"), SUBJECTS_A),

@@ -440,12 +440,8 @@ def _detail_practice_number(
     # practice's own tab was cut or unread, and the tabs read may be others.
     if header_number and all(_digit_edits(header_number, tab) > _MAX_MISREAD_EDITS for tab in tab_numbers):
         return header_number
-    # Single open PEF tab on a confirmed detail page has a larger font than the
-    # context strip (less prone to 7px digit noise) and identifies the open file.
-    if len(tab_numbers) == 1:
-        return tab_numbers[0]
-    # Several open tabs and a header that is a near-miss of one of them is a
-    # misread header: abstain instead of naming a practice that is not open.
+    # OCR text alone cannot tell whether a tab is active, even when it reads
+    # only one. Neither that tab nor an ambiguous near-match proves ownership.
     return None
 
 
@@ -669,6 +665,7 @@ def build_extraction_result(
         "_status": resolved_status,
         "_practice_number": practice_number,
         "_practice_number_source": practice_source,
+        "_practice_identity_unverified": practice_number is None,
         "_field_sources": field_sources,
         "_meta_agg": {
             "model_main": model_name,

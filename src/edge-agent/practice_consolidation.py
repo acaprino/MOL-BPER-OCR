@@ -174,7 +174,8 @@ class SelectedPracticeFlow:
     def awaiting_association(self) -> frozenset[int]:
         """Captures still eligible to join a practice when its header arrives."""
         groups = chain((self._pending,), self._list_rows.values())
-        return frozenset(sequence for frames in groups for sequence, _ in frames)
+        return frozenset(sequence for frames in groups for sequence, frame in frames
+                         if not frame.get("_practice_identity_unverified") or _frame_header(frame) is not None)
 
     def accept(self, frame: dict, sequence: int) -> list[tuple[str, int, dict]]:
         if frame.get("_status") == "NOT_BPER":
@@ -197,7 +198,7 @@ class SelectedPracticeFlow:
             return []
         number = frame.get("_practice_number")
         success = frame.get("_status") != "ERROR" and not frame.get("_practice_context_conflict")
-        ndg = frame_ndg(frame)
+        ndg = None if frame.get("_practice_identity_unverified") and view != "list" else frame_ndg(frame)
         prior_number = self.number
         selecting = changed_context or view == "selection" or self.browsing
         if capture_owner_conflicts(frame) or (
@@ -229,6 +230,10 @@ class SelectedPracticeFlow:
         if not number:
             if self.identity_conflict:
                 return []
+            verified = self.number
+            if frame.get("_practice_identity_unverified") and verified and self._matches_capture_owner(frame, verified):
+                self.awaiting_identity = False
+                return [(verified, sequence, frame)]
             if ndg:
                 self._ndg = ndg
             self._pending.append((sequence, frame))
@@ -269,6 +274,13 @@ class SelectedPracticeFlow:
         self._pending = []
         return [(number, seq, row) for seq, row in earlier] + [(number, sequence, frame)]
 
+    def _matches_capture_owner(self, frame: dict, number: str) -> bool:
+        if (self._context_owner != number or frame.get("_capture_practice") != number
+                or number in self._unstable_headers or frame_ndg(frame) not in (None, self._customers.get(number))):
+            return False
+        known = tuple(self._headers.get(number, {}).values())
+        return _header_verdict(_frame_header(frame), known) is True
+
     def _remember_header(self, number: str, frame: dict) -> None:
         """Keep the header of a numbered frame; two that differ mark the capture as unstable."""
         header = _frame_header(frame)
@@ -291,14 +303,21 @@ class SelectedPracticeFlow:
         locks, alerts or closes anything, and it is not used at all once two numbered
         frames of the practice compared as different.
         """
-        pending = [(seq, row) for seq, row in self._pending if row.get("_capture_practice") in (None, number)]
-        if number in self._unstable_headers:
-            return pending
+        customer = self._customers.get(number)
+        pending = [
+            (seq, row) for seq, row in self._pending
+            if row.get("_capture_practice") in (None, number)
+            and (not row.get("_practice_identity_unverified") or frame_ndg(row) in (None, customer))
+        ]
         known = tuple(self._headers.get(number, {}).values())
         headers = [_frame_header(row) for _, row in pending]
         verdicts = [_header_verdict(header, known) for header in headers]
-        if not any(verdict is False for verdict in verdicts):
-            return pending
+        # A new OCR result with no verified number may have been taken after a
+        # tab switch. Require positive evidence on that frame before merging it.
+        if number in self._unstable_headers or not any(verdict is False for verdict in verdicts):
+            return [item for item, verdict in zip(pending, verdicts)
+                    if not item[1].get("_practice_identity_unverified")
+                    or (number not in self._unstable_headers and verdict is True)]
         # Another practice's header was on screen between this practice's frames.
         # A confirmed frame proves only itself: every other frame of the segment,
         # with or without a header, may have been taken on the other practice.
@@ -365,13 +384,26 @@ class _Group:
         }
         self.source_pages: List[str] = []
         self.frame_count = 0
+        self._list_state_sequence: dict[str, int] = {}
 
-    def absorb(self, result: Dict[str, Any]) -> None:
+    def absorb(self, result: Dict[str, Any], sequence: int | None = None) -> None:
         raw = result.get("fields") or {}
         for key in FIELD_KEYS:
             # safe_field() returns a fresh dict, so pick_best never aliases the
             # caller's payload and a later frame cannot mutate an earlier choice.
-            self.fields[key] = pick_best(self.fields[key], safe_field(raw, key))
+            candidate = safe_field(raw, key)
+            if key in {"fase", "stato"} and sequence is not None:
+                # Verified list observations describe a changing PEF state. A
+                # buffered result can be assigned after a more recent one.
+                latest = self._list_state_sequence.get(key)
+                if result.get("_practice_view") == "list" and not is_nullish(candidate["value"]):
+                    if latest is None or sequence > latest:
+                        self.fields[key] = candidate
+                        self._list_state_sequence[key] = sequence
+                    continue
+                if latest is not None:
+                    continue
+            self.fields[key] = pick_best(self.fields[key], candidate)
         self.source_pages.append(str(result.get("_page_type") or ""))
         self.frame_count += 1
 
@@ -433,7 +465,7 @@ class PracticeEngine:
                     if key not in self._groups:
                         self._groups[key] = _Group(None, number)
                     group = self._groups[key]
-                    group.absorb(assigned)
+                    group.absorb(assigned, sequence)
                     group.ndg = normalize_ndg(_value_of(group.fields["ndg"]))
                     touched.add(key)
                 if excluded is not None and self._flow.context_closed:

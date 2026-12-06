@@ -43,6 +43,7 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
         super().__init__(parent)
         self._catalog: tuple[WorkflowDefinition, tuple[PageDef, ...]] | None = None
         self._groups: list[tuple[str, list[list[tuple[str, bool]]]]] = []
+        self._transitions: list[tuple[str, str, bool]] = []
         self._current: str | None = None
         self._current_status = ""
         self._states: dict[str, str] = {}
@@ -64,6 +65,7 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
         if catalog != self._catalog:
             self._catalog = catalog
             self._groups.clear()
+            self._transitions.clear()
             if catalog:
                 workflow, pages = catalog
                 names = {page.template.casefold(): page.name for page in pages if page.template}
@@ -74,6 +76,15 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
                         if name:
                             by_location.setdefault(step.location, []).append((name, step.optional))
                     self._groups.append((application.name, list(by_location.values())))
+                links = {(source.casefold(), target.casefold()) for source, target in workflow.transitions}
+                for source, target in sorted(links):
+                    both_ways = (target, source) in links
+                    if source in names and target in names and (not both_ways or source < target):
+                        self._transitions.append((names[source], names[target], both_ways))
+                self.setAccessibleDescription(". ".join(
+                    f"{source} {'↔' if both_ways else '→'} {target}"
+                    for source, target, both_ways in self._transitions
+                ))
         self._current, self._current_status, self._states = current, current_status, states
         self._draw()
 
@@ -125,16 +136,47 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
         caption = f"Ora · {self._current_status or subtitle}" if active else subtitle
         self._text(x + 27, y + 26, caption, width - 36, tokens.text if active else tokens.text_muted, _font(11))
 
+    def _draw_transitions(self, nodes: dict[str, QtCore.QRectF]) -> None:
+        scene = self.scene()
+        tokens = theme.current_tokens()
+        for index, (source, target, both_ways) in enumerate(self._transitions):
+            start_rect, end_rect = nodes[source], nodes[target]
+            offset = 9 + 5 * (index % 4)
+            if start_rect.left() == end_rect.left():
+                start_x, end_x = start_rect.left(), end_rect.left()
+                rail = start_x - offset
+            elif start_rect.left() < end_rect.left():
+                start_x, end_x = start_rect.right(), end_rect.left()
+                rail = start_x + offset
+            else:
+                start_x, end_x = start_rect.left(), end_rect.right()
+                rail = end_x + offset
+            start_y, end_y = start_rect.center().y(), end_rect.center().y()
+            path = QtGui.QPainterPath(QtCore.QPointF(start_x, start_y))
+            path.lineTo(rail, start_y)
+            path.lineTo(rail, end_y)
+            path.lineTo(end_x, end_y)
+            endpoints = [(end_x, end_y), (start_x, start_y)] if both_ways else [(end_x, end_y)]
+            for x, y in endpoints:
+                shoulder = x + (6 if rail > x else -6)
+                path.moveTo(shoulder, y - 4)
+                path.lineTo(x, y)
+                path.lineTo(shoulder, y + 4)
+            active = self._current == source or (both_ways and self._current == target)
+            color = QtGui.QColor(tokens.primary if active else tokens.text_muted)
+            item = scene.addPath(path, QtGui.QPen(color, 1.8 if active else 1.1))
+            item.setZValue(-1)
+            item.setToolTip(f"{source} {'↔' if both_ways else '→'} {target}")
+
     def _draw(self) -> None:
         scene = self.scene()
         scene.clear()
         tokens = theme.current_tokens()
-        line = QtGui.QPen(QtGui.QBrush(QtGui.QColor(tokens.border)), 1.2)
         width = max(180, self.maximumViewportSize().width() - self.verticalScrollBar().sizeHint().width())
         columns = 2 if width >= 480 else 1
         column_width = (width - 30) / columns
         top = 18
-        active_rect = None
+        nodes: dict[str, QtCore.QRectF] = {}
         for application, groups in self._groups:
             self._text(18, top, application, width - 36, tokens.text, _font(16, True))
             top += 36
@@ -142,34 +184,32 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
                 continue
             per_column = (len(groups) + columns - 1) // columns
             bottoms = [top]
-            scene.addLine(20, top - 7, 20 + column_width * ((len(groups) - 1) // per_column), top - 7, line)
             for index in range(0, len(groups), per_column):
-                x = 20 + column_width * (index // per_column)
+                x = 32 + column_width * (index // per_column)
                 y = top + 8
                 for items in groups[index:index + per_column]:
                     if len(items) > 1:
                         group_title = items[0][0].split(" - ", 1)[0]
-                        self._text(x + 16, y, group_title, column_width - 26, tokens.text_muted, _font(12, True))
+                        self._text(x, y, group_title, column_width - 32, tokens.text_muted, _font(12, True))
                         y += 23
                     for position, (name, optional) in enumerate(items):
                         title = name
                         if len(items) > 1:
                             title = name.partition(" - ")[2] or ("Vista principale" if position == 0 else name)
-                        scene.addLine(x, y + 23, x + 12, y + 23, line)
-                        self._node(x + 12, y, column_width - 23, name, title, optional)
-                        if name == self._current:
-                            active_rect = QtCore.QRectF(x + 12, y, column_width - 23, 47)
-                        y += 54
+                        node_width = column_width - 32
+                        self._node(x, y, node_width, name, title, optional)
+                        nodes[name] = QtCore.QRectF(x, y, node_width, 47)
+                        y += 58
                     y += 11
-                scene.addLine(x, top - 7, x, y - 42, line)
                 bottoms.append(y)
             top = max(bottoms) + 10
+        self._draw_transitions(nodes)
         if not any(groups for _, groups in self._groups):
             message = "La mappa si popola all’avvio della cattura." if self._catalog is None else "Nessuna vista configurata."
             self._text(18, 19, message, width - 34, tokens.text_muted, _font(13))
         scene.setSceneRect(0, 0, width, max(top, 65))
-        if active_rect is not None:
-            self.ensureVisible(active_rect, 0, 24)
+        if self._current in nodes:
+            self.ensureVisible(nodes[self._current], 0, 24)
         self.viewport().update()
 
 
@@ -180,6 +220,7 @@ class ProcessMap(QtWidgets.QWidget):
         self._job_id: str | None = None
         self._last_page: str | None = None
         self._last_entry: QtWidgets.QTreeWidgetItem | None = None
+        self._entries_by_visit: dict[int, QtWidgets.QTreeWidgetItem] = {}
         self._running = False
         self._progress: dict[str, Any] = {}
 
@@ -246,12 +287,14 @@ class ProcessMap(QtWidgets.QWidget):
         self._show_current(None, "Riconoscimento in corso" if running else "Cattura terminata", None)
         self._canvas.update_map({**self._progress, "current_page": None})
         self._last_entry = None
+        self._entries_by_visit.clear()
 
     def show_progress(self, job_id: str, progress: dict[str, Any]) -> None:
         if job_id != self._job_id:
             self._job_id = job_id
             self._last_page = None
             self._last_entry = None
+            self._entries_by_visit.clear()
             self._visits.clear()
             self._empty.show()
         self._progress = progress
@@ -263,6 +306,10 @@ class ProcessMap(QtWidgets.QWidget):
         details = [VIEW_STATUS_LABELS.get(status, "")]
         if page and progress.get("practice_number") and not practice and not progress.get("browsing"):
             details.append("Pratica della schermata da verificare")
+        if practice and progress.get("practice_status"):
+            details.append(f"Stato PEF {progress['practice_status']}")
+        if practice and progress.get("practice_phase"):
+            details.append(f"Fase {progress['practice_phase']}")
         if progress.get("manual_route"):
             details.append("Vista impostata manualmente")
         self._show_current(page, _CAPTURE_STATUS.get(status, "Riconoscimento in corso"), practice, " · ".join(filter(None, details)))
@@ -283,34 +330,46 @@ class ProcessMap(QtWidgets.QWidget):
 
     def _record_visit(self, title: str, practice: str | None, progress: dict[str, Any]) -> None:
         role = QtCore.Qt.ItemDataRole.UserRole
-        entry = self._last_entry
-        previous_practice = entry.data(1, role) if entry else None
-        identity_changed = previous_practice and (progress.get("new_selection") or (
-            practice and practice != previous_practice
-        ))
-        if entry is None or entry.text(1) != title or identity_changed:
-            following = self._visits.currentItem() in (None, entry)
+        last_entry = self._last_entry
+        visit = progress.get("visit_id")
+        if visit is not None:
+            entry = self._entries_by_visit.get(visit)
+        else:
+            entry = last_entry
+            if entry is not None:
+                previous_practice = entry.data(1, role)
+                if (entry.data(0, role) is not None or entry.text(1) != title or (
+                    previous_practice and (progress.get("new_selection") or (practice and practice != previous_practice))
+                )):
+                    entry = None
+        following = self._visits.currentItem() in (None, last_entry)
+        if entry is None:
             observed_at = progress.get("observed_at")
             clock = datetime.now() if observed_at is None else datetime.fromtimestamp(observed_at)
             entry = QtWidgets.QTreeWidgetItem([clock.strftime("%H:%M:%S"), title])
+            entry.setData(0, role, visit)
             entry.setSizeHint(0, QtCore.QSize(0, 32))
             self._visits.addTopLevelItem(entry)
-            self._last_entry = entry
             self._empty.hide()
-            if following:
-                self._visits.setCurrentItem(entry)
-                self._visits.scrollToBottom()
-        practice = practice or entry.data(1, role)
+            if visit is not None:
+                self._entries_by_visit[visit] = entry
+        self._last_entry = entry
+        if following:
+            self._visits.setCurrentItem(entry)
+            self._visits.scrollToItem(entry)
+        entry.setText(1, title)
+        if visit is None:
+            practice = practice or entry.data(1, role)
         entry.setData(1, role, practice)
         entry.setToolTip(1, f"{title}\nPratica {practice}" if practice else title)
         if self._debug:
-            entry.setData(0, role, self._diagnostics(progress, practice))
+            entry.setData(0, role + 1, self._diagnostics(progress, practice))
             if entry is self._visits.currentItem():
                 self._show_diagnostics(entry, None)
 
     def _show_diagnostics(self, item: QtWidgets.QTreeWidgetItem | None,
                           previous: QtWidgets.QTreeWidgetItem | None) -> None:
-        details = item.data(0, QtCore.Qt.ItemDataRole.UserRole) if item else None
+        details = item.data(0, QtCore.Qt.ItemDataRole.UserRole + 1) if item else None
         self._details.setText(details or "Seleziona un passaggio nella cronologia.")
 
     def _diagnostics(self, progress: dict[str, Any], practice: str | None) -> str:

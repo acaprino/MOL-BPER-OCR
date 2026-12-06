@@ -794,7 +794,17 @@ def test_new_header_inside_the_same_vdi_reacquires_the_page_in_its_own_practice(
             fields = {"ndg": {"value": "100"}}
             if number == "42":
                 fields["note_della_richiesta"] = {"value": "Solo B"}
-            return {"_practice_number": number, "_practice_number_source": "dettaglio", "fields": fields}
+                fields.update({key: {"value": value} for key, value in {
+                    "n_fido": "1", "descrizione": "Mutuo", "importo_euro": "1000",
+                }.items()})
+            else:
+                fields.update({key: {"value": value} for key, value in {
+                    "ndg_1": "100", "denominazione_1": "Cliente sintetico", "ruolo_1": "Intestatario",
+                }.items()})
+            result = {"_practice_number": number, "_practice_number_source": "dettaglio", "fields": fields}
+            if screen_id == guided.names[5]:
+                result["_fidi_view"] = "screen 5"
+            return result
 
     client = LocalExtractionClient(pipeline=Reader())
     worker = BPERCaptureWorker(guided.worker.config, lambda: "job", api_client=client)

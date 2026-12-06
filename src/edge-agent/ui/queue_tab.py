@@ -20,6 +20,8 @@ _STATES = {
     "failed_waiting": "Lettura fallita · in attesa delle precedenti",
     "done": "Elaborata",
     "ignored": "Ignorata · schermata non BPER",
+    "browsing": "Navigazione · nessuna pratica individuata",
+    "incomplete": "Lettura incompleta · da riacquisire",
     "unassigned": "Letta · pratica da associare",
     "conflict": "Esclusa · pratica diversa allo scatto",
     "uncertain": "Elaborata · identificazione incerta",
@@ -34,6 +36,7 @@ _NEXT_ACTIONS = {
     "uncertain": "Verifica numero pratica e NDG sulla testata PEF prima di esportare.",
     "failed": "Riapri la schermata in PEF e riacquisiscila.",
     "timed_out": "Riapri la schermata in PEF e riacquisiscila.",
+    "incomplete": "Mostra i campi della vista e acquisiscila di nuovo.",
     "storage_error": "Ripristina l’accesso all’archivio prima di riprendere la cattura.",
 }
 
@@ -52,7 +55,7 @@ class _QueueModel(QtCore.QAbstractTableModel):
             old_rows, self.rows = self.rows, rows
             for index, (old, new) in enumerate(zip(old_rows, rows)):
                 if old is not new:
-                    cell = self.index(index, 3)
+                    cell = self.index(index, 2)
                     self.dataChanged.emit(cell, self.index(index, 4), [QtCore.Qt.ItemDataRole.DisplayRole])
             return
         self.beginResetModel()

@@ -89,7 +89,7 @@ The batch defaults are in `src/extraction/config.py`. The desktop job limit is r
 | `INPUT_DIR` | `data/dataset/pratiche/51350695` | Screenshot folder. Its truth is a `dati.csv` in it, else its rows of `data/dataset/valori.csv` (ADR 0032) |
 | `OUTPUT_DIR` | `outputs/<INPUT_DIR folder name>` | CLI results (`poc_outputs_improved.json`, `poc_debug_improved.csv`) and `debug_crops/`, kept out of the archive |
 | `PARALLEL_WORKERS` | `4` | Batch concurrency and fallback for existing desktop configurations |
-| `EDGE_AGENT_MAX_JOBS` | `auto` in new desktop configurations | Maximum simultaneous screenshot jobs. A positive integer fixes the limit. `auto` reserves one logical CPU with a minimum of one job and a maximum of four. |
+| `EDGE_AGENT_MAX_JOBS` | `auto` in new desktop configurations | Maximum simultaneous jobs for injected test and replay readers. The shipped offline reader processes one screenshot at a time. |
 | `EDGE_AGENT_JOB_TIMEOUT_SECONDS` | `600` | Deadline per live screenshot attempt, including IPC. On expiry the dispatcher restarts the shared reader and interrupted jobs can retry once. |
 | `EDGE_AGENT_MODELS_DIR` | `models/` (repo root or next to exe) | Override the root directory containing `dinov3/`, `ocria-nano-rec/`, `lilt/`, and optionally `det/PP-OCRv6_det_small.onnx` (ADR 0041) |
 | `EDGE_AGENT_DET_MODEL` | *(unset)* | Explicit override path for `PP-OCRv6_det_small.onnx` (fail-closed; no download fallback) |
@@ -301,7 +301,7 @@ downstream effects.
     `image_ops.preprocess_for_ocr()` before calling `ingest_frame()`, so `LocalExtractionClient` calls
     `extract_from_image()` (not `extract_from_screen()`), bypassing `normalize_image()`. The router reads
     the normalized raw viewport before OCR preprocessing. Capture and
-    extraction are decoupled: `ingest_frame()` queues and returns, the dispatcher forwards accepted slots to a separate local process. Its bounded workers share one pipeline.
+    extraction are decoupled: `ingest_frame()` queues and returns. The dispatcher sends one slot at a time to the local reader so the deadline starts when a shot reaches the reader.
     `PracticeEngine` merges the ordered results off the GUI thread during live capture. The table and Excel use the same published rows.
 13. **Every relative crop assumes window framing** -- the classifier ROI and the pipeline's
     `RETRY_AREAS` bands are fractions calibrated on the 848x679 window screenshots of the reference practice `data/dataset/pratiche/51350695`
@@ -353,7 +353,7 @@ downstream effects.
       before dispatch. A context can bind to one practice only. A conflicting number closes
       the context and requires a fresh capture. Delayed results and replay use the original
       capture metadata regardless of the currently displayed window.
-      Both paths use `pick_best()` for field values.
+      Both paths use `pick_best()` for field values. Verified list readings of `stato` and `fase` follow acquisition order because those values can change during a session.
     - **Operator corrections are a durable overlay.** `consolidate(results, corrections)`
       applies edits keyed by `pef:<practice number>` (legacy records use the normalized NDG) after the frame merge (the operator wins and a later
       frame cannot undo it; `pick_best()` stays the only frame-merge rule). `LocalExtractionClient`

@@ -1,6 +1,17 @@
 {
   "schema_version": 1,
   "id": "bper-p1",
+  "revision": 2,
+  "transitions": [
+    ["screen 1", "screen 2"], ["screen 2", "screen 1"],
+    ["screen 2", "screen 3"], ["screen 3", "screen 2"],
+    ["screen 1", "screen 4"], ["screen 4", "screen 1"],
+    ["screen 4", "screen 5"], ["screen 5", "screen 4"],
+    ["screen 5", "screen 6"], ["screen 6", "screen 5"],
+    ["screen 5", "screen 7"], ["screen 7", "screen 5"],
+    ["screen 5", "screen 8"], ["screen 8", "screen 5"],
+    ["screen 5", "screen 9"], ["screen 9", "screen 5"]
+  ],
   "applications": [
     {
       "id": "bper-pef",
@@ -11,6 +22,7 @@
           "practice_view": "list",
           "optional": false,
           "expected_fields": ["ndg", "denominazione", "tipo", "stato", "fase"],
+          "required_fields": ["ndg", "denominazione", "tipo", "stato"],
           "location": {"app_tab": "elenco", "navigator_step": null, "content_tab": null}
         },
         {
@@ -18,6 +30,7 @@
           "practice_view": "list",
           "optional": false,
           "expected_fields": ["creazione"],
+          "required_fields": ["creazione"],
           "location": {"app_tab": "elenco", "navigator_step": null, "content_tab": null}
         },
         {
@@ -25,6 +38,7 @@
           "practice_view": "list",
           "optional": true,
           "expected_fields": ["evidenze", "tooltip_evidenze_b"],
+          "required_fields": ["evidenze", "tooltip_evidenze_b"],
           "location": {"app_tab": "elenco", "navigator_step": null, "content_tab": null}
         },
         {
@@ -38,6 +52,7 @@
             "ndg_3", "denominazione_3", "ruolo_3",
             "ndg_4", "denominazione_4", "ruolo_4"
           ],
+          "required_fields": ["ndg_1", "denominazione_1", "ruolo_1"],
           "location": {"app_tab": "dettaglio", "navigator_step": "soggetti", "content_tab": null}
         },
         {
@@ -45,6 +60,7 @@
           "practice_view": "detail",
           "optional": false,
           "expected_fields": ["n_fido", "rapporto", "descrizione", "scadenza", "importo_euro", "tipo_op"],
+          "required_fields": ["n_fido", "descrizione", "importo_euro"],
           "location": {"app_tab": "dettaglio", "navigator_step": "fidi_garanzie", "content_tab": "fidi_garanzie"}
         },
         {
@@ -52,6 +68,7 @@
           "practice_view": "detail",
           "optional": true,
           "expected_fields": ["tooltip_descrizione_m_consap"],
+          "required_fields": ["tooltip_descrizione_m_consap"],
           "location": {"app_tab": "dettaglio", "navigator_step": "fidi_garanzie", "content_tab": "fidi_garanzie"}
         },
         {
@@ -59,6 +76,7 @@
           "practice_view": "detail",
           "optional": true,
           "expected_fields": ["tooltip_descrizione_consap_dr_bis"],
+          "required_fields": ["tooltip_descrizione_consap_dr_bis"],
           "location": {"app_tab": "dettaglio", "navigator_step": "fidi_garanzie", "content_tab": "fidi_garanzie"}
         },
         {
@@ -66,6 +84,7 @@
           "practice_view": "detail",
           "optional": true,
           "expected_fields": ["tooltip_descrizione_ipoteca"],
+          "required_fields": ["tooltip_descrizione_ipoteca"],
           "location": {"app_tab": "dettaglio", "navigator_step": "fidi_garanzie", "content_tab": "fidi_garanzie"}
         },
         {
@@ -73,6 +92,7 @@
           "practice_view": "detail",
           "optional": false,
           "expected_fields": ["note_della_richiesta"],
+          "required_fields": ["note_della_richiesta"],
           "location": {"app_tab": "dettaglio", "navigator_step": "fidi_garanzie", "content_tab": "note"}
         }
       ]

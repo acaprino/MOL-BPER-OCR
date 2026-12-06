@@ -49,7 +49,9 @@ const PROBE = `(() => {
     s.tooltip = shown(q('#bper-evidence-tooltip'));
     s.menu = shown(q('#list-view .bl-menu'));
     s.hint = shown(q('#list-view .bl-hint'));
-    s.rows = [...document.querySelectorAll('#list-view .bl-results tbody [data-field="ndg"]')].map(td => td.textContent.trim());
+    const ndgCells = [...document.querySelectorAll('#list-view .bl-results tbody [data-field="ndg"]')];
+    s.rows = ndgCells.map(td => td.textContent.trim());
+    s.practice_number = ndgCells.length === 1 ? ndgCells[0].closest('tr')?.cells[4]?.textContent.trim() || null : null;
   }
   if (s.view === 'detail') {
     const w = q('#detail-view .pd-window');
@@ -64,6 +66,8 @@ const PROBE = `(() => {
     const id = q('#detail-view .pd-identity');
     const m = id ? id.textContent.match(/NDG:\\s*([^\\s-]+)/) : null;
     s.ndg = m ? m[1] : null;
+    const header = q('#detail-view .pd-context');
+    s.practice_number = header?.textContent.match(/N° Pratica:\\s*(\\d+)\\s*$/)?.[1] || null;
     s.notice = !!q('#detail-view .nd-notice');
     s.viewOnly = !!q('#detail-view [data-action="next"][aria-disabled="true"]');
     s.alert = !!q('#detail-view .pd-alert');

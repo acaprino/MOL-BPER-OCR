@@ -39,11 +39,12 @@ class WorkQueue:
         self._active[job, sequence] = QueueRow(label, sequence, page, "queued", context, practice)
         self.revision += 1
 
-    def update(self, job: str, sequence: int, state: str, practice: str | None = None) -> None:
+    def update(self, job: str, sequence: int, state: str, practice: str | None = None,
+               *, page: str | None = None) -> None:
         key = job, sequence
         original = self._active[key]
-        row = replace(original, state=state, practice=practice or original.practice)
-        if state in {"done", "failed", "uncertain", "timed_out", "unassigned", "conflict", "ignored"}:
+        row = replace(original, state=state, practice=practice or original.practice, page=page or original.page)
+        if state in {"done", "failed", "uncertain", "timed_out", "unassigned", "conflict", "ignored", "incomplete", "browsing"}:
             del self._active[key]
             self._recent[key] = row
             if len(self._recent) > RECENT_LIMIT:

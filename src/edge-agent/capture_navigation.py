@@ -2,27 +2,11 @@
 
 from __future__ import annotations
 
-import logging
 from typing import Any, Callable, Sequence
 
-import app_paths
 from page_registry import PageDef
 from practice_consolidation import SelectedPracticeFlow, frame_ndg
-from screen_workflow import WorkflowDefinition, WorkflowState, WorkflowStateMachine, WorkflowStep
-
-
-logger = logging.getLogger(__name__)
-
-
-def _load_workflow() -> WorkflowDefinition:
-    asset_dirs = (app_paths.app_dir() / "assets", app_paths.bundled_assets_dir())
-    for directory in dict.fromkeys(asset_dirs):
-        path = directory / "workflow.json"
-        try:
-            return WorkflowDefinition.load(path)
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            logger.warning("Cannot load workflow from %s: %s", path, exc)
-    return WorkflowDefinition("", ())
+from screen_workflow import WorkflowDefinition, WorkflowState, WorkflowStateMachine, WorkflowStep, load_installed_workflow
 
 
 class CaptureNavigation:
@@ -30,17 +14,20 @@ class CaptureNavigation:
 
     def __init__(self, pages: Sequence[PageDef], workflow: WorkflowDefinition | None = None) -> None:
         self.workflow = workflow if workflow is not None else (
-            _load_workflow() if pages else WorkflowDefinition("", ())
+            load_installed_workflow() if pages else WorkflowDefinition("", ())
         )
         by_template = {page.template.casefold(): page for page in pages if page.template}
         self._pages_by_key: dict[str, PageDef] = {}
         self._steps_by_name: dict[str, WorkflowStep] = {}
+        self._optional_steps: set[str] = set()
         for application in self.workflow.applications:
             for step in application.steps:
                 page = by_template.get(step.prototype_key.casefold())
                 if page is not None:
                     self._pages_by_key[step.prototype_key] = page
                     self._steps_by_name[page.name] = step
+                    if step.optional:
+                        self._optional_steps.add(step.prototype_key)
         self.pages = tuple(self._pages_by_key.values()) + tuple(
             page for page in pages if page.name not in self._steps_by_name
         )
@@ -48,6 +35,8 @@ class CaptureNavigation:
         self._initial_state = self._machine.initial_state()
         self._states: dict[str | None, WorkflowState] = {}
         self.published = 0
+        self._latest_missing: tuple[str, ...] = ()
+        self._latest_unresolved_view = False
         self.ndg: str | None = None
         self.identity_source = "unidentified"
         self._flow = SelectedPracticeFlow(log_refusals=False)
@@ -117,7 +106,7 @@ class CaptureNavigation:
         observed = self._machine.observe(state, step.prototype_key)
         earlier = set(self._machine.snapshot(state).skipped_steps)
         skipped = [self._pages_by_key[key].name for key in self._machine.snapshot(observed).skipped_steps
-                   if key not in earlier]
+                   if key not in earlier and key not in self._optional_steps]
         if not skipped:
             return None
         remainder = f" e altre {len(skipped) - 1} viste" if len(skipped) > 1 else ""
@@ -152,6 +141,8 @@ class CaptureNavigation:
         # occupy a slot. A signal payload alone does not have this property.
         for sequence in range(self.published, stop):
             result = results[sequence]
+            self._latest_missing = tuple(result.get("_missing_required_fields", ()))
+            self._latest_unresolved_view = bool(result.get("_unresolved_view"))
             if result.get("_status") == "NOT_BPER":
                 continue
             if result.get("_practice_view"):
@@ -161,7 +152,10 @@ class CaptureNavigation:
                     identifier = frame_ndg(row)
                     if identifier:
                         self._case_ndgs[key] = identifier
-                    self._mark_seen(key, row.get("_page_type"), seq)
+                    if not row.get("_missing_required_fields") and not row.get("_unresolved_view"):
+                        self._mark_seen(key, row.get("_page_type"), seq)
+                    elif key not in self._states:
+                        self._states[key] = self._initial_state
                 self._key = f"pef:{self._flow.number}" if self._flow.number else None
                 self.ndg = self._case_ndgs.get(self._key) if self._key else None
                 self.identity_source = "extracted" if frame_ndg(result) else "preceding"
@@ -310,6 +304,14 @@ class CaptureNavigation:
                          action="Seleziona un risultato e apri il dettaglio della pratica.")
             return state
         if status != "captured":
+            return state
+        if self._latest_unresolved_view:
+            state.update(status="review", incomplete_read=True, next_page=page_name,
+                         action="Vista di Gestione Fidi da verificare. Mostra il riquadro e acquisiscilo di nuovo.")
+            return state
+        if self._latest_missing:
+            state.update(status="review", incomplete_read=True, next_page=page_name,
+                         action="Lettura incompleta. Mostra tutti i campi della vista e acquisiscila di nuovo.")
             return state
         if page_name and page_name not in seen:
             state["status"] = "review"

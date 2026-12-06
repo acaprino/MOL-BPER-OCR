@@ -264,7 +264,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self.tick.emit("[BPER] prompts.json non valido: acquisizione libera senza sequenza.")
 
         pages = self.registry.acquirable("ml")
-        self._navigation = CaptureNavigation(pages)
+        workflow = getattr(self.api_client, "workflow", None) if pages else None
+        self._navigation = CaptureNavigation(pages, workflow)
         if pages and not self._navigation.workflow.applications:
             self.tick.emit("[ERRORE] workflow.json non valido. Ripristina gli asset per identificare la pratica.")
 
@@ -332,7 +333,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
             state["action"] = "La cattura è sospesa in attesa di conferma sul monitor."
         screen_practice = (
             state.get("practice_number")
-            if state["status"] == "captured" and not state.get("browsing") and not awaiting_selection
+            if (state["status"] == "captured" or state.get("incomplete_read"))
+            and not state.get("browsing") and not awaiting_selection
             else None
         )
         if self._tracks_selection and screen_practice:
@@ -342,6 +344,13 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._last_verified_practice = screen_practice
             self._rechecking_after_lock = False
         state["screen_practice_number"] = screen_practice
+        if screen_practice and callable(get_practices := getattr(self.api_client, "get_practices", None)):
+            record = next((row for row in get_practices(self._active_job)
+                           if row.practice_number == screen_practice), None)
+            if record is not None:
+                status_field, phase_field = record.fields["stato"], record.fields["fase"]
+                state.update(practice_status=status_field.get("original_value", status_field["value"]),
+                             practice_phase=phase_field.get("original_value", phase_field["value"]))
         state["capture_lock"] = self._capture_lock
         if self._navigation.identity_conflict:
             title = "Conflitto pratica/NDG"
@@ -358,7 +367,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
         else:
             self._conflict_alerted = False
         routing = None if self._camera_unavailable or self._source_paused else self._last_route_result
-        state.update(route_result=routing, manual_route=page is not None and self._manual_route)
+        state.update(route_result=routing, manual_route=page is not None and self._manual_route,
+                     visit_id=self._visit_sequence if page is not None else None)
         if state != self._last_navigation:
             self._last_navigation = state
             self.navigation_changed.emit(self._active_job, {
@@ -1349,6 +1359,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
                     self._interrupt_context()
                 self._emit_navigation()
                 return "Scatto non disponibile. Mostra la schermata PEF e riprova."
+            if self._window_partial:
+                return "Scatto non acquisito. Scopri tutta la finestra PEF e riprova."
             self._observe_frame(raw)
             if self._has_live_practice() and self._check_workflow_transition(page):
                 return "Scatto annullato. Verifica la pratica e riprova."

@@ -468,6 +468,136 @@ def test_complete_export_recovers_after_a_verified_retry_of_the_same_view(tmp_pa
         client.shutdown()
 
 
+def test_desktop_dispatch_keeps_waiting_captures_outside_the_serial_reader(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = _app()
+    monkeypatch.setenv("EDGE_AGENT_MAX_JOBS", "4")
+    started, release, second_read = threading.Event(), threading.Event(), threading.Event()
+
+    def read(service: lec.ExtractionService, image: Image.Image, name: str, **kwargs: Any) -> dict[str, Any]:
+        if name == "first":
+            started.set()
+            assert release.wait(5)
+        else:
+            second_read.set()
+        return {"screen_id": name, "_status": "OK", "fields": {"ndg": _field("123")}}
+
+    monkeypatch.setattr(lec.ExtractionService, "read", read)
+    client = lec.LocalExtractionClient()
+    job = client.start_job()
+    image = Image.new("L", (8, 8))
+    try:
+        client.ingest_frame(job, image, page_type="first")
+        assert started.wait(5)
+        client.ingest_frame(job, image, page_type="second")
+
+        assert not second_read.wait(0.1)
+        assert next(row.state for row in client.queue_snapshot().rows if row.sequence == 1) == "queued"
+        release.set()
+        assert second_read.wait(5)
+        _wait_for(lambda: len(client.get_results(job)) == 2, app)
+        assert [row["screen_id"] for row in client.get_results(job)] == ["first", "second"]
+    finally:
+        release.set()
+        client.shutdown()
+
+
+def test_another_shot_cannot_replace_a_named_timeout_without_a_verified_owner() -> None:
+    class Reader:
+        def extract_from_image(self, image: Image.Image, name: str) -> dict[str, Any]:
+            if image.getpixel((0, 0)) == 0:
+                raise TimeoutError("Synthetic deadline")
+            return {"_practice_number": "42", "_practice_number_source": "dettaglio",
+                    "fields": {"ndg": _field("100"), "note_della_richiesta": _field("Nota della 42")}}
+
+    app = _app()
+    client = lec.LocalExtractionClient(pipeline=Reader())
+    job = client.start_job()
+    try:
+        client.ingest_frame(job, Image.new("L", (8, 8), 0), 9, "Note da Richiesta", practice_view="selection")
+        _wait_for(lambda: len(client.get_results(job)) == 1, app)
+        client.ingest_frame(job, Image.new("L", (8, 8), 1), 9, "Note da Richiesta", practice_view="detail")
+        _wait_for(lambda: len(client.get_results(job)) == 2, app)
+
+        assert [row.practice_number for row in client.get_practices(job)] == ["42"]
+        assert client.export_status(job).unresolved == 1
+    finally:
+        client.shutdown()
+
+
+def test_recovered_session_keeps_its_process_when_the_installed_workflow_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from dataclasses import replace
+
+    app = _app()
+    monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(tmp_path / "backup"))
+    archive = tmp_path / "archive"
+    pipeline = ScriptedPipeline({"header": {"ndg": _field("123")}})
+    client = lec.LocalExtractionClient(pipeline=pipeline, recovery_dir=archive)
+    job = client.start_job()
+    original = client.workflow
+    image = Image.new("RGB", (10, 10))
+    try:
+        client.ingest_frame(job, image, page_type="header", practice_view="selection")
+        _wait_for(lambda: len(client.get_results(job)) == 1, app)
+    finally:
+        client.shutdown()
+
+    monkeypatch.setattr(lec, "load_installed_workflow", lambda: replace(original, id="other-process"))
+    recovered = lec.LocalExtractionClient(pipeline=pipeline, recovery_dir=archive)
+    try:
+        row, = recovered.get_results(job)
+        assert (row["_process_id"], row["_process_revision"]) == (original.id, original.revision)
+        with pytest.raises(ValueError, match="altro processo"):
+            recovered.ingest_frame(job, image, page_type="header", practice_view="selection")
+        assert len(recovered.queue_snapshot().rows) == 1
+    finally:
+        recovered.shutdown()
+
+
+def test_a_pending_frame_is_checked_against_the_fields_required_at_capture(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from dataclasses import replace
+
+    app = _app()
+    monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(tmp_path / "backup"))
+    archive = tmp_path / "archive"
+    started, release = threading.Event(), threading.Event()
+    page = "Elenco Soggetti"
+
+    class Reader:
+        def extract_from_image(self, image: Image.Image, name: str) -> dict[str, Any]:
+            started.set()
+            release.wait(5)
+            return {"_practice_number": "31", "_practice_number_source": "dettaglio",
+                    "fields": {"ndg": _field("100"), "denominazione": _field("Cliente sintetico")}}
+
+    client = lec.LocalExtractionClient(pipeline=Reader(), recovery_dir=archive)
+    original = client.workflow
+    job = client.start_job()
+    try:
+        client.ingest_frame(job, Image.new("RGB", (10, 10)), 4, page, practice_view="selection")
+        assert started.wait(5)
+    finally:
+        client.shutdown()
+        release.set()
+
+    applications = tuple(
+        replace(application, steps=tuple(replace(step, required_fields=()) for step in application.steps))
+        for application in original.applications
+    )
+    new = replace(original, revision=original.revision + 1, applications=applications)
+    monkeypatch.setattr(lec, "load_installed_workflow", lambda: new)
+    recovered = lec.LocalExtractionClient(pipeline=Reader(), recovery_dir=archive)
+    try:
+        _wait_for(lambda: len(recovered.get_results(job)) == 1, app)
+        assert recovered.export_status(job).unresolved == 1
+        assert recovered.queue_snapshot().rows[0].state == "incomplete"
+    finally:
+        recovered.shutdown()
+
+
 @pytest.mark.parametrize("typed", ["=1+1", "+5", "-300,50", "@x"])
 def test_formula_like_corrections_are_exported_as_inert_text(tmp_path, typed: str) -> None:
     app = _app()
