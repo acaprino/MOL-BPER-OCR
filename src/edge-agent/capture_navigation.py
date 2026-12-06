@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
 from page_registry import PageDef
 from practice_consolidation import SelectedPracticeFlow, frame_ndg
 from screen_workflow import WorkflowDefinition, WorkflowState, WorkflowStateMachine, WorkflowStep, load_installed_workflow
+
+
+@dataclass(frozen=True, slots=True)
+class PracticeCoverage:
+    practice_number: str
+    total: int
+    missing: tuple[str, ...]
 
 
 class CaptureNavigation:
@@ -56,6 +65,19 @@ class CaptureNavigation:
     def _captured(self, key: str | None) -> set[str]:
         registered = {self._pages_by_key[step].name for step in self._state(key).completed_steps}
         return registered | self._unmapped_captures.get(key, set())
+
+    def mandatory_coverage(self, numbers: Iterable[str]) -> tuple[PracticeCoverage, ...]:
+        """Report required views using the same evidence as the capture map."""
+        required = tuple((key, page.name) for key, page in self._pages_by_key.items()
+                         if key not in self._optional_steps)
+        if not required:
+            return ()
+        coverage = []
+        for number in numbers:
+            completed = self._state(f"pef:{number}").completed_steps
+            missing = tuple(name for key, name in required if key not in completed)
+            coverage.append(PracticeCoverage(number, len(required), missing))
+        return tuple(coverage)
 
     def practice_view(self, page: PageDef) -> str:
         step = self._steps_by_name.get(page.name)

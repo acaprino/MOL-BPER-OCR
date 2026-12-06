@@ -35,6 +35,7 @@ except Exception:
 from extraction.fields import FIELD_KEYS
 from extraction.normalization import is_nullish, safe_field
 
+from capture_navigation import CaptureNavigation, PracticeCoverage
 from excel_export import build_columns, write_workbook
 from extraction_pool import DaemonThreadPool
 from extraction_service import ExtractionService, ImageReader, worker_limit
@@ -43,7 +44,7 @@ from practice_consolidation import CORRECTABLE_KEYS, PracticeEngine, PracticeRec
 from screen_workflow import load_installed_workflow, missing_required_fields
 from session_frames import CaptureStamp, encode_pixels, json_bytes, pack_pending, pending_metadata, unpack_pending
 from text_views import FIDI_SCREENS
-from work_queue import QueueSnapshot, WorkQueue
+from work_queue import REVIEW_STATES, QueueSnapshot, WorkQueue
 
 PARALLEL_WORKERS = int(os.getenv("PARALLEL_WORKERS", "4"))
 
@@ -158,7 +159,6 @@ class ExportPendingError(RuntimeError):
     """The operator has not approved an export with missing readings."""
 
 
-_UNRESOLVED_READINGS = frozenset({"failed", "timed_out", "unassigned", "conflict", "incomplete"})
 _PARTIAL_EXPORT_PREFIX = "partial:"
 
 
@@ -257,7 +257,7 @@ class LocalExtractionClient(QtCore.QObject):
         self._engines: dict[str, PracticeEngine] = defaultdict(PracticeEngine)
         self._records: dict[str, tuple[PracticeRecord, ...]] = {}
         self._completed: Dict[str, Dict[int, Dict[str, Any]]] = {}
-        # Unlike the visible queue, this tracks every published slot still missing from the workbook.
+        # Track the published slots that still block the ordinary export.
         self._unresolved: dict[str, dict[int, _ReadingView | None]] = defaultdict(dict)
         self._next_capture_sequence: Dict[str, int] = {}
         self._job_processes: dict[str, str] = {}
@@ -275,6 +275,7 @@ class LocalExtractionClient(QtCore.QObject):
         self._exported: Dict[str, Optional[str]] = {}
         self._drafts: dict[str, dict[str, str]] = {}
         self._navigation: dict[str, list[dict]] = {}
+        self._review_exclusions: dict[str, dict[int, str]] = defaultdict(dict)
         self._writer = threading.RLock()
         self._closed = False
         self._store = None
@@ -329,6 +330,11 @@ class LocalExtractionClient(QtCore.QObject):
                     if isinstance(decision, dict) else decision
                     for decision in json.loads(data)
                 ]
+            elif kind == "review_exclusion":
+                reason = json.loads(data)["reason"]
+                if not isinstance(reason, str) or not reason.strip():
+                    raise ValueError("Motivo dell'esclusione non valido.")
+                self._review_exclusions[job][int(tail[0])] = reason
             elif kind == "frame":
                 sequence = int(tail[0])
                 slots[job].add(sequence)
@@ -356,6 +362,11 @@ class LocalExtractionClient(QtCore.QObject):
                 captures[job, sequence] = page, view, context, practice
             else:
                 raise ValueError("Versione dell'archivio delle sessioni non riconosciuta.")
+        for job, exclusions in self._review_exclusions.items():
+            for sequence in exclusions:
+                if sequence not in recovered[job]:
+                    raise ValueError("Esclusione senza una lettura archiviata.")
+                recovered[job][sequence]["_operator_excluded"] = True
         for job in sorted(slots, key=lambda item: self._started.get(item, (0,))[0]):
             sequences = slots[job]
             if job not in self._started or sequences != set(range(len(sequences))):
@@ -665,6 +676,7 @@ class LocalExtractionClient(QtCore.QObject):
         awaiting = engine.awaiting_association()
         with self._lock:
             unresolved = self._unresolved[job]
+            review_exclusions = self._review_exclusions.get(job, {})
             for seq, practice in assigned.items():
                 if seq < start:
                     result = published[seq]
@@ -677,6 +689,10 @@ class LocalExtractionClient(QtCore.QObject):
                         self._resolve_replaced_readings_locked(job, seq, result, practice)
             for i in range(start, end):
                 result = completed.pop(i)
+                reason = review_exclusions.get(i)
+                if reason is not None:
+                    self._queue.update(job, i, "excluded", exclusion_reason=reason)
+                    continue
                 state = {
                     "ERROR": "failed",
                     "ANCHOR_UNCERTAIN": "uncertain",
@@ -691,7 +707,7 @@ class LocalExtractionClient(QtCore.QObject):
                         state = "browsing"
                 if result.get("_timed_out"):
                     state = "timed_out"
-                if state in _UNRESOLVED_READINGS:
+                if state in REVIEW_STATES:
                     owner = result.get("_capture_practice") if state in {"failed", "timed_out"} else practice
                     unresolved[i] = _reading_view(result, owner) if state in {"failed", "timed_out", "incomplete"} else None
                 self._queue.update(job, i, state, practice)
@@ -737,6 +753,26 @@ class LocalExtractionClient(QtCore.QObject):
             if previous is not None and previous.revision == self._queue.revision and previous.pid == pid:
                 return previous
             return QueueSnapshot(self._queue.revision, self._worker_limit, pid, self._queue.rows())
+
+    def exclude_reading(self, job: str, sequence: int, reason: str) -> None:
+        """Acknowledge one permanently unattributed capture without changing its saved result."""
+        reason = reason.strip()
+        if not reason:
+            raise ValueError("Indica il motivo dell’esclusione.")
+        with self._writer:
+            with self._lock:
+                row = self._queue.finished(job, sequence)
+                if (row is None or row.state not in {"unassigned", "conflict"} or row.attachable
+                        or sequence not in self._unresolved.get(job, ())):
+                    raise ValueError("La lettura selezionata non può più essere esclusa.")
+            self._write(f"review_exclusion/{job}/{sequence}",
+                        json_bytes({"reason": reason, "at": datetime.now().astimezone().isoformat()}))
+            with self._lock:
+                self._review_exclusions[job][sequence] = reason
+                self._results[job][sequence] = {**self._results[job][sequence], "_operator_excluded": True}
+                del self._unresolved[job][sequence]
+                self._queue.mark_excluded(row, reason)
+        self.practices_updated.emit(job)
 
     def requeue_job(self, job_id: str) -> bool:
         """No-op stub for local mode."""
@@ -931,6 +967,23 @@ class LocalExtractionClient(QtCore.QObject):
             or (exported.startswith(_PARTIAL_EXPORT_PREFIX) and not (pending or unresolved))
         ))
         return ExportStatus(len(records), pending, outdated, unresolved)
+
+    def export_coverage(self, job_id: str) -> tuple[PracticeCoverage, ...]:
+        """Preview required views for the numbered practices included in this session's workbook."""
+        if self._pages is None:
+            return ()
+        with self._lock:
+            if self._job_processes.get(job_id, self.workflow.id) != self.workflow.id:
+                return ()
+            numbers = tuple(record.practice_number for record in self._records.get(job_id, ())
+                            if record.practice_number is not None)
+            if not numbers:
+                return ()
+            results = tuple(self._results.get(job_id, ()))
+            decisions = tuple(self._navigation.get(job_id, ()))
+        navigation = CaptureNavigation(self._pages.acquirable("ml"), self.workflow)
+        navigation.update(results, decisions)
+        return navigation.mandatory_coverage(numbers)
 
     def export_workbook(self, job_id: str, path: str, *, allow_pending: bool = True) -> int:
         """Write the session workbook and return its number of practices."""

@@ -175,9 +175,16 @@ class SelectedPracticeFlow:
         """Captures still eligible to join a practice when its header arrives."""
         groups = chain((self._pending,), self._list_rows.values())
         return frozenset(sequence for frames in groups for sequence, frame in frames
-                         if not frame.get("_practice_identity_unverified") or _frame_header(frame) is not None)
+                         if not frame.get("_operator_excluded")
+                         and (not frame.get("_practice_identity_unverified") or _frame_header(frame) is not None))
 
     def accept(self, frame: dict, sequence: int) -> list[tuple[str, int, dict]]:
+        # Replay the same identity evidence even for excluded captures. The
+        # operator decision suppresses published fields, not identity conflicts.
+        return [assignment for assignment in self._accept(frame, sequence)
+                if not assignment[2].get("_operator_excluded")]
+
+    def _accept(self, frame: dict, sequence: int) -> list[tuple[str, int, dict]]:
         if frame.get("_status") == "NOT_BPER":
             return []
         view = frame["_practice_view"]

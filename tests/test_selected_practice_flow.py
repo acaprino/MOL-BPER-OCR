@@ -53,6 +53,21 @@ def test_browsing_results_keeps_the_current_practice_until_a_detail_opens() -> N
     assert [row.fields["creazione"]["value"] for row in engine.records()] == [None, "oggi"]
 
 
+def test_excluded_list_reading_preserves_the_ndg_disagreement_on_replay() -> None:
+    frames = [
+        dict(shot("list", "31", "Elenco", ndg="100"), _capture_sequence=0, _capture_context=0),
+        dict(shot("list", "31", "Elenco", ndg="200"), _capture_sequence=1, _capture_context=1),
+        dict(shot("selection", "31", "Note", note_della_richiesta="Nota verificata"),
+             _capture_sequence=2, _capture_context=2),
+    ]
+    assert PracticeEngine().merge(frames, {}) == {2: "31"}
+    frames[0]["_operator_excluded"] = True
+    recovered = PracticeEngine()
+
+    assert recovered.merge(frames, {}) == {2: "31"}
+    assert recovered.records()[0].ndg is None
+
+
 def test_anonymous_note_after_failed_new_selection_waits_for_its_own_header(tmp_path: Path) -> None:
     engine = PracticeEngine()
     engine.merge([shot("selection", "31", "Fidi", ndg="100"),

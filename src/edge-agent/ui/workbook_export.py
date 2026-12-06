@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 from PyQt6 import QtCore, QtWidgets
 
+from capture_navigation import PracticeCoverage
 from local_extraction_client import ExportPendingError, ExportReceipt, ExportStatus, LocalExtractionClient
 from .widgets import default_export_name
 
@@ -67,19 +68,40 @@ class WorkbookExport(QtCore.QObject):
             result += f" · {status.unresolved} letture da verificare"
         return result
 
-    def _confirm_partial(self, owner: QtWidgets.QWidget, scope: str, status: ExportStatus) -> bool:
-        title = "Letture da verificare" if status.unresolved else "Letture in corso"
-        box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Warning, title, scope, parent=owner)
-        explanation = "L’Excel parziale includerà le pratiche disponibili al momento del salvataggio."
-        if status.unresolved:
-            explanation += " Controlla in Coda le letture da verificare."
-        box.setInformativeText(explanation)
-        wait = box.addButton("Torna ai dati" if status.unresolved else "Attendi", QtWidgets.QMessageBox.ButtonRole.RejectRole)
-        partial = box.addButton("Esporta parziale", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
-        box.setDefaultButton(wait)
-        box.setEscapeButton(wait)
+    def _confirm_export(
+        self, owner: QtWidgets.QWidget, scope: str, status: ExportStatus, coverage: tuple[PracticeCoverage, ...],
+    ) -> bool:
+        explanation = []
+        if status.incomplete:
+            title = "Letture da verificare" if status.unresolved else "Letture in corso"
+            icon = QtWidgets.QMessageBox.Icon.Warning
+            explanation.append("L’Excel parziale includerà le pratiche disponibili al momento del salvataggio.")
+            if status.unresolved:
+                explanation.append("Controlla in Coda le letture da verificare.")
+        else:
+            title = "Viste da acquisire"
+            icon = QtWidgets.QMessageBox.Icon.Information
+        box = QtWidgets.QMessageBox(icon, title, scope, parent=owner)
+        box.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+        views = [
+            f"Pratica {item.practice_number} · {item.total - len(item.missing)} di {item.total} viste obbligatorie acquisite"
+            f"\nDa acquisire · {', '.join(item.missing)}"
+            for item in coverage
+        ]
+        if len(views) == 1:
+            explanation.append(views[0])
+        elif views:
+            explanation.append(f"{len(views)} pratiche con viste ancora da acquisire. Apri i dettagli per vedere quali.")
+            box.setDetailedText("\n\n".join(views))
+        box.setInformativeText("\n\n".join(explanation))
+        back_label = "Attendi" if status.pending and not status.unresolved else "Torna ai dati"
+        back = box.addButton(back_label, QtWidgets.QMessageBox.ButtonRole.RejectRole)
+        save_label = "Esporta parziale" if status.incomplete else "Continua al salvataggio"
+        proceed = box.addButton(save_label, QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+        box.setDefaultButton(back if status.incomplete else proceed)
+        box.setEscapeButton(back)
         box.exec()
-        return box.clickedButton() is partial
+        return box.clickedButton() is proceed
 
     def start(self, owner: QtWidgets.QWidget, job_id: str | None,
               log: Callable[[str], None] | None = None) -> None:
@@ -96,8 +118,8 @@ class WorkbookExport(QtCore.QObject):
         self.changed.emit("")
         try:
             scope = self._scope(job_id, status)
-            allow_pending = bool(status.incomplete and self._confirm_partial(owner, scope, status))
-            if status.incomplete and not allow_pending:
+            coverage = tuple(item for item in self._client.export_coverage(job_id) if item.missing)
+            if (status.incomplete or coverage) and not self._confirm_export(owner, scope, status, coverage):
                 self._release(False)
                 return
             path, _ = QtWidgets.QFileDialog.getSaveFileName(
@@ -107,7 +129,7 @@ class WorkbookExport(QtCore.QObject):
                 self._release(False)
                 return
             # Choosing a file can move focus and submit the current editor.
-            self._selected = path, allow_pending
+            self._selected = path, status.incomplete
             self._start_selected()
         except Exception as exc:
             self._finish("", None, exc)

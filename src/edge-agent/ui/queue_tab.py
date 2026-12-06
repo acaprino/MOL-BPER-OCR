@@ -1,4 +1,4 @@
-"""Live, read-only view of screenshot work across capture sessions."""
+"""Live view of screenshot work and unresolved readings across capture sessions."""
 
 from __future__ import annotations
 
@@ -23,11 +23,12 @@ _STATES = {
     "browsing": "Navigazione · nessuna pratica individuata",
     "incomplete": "Lettura incompleta · da riacquisire",
     "unassigned": "Letta · pratica da associare",
-    "conflict": "Esclusa · pratica diversa allo scatto",
+    "conflict": "Conflitto · pratica diversa allo scatto",
     "uncertain": "Elaborata · identificazione incerta",
     "failed": "Lettura fallita",
     "timed_out": "Tempo di lettura scaduto",
     "replaced": "Lettura sostituita da una nuova acquisizione",
+    "excluded": "Esclusa dall’operatore",
     "storage_error": "Archivio non disponibile",
 }
 _NEXT_ACTIONS = {
@@ -41,6 +42,10 @@ _NEXT_ACTIONS = {
 }
 
 
+def _can_exclude(row: QueueRow | None) -> bool:
+    return bool(row and row.needs_review and not row.attachable and row.state in {"unassigned", "conflict"})
+
+
 class _QueueModel(QtCore.QAbstractTableModel):
     headers = ("Sessione", "Cattura", "Schermata", "Stato", "Pratica")
 
@@ -50,7 +55,7 @@ class _QueueModel(QtCore.QAbstractTableModel):
 
     def replace(self, rows: tuple[QueueRow, ...]) -> None:
         if len(rows) == len(self.rows) and all(
-            (old.session, old.sequence) == (new.session, new.sequence) for old, new in zip(self.rows, rows)
+            (old.job_id, old.sequence) == (new.job_id, new.sequence) for old, new in zip(self.rows, rows)
         ):
             old_rows, self.rows = self.rows, rows
             for index, (old, new) in enumerate(zip(old_rows, rows)):
@@ -96,6 +101,9 @@ class QueueTab(QtWidgets.QWidget):
         self.summary = QtWidgets.QLabel(self)
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
+        self.review_filter = QtWidgets.QCheckBox("Mostra solo da verificare (0)", self)
+        self.review_filter.toggled.connect(self._render_rows)
+        layout.addWidget(self.review_filter)
         self.table = QtWidgets.QTableView(self)
         self.table.setAccessibleName("Coda di elaborazione di tutte le sessioni")
         self.table.setModel(self._model)
@@ -112,9 +120,16 @@ class QueueTab(QtWidgets.QWidget):
         self.caption = QtWidgets.QLabel(self)
         layout.addWidget(self.caption)
         self.next_action = QtWidgets.QLabel(self)
+        self.next_action.setTextFormat(QtCore.Qt.TextFormat.PlainText)
         self.next_action.setWordWrap(True)
         self.next_action.hide()
-        layout.addWidget(self.next_action)
+        self.exclude_button = QtWidgets.QPushButton("Escludi questa lettura", self)
+        self.exclude_button.clicked.connect(self._exclude_selected)
+        self.exclude_button.hide()
+        actions = QtWidgets.QHBoxLayout()
+        actions.addWidget(self.next_action, 1)
+        actions.addWidget(self.exclude_button)
+        layout.addLayout(actions)
         self.table.selectionModel().currentRowChanged.connect(self._show_next_action)
         self._timer = QtCore.QTimer(self)
         self._timer.setInterval(250)
@@ -134,23 +149,80 @@ class QueueTab(QtWidgets.QWidget):
         if current is self._snapshot:
             return
         self._snapshot = current
-        self._model.replace(current.rows)
-        self._show_next_action(self.table.currentIndex())
+        self._render_rows()
         count = Counter(row.state for row in current.rows)
         active = count["reading"] + count["retrying"]
         waiting = count["waiting"] + count["failed_waiting"]
         self.summary.setText(f"In lettura {active}   ·   "
                              f"In coda {count['queued']}   ·   In attesa delle precedenti {waiting}")
-        self.caption.setText(f"Tutte le sessioni · Lavori aperti e ultimi {RECENT_LIMIT} esiti."
-                             if current.rows else "Nessuna schermata acquisita.")
+
+    def _render_rows(self) -> None:
+        if self._snapshot is None:
+            return
+        current_index = self.table.currentIndex()
+        selected = self._row_at(current_index)
+        rows = self._snapshot.rows
+        review_rows = tuple(row for row in rows if row.needs_review)
+        self.review_filter.setText(f"Mostra solo da verificare ({len(review_rows)})")
+        filtering = self.review_filter.isChecked()
+        visible = review_rows if filtering else rows
+        self._model.replace(visible)
+        if selected is not None:
+            for position, row in enumerate(visible):
+                if (row.job_id, row.sequence) == (selected.job_id, selected.sequence):
+                    self.table.setCurrentIndex(self._model.index(position, current_index.column()))
+                    break
+        self._show_next_action(self.table.currentIndex())
+        if filtering:
+            caption = "Tutte le sessioni · Letture da verificare." if visible else "Nessuna lettura da verificare."
+        elif rows:
+            caption = f"Tutte le sessioni · Letture aperte e da verificare, ultimi {RECENT_LIMIT} altri esiti."
+        else:
+            caption = "Nessuna schermata acquisita."
+        self.caption.setText(caption)
+
+    def _row_at(self, index: QtCore.QModelIndex) -> QueueRow | None:
+        if index.isValid() and 0 <= index.row() < len(self._model.rows):
+            return self._model.rows[index.row()]
+        return None
 
     @QtCore.pyqtSlot(QtCore.QModelIndex)
     def _show_next_action(self, index: QtCore.QModelIndex) -> None:
+        row = self._row_at(index)
         action = ""
-        if index.isValid():
-            row = self._model.rows[index.row()]
+        if row is not None:
             action = _NEXT_ACTIONS.get(row.state, "")
             if row.state == "unassigned" and not row.attachable:
                 action = "Riapri il fascicolo corretto in PEF e riacquisisci la vista."
+            elif row.state == "excluded" and row.exclusion_reason:
+                action = f"Motivo dell’esclusione · {row.exclusion_reason}"
         self.next_action.setText(action)
         self.next_action.setVisible(bool(action))
+        self.exclude_button.setVisible(_can_exclude(row))
+
+    @QtCore.pyqtSlot()
+    def _exclude_selected(self) -> None:
+        row = self._row_at(self.table.currentIndex())
+        if row is None or not _can_exclude(row):
+            return
+        title = "Escludi questa lettura"
+        reason, accepted = QtWidgets.QInputDialog.getText(
+            self, title, f"{row.session} · Cattura {row.sequence + 1}\n"
+            "Lo scatto resta nell’archivio. Indica il motivo dell’esclusione.",
+        )
+        if not accepted:
+            return
+        reason = reason.strip()
+        if not reason:
+            QtWidgets.QMessageBox.warning(self, title, "Indica un motivo per escludere la lettura.")
+            return
+        try:
+            self._client.exclude_reading(row.job_id, row.sequence, reason)
+        except ValueError as exc:
+            QtWidgets.QMessageBox.warning(self, title, str(exc))
+        except (OSError, RuntimeError):
+            QtWidgets.QMessageBox.warning(
+                self, "Esclusione non riuscita", "Verifica l’accesso all’archivio e riprova.",
+            )
+        finally:
+            self._refresh()
