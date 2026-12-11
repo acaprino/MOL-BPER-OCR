@@ -28,23 +28,41 @@ class _OfflineExtraction:
         }}
 
 
-def _saved_session(directory: Path) -> None:
+def _saved_session(directory: Path, *, finished: bool = False) -> None:
     client = LocalExtractionClient(pipeline=_OfflineExtraction(), recovery_dir=directory)
+    pages = ("111", "222") if finished else ("111", "offline", "222")
     try:
-        for page in ("111", "offline", "222"):
+        for page in pages:
             client.ingest_frame("synthetic", Image.new("L", (3, 3)), page_type=page)
         deadline = time.monotonic() + 10
-        while client.capture_counts("synthetic") != (3, 3):
+        while client.capture_counts("synthetic") != (len(pages), len(pages)):
             assert time.monotonic() < deadline
             time.sleep(0.01)
         client.set_column_label("tipo", "Voce verificata")
         client.set_correction("synthetic", "111", "tipo", "Confermato")
-        client.set_cell_draft("synthetic", "111", "tipo", "Bozza non confermata")
+        if not finished:
+            client.set_cell_draft("synthetic", "111", "tipo", "Bozza non confermata")
     finally:
         client.shutdown()
 
 
-def test_offline_export_keeps_the_ordered_prefix_and_leaves_the_session_recoverable(
+def test_offline_export_writes_a_finished_session_with_its_corrections(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from recovery_export import export_recovery
+
+    source, destination = tmp_path / "source", tmp_path / "output"
+    monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(source))
+    _saved_session(source, finished=True)
+
+    export_recovery(source, destination, operator="Mario Rossi")
+
+    with closing(load_workbook(destination / "sessione-001.xlsx", read_only=True)) as book:
+        _, labels, first, _second = list(book.active.values)
+    assert (first[0], first[labels.index("Voce verificata")]) == ("111", "Confermato")
+
+
+def test_offline_export_leaves_an_unfinished_session_to_resume(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     source, destination = tmp_path / "source", tmp_path / "output"
@@ -61,13 +79,9 @@ def test_offline_export_keeps_the_ordered_prefix_and_leaves_the_session_recovera
                           "--operatore", "Mario Rossi"],
                          env=env, capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr
-    books = list(destination.glob("*.xlsx"))
-    assert len(books) == 1 and "PARZIALE" in books[0].stem
-    with closing(load_workbook(books[0], read_only=True)) as book:
-        _, labels, row = list(book.active.values)
-        assert row[0] == "111"
-        assert row[labels.index("Voce verificata")] == "Confermato"
+    assert list(destination.glob("*.xlsx")) == []
     report = (destination / "riepilogo.txt").read_text(encoding="utf-8-sig")
+    assert "Righe senza numero PEF da riprendere: 1" in report
     assert "Fotogrammi da elaborare: 2" in report
     assert "Risultati completati dopo il primo fotogramma in attesa: 1" in report
     assert "Bozza da confermare: presente" in report
@@ -116,13 +130,14 @@ def test_offline_export_reports_a_reading_that_could_not_be_assigned(
 
     export_recovery(source, destination, operator="Mario Rossi")
 
-    assert (destination / "pratica-31_v1-PARZIALE.xlsx").is_file()
+    assert list(destination.glob("*.xlsx")) == []
     report = (destination / "riepilogo.txt").read_text(encoding="utf-8-sig")
+    assert "Pratica 31 · da riprendere" in report
     assert "Fotogrammi da elaborare: nessuno" in report
     assert "Letture da verificare: 1" in report
 
 
-def test_offline_export_marks_a_practice_missing_mandatory_views_as_partial(
+def test_offline_export_lists_a_practice_missing_mandatory_views_to_resume(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from recovery_export import export_recovery
@@ -150,9 +165,9 @@ def test_offline_export_marks_a_practice_missing_mandatory_views_as_partial(
 
     export_recovery(source, destination, operator="Mario Rossi")
 
-    assert (destination / "pratica-31_v1-PARZIALE.xlsx").is_file()
+    assert list(destination.glob("*.xlsx")) == []
     report = (destination / "riepilogo.txt").read_text(encoding="utf-8-sig")
-    assert "Pratica 31 · versione 1 · pratica-31_v1-PARZIALE.xlsx" in report
+    assert "Pratica 31 · da riprendere" in report
     assert "Viste obbligatorie da acquisire: " in report and "Note da Richiesta" in report
 
 
@@ -198,13 +213,48 @@ def practice_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return source
 
 
-def test_emergency_export_writes_one_partial_file_per_practice(practice_source: Path, tmp_path: Path) -> None:
+@pytest.fixture
+def complete_source(qapp: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """An archive holding practice 31 with every mandatory view read."""
+    from test_practice_export import PracticeReader, capture
+
+    source = tmp_path / "complete"
+    monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(source))
+    reader = PracticeReader()
+    client = LocalExtractionClient(pipeline=reader, recovery_dir=source, operator="Mario Rossi")
+    try:
+        capture(client, reader, client.start_job())
+    finally:
+        reader.release.set()
+        client.shutdown()
+    return source
+
+
+def test_emergency_export_writes_a_complete_version_of_a_finished_practice(complete_source: Path,
+                                                                           tmp_path: Path) -> None:
+    from recovery_export import export_recovery
+
+    export_recovery(complete_source, tmp_path / "output", operator="Mario Rossi")
+
+    with closing(load_workbook(tmp_path / "output" / "pratica-31_v1.xlsx")) as book:
+        assert book.sheetnames == ["Dati Estratti", "Versioni"]
+
+
+def test_emergency_export_writes_nothing_for_an_unfinished_practice(practice_source: Path, tmp_path: Path) -> None:
     from recovery_export import export_recovery
 
     export_recovery(practice_source, tmp_path / "output", operator="Mario Rossi")
 
-    with closing(load_workbook(tmp_path / "output" / "pratica-31_v1-PARZIALE.xlsx")) as book:
-        assert book.sheetnames == ["Dati Estratti", "Stato export", "Versioni"]
+    assert list((tmp_path / "output").glob("*.xlsx")) == []
+
+
+def test_emergency_summary_lists_an_unfinished_practice_to_resume(practice_source: Path, tmp_path: Path) -> None:
+    from recovery_export import export_recovery
+
+    export_recovery(practice_source, tmp_path / "output", operator="Mario Rossi")
+
+    report = (tmp_path / "output" / "riepilogo.txt").read_text(encoding="utf-8-sig")
+    assert "Pratica 31 · da riprendere" in report
 
 
 def test_emergency_summary_names_operator(practice_source: Path, tmp_path: Path) -> None:
@@ -215,20 +265,20 @@ def test_emergency_summary_names_operator(practice_source: Path, tmp_path: Path)
     assert "Operatore: Mario Rossi" in (tmp_path / "output" / "riepilogo.txt").read_text(encoding="utf-8-sig")
 
 
-def test_emergency_version_is_signed_by_the_operator(practice_source: Path, tmp_path: Path) -> None:
+def test_emergency_version_is_signed_by_the_operator(complete_source: Path, tmp_path: Path) -> None:
     from recovery_export import export_recovery
 
-    export_recovery(practice_source, tmp_path / "output", operator="Mario Rossi")
+    export_recovery(complete_source, tmp_path / "output", operator="Mario Rossi")
 
-    client = LocalExtractionClient(recovery_dir=practice_source, export_only=True, operator="Altro Operatore")
+    client = LocalExtractionClient(recovery_dir=complete_source, export_only=True, operator="Altro Operatore")
     try:
         [entry] = client.practice_history("31").exports
     finally:
         client.shutdown()
-    assert (entry.kind, entry.operator) == ("parziale-emergenza", "Mario Rossi")
+    assert (entry.kind, entry.operator) == ("completo", "Mario Rossi")
 
 
-def test_emergency_export_falls_back_to_unregistered_copy(practice_source: Path, tmp_path: Path,
+def test_emergency_export_falls_back_to_unregistered_copy(complete_source: Path, tmp_path: Path,
                                                           monkeypatch: pytest.MonkeyPatch) -> None:
     from recovery_export import export_recovery
 
@@ -237,9 +287,10 @@ def test_emergency_export_falls_back_to_unregistered_copy(practice_source: Path,
 
     monkeypatch.setattr(RecoveryStore, "commit", full_disk)
 
-    export_recovery(practice_source, tmp_path / "output", operator="Mario Rossi")
+    export_recovery(complete_source, tmp_path / "output", operator="Mario Rossi")
 
-    [book] = (tmp_path / "output").glob("pratica-31_non-registrata_*-PARZIALE.xlsx")
+    [book] = (tmp_path / "output").glob("pratica-31_non-registrata_*.xlsx")
+    assert "PARZIALE" not in book.name
     report = (tmp_path / "output" / "riepilogo.txt").read_text(encoding="utf-8-sig")
     assert f"versione non registrata: archivio non scrivibile · {book.name}" in report
 

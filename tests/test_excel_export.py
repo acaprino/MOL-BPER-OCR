@@ -279,7 +279,9 @@ def _version_sheet(
         last = version == len(rows)
         version_kind = kind if last else KIND_COMPLETE
         ledger.apply(ledger.plan_export(
-            kind=version_kind, file=practice_file_name("31", version, partial=version_kind != KIND_COMPLETE),
+            kind=version_kind,
+            file=(practice_file_name("31", version) if version_kind == KIND_COMPLETE
+                  else f"pratica-31_v{version}-PARZIALE.xlsx"),
             row=row, labels=labels, fingerprint=practice_fingerprint(columns, row), sessions=(SESSION,), grabs=(1,),
             blockers=(), at=EXPORTED, operator=OPERATOR))
         if not last:

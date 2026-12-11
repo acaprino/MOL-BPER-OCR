@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from collections.abc import Callable, Iterator
 from datetime import datetime, timezone
@@ -100,7 +101,8 @@ def _reserve(ledger: PracticeLedger, row: dict[str, str | None] | None = None, *
              sessions: tuple[SessionRef, ...] = (SESSION_1,)) -> int:
     version = ledger.next_version()
     ledger.apply(ledger.plan_export(
-        kind=kind, file=practice_file_name("31", version, partial=kind != KIND_COMPLETE),
+        kind=kind,
+        file=practice_file_name("31", version) if kind == KIND_COMPLETE else f"pratica-31_v{version}-PARZIALE.xlsx",
         row=row or {"tipo": "Mutuo"}, labels={"tipo": "Tipo"}, fingerprint=fingerprint,
         sessions=sessions, grabs=grabs, blockers=(), at=at, operator=OPERATOR))
     return version
@@ -572,17 +574,19 @@ def test_first_version_has_no_changes() -> None:
     assert field_changes(None, {"tipo": "A"}) == ()
 
 
-def test_file_names() -> None:
-    unregistered = practice_file_name("31", None, partial=True, at=datetime(2026, 12, 11, 16, 2, 12, tzinfo=timezone.utc))
+def test_version_file_name() -> None:
+    assert practice_file_name("31", 3) == "pratica-31_v3.xlsx"
 
-    assert practice_file_name("31", 3, partial=False) == "pratica-31_v3.xlsx"
-    assert practice_file_name("31", 3, partial=True) == "pratica-31_v3-PARZIALE.xlsx"
-    assert unregistered.startswith("pratica-31_non-registrata_") and unregistered.endswith("-PARZIALE.xlsx")
+
+def test_unregistered_file_name_is_not_partial() -> None:
+    unregistered = practice_file_name("31", None, at=datetime(2026, 12, 11, 16, 2, 12, tzinfo=timezone.utc))
+
+    assert re.fullmatch(r"pratica-31_non-registrata_\d{8}-\d{6}\.xlsx", unregistered)
 
 
 def test_file_name_refuses_a_practice_number_that_is_not_digits() -> None:
     with pytest.raises(ValueError):
-        practice_file_name("../31", 1, partial=False)
+        practice_file_name("../31", 1)
 
 
 # ============================================================

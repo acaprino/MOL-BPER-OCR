@@ -837,8 +837,19 @@ def test_logs_carry_no_field_values(client: lec.LocalExtractionClient, reader: P
                 if secret in log]
 
 
-def test_emergency_export_is_partial_and_versioned(clients: Clients, reader: PracticeReader, out: Path) -> None:
+def test_emergency_export_refuses_an_incomplete_practice(clients: Clients, reader: PracticeReader,
+                                                        out: Path) -> None:
     capture(clients.current, reader, clients.current.start_job(), (NOTES,))
+    offline = clients.reopen(export_only=True)
+
+    with pytest.raises(lec.PracticeExportBlocked):
+        offline.export_practice(NUMBER, out, emergency=True)
+    assert list(out.iterdir()) == []
+
+
+def test_emergency_export_of_a_complete_practice_is_a_complete_version(clients: Clients, reader: PracticeReader,
+                                                                       out: Path) -> None:
+    capture(clients.current, reader, clients.current.start_job())
     offline = clients.reopen(export_only=True)
 
     receipt = offline.export_practice(NUMBER, out, emergency=True)
@@ -846,25 +857,37 @@ def test_emergency_export_is_partial_and_versioned(clients: Clients, reader: Pra
     book = load_workbook(receipt.path)
     try:
         assert (receipt.path.name, book.sheetnames, offline.practice_history(NUMBER).exports[0].kind) == (
-            "pratica-31_v1-PARZIALE.xlsx", ["Dati Estratti", "Stato export", "Versioni"], "parziale-emergenza")
+            "pratica-31_v1.xlsx", ["Dati Estratti", "Versioni"], "completo")
     finally:
         book.close()
+
+
+def _read_only_medium(self: RecoveryStore, changes: Any) -> None:
+    raise OSError("supporto di sola lettura")
 
 
 def test_emergency_export_with_unwritable_store_writes_unregistered_copy(clients: Clients, reader: PracticeReader,
                                                                          out: Path,
                                                                          monkeypatch: pytest.MonkeyPatch) -> None:
-    capture(clients.current, reader, clients.current.start_job(), (NOTES,))
+    capture(clients.current, reader, clients.current.start_job())
     offline = clients.reopen(export_only=True)
 
-    def read_only_medium(self: RecoveryStore, changes: Any) -> None:
-        raise OSError("supporto di sola lettura")
-
-    monkeypatch.setattr(RecoveryStore, "commit", read_only_medium)
+    monkeypatch.setattr(RecoveryStore, "commit", _read_only_medium)
     receipt = offline.export_practice(NUMBER, out, emergency=True)
 
     assert receipt.version is None
-    assert re.fullmatch(r"pratica-31_non-registrata_\d{8}-\d{6}-PARZIALE\.xlsx", receipt.path.name)
+    assert re.fullmatch(r"pratica-31_non-registrata_\d{8}-\d{6}\.xlsx", receipt.path.name)
+
+
+def test_emergency_export_with_unwritable_store_refuses_an_incomplete_practice(
+        clients: Clients, reader: PracticeReader, out: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    capture(clients.current, reader, clients.current.start_job(), (NOTES,))
+    offline = clients.reopen(export_only=True)
+
+    monkeypatch.setattr(RecoveryStore, "commit", _read_only_medium)
+    with pytest.raises(lec.PracticeExportBlocked):
+        offline.export_practice(NUMBER, out, emergency=True)
+    assert list(out.iterdir()) == []
 
 
 def test_unregistered_copy_needs_a_broken_store(client: lec.LocalExtractionClient, reader: PracticeReader,

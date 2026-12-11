@@ -484,7 +484,7 @@ Opzioni CLI accettate da `EdgeAgent.exe` e `src/edge-agent/edge_agent.py`:
 | `--tray` oppure `--minimized` | Avvia l'applicazione direttamente nascosta nella system tray. |
 | `--autostart` | Avvia la cattura subito dopo l'apertura. |
 | `--debug` | Mostra il pannello `Diagnostica` del router nella scheda **Mappa** (e la scheda **Debug** se `show_llm_tab = true` in `config.ini`). |
-| `--recovery-export "D:\Out"` | *(Ad app chiusa)* Crea la nuova cartella indicata (che non deve già esistere) e vi salva `riepilogo.txt` più un file Excel per ogni sessione con le letture consecutive già completate (aggiungendo `-PARZIALE` alle sessioni incomplete). |
+| `--recovery-export "D:\Out" --operatore "Nome Cognome"` | *(Ad app chiusa)* Crea la nuova cartella indicata (che non deve già esistere) e vi salva `riepilogo.txt` più un Excel per ogni pratica conclusa e per ogni sessione conclusa di righe senza numero PEF. Le pratiche non concluse non producono file: il riepilogo le elenca come da riprendere. |
 | `--recovery-snapshot` | *(Ad app chiusa)* Crea subito una copia storica verificata in `backup\history\`. |
 | `--recovery-restore "COPIA" "NUOVA_DIR"` | *(Ad app chiusa)* Ripristina una copia storica in una cartella nuova ancora inesistente; per aprirla senza sovrascrivere la replica attiva, impostare in PowerShell sia `EDGE_AGENT_RECOVERY_DIR` sia una nuova `EDGE_AGENT_BACKUP_DIR` prima del lancio. |
 

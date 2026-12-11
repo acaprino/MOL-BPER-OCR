@@ -41,8 +41,9 @@ from practice_consolidation import CORRECTABLE_KEYS, PracticeRecord
 
 LEDGER_PREFIX = "practice/"
 KIND_COMPLETE = "completo"
+# Partial versions (emergency CLI, GUI with a reason), written only between ADR 0057 and ADR 0058:
+# a ledger keeps them, so they are still read, never written again.
 KIND_EMERGENCY = "parziale-emergenza"
-# A partial version from the GUI, written only between ADR 0057 and ADR 0058: still read, never written.
 KIND_PARTIAL = "parziale"
 OUTCOME_WRITTEN = "scritta"
 OUTCOME_FAILED = "non riuscita"
@@ -848,14 +849,13 @@ def field_changes(
     return tuple((key, previous_row.get(key), value) for key, value in row.items() if previous_row.get(key) != value)
 
 
-def practice_file_name(number: str, version: int | None, *, partial: bool, at: datetime | None = None) -> str:
-    """pratica-31_v3.xlsx, pratica-31_non-registrata_<local time>.xlsx, or the emergency -PARZIALE form of either."""
+def practice_file_name(number: str, version: int | None, *, at: datetime | None = None) -> str:
+    """pratica-31_v3.xlsx, or pratica-31_non-registrata_<local time>.xlsx for an unregistered copy."""
     _checked_number(number)
-    suffix = f"-{PARTIAL_KEYWORD}" if partial else ""
     if version is None:
         moment = (at or datetime.now(timezone.utc)).astimezone()
-        return f"pratica-{number}_non-registrata_{moment:%Y%m%d-%H%M%S}{suffix}.xlsx"
-    return f"pratica-{number}_v{_integer(version, 1, 'versione')}{suffix}.xlsx"
+        return f"pratica-{number}_non-registrata_{moment:%Y%m%d-%H%M%S}.xlsx"
+    return f"pratica-{number}_v{_integer(version, 1, 'versione')}.xlsx"
 
 
 # ============================================================

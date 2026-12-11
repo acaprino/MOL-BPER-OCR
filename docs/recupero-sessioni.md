@@ -47,11 +47,12 @@ L’archivio conserva i dati delle sessioni anche dopo l’export. Per impostazi
 
 Con l’agent chiuso, da PowerShell nella cartella del progetto, indica una cartella di destinazione nuova e il nome di chi esegue il comando. Senza `--operatore` il comando si ferma e non crea la cartella.
 
-- Ogni pratica PEF riceve una versione `pratica-N_vK-PARZIALE.xlsx`, unita tra le sessioni e firmata dall’operatore indicato, con i fogli **Stato export** e **Versioni**. Se l’archivio non scrive, una copia non registrata.
-- Le righe senza numero PEF escono per sessione, come prima: `sessione-NNN.xlsx`, con `-PARZIALE` se la sessione ha letture in sospeso, da verificare o una bozza.
-- `riepilogo.txt` riporta l’operatore, le letture di ogni sessione e, per pratica, versione, file e blocchi, senza NDG.
+- Ogni pratica PEF conclusa riceve la versione successiva `pratica-N_vK.xlsx`, unita tra le sessioni e firmata dall’operatore indicato. Se l’archivio non scrive, una copia non registrata.
+- Una pratica non conclusa non produce file: resta nell’archivio e il riepilogo la elenca come **da riprendere**, con quello che manca. Non esiste un export parziale. [Nessun export parziale](adr/0058-nessun-export-parziale.md)
+- Le righe senza numero PEF escono per sessione in `sessione-NNN.xlsx`, solo se la sessione non ha letture in sospeso, da verificare o una bozza su quelle righe; altrimenti sono contate come da riprendere.
+- `riepilogo.txt` riporta l’operatore, le letture di ogni sessione e, per pratica, versione e file oppure i blocchi, senza NDG.
 
-Al rilancio normale si possono completare le letture interrotte.
+Al rilancio normale si completano le letture interrotte e le pratiche da riprendere.
 
 ```powershell
 python src/edge-agent/edge_agent.py --recovery-export "D:\Lavoro\Export-recuperato" --operatore "Nome Cognome"

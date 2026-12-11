@@ -18,7 +18,7 @@ from PIL import Image
 from PyQt6.QtCore import QCoreApplication
 
 os.environ.setdefault("LLM_API_KEY", "offline-test")
-from local_extraction_client import LocalExtractionClient
+from local_extraction_client import LocalExtractionClient, PracticeExportBlocked
 from extraction_service import ImageReader
 
 
@@ -175,8 +175,11 @@ def test_replay_keeps_late_results_with_the_selected_practice(
     try:
         assert offline.get_cell_draft("p1")["ndg"] == "pef:31"
         assert [row.fields["tipo"]["value"] for row in offline.get_practices("p1")] == [None, "Corretto B"]
-        written = [offline.export_practice(number, tmp_path, emergency=True).path.name for number in ("31", "42")]
-        assert written == ["pratica-31_v1-PARZIALE.xlsx", "pratica-42_v1-PARZIALE.xlsx"]
+        # Neither practice is complete (a draft in 31, missing views in both): nothing leaves (ADR 0058).
+        for number in ("31", "42"):
+            with pytest.raises(PracticeExportBlocked):
+                offline.export_practice(number, tmp_path, emergency=True)
+        assert not list(tmp_path.glob("*.xlsx"))
     finally:
         offline.shutdown()
 
