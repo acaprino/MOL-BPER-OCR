@@ -122,9 +122,8 @@ class WorkbookExport(QtCore.QObject):
             if (status.incomplete or coverage) and not self._confirm_export(owner, scope, status, coverage):
                 self._release(False)
                 return
-            path, _ = QtWidgets.QFileDialog.getSaveFileName(
-                owner, scope, default_export_name(), "File Excel (*.xlsx)",
-            )
+            proposed = default_export_name(partial=status.incomplete or bool(coverage))
+            path, _ = QtWidgets.QFileDialog.getSaveFileName(owner, scope, proposed, "File Excel (*.xlsx)")
             if not path:
                 self._release(False)
                 return

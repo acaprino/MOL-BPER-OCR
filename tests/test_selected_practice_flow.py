@@ -341,3 +341,20 @@ def test_capture_navigation_does_not_log_header_refusals(caplog: pytest.LogCaptu
                     seen(shot("detail", None, "Note", note_della_richiesta="Nota B"), NOTES_B),
                     seen(shot("detail", "31", "Fidi", ndg="100"), CREDIT_A)])
     assert [record for record in caplog.records if "header_signature" in record.getMessage()] == []
+
+
+def test_navigation_fed_only_the_new_results_matches_a_full_replay() -> None:
+    pages = [PageDef(name, i, f"screen {i}", name) for i, name in [(1, "Elenco"), (4, "Soggetti"), (9, "Note")]]
+    frames = [shot("selection", "31", "Soggetti", ndg="100"),
+              shot("detail", None, "Note", note_della_richiesta="Nota"),
+              shot("list", "42", "Elenco", ndg="200"),
+              shot("selection", "42", "Soggetti", ndg="200")]
+    replay = CaptureNavigation(pages)
+    replay.update(frames)
+    incremental = CaptureNavigation(pages)
+
+    for frame in frames:
+        incremental.extend([frame])
+
+    assert incremental.published == replay.published == len(frames)
+    assert incremental.snapshot("Soggetti", "captured", 3) == replay.snapshot("Soggetti", "captured", 3)

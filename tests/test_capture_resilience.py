@@ -40,8 +40,10 @@ class FakeCamera:
         self.monitors = [{}, {"left": 0, "top": 0, "width": 400, "height": 300}]
         self.fail_times = 0
         self.closed = 0
+        self.grabbed: list[dict[str, int]] = []
 
-    def grab(self, _monitor: dict[str, int]) -> SimpleNamespace:
+    def grab(self, monitor: dict[str, int]) -> SimpleNamespace:
+        self.grabbed.append(monitor)
         if self.fail_times > 0:
             self.fail_times -= 1
             raise OSError("desktop locked (Win+L)")
@@ -85,6 +87,9 @@ class FakeClient(QtCore.QObject):
         while (job, len(out)) in self.results:
             out.append(self.results[job, len(out)])
         return out
+
+    def results_since(self, job: str, start: int) -> list[dict]:
+        return self.get_results(job)[start:]
 
 
 class FakeRouter:
@@ -348,6 +353,83 @@ def test_practice_ndg_conflict_locks_the_capture_without_a_toast(
     assert states[-1]["process_state"] == "paused"
     assert states[-1]["capture_lock"]["id"] != lock["id"]
     assert not [alert for alert in rw.alerts if alert[0] == "practice_conflict"]
+
+
+def test_missing_configured_monitor_grabs_no_other_monitor(
+    resilient_worker: SimpleNamespace,
+) -> None:
+    rw = resilient_worker
+    rw.worker.config.monitor_index = 2
+
+    for _ in range(3):
+        rw.clock.now += 3.0
+        rw.worker._capture_once()
+
+    assert [cam.grabbed for cam in rw.cameras if cam.grabbed] == []
+    assert rw.client.frames == []
+
+
+def test_missing_configured_monitor_raises_one_alert_and_pauses_capture(
+    resilient_worker: SimpleNamespace,
+) -> None:
+    rw = resilient_worker
+    rw.worker.config.monitor_index = 2
+    states: list[dict[str, Any]] = []
+    rw.worker.navigation_changed.connect(lambda _job, state: states.append(state))
+
+    for _ in range(3):
+        rw.worker._capture_once()
+
+    [alert] = [a for a in rw.alerts if a[0] == "monitor_missing"]
+    assert alert[1] == "warning" and "2" in alert[3]
+    assert states[-1]["process_state"] == "paused"
+    assert rw.health[-1][0] == "waiting_screen"
+
+
+def test_monitor_missing_during_a_verified_practice_locks_the_capture(
+    resilient_worker: SimpleNamespace,
+) -> None:
+    rw = resilient_worker
+    rw.client.tracks_practice_selection = True
+    rw.worker._tracks_selection = True
+    rw.worker._load_registry()
+    rw.router.page = "screen 5"
+    rw.worker._attach_job("job")
+    states: list[dict[str, Any]] = []
+    rw.worker.navigation_changed.connect(lambda _job, state: states.append(state))
+    rw.worker._capture_once()
+    rw.clock.now += 3.0
+    rw.worker._capture_once()
+    rw.client.complete(0, status="OK", ndg="100", practice_number="31")
+    rw.worker._capture_once()
+    assert states[-1]["screen_practice_number"] == "31"
+
+    rw.worker.config.monitor_index = 2
+    rw.worker._capture_once()
+
+    assert states[-1]["capture_lock"] is not None
+
+
+def test_capture_resumes_on_the_configured_monitor_when_it_returns(
+    resilient_worker: SimpleNamespace, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rw = resilient_worker
+    rw.worker.config.monitor_index = 2
+    rw.worker._capture_once()
+    second = {"left": 400, "top": 0, "width": 400, "height": 300}
+    grabbed: list[dict[str, int]] = []
+    for cam in rw.cameras:
+        cam.monitors = [{}, cam.monitors[1], second]
+        cam.grabbed.clear()
+        grabbed = cam.grabbed
+    reconnected = FakeCamera()
+    reconnected.monitors = [{}, reconnected.monitors[1], second]
+    monkeypatch.setattr(rw.worker, "_create_mss_context", lambda: reconnected)
+
+    rw.worker._capture_once()
+
+    assert grabbed + reconnected.grabbed == [second]
+    assert rw.health[-1][0] == "ok"
 
 
 # ============================================================

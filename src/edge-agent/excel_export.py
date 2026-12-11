@@ -39,6 +39,9 @@ from practice_consolidation import Corrections, PracticeRecord, consolidate, has
 # ============================================================
 
 SHEET_TITLE = "Dati Estratti"
+# Second sheet of a partial workbook only: what it lacks, readable once the file leaves the app.
+STATUS_SHEET_TITLE = "Stato export"
+PARTIAL_KEYWORD = "PARZIALE"
 
 # NDG and DENOMINAZIONE must anchor the reading, but the canonical sort orders
 # display names by codepoint, which puts "Creazione" first and NDG sixth.
@@ -184,12 +187,58 @@ def _apply_widths(ws: Worksheet, columns: Sequence[ColumnSpec], widths: Sequence
         ws.column_dimensions[get_column_letter(index)].width = capped
 
 
+@dataclass(frozen=True)
+class ExportNotice:
+    """What a workbook lacks at export time: readings still open and mandatory views per practice."""
+
+    pending: int = 0
+    unresolved: int = 0
+    missing_views: tuple[tuple[str, tuple[str, ...]], ...] = ()  # (practice number, views to acquire)
+
+    @property
+    def partial(self) -> bool:
+        return bool(self.pending or self.unresolved or self.missing_views)
+
+
+def _write_status_sheet(wb: Workbook, notice: ExportNotice) -> None:
+    """Mark a partial workbook: a red second sheet with its gaps, and the keyword in its properties."""
+    ws = wb.create_sheet(STATUS_SHEET_TITLE)
+    ws.sheet_properties.tabColor = "C00000"
+    wb.properties.keywords = PARTIAL_KEYWORD
+    title = _set_text(ws, 1, 1, f"Excel {PARTIAL_KEYWORD}")
+    title.font = Font(bold=True, color="C00000")
+    _set_text(ws, 2, 1, "Le pratiche di questo file possono non essere complete.")
+    rows: list[tuple[str, Any]] = [
+        ("Letture in sospeso", notice.pending),
+        ("Letture da verificare", notice.unresolved),
+    ]
+    for offset, (label, count) in enumerate(rows, start=4):
+        _set_text(ws, offset, 1, label).font = Font(bold=True)
+        ws.cell(row=offset, column=2, value=count)
+    header_row = 4 + len(rows) + 1
+    for col, label in enumerate(("Numero pratica", "Viste obbligatorie da acquisire"), start=1):
+        cell = _set_text(ws, header_row, col, label)
+        cell.font = Font(bold=True)
+        cell.fill = PatternFill("solid", start_color=LABEL_FILL)
+    if not notice.missing_views:
+        _set_text(ws, header_row + 1, 1, "Nessuna")
+    for offset, (number, views) in enumerate(notice.missing_views, start=header_row + 1):
+        _set_text(ws, offset, 1, number)
+        _set_text(ws, offset, 2, ", ".join(views))
+    ws.column_dimensions["A"].width = 30
+    ws.column_dimensions["B"].width = MAX_WIDTH * 2
+
+
 def write_workbook(
     records: Sequence[PracticeRecord],
     columns: Sequence[ColumnSpec],
     path: str,
+    notice: Optional[ExportNotice] = None,
 ) -> None:
-    """Write the formatted workbook: page bands, labels, one row per practice."""
+    """Write the formatted workbook: page bands, labels, one row per practice.
+
+    A partial `notice` adds the "Stato export" sheet after the data sheet, which stays first and unchanged.
+    """
     wb = Workbook()
     ws = wb.active
     ws.title = SHEET_TITLE
@@ -222,6 +271,8 @@ def write_workbook(
     last_row = HEADER_ROWS + max(1, len(records))
     ws.auto_filter.ref = f"A2:{last_column}{last_row}"
     ws.freeze_panes = "C3"
+    if notice is not None and notice.partial:
+        _write_status_sheet(wb, notice)
 
     # Stage on the destination volume for atomic replace. Windows requires
     # the temporary handle to be closed before the rename.

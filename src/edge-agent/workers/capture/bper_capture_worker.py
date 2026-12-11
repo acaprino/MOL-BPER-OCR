@@ -150,6 +150,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._consecutive_capture_errors: int = 0
         self._screen_unavailable_since: Optional[float] = None
         self._screen_unavailable_alerted: bool = False
+        # Configured monitor index absent from the last enumeration; capture pauses until it returns.
+        self._missing_monitor: Optional[int] = None
         self._consecutive_extraction_errors: int = 0
         self._conflict_alerted: bool = False
         self._last_auth_alert: Optional[str] = None
@@ -462,7 +464,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         pending = self._pending_captures.pop((job_id, sequence), None)
         if pending is None and not self._recovers_navigation:
             return
-        self._navigation.update(self.api_client.get_results(job_id))
+        self._navigation.extend(self.api_client.results_since(job_id, self._navigation.published))
         current = pending is not None and pending[0] == self._visit_sequence and sequence == self._visit_pending
         current_context_closed = (
             self._navigation.context_closed and self._last_submitted_sequence == self._navigation.published - 1
@@ -992,11 +994,37 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self.health_changed.emit("ok", "")
         self.tick.emit("[Cattura] Schermo nuovamente disponibile: cattura ripresa.")
 
+    def _pause_for_missing_monitor(self, index: int, available: int) -> None:
+        """Another monitor is never a stand-in for the configured one: capture pauses until it returns."""
+        self._source_paused = True
+        # mss enumerates monitors once per context: a fresh one sees a monitor plugged back in.
+        self._reset_mss_context()
+        if self._missing_monitor == index:
+            return
+        self._missing_monitor = index
+        self._change_capture_source()
+        message = (
+            f"Il monitor {index} configurato per la cattura non è collegato "
+            f"(monitor disponibili: {available}). La cattura è sospesa e riprende "
+            "da sola quando il monitor torna disponibile."
+        )
+        self.health_changed.emit("waiting_screen", message)
+        self.tick.emit(f"⚠️ [Cattura] {message}")
+        self.alert.emit("monitor_missing", "warning", "Monitor non disponibile", message)
+
+    def _mark_monitor_present(self, index: int) -> None:
+        if self._missing_monitor is None:
+            return
+        self._missing_monitor = None
+        self.health_changed.emit("ok", "")
+        self.tick.emit(f"[Cattura] Monitor {index} di nuovo disponibile: cattura ripresa.")
+
     def _grab_raw(self) -> Optional[Image.Image]:
         """
         Cattura il frame raw del monitor configurato (mss – veloce e cross‑platform).
 
-        Usa config.monitor_index (1..N). Se l'indice non esiste, ripiega su monitor 1.
+        Usa config.monitor_index (1..N). Se l'indice non esiste la cattura resta in pausa
+        con un avviso, senza ripiegare su un altro monitor, finché il monitor non torna.
         Nessun preprocess: serve solo per dedup; il preprocess è in _preprocess().
         """
         # Inizializza il contesto mss una volta sola (non ad ogni frame)
@@ -1023,7 +1051,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
             monitors = sct.monitors  # [0]=all, [1..]=per-monitor
             idx = int(self.config.monitor_index or 1)
             if idx < 1 or idx >= len(monitors):
-                idx = 1
+                self._pause_for_missing_monitor(idx, len(monitors) - 1)
+                return None
+            self._mark_monitor_present(idx)
             mon = monitors[idx]
             before = self._capture_window(mon)
             shot = sct.grab(mon)

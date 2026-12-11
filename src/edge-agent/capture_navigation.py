@@ -158,11 +158,16 @@ class CaptureNavigation:
             self.apply_decision(event["ndg"], event["page"], event["action"], sequence)
         self._advance(results, len(results))
 
-    def _advance(self, results: Sequence[dict], stop: int) -> None:
+    def extend(self, new_results: Sequence[dict]) -> None:
+        """Advance over the published results from `published` on, as results_since() returns them."""
+        self._advance(new_results, self.published + len(new_results), offset=self.published)
+
+    def _advance(self, results: Sequence[dict], stop: int, offset: int = 0) -> None:
         # get_results() releases a contiguous prefix in capture order. Even errors
         # occupy a slot. A signal payload alone does not have this property.
+        # `results[0]` holds capture sequence `offset`.
         for sequence in range(self.published, stop):
-            result = results[sequence]
+            result = results[sequence - offset]
             self._latest_missing = tuple(result.get("_missing_required_fields", ()))
             self._latest_unresolved_view = bool(result.get("_unresolved_view"))
             if result.get("_status") == "NOT_BPER":

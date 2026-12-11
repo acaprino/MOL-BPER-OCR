@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from openpyxl import load_workbook
 from PIL import Image
 from PyQt6 import QtCore, QtWidgets
 from PyQt6.QtTest import QTest
@@ -85,3 +86,64 @@ def test_export_previews_missing_views_by_practice_with_a_shared_ndg(
         assert saved == [True] and output.is_file()
     finally:
         client.shutdown()
+
+
+def _export_with_missing_views(
+    qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> tuple[list[str], Path]:
+    """Export one numbered practice that lacks mandatory views; return the proposed names and the file."""
+    client = LocalExtractionClient(pipeline=CoverageReader())
+    owner = QtWidgets.QWidget()
+    export = WorkbookExport(client, owner)
+    proposed: list[str] = []
+    saved: list[bool] = []
+    output = tmp_path / "scelto.xlsx"
+    original_exec = QtWidgets.QMessageBox.exec
+
+    def proceed(box: QtWidgets.QMessageBox) -> int:
+        button = box.defaultButton()
+        assert button is not None
+        QtCore.QTimer.singleShot(0, button.click)
+        return original_exec(box)
+
+    def choose(_owner: QtWidgets.QWidget, _title: str, name: str, _filter: str) -> tuple[str, str]:
+        proposed.append(name)
+        return str(output), ""
+
+    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", proceed)
+    monkeypatch.setattr(QtWidgets.QMessageBox, "information", lambda *_: None)
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", choose)
+    export.settled.connect(saved.append)
+    try:
+        job = client.start_job()
+        client.ingest_frame(job, Image.new("I", (16, 16), 10031), 4, SUBJECTS, practice_view="selection")
+        deadline = time.monotonic() + 5.0
+        while client.capture_counts(job)[1] < 1 and time.monotonic() < deadline:
+            QTest.qWait(10)
+        export.start(owner, job)
+        deadline = time.monotonic() + 5.0
+        while not saved and time.monotonic() < deadline:
+            QTest.qWait(10)
+        assert saved == [True]
+    finally:
+        client.shutdown()
+    return proposed, output
+
+
+def test_export_with_missing_views_proposes_a_partial_file_name(
+    qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    proposed, _ = _export_with_missing_views(qapp, tmp_path, monkeypatch)
+
+    [name] = proposed
+    assert name.startswith("pratiche_") and name.endswith("-PARZIALE.xlsx")
+
+
+def test_export_with_missing_views_lists_them_inside_the_workbook(
+    qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _, output = _export_with_missing_views(qapp, tmp_path, monkeypatch)
+
+    status = [[cell for cell in row if cell is not None] for row in load_workbook(output)["Stato export"].values]
+    [row] = [row for row in status if row and row[0] == "10031"]
+    assert NOTES in row[1] and "Gestione Fidi e Garanzie" in row[1]

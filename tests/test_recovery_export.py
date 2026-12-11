@@ -121,6 +121,41 @@ def test_offline_export_reports_a_reading_that_could_not_be_assigned(
     assert "Letture da verificare: 1" in report
 
 
+def test_offline_export_marks_a_practice_missing_mandatory_views_as_partial(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from recovery_export import export_recovery
+
+    from offline_extraction import build_extraction_result
+
+    class Reader:
+        def extract_from_image(self, image: Image.Image, screen_id: str) -> dict[str, Any]:
+            fields = {"ndg": "111", "denominazione": "Cliente sintetico",
+                      "ndg_1": "111", "denominazione_1": "Cliente sintetico", "ruolo_1": "Intestatario"}
+            return build_extraction_result(screen_id, fields, {}, practice_number="31", practice_source="dettaglio")
+
+    source, destination = tmp_path / "source", tmp_path / "output"
+    monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(source))
+    client = LocalExtractionClient(pipeline=Reader(), recovery_dir=source)
+    try:
+        client.ingest_frame("session", Image.new("L", (3, 3)), 4, "Elenco Soggetti", practice_view="selection")
+        deadline = time.monotonic() + 10
+        while client.capture_counts("session") != (1, 1):
+            assert time.monotonic() < deadline
+            time.sleep(0.01)
+        assert not client.export_status("session").incomplete
+    finally:
+        client.shutdown()
+
+    export_recovery(source, destination)
+
+    assert (destination / "sessione-001-PARZIALE.xlsx").is_file()
+    report = (destination / "riepilogo.txt").read_text(encoding="utf-8-sig")
+    assert "PARZIALE" in report and "COMPLETA" not in report
+    assert "Pratica 31 · viste obbligatorie da acquisire: " in report
+    assert "Note da Richiesta" in report
+
+
 def test_offline_export_refuses_a_missing_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from recovery_export import export_recovery
 

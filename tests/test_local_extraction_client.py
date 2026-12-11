@@ -338,6 +338,20 @@ def test_log_write_error_does_not_block_ordered_results(monkeypatch: pytest.Monk
         client.shutdown()
 
 
+def test_results_since_returns_only_the_published_results_after_the_cursor() -> None:
+    app = _app()
+    client = lec.LocalExtractionClient(pipeline=ScriptedPipeline({"p1": {"ndg": _field("123")}}))
+    try:
+        job = client.start_job()
+        for _ in range(3):
+            _ingest(client, job, "p1", app)
+
+        assert [r["_capture_sequence"] for r in client.results_since(job, 1)] == [1, 2]
+        assert client.results_since(job, 3) == []
+    finally:
+        client.shutdown()
+
+
 # ============================================================
 # Operator corrections, shared labels, export and unexported tracking
 # ============================================================
@@ -464,6 +478,43 @@ def test_complete_export_recovers_after_a_verified_retry_of_the_same_view(tmp_pa
         assert client.export_workbook(job, output, allow_pending=False) == 2
         assert not client.unexported_jobs()
         assert _cell(output, "note_della_richiesta").value == "Nota recuperata"
+    finally:
+        client.shutdown()
+
+
+def test_a_partial_export_states_its_pending_readings_inside_the_workbook(tmp_path: Path) -> None:
+    app = _app()
+    pipeline = ControlledPipeline({"first": {"ndg": _field("123")}, "second": {"ndg": _field("456")}})
+    client = lec.LocalExtractionClient(pipeline=pipeline)
+    try:
+        job = client.start_job()
+        client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="first")
+        client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="second")
+        pipeline.release["first"].set()
+        _wait_for(lambda: client.get_results(job), app)
+        output = tmp_path / "parziale.xlsx"
+
+        assert client.export_workbook_with_status(job, str(output), allow_pending=True).partial
+
+        book = load_workbook(output)
+        assert book.sheetnames == ["Dati Estratti", "Stato export"]
+        status = [[cell for cell in row if cell is not None] for row in book["Stato export"].values]
+        assert ["Excel PARZIALE"] in status
+        assert ["Letture in sospeso", 1] in status
+        assert "PARZIALE" in book.properties.keywords
+    finally:
+        pipeline.release_all()
+        client.shutdown()
+
+
+def test_a_complete_export_holds_only_the_data_sheet(tmp_path: Path) -> None:
+    app = _app()
+    client, job = _client_with_practice(app)
+    output = tmp_path / "completa.xlsx"
+    try:
+        client.export_workbook(job, str(output), allow_pending=False)
+
+        assert load_workbook(output).sheetnames == ["Dati Estratti"]
     finally:
         client.shutdown()
 

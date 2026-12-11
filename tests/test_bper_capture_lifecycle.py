@@ -56,6 +56,9 @@ class CaptureClient(QtCore.QObject):
             published.append(self.results[job, len(published)])
         return published
 
+    def results_since(self, job: str, start: int) -> list[dict]:
+        return self.get_results(job)[start:]
+
 
 class PracticeCaptureClient(CaptureClient):
     tracks_practice_selection = True
@@ -211,6 +214,40 @@ def test_returning_to_a_page_is_a_new_visit(capture: SimpleNamespace) -> None:
     capture.camera.image = original
     acquire(capture)
     assert [f["page_type"] for f in capture.client.frames] == ["Pagina A", "Pagina B", "Pagina A"]
+
+
+class CountingCaptureClient(CaptureClient):
+    """Counts the published results the worker reads back from the client."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.read = 0
+
+    def get_results(self, job: str) -> list[dict]:
+        published = super().get_results(job)
+        self.read += len(published)
+        return published
+
+    def results_since(self, job: str, start: int) -> list[dict]:
+        published = CaptureClient.get_results(self, job)[start:]
+        self.read += len(published)
+        return published
+
+
+@pytest.mark.parametrize("capture", [CountingCaptureClient], indirect=True)
+def test_each_completion_reads_only_the_results_navigation_has_not_seen(capture: SimpleNamespace) -> None:
+    original = capture.camera.image.copy()
+    for sequence in range(8):
+        capture.router.page = "Pagina B" if sequence % 2 else "Pagina A"
+        capture.camera.image = original.copy()
+        capture.camera.image.paste((sequence * 30, 90, 90), (30, 80, 300, 180))
+        acquire(capture)
+        capture.client.complete(sequence)
+        capture.worker._capture_once()
+
+    assert len(capture.client.frames) == 8
+    assert capture.worker.captured_page_types == {"Pagina A", "Pagina B"}
+    assert capture.client.read == 8
 
 
 def test_old_failure_does_not_release_the_current_pending_visit(capture: SimpleNamespace) -> None:

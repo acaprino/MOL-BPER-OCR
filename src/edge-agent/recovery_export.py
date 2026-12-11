@@ -14,7 +14,8 @@ def _export_session(client: LocalExtractionClient, job: str, index: int, destina
     pending = client.pending_capture_sequences(job)
     status = client.export_status(job)
     has_draft = client.get_cell_draft(job) is not None
-    state = "PARZIALE" if status.incomplete or has_draft else "COMPLETA"
+    coverage = [item for item in client.export_coverage(job) if item.missing]
+    state = "PARZIALE" if status.incomplete or has_draft or coverage else "COMPLETA"
     report.write(f"\n{client.session_label(job)} — {state}\n")
     report.write(f"Fotogrammi elaborati in ordine: {published} su {accepted}\n")
     numbers = ", ".join(str(sequence + 1) for sequence in pending)
@@ -23,6 +24,8 @@ def _export_session(client: LocalExtractionClient, job: str, index: int, destina
                  f"{accepted - published - len(pending)}\n")
     report.write(f"Letture da verificare: {status.unresolved}\n")
     report.write(f"Bozza da confermare: {'presente' if has_draft else 'assente'}\n")
+    for item in coverage:
+        report.write(f"Pratica {item.practice_number} · viste obbligatorie da acquisire: {', '.join(item.missing)}\n")
     if status.practices:
         suffix = "-PARZIALE" if state == "PARZIALE" else ""
         workbook = destination / f"sessione-{index:03}{suffix}.xlsx"

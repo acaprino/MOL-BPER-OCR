@@ -293,6 +293,31 @@ def test_capture_border_leaves_the_banking_window_visible_to_native_hit_testing(
         overlay.close()
 
 
+def test_capture_border_is_not_drawn_when_the_configured_monitor_is_missing(
+    qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from ui.overlay import CaptureBorderOverlay
+
+    monkeypatch.setattr(capture_tab, "BPERCaptureWorker", CaptureSource)
+    config = AgentConfig(config_path=tmp_path / "config.ini")
+    config.show_capture_border = True
+    config.monitor_index = len(QtWidgets.QApplication.screens()) + 1
+    widget = capture_tab.CaptureTab(config, Session())
+    try:
+        widget.start_capture()
+        borders = [
+            window for window in QtWidgets.QApplication.topLevelWidgets()
+            if isinstance(window, CaptureBorderOverlay) and window.isVisible()
+        ]
+        assert borders == []
+    finally:
+        widget.stop_capture()
+        widget.worker.finished.emit()
+        widget.close()
+        widget.deleteLater()
+        qapp.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
 def test_partial_window_shows_partial_label_and_uncover_instruction(tab: capture_tab.CaptureTab) -> None:
     progress = snapshot("100")
     progress.update(

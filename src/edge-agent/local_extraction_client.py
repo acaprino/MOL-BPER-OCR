@@ -36,7 +36,7 @@ from extraction.fields import FIELD_KEYS
 from extraction.normalization import is_nullish, safe_field
 
 from capture_navigation import CaptureNavigation, PracticeCoverage
-from excel_export import build_columns, write_workbook
+from excel_export import ExportNotice, build_columns, write_workbook
 from extraction_pool import DaemonThreadPool
 from extraction_service import ExtractionService, ImageReader, worker_limit
 from page_registry import PageRegistry
@@ -149,6 +149,8 @@ class ExportReceipt(NamedTuple):
     written: int
     pending: int
     unresolved: int
+    # Numbered practices of the workbook still missing mandatory views (ADR 0052 lets the operator proceed).
+    missing_views: tuple[PracticeCoverage, ...] = ()
 
     @property
     def partial(self) -> bool:
@@ -816,6 +818,11 @@ class LocalExtractionClient(QtCore.QObject):
         with self._lock:
             return list(self._results.get(job_id, []))
 
+    def results_since(self, job_id: str, start: int) -> List[Dict[str, Any]]:
+        """Return the completed prefix from capture sequence `start` on: what a reader at that cursor has not seen."""
+        with self._lock:
+            return self._results.get(job_id, [])[start:]
+
     def practice_count(self, job_id: str) -> int:
         """Practices with at least one value, corrections included: what an export would write."""
         return len(self.get_practices(job_id))
@@ -970,17 +977,24 @@ class LocalExtractionClient(QtCore.QObject):
 
     def export_coverage(self, job_id: str) -> tuple[PracticeCoverage, ...]:
         """Preview required views for the numbered practices included in this session's workbook."""
-        if self._pages is None:
-            return ()
         with self._lock:
-            if self._job_processes.get(job_id, self.workflow.id) != self.workflow.id:
-                return ()
-            numbers = tuple(record.practice_number for record in self._records.get(job_id, ())
-                            if record.practice_number is not None)
-            if not numbers:
-                return ()
-            results = tuple(self._results.get(job_id, ()))
-            decisions = tuple(self._navigation.get(job_id, ()))
+            snapshot = self._coverage_snapshot_locked(job_id, self._records.get(job_id, ()))
+        return self._coverage(*snapshot) if snapshot is not None else ()
+
+    def _coverage_snapshot_locked(
+        self, job_id: str, records: Sequence[PracticeRecord],
+    ) -> tuple[tuple[str, ...], tuple[dict, ...], tuple[dict, ...]] | None:
+        """Practice numbers, results and decisions to rebuild the coverage of `records` outside the lock."""
+        if self._pages is None or self._job_processes.get(job_id, self.workflow.id) != self.workflow.id:
+            return None
+        numbers = tuple(record.practice_number for record in records if record.practice_number is not None)
+        if not numbers:
+            return None
+        return numbers, tuple(self._results.get(job_id, ())), tuple(self._navigation.get(job_id, ()))
+
+    def _coverage(
+        self, numbers: tuple[str, ...], results: tuple[dict, ...], decisions: tuple[dict, ...],
+    ) -> tuple[PracticeCoverage, ...]:
         navigation = CaptureNavigation(self._pages.acquirable("ml"), self.workflow)
         navigation.update(results, decisions)
         return navigation.mandatory_coverage(numbers)
@@ -1006,7 +1020,13 @@ class LocalExtractionClient(QtCore.QObject):
                     raise ExportPendingError("Ci sono letture da verificare in Coda. Controllale oppure scegli Esporta parziale.")
                 raise ExportPendingError("Ci sono nuove letture in sospeso. Attendi oppure scegli Esporta parziale.")
             labels = dict(self._column_labels)
-        write_workbook(records, build_columns(labels), path)
+            coverage = self._coverage_snapshot_locked(job_id, records)
+        missing = tuple(item for item in self._coverage(*coverage) if item.missing) if coverage is not None else ()
+        receipt = receipt._replace(missing_views=missing)
+        # The workbook itself says it is partial: the file name alone does not travel with its contents.
+        notice = ExportNotice(receipt.pending, receipt.unresolved,
+                              tuple((item.practice_number, item.missing) for item in missing))
+        write_workbook(records, build_columns(labels), path, notice)
         if self._export_only:
             return receipt
         fingerprint = _fingerprint(records, labels)

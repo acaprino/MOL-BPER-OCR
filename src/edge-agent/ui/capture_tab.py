@@ -388,7 +388,8 @@ class CaptureTab(QWidget):
         if not screens:
             return None
         index = int(self.config.monitor_index or 1) - 1
-        return screens[index] if 0 <= index < len(screens) else screens[0]
+        # A missing monitor has no stand-in: the worker pauses capture, and no border marks another screen.
+        return screens[index] if 0 <= index < len(screens) else None
 
     def _set_view_available(self, ndg: str, name: str, available: bool) -> None:
         if isinstance(self.worker, BPERCaptureWorker):
