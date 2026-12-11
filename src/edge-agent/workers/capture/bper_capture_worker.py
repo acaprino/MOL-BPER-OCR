@@ -17,18 +17,26 @@ from typing import Optional, Tuple, Any, Callable
 import imagehash
 from PIL import Image
 from PyQt6 import QtCore
-from llm_router import PageRouter, MLPageRouter, RouterResult  # type: ignore
+from llm_router import PageRouter, MLPageRouter, RouterResult, classification_to_router_result  # type: ignore
 
 from .base_capture_worker import BaseCaptureWorker
 from capture_navigation import CaptureNavigation
-from frame_normalize import CaptureWindow, UNCHANGED, capture_window, find_window_rect, normalize_frame
+from frame_normalize import (
+    CONTENT_RECT,
+    CaptureWindow,
+    UNCHANGED,
+    _valid_crop_rect,
+    capture_window,
+    find_window_rect,
+    normalize_frame,
+)
 from header_signature import HeaderSignature, header_signature, same_practice, signature_to_string
 from image_ops import preprocess_for_ocr
 import app_paths
 from page_registry import PageDef, PageRegistry
 from practice_consolidation import capture_owner_conflicts
 from stability import StabilityTracker
-from page_classifier import shows_nothing
+from page_classifier import Classification, shows_nothing
 from text_views import FIDI_PAGE, FIDI_SCREENS
 from window_finder import edges_hold
 
@@ -179,6 +187,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._unframed: bool = False
         self._framing_paused: bool = False  # paused for no window or a blank one: the next frame resumes the visit
         self._last_localization_sig: Optional[Tuple[Any, ...]] = None
+        self._located_candidate: Optional[Tuple[Any, ...]] = None
+        self._prepared_frame_identity: Optional[Tuple[Image.Image, Tuple[Tuple[int, int], str, bytes]]] = None
+        self._prepared_route: Optional[Tuple[Image.Image, Tuple[str, ...], RouterResult]] = None
 
         # Ultimo esito di routing, per acquisire su conferma senza re-interrogare
         self._last_routed_page: Optional[PageDef] = None
@@ -558,7 +569,12 @@ class BPERCaptureWorker(BaseCaptureWorker):
         Pixel identity therefore controls rearming and the stability interval.
         Animated content must settle, or the operator can request a manual shot.
         """
-        identity = (raw.size, raw.mode, hashlib.blake2b(raw.tobytes(), digest_size=16).digest())
+        prepared = self._prepared_frame_identity
+        self._prepared_frame_identity = None
+        if prepared is not None and prepared[0] is raw:
+            identity = prepared[1]
+        else:
+            identity = (raw.size, raw.mode, hashlib.blake2b(raw.tobytes(), digest_size=16).digest())
         if identity != self._frame_identity:
             self._frame_identity = identity
             self._visit_sequence += 1
@@ -622,6 +638,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._cached_window_rejected = False
         self._window_partial = False
         self._window_clipped_sides = ()
+        self._located_candidate = None
+        self._prepared_frame_identity = None
+        self._prepared_route = None
 
     def _interrupt_context(self) -> None:
         """Rearm even on identical pixels. Old OCR may only finish its original slot."""
@@ -1070,6 +1089,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
             full_size = img.size
             self._window_partial = False
             self._window_clipped_sides = ()
+            self._located_candidate = None
+            self._prepared_frame_identity = None
+            self._prepared_route = None
             locator = (
                 self._locate_window_in_frame
                 if self.router is not None and callable(getattr(self.router, "locate_window", None))
@@ -1078,6 +1100,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             img, strategy = normalize_frame(
                 img, mon, lambda: self._window_rect(after), content_locator=locator
             )
+            self._bind_located_candidate(img, strategy)
             self._unframed = strategy == UNCHANGED
             self._announce_framing(strategy, full_size, img.size)
             self._mark_capture_recovered()
@@ -1086,10 +1109,39 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._handle_capture_failure(exc)
             return None
 
+    def _bind_located_candidate(self, img: Image.Image, strategy: str) -> None:
+        """Bind a locator verdict or crop digest only when it matches the final frame and clipped sides."""
+        candidate, self._located_candidate = self._located_candidate, None
+        if candidate is None or strategy == UNCHANGED:
+            return
+        if candidate[0] == "full":
+            _, source_frame, verdict, verdict_sides = candidate
+            if img is source_frame:
+                self._prepared_route = (img, verdict_sides, classification_to_router_result(verdict))
+            return
+        _, source_frame, within_os, rect, crop_identity, verdict, verdict_sides = candidate
+        full_box = (0, 0, source_frame.width, source_frame.height)
+        same_crop = (
+            _valid_crop_rect(rect, source_frame.size) == rect
+            and img.size == crop_identity[0]
+            and img.mode == crop_identity[1]
+            and (
+                (within_os and rect != full_box and strategy == CONTENT_RECT)
+                or (within_os and rect == full_box and img is source_frame)
+                or (not within_os and strategy == CONTENT_RECT)
+            )
+        )
+        if not same_crop:
+            return
+        self._prepared_frame_identity = (img, crop_identity)
+        if verdict is not None:
+            self._prepared_route = (img, verdict_sides, classification_to_router_result(verdict))
+
     def _locate_window_in_frame(
         self, frame: Image.Image, within_os_window: bool
     ) -> Optional[Tuple[int, int, int, int]]:
         """Locate BPER inside `frame`, reusing the cached rectangle while its borders and page hold."""
+        self._located_candidate = None
         if self.router is None:
             return None
 
@@ -1104,6 +1156,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
             if crop_hash == self._cached_window_crop_hash:
                 self._window_partial = self._cached_window_partial
                 self._window_clipped_sides = self._cached_window_clipped_sides
+                self._located_candidate = (
+                    "crop", frame, within_os_window, cached, (crop.size, crop.mode, crop_hash), None, ()
+                )
                 return cached
             verify = getattr(self.router, "verify_window", None)
             if not self._cached_window_rejected and edges_hold(frame, cached) and callable(verify):
@@ -1114,6 +1169,10 @@ class BPERCaptureWorker(BaseCaptureWorker):
                     self._window_clipped_sides = self._cached_window_clipped_sides
                     self._log_localization(
                         cached, verdict.label, float(verdict.score), 0.0, "cache-revalidated", True
+                    )
+                    reusable = verdict if isinstance(verdict, Classification) else None
+                    self._located_candidate = (
+                        "crop", frame, within_os_window, cached, (crop.size, crop.mode, crop_hash), reusable, ()
                     )
                     return cached
             self._clear_window_cache()
@@ -1131,17 +1190,27 @@ class BPERCaptureWorker(BaseCaptureWorker):
             f"{location.reason}|partial={partial}",
             bool(getattr(location, "from_cache", False)),
         )
+        raw_verdict = getattr(location, "verdict", None)
+        reusable = raw_verdict if isinstance(raw_verdict, Classification) else None
+        verdict_sides = tuple(getattr(location, "verdict_clipped_sides", ()))
         if location.rect is not None:
             crop = frame.crop(location.rect)
+            crop_hash = hashlib.blake2b(crop.tobytes(), digest_size=16).digest()
             self._cached_window_rect = location.rect
             self._cached_window_frame_size = frame.size
-            self._cached_window_crop_hash = hashlib.blake2b(crop.tobytes(), digest_size=16).digest()
+            self._cached_window_crop_hash = crop_hash
             self._cached_window_within_os = within_os_window
             self._cached_window_partial = partial
             self._cached_window_clipped_sides = clipped_sides
             self._cached_window_rejected = location.page is None
             self._window_partial = partial
             self._window_clipped_sides = clipped_sides
+            self._located_candidate = (
+                "crop", frame, within_os_window, location.rect,
+                (crop.size, crop.mode, crop_hash), reusable, verdict_sides,
+            )
+        elif reusable is not None:
+            self._located_candidate = ("full", frame, reusable, verdict_sides)
         return location.rect
 
     def _log_localization(
@@ -1273,12 +1342,18 @@ class BPERCaptureWorker(BaseCaptureWorker):
         if self.router is None and self.classifier is None:
             return None, 0.0, {}
 
+        prepared = self._prepared_route
+        self._prepared_route = None
         if self.router is not None:
-            route_aligned = getattr(self.router, "route_aligned", None)
-            if self._window_clipped_sides and callable(route_aligned):
-                res: RouterResult = route_aligned(img, self._window_clipped_sides)
+            clipped = tuple(self._window_clipped_sides)
+            if prepared is not None and prepared[0] is img and prepared[1] == clipped:
+                res: RouterResult = prepared[2]
             else:
-                res = self.router.route(img)
+                route_aligned = getattr(self.router, "route_aligned", None)
+                if clipped and callable(route_aligned):
+                    res = route_aligned(img, clipped)
+                else:
+                    res = self.router.route(img)
             self._last_route_result = res
             if res.page_type:
                 label = self._page_for_reader(res.page_type)

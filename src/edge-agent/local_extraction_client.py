@@ -12,7 +12,7 @@ import uuid
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 from PIL import Image
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
@@ -47,6 +47,20 @@ from text_views import FIDI_SCREENS
 from work_queue import REVIEW_STATES, QueueSnapshot, WorkQueue
 
 PARALLEL_WORKERS = int(os.getenv("PARALLEL_WORKERS", "4"))
+MAX_IN_MEMORY_FRAMES = 4
+
+
+class _LiveFrame(NamedTuple):
+    image: Image.Image
+    page_no: int
+    page_type: str
+    confidence: float
+    practice_view: str
+    context: int | None
+    practice: str | None
+    header_signature: str | None
+    view_from_text: bool
+    stamp: CaptureStamp | None
 
 # Excel refuses cells longer than this, so a pasted text is cut here.
 MAX_CORRECTION_LENGTH = 32767
@@ -228,6 +242,7 @@ class LocalExtractionClient(QtCore.QObject):
         *,
         recovery_dir: Optional[Path] = None,
         export_only: bool = False,
+        max_ram_frames: Optional[int] = None,
     ) -> None:
         super().__init__(parent)
         self._export_only = export_only
@@ -251,6 +266,10 @@ class LocalExtractionClient(QtCore.QObject):
                 pipeline = self._service
             self._pool = DaemonThreadPool(max_workers=limit)
         self._pipeline = pipeline
+        default_ram_limit = min(self._worker_limit, MAX_IN_MEMORY_FRAMES)
+        self._max_ram_frames = default_ram_limit if max_ram_frames is None else max(0, int(max_ram_frames))
+        self._ram_retained = 0
+        self._ram_frames: dict[tuple[str, int], _LiveFrame] = {}
         # The catalog names Gestione Fidi views read from the text and brings saved page names up to date.
         self._pages = _page_catalog()
         self.workflow = load_installed_workflow()
@@ -393,6 +412,39 @@ class LocalExtractionClient(QtCore.QObject):
             return tuple(slot for slot in range(prefix, self._next_capture_sequence.get(job, 0))
                          if slot not in completed)
 
+    def _run_slot(self, job: str, sequence: int) -> None:
+        with self._lock:
+            live = self._ram_frames.pop((job, sequence), None)
+        if live is None:
+            self._resume_frame(job, sequence)
+            return
+        released = False
+
+        def release_ram() -> None:
+            nonlocal released
+            if not released:
+                released = True
+                with self._lock:
+                    self._ram_retained = max(0, self._ram_retained - 1)
+
+        try:
+            with self._writer:
+                if self._closed:
+                    return
+            image = live.image
+            page_no, page, confidence = live.page_no, live.page_type, live.confidence
+            view, context, practice = live.practice_view, live.context, live.practice
+            header, from_text, stamp = live.header_signature, live.view_from_text, live.stamp
+            del live
+            self._process_frame(
+                job, image, page_no, page, confidence, "{}", sequence,
+                view, context, practice, header, from_text, stamp,
+                on_image_consumed=release_ram,
+                owns_image=True,
+            )
+        finally:
+            release_ram()
+
     def _resume_frame(self, job: str, sequence: int) -> None:
         self._queue_state(job, sequence, "preparing")
         try:
@@ -406,7 +458,7 @@ class LocalExtractionClient(QtCore.QObject):
             self._report_recovery_failure(exc)
             return
         self._process_frame(job, image, page_no, page, confidence, "{}", sequence, view, context, practice, header,
-                            from_text, stamp)
+                            from_text, stamp, owns_image=True)
 
     def _report_recovery_failure(self, exc: Exception) -> None:
         with self._writer:
@@ -486,6 +538,8 @@ class LocalExtractionClient(QtCore.QObject):
             raise ValueError("Contesto di navigazione non valido.")
         if header_signature is not None and not isinstance(header_signature, str):
             raise ValueError("Impronta della testata non valida.")
+        if type(view_from_text) is not bool:
+            raise ValueError("Origine della vista non valida.")
         pixels = encode_pixels(img) if self.has_recovery else None
         stamp = self._capture_stamp(img, page_type, view_from_text) if practice_view and self.workflow.id else None
         with self._writer:
@@ -510,9 +564,27 @@ class LocalExtractionClient(QtCore.QObject):
                 payload = pack_pending(pixels, page_no, page_type, confidence, practice_view, context, practice,
                                        header_signature, view_from_text, stamp)
                 self._write(f"frame/{job_id}/{sequence}", payload)
+            live_image: Image.Image | None = None
+            if self.has_recovery:
+                with self._lock:
+                    want_ram = self._ram_retained < self._max_ram_frames
+                if want_ram:
+                    # Detach pixel ownership from the caller so live RAM matches the P1 checkpoint.
+                    live_image = img.copy()
             with self._lock:
                 if self.has_recovery:
-                    accepted = self._pool.submit(self._resume_frame, job_id, sequence)
+                    keep_in_ram = live_image is not None and self._ram_retained < self._max_ram_frames
+                    if keep_in_ram:
+                        assert live_image is not None
+                        self._ram_retained += 1
+                        self._ram_frames[job_id, sequence] = _LiveFrame(
+                            live_image, page_no, page_type, confidence,
+                            practice_view, context, practice, header_signature, view_from_text, stamp,
+                        )
+                    accepted = self._pool.submit(self._run_slot, job_id, sequence)
+                    if not accepted and keep_in_ram:
+                        self._ram_frames.pop((job_id, sequence), None)
+                        self._ram_retained = max(0, self._ram_retained - 1)
                 else:
                     accepted = self._pool.submit(
                         self._process_frame, job_id, img, page_no, page_type,
@@ -557,6 +629,9 @@ class LocalExtractionClient(QtCore.QObject):
         header_signature: str | None = None,
         view_from_text: bool = False,
         stamp: CaptureStamp | None = None,
+        *,
+        on_image_consumed: Callable[[], None] | None = None,
+        owns_image: bool = False,
     ) -> None:
         """Pool worker: run the pipeline and publish the result."""
         page_type = self._current_page_name(page_type)  # a capture saved before a rename
@@ -581,6 +656,15 @@ class LocalExtractionClient(QtCore.QObject):
             }
             if isinstance(e, TimeoutError):
                 result["_timed_out"] = True
+        finally:
+            if owns_image and img is not None:
+                try:
+                    img.close()
+                except Exception:  # noqa: BLE001
+                    pass
+            img = None  # type: ignore[assignment]
+            if on_image_consumed is not None:
+                on_image_consumed()
 
         if practice_view:
             if context is not None:
@@ -806,6 +890,9 @@ class LocalExtractionClient(QtCore.QObject):
                 self._history.close()
             if self._pool is not None:
                 self._pool.stop()
+            with self._lock:
+                self._ram_frames.clear()
+                self._ram_retained = 0
             if self._service is not None:
                 self._service.close()
             if self._store is not None:

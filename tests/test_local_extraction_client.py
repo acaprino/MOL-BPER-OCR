@@ -1010,3 +1010,266 @@ def test_a_session_saved_under_former_view_names_fills_the_same_steps_of_the_pro
         assert (state["captured"], state["unavailable"]) == ([CURRENT_VIEW_NAMES[8]], [CURRENT_VIEW_NAMES[7]])
     finally:
         restored.shutdown()
+
+
+def test_live_capture_skips_recovery_disk_read_when_worker_slot_is_free(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from recovery_store import RecoveryStore
+
+    frame_reads: list[str] = []
+    real_read = RecoveryStore.read
+
+    def spy_read(self: RecoveryStore, key: str) -> bytes:
+        if key.startswith("frame/"):
+            frame_reads.append(key)
+        return real_read(self, key)
+
+    monkeypatch.setattr(RecoveryStore, "read", spy_read)
+    directory = tmp_path / "session"
+    client = lec.LocalExtractionClient(pipeline=FakePipeline(), recovery_dir=directory)
+    try:
+        client.ingest_frame(
+            "job",
+            Image.new("RGB", (12, 10), (10, 20, 30)),
+            page_no=4,
+            page_type="Elenco Soggetti",
+            practice_view="selection",
+            header_signature="hs1.ram",
+        )
+        _wait_for(lambda: client.frames_in_progress() == 0, qapp)
+        results = client.get_results("job")
+        assert len(results) == 1
+        assert results[0]["_status"] == "OK"
+        assert results[0]["_header_signature"] == "hs1.ram"
+        assert results[0]["_practice_view"] == "selection"
+        assert frame_reads == []
+        assert client._store.read("frame/job/0").startswith(b"R1\n")
+    finally:
+        client.shutdown()
+
+
+def test_queued_captures_beyond_ram_limit_fall_back_to_recovery_disk(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from recovery_store import RecoveryStore
+
+    monkeypatch.setattr(lec, "PARALLEL_WORKERS", 1)
+    monkeypatch.setenv("EDGE_AGENT_MAX_JOBS", "1")
+    frame_reads: list[str] = []
+    real_read = RecoveryStore.read
+
+    def spy_read(self: RecoveryStore, key: str) -> bytes:
+        if key.startswith("frame/"):
+            frame_reads.append(key)
+        return real_read(self, key)
+
+    monkeypatch.setattr(RecoveryStore, "read", spy_read)
+    pipeline = ControlledPipeline({
+        "first": {"ndg": _field("101")},
+        "second": {"ndg": _field("202")},
+        "third": {"ndg": _field("303")},
+    })
+    client = lec.LocalExtractionClient(pipeline=pipeline, recovery_dir=tmp_path / "session")
+    try:
+        client.ingest_frame("job", Image.new("RGB", (8, 8), (1, 2, 3)), page_type="first")
+        assert pipeline.started["first"].wait(2.0)
+
+        # While the single worker holds "first" in RAM, queued frames fall back to the durable disk copy.
+        client.ingest_frame("job", Image.new("RGB", (8, 8), (4, 5, 6)), page_type="second")
+        client.ingest_frame("job", Image.new("RGB", (8, 8), (7, 8, 9)), page_type="third")
+
+        pipeline.release["first"].set()
+        assert pipeline.started["second"].wait(2.0)
+        pipeline.release["second"].set()
+        assert pipeline.started["third"].wait(2.0)
+        pipeline.release["third"].set()
+
+        _wait_for(lambda: client.frames_in_progress() == 0, qapp)
+        assert [r["fields"]["ndg"]["value"] for r in client.get_results("job")] == ["101", "202", "303"]
+        assert frame_reads == ["frame/job/1", "frame/job/2"]
+    finally:
+        pipeline.release_all()
+        client.shutdown()
+
+
+def test_live_ram_capture_isolates_pixels_when_caller_mutates_image(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from recovery_store import RecoveryStore
+
+    monkeypatch.setattr(lec, "PARALLEL_WORKERS", 1)
+    monkeypatch.setenv("EDGE_AGENT_MAX_JOBS", "1")
+    frame_reads: list[str] = []
+    real_read = RecoveryStore.read
+
+    def spy_read(self: RecoveryStore, key: str) -> bytes:
+        if key.startswith("frame/"):
+            frame_reads.append(key)
+        return real_read(self, key)
+
+    monkeypatch.setattr(RecoveryStore, "read", spy_read)
+    started_blocker = threading.Event()
+    release_blocker = threading.Event()
+    seen_pixels: dict[str, tuple[tuple[int, int], str, bytes]] = {}
+
+    class PixelCapturingPipeline:
+        def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
+            if screen_id == "blocker":
+                started_blocker.set()
+                assert release_blocker.wait(timeout=5.0)
+            seen_pixels[screen_id] = (img.size, img.mode, img.tobytes())
+            return {"screen_id": screen_id, "fields": {"ndg": _field("101")}, "_status": "OK"}
+
+    original = Image.new("RGB", (8, 6), (10, 20, 30))
+    original.putpixel((2, 3), (44, 55, 66))
+    expected_snapshot = (original.size, original.mode, original.tobytes())
+
+    client = lec.LocalExtractionClient(
+        pipeline=PixelCapturingPipeline(), recovery_dir=tmp_path / "session", max_ram_frames=2,
+    )
+    try:
+        client.ingest_frame("job", Image.new("RGB", (4, 4), (1, 1, 1)), page_type="blocker")
+        assert started_blocker.wait(2.0)
+
+        client.ingest_frame("job", original, page_type="live")
+        # Mutate and close the caller's image while "live" is still waiting in the RAM queue.
+        original.paste((250, 1, 2), (0, 0, 8, 6))
+        original.close()
+
+        release_blocker.set()
+        _wait_for(lambda: client.frames_in_progress() == 0, qapp)
+        assert frame_reads == []
+        assert seen_pixels["live"] == expected_snapshot
+    finally:
+        release_blocker.set()
+        client.shutdown()
+
+
+def test_ram_disk_fallback_and_replay_deliver_identical_pixels_and_metadata(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from recovery_store import RecoveryStore
+
+    monkeypatch.setattr(lec, "PARALLEL_WORKERS", 1)
+    monkeypatch.setenv("EDGE_AGENT_MAX_JOBS", "1")
+    frame_reads: list[str] = []
+    real_read = RecoveryStore.read
+
+    def spy_read(self: RecoveryStore, key: str) -> bytes:
+        if key.startswith("frame/"):
+            frame_reads.append(key)
+        return real_read(self, key)
+
+    monkeypatch.setattr(RecoveryStore, "read", spy_read)
+
+    sample = Image.new("RGB", (16, 12), (240, 245, 250))
+    sample.putpixel((3, 4), (12, 34, 56))
+    sample.putpixel((11, 9), (98, 76, 54))
+    opening_img = Image.new("RGB", (10, 10), (200, 210, 220))
+
+    class RecordingPipeline:
+        def __init__(self, *, hold_second: bool = False) -> None:
+            self.hold_second = hold_second
+            self.second_started = threading.Event()
+            self.release_second = threading.Event()
+            self.pixels: list[tuple[tuple[int, int], str, bytes]] = []
+
+        def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
+            if self.hold_second and screen_id == "Gestione Fidi e Garanzie":
+                self.second_started.set()
+                self.release_second.wait(timeout=5.0)
+            self.pixels.append((img.size, img.mode, img.tobytes()))
+            if screen_id == "Elenco Soggetti":
+                return {
+                    "screen_id": screen_id,
+                    "_practice_number": "51350695",
+                    "_practice_number_source": "dettaglio",
+                    "fields": {"ndg": _field("100"), "ndg_1": _field("100"),
+                               "denominazione_1": _field("ROSSI"), "ruolo_1": _field("RICHIEDENTE")},
+                    "_status": "OK",
+                }
+            return {
+                "screen_id": screen_id,
+                "_practice_number": "51350695",
+                "_practice_number_source": "dettaglio",
+                "_fidi_view": "screen 5",
+                "fields": {"ndg": _field("100"), "n_fido": _field("1"),
+                           "descrizione": _field("MUTUO"), "importo_euro": _field("150000")},
+                "_status": "OK",
+            }
+
+    def run_live(name: str, max_ram_frames: int) -> tuple[tuple[tuple[int, int], str, bytes], dict[str, Any], list[str]]:
+        frame_reads.clear()
+        monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(tmp_path / f"backup_{name}"))
+        reader = RecordingPipeline()
+        client = lec.LocalExtractionClient(
+            pipeline=reader, recovery_dir=tmp_path / name, max_ram_frames=max_ram_frames,
+        )
+        try:
+            client.ingest_frame(
+                "job", opening_img.copy(), page_no=4, page_type="Elenco Soggetti",
+                confidence=0.95, practice_view="selection", header_signature="hs1.open",
+            )
+            _wait_for(lambda: len(client.get_results("job")) == 1, qapp)
+            client.ingest_frame(
+                "job", sample.copy(), page_no=5, page_type="Gestione Fidi e Garanzie",
+                confidence=0.91, practice_view="detail", header_signature="hs1.parity", view_from_text=True,
+            )
+            _wait_for(lambda: len(client.get_results("job")) == 2, qapp)
+            return reader.pixels[1], client.get_results("job")[1], list(frame_reads)
+        finally:
+            client.shutdown()
+
+    ram_pixels, ram_result, ram_reads = run_live("ram", max_ram_frames=1)
+    disk_pixels, disk_result, disk_reads = run_live("disk", max_ram_frames=0)
+
+    # Path 3: post-crash replay of frame/job/1 from durable P1 storage.
+    replay_dir = tmp_path / "replay"
+    monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(tmp_path / "backup_replay"))
+    blocker = RecordingPipeline(hold_second=True)
+    first_owner = lec.LocalExtractionClient(pipeline=blocker, recovery_dir=replay_dir, max_ram_frames=1)
+    try:
+        first_owner.ingest_frame(
+            "job", opening_img.copy(), page_no=4, page_type="Elenco Soggetti",
+            confidence=0.95, practice_view="selection", header_signature="hs1.open",
+        )
+        _wait_for(lambda: len(first_owner.get_results("job")) == 1, qapp)
+        first_owner.ingest_frame(
+            "job", sample.copy(), page_no=5, page_type="Gestione Fidi e Garanzie",
+            confidence=0.91, practice_view="detail", header_signature="hs1.parity", view_from_text=True,
+        )
+        assert blocker.second_started.wait(2.0)
+    finally:
+        first_owner.shutdown()
+        blocker.release_second.set()
+
+    frame_reads.clear()
+    replayer = RecordingPipeline()
+    resumed = lec.LocalExtractionClient(pipeline=replayer, recovery_dir=replay_dir, max_ram_frames=1)
+    try:
+        _wait_for(lambda: len(resumed.get_results("job")) == 2, qapp)
+        replay_pixels = replayer.pixels[0]
+        replay_result = resumed.get_results("job")[1]
+        replay_reads = list(frame_reads)
+    finally:
+        resumed.shutdown()
+
+    assert ram_reads == []
+    assert "frame/job/1" in disk_reads
+    assert "frame/job/1" in replay_reads
+    assert ram_pixels == disk_pixels == replay_pixels
+    assert ram_result == disk_result == replay_result
+
+
+def test_ingest_frame_rejects_non_bool_view_from_text(
+    tmp_path: Path, isolated_edge_backup: Path,
+) -> None:
+    client = lec.LocalExtractionClient(pipeline=FakePipeline(), recovery_dir=tmp_path / "session")
+    try:
+        with pytest.raises(ValueError, match="Origine della vista"):
+            client.ingest_frame("job", Image.new("RGB", (4, 4)), view_from_text=1)  # type: ignore[arg-type]
+    finally:
+        client.shutdown()
+
+
