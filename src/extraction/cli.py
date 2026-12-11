@@ -2,6 +2,8 @@
 
 import json
 import os
+import sys
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Dict, Any, List, Optional, Tuple, Callable
 
@@ -94,11 +96,17 @@ class BatchRunner:
         on_complete: Optional[Callable[[str, Dict[str, Any]], None]] = None,
         on_error: Optional[Callable[[str, Exception], None]] = None,
     ) -> Dict[str, Dict[str, Any]]:
-        """Extract from all paths, returns {screen_id: result}."""
+        """Extract from all paths, returns {screen_id: result}.
+
+        Refuses, before any VLM call, two paths with the same screen id (file stem): only one result could be
+        kept. A failed screen is reported through on_error (printed without one) and left out of the result;
+        the other screens still run.
+        """
         existing_paths = [p for p in paths if os.path.exists(p)]
         for p in paths:
             if not os.path.exists(p):
                 print(f"Warning: File not found {p}")
+        _refuse_colliding_screen_ids(existing_paths)
 
         outputs: Dict[str, Dict[str, Any]] = {}
         _debug_log(
@@ -147,10 +155,20 @@ class BatchRunner:
                     if on_error:
                         on_error(screen_id, e)
                     else:
-                        raise
+                        print(f"ERROR extracting {screen_id}: {e}")
 
         _debug_log(f"Batch completed: outputs={len(outputs)}")
         return outputs
+
+def _refuse_colliding_screen_ids(paths: List[str]) -> None:
+    """Raise ValueError naming the paths that share a screen id (e.g. a.png and a.jpg)."""
+    by_screen: Dict[str, List[str]] = defaultdict(list)
+    for path in paths:
+        by_screen[screen_id_from_path(path)].append(path)
+    collisions = {sid: group for sid, group in by_screen.items() if len(group) > 1}
+    if collisions:
+        detail = "; ".join(f"{sid}: {', '.join(group)}" for sid, group in sorted(collisions.items()))
+        raise ValueError(f"Screenshots sharing a screen id, only one result could be kept: {detail}")
 
 # ============================================================
 # Backward-compatible module-level wrapper
@@ -208,7 +226,13 @@ def main() -> None:
     print(f"[PROMPTS] catalog loaded from {catalog_source()}")
 
     runner = BatchRunner(parallel=PARALLEL_ENABLED, max_workers=PARALLEL_WORKERS)
-    outputs = runner.run(screenshot_paths)
+    failures: Dict[str, Exception] = {}
+
+    def _on_error(screen_id: str, error: Exception) -> None:
+        print(f"ERROR extracting {screen_id}: {error}")
+        failures[screen_id] = error
+
+    outputs = runner.run(screenshot_paths, on_error=_on_error)
 
     # Save outputs
     outputs_path = os.path.join(OUTPUT_DIR, "poc_outputs_improved.json")
@@ -216,14 +240,18 @@ def main() -> None:
     with open(outputs_path, "w", encoding="utf-8") as f:
         json.dump(outputs, f, ensure_ascii=False, indent=2)
 
-    # Evaluate & report
-    evaluator.eval(outputs)
+    # Evaluate & report the screens that had an image; a truth row without one is not a failed extraction
+    attempted = {screen_id_from_path(path) for path in screenshot_paths}
+    evaluator.eval(outputs, attempted)
 
     debug_csv_path = os.path.join(OUTPUT_DIR, "poc_debug_improved.csv")
-    evaluator.build_debug_report(outputs, debug_csv_path)
+    evaluator.build_debug_report(outputs, debug_csv_path, attempted)
     evaluator.print_cost_summary(outputs)
 
     print(f"Saved outputs: {outputs_path}")
     print(f"Saved debug report: {debug_csv_path}")
     if DEBUG_SAVE_CROPS:
         print(f"Saved debug crops to: {DEBUG_CROP_DIR}")
+    if failures:
+        print(f"FAILED screens ({len(failures)}): {', '.join(sorted(failures))}")
+        sys.exit(1)
