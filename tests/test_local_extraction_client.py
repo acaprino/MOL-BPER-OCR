@@ -1273,3 +1273,128 @@ def test_ingest_frame_rejects_non_bool_view_from_text(
         client.shutdown()
 
 
+def test_memory_error_on_ram_copy_falls_back_to_recovery_disk(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from recovery_store import RecoveryStore
+
+    frame_reads: list[str] = []
+    real_read = RecoveryStore.read
+
+    def spy_read(self: RecoveryStore, key: str) -> bytes:
+        if key.startswith("frame/"):
+            frame_reads.append(key)
+        return real_read(self, key)
+
+    real_copy = Image.Image.copy
+    failed_once = {"done": False}
+
+    def oom_once(self: Image.Image) -> Image.Image:
+        if not failed_once["done"] and self.size == (12, 10):
+            failed_once["done"] = True
+            raise MemoryError("low ram")
+        return real_copy(self)
+
+    monkeypatch.setattr(RecoveryStore, "read", spy_read)
+    monkeypatch.setattr(Image.Image, "copy", oom_once)
+    client = lec.LocalExtractionClient(pipeline=FakePipeline(), recovery_dir=tmp_path / "session")
+    try:
+        seq = client.ingest_frame("job", Image.new("RGB", (12, 10), (15, 25, 35)), page_type="Elenco Soggetti")
+        assert seq == 0
+        _wait_for(lambda: client.frames_in_progress() == 0, qapp)
+        results = client.get_results("job")
+        assert len(results) == 1
+        assert results[0]["_status"] == "OK"
+        assert frame_reads == ["frame/job/0"]
+    finally:
+        client.shutdown()
+
+
+def test_ram_slot_is_released_after_extraction_error(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from recovery_store import RecoveryStore
+
+    monkeypatch.setattr(lec, "PARALLEL_WORKERS", 1)
+    monkeypatch.setenv("EDGE_AGENT_MAX_JOBS", "1")
+    frame_reads: list[str] = []
+    real_read = RecoveryStore.read
+
+    def spy_read(self: RecoveryStore, key: str) -> bytes:
+        if key.startswith("frame/"):
+            frame_reads.append(key)
+        return real_read(self, key)
+
+    monkeypatch.setattr(RecoveryStore, "read", spy_read)
+
+    class FailFirstPipeline:
+        def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
+            if screen_id == "bad":
+                raise RuntimeError("transient read error")
+            return {"screen_id": screen_id, "fields": {"ndg": _field("202")}, "_status": "OK"}
+
+    client = lec.LocalExtractionClient(pipeline=FailFirstPipeline(), recovery_dir=tmp_path / "session", max_ram_frames=1)
+    try:
+        client.ingest_frame("job", Image.new("RGB", (8, 8), (1, 2, 3)), page_type="bad")
+        _wait_for(lambda: len(client.get_results("job")) == 1, qapp)
+        assert client.get_results("job")[0]["_status"] == "ERROR"
+
+        client.ingest_frame("job", Image.new("RGB", (8, 8), (4, 5, 6)), page_type="good")
+        _wait_for(lambda: len(client.get_results("job")) == 2, qapp)
+        assert client.get_results("job")[1]["_status"] == "OK"
+        assert frame_reads == []
+    finally:
+        client.shutdown()
+
+
+def test_shutdown_closes_queued_ram_frames_and_preserves_disk_replay(
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(lec, "PARALLEL_WORKERS", 1)
+    monkeypatch.setenv("EDGE_AGENT_MAX_JOBS", "1")
+    closed_copies: list[tuple[int, int]] = []
+    real_copy = Image.Image.copy
+
+    def tracking_copy(self: Image.Image) -> Image.Image:
+        copied = real_copy(self)
+        if copied.size == (14, 10):
+            real_close = copied.close
+
+            def tracked_close() -> None:
+                closed_copies.append(copied.size)
+                real_close()
+
+            copied.close = tracked_close  # type: ignore[method-assign]
+        return copied
+
+    monkeypatch.setattr(Image.Image, "copy", tracking_copy)
+    pipeline = ControlledPipeline({
+        "blocker": {"ndg": _field("101")},
+        "queued_ram": {"ndg": _field("202")},
+    })
+    directory = tmp_path / "session"
+    client = lec.LocalExtractionClient(pipeline=pipeline, recovery_dir=directory, max_ram_frames=2)
+    try:
+        client.ingest_frame("job", Image.new("RGB", (8, 8), (1, 2, 3)), page_type="blocker")
+        assert pipeline.started["blocker"].wait(2.0)
+        client.ingest_frame("job", Image.new("RGB", (14, 10), (4, 5, 6)), page_type="queued_ram")
+    finally:
+        client.shutdown()
+        pipeline.release_all()
+
+    assert closed_copies == [(14, 10)]
+
+    replay_pipeline = ControlledPipeline({
+        "blocker": {"ndg": _field("101")},
+        "queued_ram": {"ndg": _field("202")},
+    })
+    replay_pipeline.release_all()
+    resumed = lec.LocalExtractionClient(pipeline=replay_pipeline, recovery_dir=directory)
+    try:
+        _wait_for(lambda: len(resumed.get_results("job")) == 2, qapp)
+        assert [r["fields"]["ndg"]["value"] for r in resumed.get_results("job")] == ["101", "202"]
+    finally:
+        resumed.shutdown()
+
+
+

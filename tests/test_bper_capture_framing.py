@@ -753,3 +753,142 @@ def test_capture_once_hashes_located_window_pixels_only_once(monkeypatch) -> Non
 
     assert crop_hashes == 1
 
+
+def test_capture_once_reuses_verify_window_verdict_on_unclipped_stationary_window(monkeypatch) -> None:
+    from page_classifier import Classification, WindowLocation
+
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    clock = SimpleNamespace(now=1000.0)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.time.time", lambda: clock.now)
+
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    first_verdict = Classification("screen 1", 0.90, 0.25, "screen 2", None, 0.30)
+    second_verdict = Classification("screen 4", 0.88, 0.29, "screen 5", None, 0.35)
+
+    class _UnclippedRevalidatingRouter:
+        def __init__(self) -> None:
+            self.verify_calls = 0
+            self.route_calls = 0
+
+        def locate_window(self, _img: Image.Image, *, within_os_window: bool = False) -> WindowLocation:
+            return WindowLocation(
+                rect=rect,
+                page="screen 1",
+                score=0.90,
+                sweep_score=0.84,
+                reason="localized",
+                verdict=first_verdict,
+                verdict_clipped_sides=(),
+            )
+
+        def verify_window(self, _img: Image.Image) -> Classification:
+            self.verify_calls += 1
+            return second_verdict
+
+        def route(self, _img: Image.Image) -> Any:
+            self.route_calls += 1
+            return SimpleNamespace(page_type="screen 4", confidence=0.88, fields={}, reason=None)
+
+    router = _UnclippedRevalidatingRouter()
+    worker = _tracking_worker(_busy_frame_with_window(WINDOW_AT), window_filter="")
+    worker._load_registry()
+    worker.router = router
+    worker._router_ready = True
+    states: list[dict[str, Any]] = []
+    worker.navigation_changed.connect(lambda _job, state: states.append(state))
+
+    worker._capture_once()
+    clock.now += 2.0
+    worker._mss_ctx = _FakeMss(_busy_frame_with_window(WINDOW_AT, fill=(240, 245, 252)))
+    worker._capture_once()
+
+    assert router.verify_calls == 1
+    assert router.route_calls == 0
+    assert states[-1]["current_page"] == worker.registry.resolve("screen 4").name
+    assert states[-1]["route_result"].margin == 0.29
+
+
+def test_capture_once_reclassifies_clipped_rejected_nested_window(monkeypatch) -> None:
+    from frame_normalize import CaptureWindow
+    from llm_router import MLPageRouter
+    from page_classifier import Classification
+
+    vdi = CaptureWindow(77, 4444, "Remote Desktop", (0, 0, MONITOR["width"], MONITOR["height"]), "TscShellContainerClass")
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: vdi)
+
+    # Paste window shifted past the right edge of the monitor so assess_visibility marks clipped_sides=("right",).
+    clipped_x = MONITOR["width"] - (WINDOW_SIZE[0] - 80)
+    clipped_size = (WINDOW_SIZE[0] - 80, WINDOW_SIZE[1])
+    frame = _busy_frame_with_window((clipped_x, WINDOW_AT[1]))
+    sweep_box = (
+        clipped_x + 30,
+        WINDOW_AT[1] + 30,
+        MONITOR["width"] - 20,
+        WINDOW_AT[1] + WINDOW_SIZE[1] - 30,
+    )
+    outer_uncertain = Classification(None, 0.30, 0.03, "screen 1", None, 0.01)
+    aligned_rejected = Classification(None, 0.42, 0.12, "screen 1", "SCARTO-fuori-processo", -0.15)
+    unaligned_rejected = Classification(None, 0.41, 0.10, "screen 1", "SCARTO-fuori-processo", -0.12)
+
+    clf = _CountingPrototypeClassifier(
+        {(MONITOR["width"], MONITOR["height"]): outer_uncertain, clipped_size: unaligned_rejected},
+        sweep_box=sweep_box,
+        aligned_verdict=aligned_rejected,
+    )
+    worker = _tracking_worker(frame, window_filter="")
+    worker._load_registry()
+    worker.router = MLPageRouter(Path("unused"), classifier=clf)
+    worker._router_ready = True
+
+    worker._capture_once()
+
+    # locate_window classified with align_sides=("right",) while WindowLocation cleared clipped_sides to (),
+    # so _detect_page must re-run unaligned classify_detailed() on the cropped window.
+    assert any(sides == ("right",) for _size, sides in clf.aligned_calls)
+    assert clf.classify_calls.count(clipped_size) == 1
+
+
+def test_manual_capture_does_not_retain_prepared_frame_in_memory(monkeypatch) -> None:
+    import gc
+    import weakref
+    from page_classifier import Classification, WindowLocation
+
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    verdict = Classification("screen 1", 0.91, 0.28, "screen 2", None, 0.35)
+
+    class _Locator:
+        def locate_window(self, _img: Image.Image, *, within_os_window: bool = False) -> WindowLocation:
+            return WindowLocation(rect, "screen 1", 0.91, 0.84, "localized", verdict=verdict, verdict_clipped_sides=())
+
+        def route(self, _img: Image.Image) -> Any:
+            return SimpleNamespace(page_type="screen 1", confidence=0.91, fields={}, reason=None)
+
+    worker = _tracking_worker(_busy_frame_with_window(WINDOW_AT), window_filter="")
+    worker._load_registry()
+    worker.router = _Locator()
+    worker._router_ready = True
+    worker.api_client = SimpleNamespace(tracks_practice_selection=False, ingest_frame=lambda **_kw: 0)
+
+    grabbed_refs: list[weakref.ReferenceType[Image.Image]] = []
+    real_grab = worker._grab_raw
+
+    def spy_grab() -> Image.Image | None:
+        img = real_grab()
+        if img is not None:
+            grabbed_refs.append(weakref.ref(img))
+        return img
+
+    monkeypatch.setattr(worker, "_grab_raw", spy_grab)
+
+    msg = worker._execute_manual_capture(worker.registry.resolve("screen 1").name)
+    gc.collect()
+
+    assert "accodato" in msg.lower()
+    assert len(grabbed_refs) == 1
+    assert grabbed_refs[0]() is None
+
+
