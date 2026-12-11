@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 import sys
 import threading
-import json
 from dotenv import load_dotenv
 
 _SRC_DIR = Path(__file__).resolve().parent / "src"
@@ -14,16 +13,16 @@ if str(_SRC_DIR) not in sys.path:
 load_dotenv()
 
 from extraction import (
-    run_extraction_batch,
-    load_ground_truth,
-    eval_outputs,
-    build_debug_report,
-    export_to_csv,
     FIELD_KEYS,
     LLM_PROVIDER,
     LLM_MODEL,
     PROVIDER_MODELS
 )
+from extraction.llm_factory import resolve_api_key
+from gui_run import RunRequest, RunResult, run_request
+
+# Each run saves into its own directory here (outputs/ is gitignored).
+OUTPUT_ROOT = Path(__file__).resolve().parent / "outputs" / "gui"
 
 class App(tk.Tk):
     def __init__(self) -> None:
@@ -33,7 +32,9 @@ class App(tk.Tk):
         self.geometry("900x800")
 
         # Variabili
-        self.api_key = tk.StringVar(value=os.getenv("LLM_API_KEY", os.getenv("OPENAI_API_KEY", "")))
+        # The key create_chat_model would resolve for the configured provider.
+        self._prefilled_key = resolve_api_key(LLM_PROVIDER)
+        self.api_key = tk.StringVar(value=self._prefilled_key)
         self.image_paths = []
         self.csv_path = tk.StringVar()
         self.provider_choice = tk.StringVar(value=LLM_PROVIDER)
@@ -102,14 +103,14 @@ class App(tk.Tk):
         btn_frame = tk.Frame(main_frame)
         btn_frame.pack(fill=tk.X, pady=10)
 
-        btn_images = tk.Button(
+        self.btn_images = tk.Button(
             btn_frame,
             text="📁 Seleziona Immagini",
             command=self.select_images,
             width=25,
         )
 
-        btn_images.pack(side=tk.LEFT, padx=5)
+        self.btn_images.pack(side=tk.LEFT, padx=5)
         self.lbl_images = tk.Label(btn_frame, text="0 immagini selezionate", fg="blue")
         self.lbl_images.pack(side=tk.LEFT)
 
@@ -117,14 +118,14 @@ class App(tk.Tk):
         csv_frame = tk.Frame(main_frame)
         csv_frame.pack(fill=tk.X, pady=10)
 
-        btn_csv = tk.Button(
+        self.btn_csv = tk.Button(
             csv_frame,
             text="📊 Seleziona CSV Ground Truth",
             command=self.select_csv,
             width=25,
         )
 
-        btn_csv.pack(side=tk.LEFT, padx=5)
+        self.btn_csv.pack(side=tk.LEFT, padx=5)
         self.lbl_csv_status = tk.Label(csv_frame, text="Nessun CSV", fg="gray")
         self.lbl_csv_status.pack(side=tk.LEFT)
 
@@ -149,7 +150,11 @@ class App(tk.Tk):
         # --- TAB RISULTATI ---
         self.setup_results_tab()
 
-    def update_models(self, provider):
+    def update_models(self, provider: str) -> None:
+        # A prefilled key follows the provider; a key the operator typed stays.
+        if self.api_key.get() == self._prefilled_key:
+            self._prefilled_key = resolve_api_key(provider)
+            self.api_key.set(self._prefilled_key)
         models = PROVIDER_MODELS.get(provider, [])
         self.model_choice.set(models[0] if models else "")
         menu = self.model_menu["menu"]
@@ -219,10 +224,11 @@ class App(tk.Tk):
         self.log("3. Premi Avvia Estrazione per iniziare il processo.")
         self.log("4. 'Completato: <screen>' indica una schermata processata correttamente.")
         self.log("5. 'Errore su <screen>: ...' indica un problema su una schermata specifica.")
-        self.log("6. A fine processo vengono salvati JSON, CSV e report di confronto se il CSV è presente.")
+        self.log("6. A fine processo vengono salvati JSON, CSV e report di confronto se il CSV è presente,")
+        self.log(f"   in una nuova cartella per ogni elaborazione sotto {OUTPUT_ROOT}.")
         self.log("-" * 60)
 
-    def start_extraction(self):
+    def start_extraction(self) -> None:
         if not self.api_key.get():
             messagebox.showerror("Errore", "Inserisci la API Key!")
             return
@@ -230,71 +236,49 @@ class App(tk.Tk):
             messagebox.showerror("Errore", "Seleziona almeno un'immagine!")
             return
 
-        self.btn_run.config(state=tk.DISABLED)
+        # Read the selection here, on the Tk thread: the worker sees only this
+        # snapshot, never the widgets.
+        request = RunRequest(
+            image_paths=tuple(self.image_paths),
+            csv_path=self.csv_path.get(),
+            provider=self.provider_choice.get(),
+            model=self.model_choice.get(),
+            api_key=self.api_key.get(),
+        )
+        self._set_running(True)
         self.log_area.delete(1.0, tk.END)
         self.show_log_guide()
 
-        thread = threading.Thread(target=self.run_process)
+        thread = threading.Thread(target=self.run_process, args=(request,))
         thread.start()
 
-    def run_process(self):
+    def _set_running(self, running: bool) -> None:
+        state = tk.DISABLED if running else tk.NORMAL
+        for button in (self.btn_run, self.btn_images, self.btn_csv):
+            button.config(state=state)
+
+    def run_process(self, request: RunRequest) -> None:
+        """Worker thread: runs the snapshot and hands every widget update to the Tk thread."""
+        def log(message: str) -> None:
+            self.after(0, self.log, message)
+
         try:
-            self.log(f"Inizio elaborazione di {len(self.image_paths)} immagini...")
-
-            def _on_complete(sid, res):
-                self.log(f"Completato: {sid}")
-
-            def _on_error(sid, err):
-                self.log(f"Errore su {sid}: {err}")
-
-            outputs = run_extraction_batch(
-                self.image_paths,
-                api_key=self.api_key.get(),
-                provider_name=self.provider_choice.get(),
-                model_main=self.model_choice.get(),
-                parallel=True,
-                max_workers=min(len(self.image_paths), 12),
-                on_complete=_on_complete,
-                on_error=_on_error
-            )
-
-            # Salvataggio risultati
-            out_json = "poc_outputs_gui.json"
-            out_csv = "poc_results_gui.csv"
-
-            with open(out_json, "w", encoding="utf-8") as f:
-                json.dump(outputs, f, indent=2, ensure_ascii=False)
-
-            export_to_csv(outputs, out_csv)
-
-            self.log(f"Risultati JSON salvati in {out_json}")
-            self.log(f"Risultati CSV salvati in {out_csv}")
-
-            # Confronto con GT
-            metrics = None
-            if self.csv_path.get():
-                self.log("Caricamento Ground Truth...")
-                gt = load_ground_truth(self.csv_path.get())
-                metrics = eval_outputs(outputs, gt)
-                self.log(
-                    "Valutazione completata. "
-                    f"Accuratezza (Filtered): {metrics.get('acc_filt', 0):.2%}"
-                )
-
-
-                report_path = "poc_debug_gui.csv"
-                build_debug_report(outputs, gt, report_path)
-                self.log(f"Report di confronto salvato in {report_path}")
-
-            self.log("PROCESSO COMPLETATO!")
-            self.after(0, lambda: self.display_results(outputs, metrics))
-            messagebox.showinfo("Successo", "Estrazione completata!")
-
+            result = run_request(request, OUTPUT_ROOT, log)
         except Exception as e:
-            self.log(f"ERRORE GENERALE: {str(e)}")
-            messagebox.showerror("Errore", f"Si è verificato un errore: {str(e)}")
-        finally:
-            self.btn_run.config(state=tk.NORMAL)
+            log(f"ERRORE GENERALE: {str(e)}")
+            self.after(0, self._fail_run, str(e))
+        else:
+            log("PROCESSO COMPLETATO!")
+            self.after(0, self._finish_run, result)
+
+    def _finish_run(self, result: RunResult) -> None:
+        self._set_running(False)
+        self.display_results(result.outputs, result.metrics)
+        messagebox.showinfo("Successo", "Estrazione completata!")
+
+    def _fail_run(self, message: str) -> None:
+        self._set_running(False)
+        messagebox.showerror("Errore", f"Si è verificato un errore: {message}")
 
     def display_results(self, outputs, metrics=None):
         self.summary_text.delete(1.0, tk.END)

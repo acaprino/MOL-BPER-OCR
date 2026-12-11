@@ -35,6 +35,14 @@ if sys.argv[1] == "widgets":
             menu = app.model_menu["menu"]
             result["model_options"] = [menu.entrycget(index, "label")
                                        for index in range(menu.index("end") + 1)]
+            result["api_key"] = app.api_key.get()
+            result["api_keys_after_switches"] = []
+            for provider in ("openai", "gemini"):
+                app.update_models(provider)
+                result["api_keys_after_switches"].append(app.api_key.get())
+            app.api_key.set("typed-key")
+            app.update_models("openai")
+            result["typed_key_after_switch"] = app.api_key.get()
         finally:
             app.destroy()
 print(json.dumps(result))
@@ -82,7 +90,8 @@ def test_dotenv_config_is_loaded_before_extraction(tmp_path: Path) -> None:
 @pytest.fixture(scope="module")
 def configured_gui(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     directory = tmp_path_factory.mktemp("gemini-gui")
-    return _startup_config(directory, "LLM_PROVIDER=gemini\nLLM_MODEL=gemini-2.0-flash\n",
+    return _startup_config(directory, "LLM_PROVIDER=gemini\nLLM_MODEL=gemini-2.0-flash\n"
+                           "GEMINI_API_KEY=gem-key\nOPENAI_API_KEY=oa-key\n",
                            widgets=True)
 
 
@@ -97,6 +106,18 @@ def test_initial_model_uses_effective_configuration(configured_gui: dict[str, An
 def test_initial_model_menu_lists_the_selected_provider(configured_gui: dict[str, Any]) -> None:
     assert "gemini-2.0-flash" in configured_gui["model_options"]
     assert "gpt-4o" not in configured_gui["model_options"]
+
+
+def test_initial_api_key_uses_the_configured_provider_key(configured_gui: dict[str, Any]) -> None:
+    assert configured_gui["api_key"] == "gem-key"
+
+
+def test_provider_change_replaces_the_prefilled_api_key(configured_gui: dict[str, Any]) -> None:
+    assert configured_gui["api_keys_after_switches"] == ["oa-key", "gem-key"]
+
+
+def test_provider_change_keeps_a_typed_api_key(configured_gui: dict[str, Any]) -> None:
+    assert configured_gui["typed_key_after_switch"] == "typed-key"
 
 
 def test_custom_configured_model_survives_menu_creation(tmp_path: Path) -> None:

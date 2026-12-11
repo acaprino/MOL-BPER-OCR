@@ -18,6 +18,29 @@ _LEGACY_KEY_VARS = {
 }
 
 
+def resolve_api_key(provider_name: str, api_key: Optional[str] = None) -> str:
+    """Return the API key for a provider, or "" when none is set.
+
+    Order: the explicit key, LLM_API_KEY, then the provider's legacy variable
+    (OPENAI_API_KEY or GEMINI_API_KEY). An empty value counts as unset. The CLI
+    (through create_chat_model) and the Tkinter GUI prefill both read it here.
+    """
+    key = (api_key or os.getenv("LLM_API_KEY") or "").strip()
+    if key:
+        return key
+    legacy_var = _LEGACY_KEY_VARS.get(provider_name.strip().lower())
+    if not legacy_var:
+        return ""
+    key = (os.getenv(legacy_var) or "").strip()
+    if key:
+        warnings.warn(
+            f"{legacy_var} is deprecated. Use LLM_API_KEY instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+    return key
+
+
 def create_chat_model(
     provider_name: str,
     *,
@@ -35,17 +58,7 @@ def create_chat_model(
     provider = provider_name.strip().lower()
     model = model.strip()
 
-    key = (api_key or os.getenv("LLM_API_KEY") or "").strip()
-    if not key:
-        legacy_var = _LEGACY_KEY_VARS.get(provider)
-        if legacy_var:
-            key = (os.getenv(legacy_var) or "").strip()
-            if key:
-                warnings.warn(
-                    f"{legacy_var} is deprecated. Use LLM_API_KEY instead.",
-                    DeprecationWarning,
-                    stacklevel=2,
-                )
+    key = resolve_api_key(provider, api_key)
     if not key:
         raise ValueError(
             "API key required. Set LLM_API_KEY env var or pass api_key=."
