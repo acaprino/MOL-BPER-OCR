@@ -519,6 +519,26 @@ def test_a_partial_export_states_its_pending_readings_inside_the_workbook(tmp_pa
         client.shutdown()
 
 
+def test_the_session_export_refuses_pending_readings(tmp_path: Path) -> None:
+    app = _app()
+    pipeline = ControlledPipeline({"first": {"ndg": _field("123")}, "second": {"ndg": _field("456")}})
+    client = lec.LocalExtractionClient(pipeline=pipeline)
+    try:
+        job = client.start_job()
+        client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="first")
+        client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="second")
+        pipeline.release["first"].set()
+        _wait_for(lambda: client.get_results(job), app)
+        output = tmp_path / "sessione.xlsx"
+
+        with pytest.raises(lec.ExportPendingError):
+            client.export_workbook_with_status(job, str(output))
+        assert not output.exists()
+    finally:
+        pipeline.release_all()
+        client.shutdown()
+
+
 def test_a_complete_export_holds_only_the_data_sheet(tmp_path: Path) -> None:
     app = _app()
     client, job = _client_with_practice(app)

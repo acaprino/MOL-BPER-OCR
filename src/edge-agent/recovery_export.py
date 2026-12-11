@@ -28,7 +28,7 @@ def _export_session(client: LocalExtractionClient, job: str, index: int, destina
     if legacy:
         suffix = "-PARZIALE" if state == "PARZIALE" else ""
         workbook = destination / f"sessione-{index:03}{suffix}.xlsx"
-        count = client.export_workbook(job, str(workbook))
+        count = client.export_workbook(job, str(workbook), allow_pending=True)
         report.write(f"Pratiche senza numero PEF esportate: {count} ({workbook.name})\n")
 
 

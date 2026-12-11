@@ -20,7 +20,7 @@ import sys
 import threading
 from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, Protocol, Union
 
@@ -42,9 +42,8 @@ from practice_consolidation import CORRECTABLE_KEYS, PracticeRecord
 LEDGER_PREFIX = "practice/"
 KIND_COMPLETE = "completo"
 KIND_EMERGENCY = "parziale-emergenza"
-# A partial version from the GUI, only with the operator's reason (final specification, ADR 0057).
+# A partial version from the GUI, written only between ADR 0057 and ADR 0058: still read, never written.
 KIND_PARTIAL = "parziale"
-PARTIAL_REASON_PREFIX = "Motivo dell'export parziale: "
 OUTCOME_WRITTEN = "scritta"
 OUTCOME_FAILED = "non riuscita"
 OUTCOME_UNRECORDED = "esito non registrato"
@@ -850,14 +849,12 @@ def field_changes(
 
 
 def practice_file_name(number: str, version: int | None, *, partial: bool, at: datetime | None = None) -> str:
-    """pratica-31_v3.xlsx, pratica-31_v3-PARZIALE.xlsx, or pratica-31_non-registrata_<local time>-PARZIALE.xlsx."""
+    """pratica-31_v3.xlsx, pratica-31_non-registrata_<local time>.xlsx, or the emergency -PARZIALE form of either."""
     _checked_number(number)
-    if version is None:
-        if not partial:
-            raise ValueError("Una copia non registrata è sempre parziale.")
-        moment = (at or datetime.now(timezone.utc)).astimezone()
-        return f"pratica-{number}_non-registrata_{moment:%Y%m%d-%H%M%S}-{PARTIAL_KEYWORD}.xlsx"
     suffix = f"-{PARTIAL_KEYWORD}" if partial else ""
+    if version is None:
+        moment = (at or datetime.now(timezone.utc)).astimezone()
+        return f"pratica-{number}_non-registrata_{moment:%Y%m%d-%H%M%S}{suffix}.xlsx"
     return f"pratica-{number}_v{_integer(version, 1, 'versione')}{suffix}.xlsx"
 
 
@@ -890,6 +887,11 @@ class PracticeExportStatus:
     @property
     def complete(self) -> bool:
         return not self.blocker_lines()
+
+    @property
+    def complete_but_unrecordable(self) -> bool:
+        """Complete except that the store cannot record a version: only an unregistered copy can leave."""
+        return self.store_problem and replace(self, store_problem=False).complete
 
     def blocker_lines(self, *, identifiers: bool = True) -> tuple[str, ...]:
         """Italian reasons the complete export is refused; without identifiers no NDG is named."""

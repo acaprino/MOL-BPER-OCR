@@ -6,6 +6,7 @@ dialogs (the operator's boundary) and, where named, the store's disk commit are 
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -113,7 +114,7 @@ def test_incomplete_practice_is_refused_with_its_missing_views(harness: Harness,
     harness.run()
 
     [(text, _)] = harness.dialogs.boxes
-    assert "La pratica 31 non può essere esportata come completa:" in text
+    assert "La pratica 31 non è ancora completa e resta in lavorazione:" in text
     assert "Viste obbligatorie da acquisire:" in text
     assert harness.dialogs.folders == [] and list(out.iterdir()) == []
 
@@ -163,7 +164,7 @@ def test_store_problem_offers_unregistered_copy(harness: Harness, monkeypatch: p
     harness.run()
 
     [(_, labels)] = harness.dialogs.boxes
-    assert "Salva copia non registrata…" in labels and "Esporta parziale…" not in labels
+    assert "Salva copia non registrata…" in labels
 
 
 def test_unregistered_copy_is_written_without_a_version(harness: Harness, out: Path,
@@ -178,64 +179,44 @@ def test_unregistered_copy_is_written_without_a_version(harness: Harness, out: P
     harness.run()
 
     [written] = list(out.iterdir())
-    assert written.name.startswith("pratica-31_non-registrata_") and written.name.endswith("-PARZIALE.xlsx")
+    assert re.fullmatch(r"pratica-31_non-registrata_\d{8}-\d{6}\.xlsx", written.name)
     assert harness.dialogs.messages[-1][1] == "Copia non registrata salvata"
 
 
+def test_store_problem_offers_no_copy_of_an_incomplete_practice(harness: Harness,
+                                                               monkeypatch: pytest.MonkeyPatch) -> None:
+    job = harness.client.start_job()
+    capture(harness.client, harness.reader, job, (NOTES,))
+    monkeypatch.setattr(RecoveryStore, "commit", _full_disk)
+    with pytest.raises(OSError):
+        harness.client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    harness.run()
+
+    [(_, labels)] = harness.dialogs.boxes
+    assert "Salva copia non registrata…" not in labels
+
+
 # ============================================================
-# The partial export from the GUI (final specification, point D)
+# No partial export: an incomplete practice stays in progress (ADR 0058)
 # ============================================================
 
 
-def test_partial_export_asks_for_a_reason(harness: Harness) -> None:
+def test_incomplete_practice_offers_no_partial_export(harness: Harness) -> None:
     capture(harness.client, harness.reader, harness.client.start_job(), (NOTES,))
-    harness.dialogs.answers = ["Esporta parziale"]
 
     harness.run()
 
-    assert harness.reasons == [("Esporta parziale", "Perché esporti la pratica 31 incompleta?")]
+    [(_, labels)] = harness.dialogs.boxes
+    assert [label for label in labels if "parzial" in label.lower()] == []
 
 
-def test_partial_export_writes_a_partial_version(harness: Harness, out: Path) -> None:
+def test_incomplete_practice_writes_no_file(harness: Harness, out: Path) -> None:
     capture(harness.client, harness.reader, harness.client.start_job(), (NOTES,))
-    harness.dialogs.answers = ["Esporta parziale"]
-
-    harness.run()
-
-    assert harness.dialogs.folders == ["Cartella per pratica-31_v1-PARZIALE.xlsx"]
-    assert [(entry.version, entry.kind) for entry in harness.client.practice_history(NUMBER).exports] == [
-        (1, "parziale")]
-
-
-def test_partial_export_writes_its_reason_in_the_workbook(harness: Harness, out: Path) -> None:
-    capture(harness.client, harness.reader, harness.client.start_job(), (NOTES,))
-    harness.dialogs.answers = ["Esporta parziale"]
-
-    harness.run()
-
-    book = load_workbook(out / "pratica-31_v1-PARZIALE.xlsx")
-    try:
-        cells = [str(cell) for row in book["Stato export"].values for cell in row if cell is not None]
-    finally:
-        book.close()
-    assert any("Motivo dell'export parziale: Motivo indicato dal test" in cell for cell in cells)
-
-
-def test_partial_export_without_a_reason_writes_nothing(harness: Harness, out: Path) -> None:
-    capture(harness.client, harness.reader, harness.client.start_job(), (NOTES,))
-    harness.export.reason_prompt = lambda *_args: None
-    harness.dialogs.answers = ["Esporta parziale"]
 
     harness.run()
 
     assert list(out.iterdir()) == [] and harness.client.practice_history(NUMBER).exports == ()
-
-
-def test_blank_partial_reason_is_refused_by_the_client(harness: Harness, out: Path) -> None:
-    capture(harness.client, harness.reader, harness.client.start_job(), (NOTES,))
-
-    with pytest.raises(ValueError, match="motivo dell'export parziale"):
-        harness.client.export_practice(NUMBER, out, partial_reason="   ")
 
 
 # ============================================================

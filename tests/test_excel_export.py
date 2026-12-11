@@ -468,9 +468,17 @@ def test_notice_details_keep_the_missing_views_table(tmp_path: Path) -> None:
 
 
 def test_unregistered_copy_is_marked_in_status_sheet(tmp_path: Path) -> None:
-    path = tmp_path / "pratica-31_non-registrata_20261211-160212-PARZIALE.xlsx"
+    path = tmp_path / "pratica-31_non-registrata_20261211-160212.xlsx"
     write_workbook(consolidate([_frame("12345")]), build_columns(), str(path), ExportNotice(unregistered=True),
                    overwrite=False)
+
+    assert "Excel NON REGISTRATA" in _status_cells(path)
+
+
+def test_incomplete_unregistered_copy_is_marked_partial_too(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_non-registrata_20261211-160212-PARZIALE.xlsx"
+    write_workbook(consolidate([_frame("12345")]), build_columns(), str(path),
+                   ExportNotice(pending=1, unregistered=True), overwrite=False)
 
     assert "Excel PARZIALE / NON REGISTRATA" in _status_cells(path)
 

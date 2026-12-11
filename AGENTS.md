@@ -368,8 +368,9 @@ downstream effects.
       applies edits keyed by `pef:<practice number>` (legacy records use the normalized NDG) after the frame merge (the operator wins and a later
       frame cannot undo it; `pick_best()` stays the frame-merge rule, applied per subject for the subject rows). `LocalExtractionClient`
       owns them, the shared column labels and the export paths of both tabs: `export_practice()` for a PEF
-      practice (one versioned `pratica-N_vK.xlsx`, refused while the practice is incomplete unless the operator
-      gives a partial reason, ADR 0056) and `export_workbook()` for rows without a PEF number. Corrections of a
+      practice (one versioned `pratica-N_vK.xlsx`, refused while the practice is incomplete: the GUI has no
+      partial export, ADR 0058) and `export_workbook()` for rows without a PEF number, refused while readings are
+      pending or to review. Corrections of a
       PEF practice are ledger entries: the latest wins across sessions. The NDG and records without one are not correctable. The GUI commits accepted captures, results, edits, drafts and navigation decisions to an encrypted local recovery store with a transactional replica. Successful extraction replaces the saved pixels. Resume pending slots with their original sequence numbers. See [ADR 0039](docs/adr/0039-recupero-sessioni.md).
     - **Ledger, versions and operator (ADR 0057).** Every grab `gN`, correction, session exclusion,
       version `vN` with its outcome and file SHA-256, restore and unregistered copy is an entry

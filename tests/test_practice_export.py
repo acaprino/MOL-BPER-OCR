@@ -896,6 +896,47 @@ def test_unregistered_copy_is_offered_when_the_store_breaks(client: lec.LocalExt
         book.close()
 
 
+def test_unregistered_copy_of_a_complete_practice_is_not_marked_partial(
+        client: lec.LocalExtractionClient, reader: PracticeReader, out: Path,
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+
+    def full_disk(self: RecoveryStore, changes: Any) -> None:
+        raise OSError("disco pieno")
+
+    monkeypatch.setattr(RecoveryStore, "commit", full_disk)
+    with pytest.raises(OSError):
+        client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    path = client.export_unregistered_copy(NUMBER, out)
+    book = load_workbook(path)
+    try:
+        cells = [str(cell) for row in book["Stato export"].values for cell in row if cell is not None]
+        assert ("PARZIALE" not in path.name, "PARZIALE" in (book.properties.keywords or "")) == (True, False)
+        assert not [cell for cell in cells if "PARZIALE" in cell or "non essere complete" in cell]
+    finally:
+        book.close()
+
+
+def test_unregistered_copy_refuses_an_incomplete_practice(client: lec.LocalExtractionClient,
+                                                          reader: PracticeReader, out: Path,
+                                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    job = client.start_job()
+    capture(client, reader, job, (NOTES,))
+
+    def full_disk(self: RecoveryStore, changes: Any) -> None:
+        raise OSError("disco pieno")
+
+    monkeypatch.setattr(RecoveryStore, "commit", full_disk)
+    with pytest.raises(OSError):
+        client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    with pytest.raises(lec.PracticeExportBlocked):
+        client.export_unregistered_copy(NUMBER, out)
+    assert list(out.iterdir()) == []
+
+
 def test_store_problem_blocks_the_complete_export(client: lec.LocalExtractionClient, reader: PracticeReader,
                                                   monkeypatch: pytest.MonkeyPatch) -> None:
     job = client.start_job()

@@ -354,9 +354,9 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 ### Passo 6: revisione finale ed esportazione Excel (`.xlsx`)
 1. Riapri la finestra dell'Edge Agent, premi **`Ferma`** (`F9`) se hai concluso le pratiche della sessione, e controlla in alto che il contatore indichi tutti i fotogrammi elaborati (es. `6 elaborati su 6`).
 2. Passa alla scheda **`Dati estratti`**: verifica i valori della pratica ed eventualmente correggi qualsiasi cella con un doppio clic + `Invio`.
-3. Premi **`Esporta Excel`** (`Ctrl+E`):
-   - Se tutte le 5 viste obbligatorie sono state acquisite e non ci sono letture in sospeso, si apre subito la finestra di salvataggio Windows con il nome file precompilato `pratiche_AAAAMMGG_HHMM.xlsx`.
-   - Se mancano viste obbligatorie o ci sono letture in coda/da verificare, una finestra di riepilogo ti elenca esattamente quali viste mancano per ciascuna pratica e ti permette di scegliere **`Torna ai dati`** (per completarle) oppure **`Continua al salvataggio` / `Esporta parziale`**.
+3. Premi **`Esporta pratica N`** (`Ctrl+E`; per le righe senza numero PEF il pulsante è **`Esporta Excel`**):
+   - Se la pratica è completa (viste obbligatorie acquisite o dichiarate non disponibili, nessuna lettura in sospeso o da verificare), scegli la cartella e l'agent salva `pratica-N_vK.xlsx`.
+   - Se la pratica non è completa, la finestra **`Pratica non completa`** elenca cosa manca e non salva nulla. Puoi dichiarare una vista non disponibile o escludere una sessione, con un motivo. Non esiste un export parziale: la pratica resta in lavorazione e la riprendi quando vuoi, anche in un'altra sessione.
 4. Il file `.xlsx` generato (foglio **`Dati Estratti`**) contiene:
    - doppia riga di intestazione colorata (gruppo pagina in riga 1 + nome campo in riga 2, con filtro automatico attivo sulla riga 2);
    - una riga per pratica sulle 45 colonne canoniche, con le prime due colonne (`NDG` e `DENOMINAZIONE`) e le due righe di intestazione bloccate per lo scorrimento in Excel, e il numero pratica annotato come commento sulla cella `NDG`;
@@ -414,7 +414,7 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 
 #### 5. Prima dell'export compare l'avviso «Letture da verificare»
 - **Causa:** nella sessione è rimasta almeno una cattura con stato `Conflitto · pratica diversa allo scatto`, `Letta · pratica da associare`, `Letta · da riacquisire`, `Lettura incompleta · da riacquisire`, `Lettura fallita` o `Tempo di lettura scaduto`.
-- **Soluzione:** apri la scheda **`Coda`**, spunta **`Mostra solo da verificare`**, seleziona la riga segnalata e segui l'azione indicata in basso: puoi tornare sulla pagina in PEF per riacquisirla (sostituendo in automatico quella fallita) oppure cliccare **`Escludi questa lettura`** motivando l'esclusione. In alternativa puoi salvare subito i dati già validi cliccando **`Esporta parziale`**.
+- **Soluzione:** apri la scheda **`Coda`**, spunta **`Mostra solo da verificare`**, seleziona la riga segnalata e segui l'azione indicata in basso: puoi tornare sulla pagina in PEF per riacquisirla (sostituendo in automatico quella fallita) oppure cliccare **`Escludi questa lettura`** motivando l'esclusione. Finché la lettura resta da verificare, la pratica non si esporta.
 
 #### 6. Segnalare un'anomalia all'assistenza
 - Apri il pannello **Registro attività** in fondo alla scheda *Cattura* per leggere gli ultimi messaggi da riferire all'assistenza (se il supporto IT richiede il registro completo, nella cartella dell'applicazione si trova il file `edge-agent.log`).
