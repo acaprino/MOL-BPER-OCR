@@ -165,3 +165,7 @@ BPERCaptureWorker (QThread)
 ### Recovery of desktop sessions
 
 The GUI commits incoming pixels and sequence numbers before acknowledging a capture. A successful extraction replaces those pixels with the result. On restart the client replays unfinished frames and orders the durable results before consolidation. Corrections, uncommitted cell drafts and navigation decisions retain their session identity. [Operator recovery guide](recupero-sessioni.md)
+
+### Operator, practice export and versions
+
+At every launch, after the preflight and before the recovery store opens, `operator_dialog.ask_operator_name()` asks who is working; «Esci» quits. Each capture after the first asks again, and so does a second launch while the app is open. The client signs grabs, corrections, decisions and exports with that name. A PEF practice is consolidated across every session that read it: within a session `pick_best()` chooses each field, across sessions the most recent reading wins. «Esporta pratica N» writes `pratica-N_vK.xlsx` only when the practice is complete, otherwise the operator declares a view unavailable, excludes a session or exports a partial version, each with a reason. Every version, grab and decision is an entry of the practice's append-only, hash-chained ledger in the encrypted store. Rows without a PEF number keep the per-session workbook. [ADR 0056](adr/0056-export-per-pratica-tra-sessioni.md) · [ADR 0057](adr/0057-versioni-export-acquisizioni-operatore.md)

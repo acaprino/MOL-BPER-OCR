@@ -388,3 +388,41 @@ def test_copy_without_links_refuses_an_existing_destination(tmp_path: Path,
         publish_new_file(temporary, destination)
 
     assert destination.read_bytes() == b"delivered earlier"
+
+
+# ============================================================
+# The practice ledger is append-only (ADR 0057)
+# ============================================================
+
+
+def test_ledger_entry_cannot_be_replaced(tmp_path: Path) -> None:
+    store = RecoveryStore(tmp_path / "recovery", backup_directory=tmp_path / "backup")
+    try:
+        store.commit({"practice/31/000000": b"prima"})
+        with pytest.raises(RecoveryError):
+            store.commit({"practice/31/000000": b"sostituita"})
+        assert store.read("practice/31/000000") == b"prima"
+    finally:
+        store.close()
+
+
+def test_ledger_entry_cannot_be_deleted(tmp_path: Path) -> None:
+    store = RecoveryStore(tmp_path / "recovery", backup_directory=tmp_path / "backup")
+    try:
+        store.commit({"practice/31/000000": b"prima"})
+        with pytest.raises(RecoveryError):
+            store.delete("practice/31/000000")
+        assert store.read("practice/31/000000") == b"prima"
+    finally:
+        store.close()
+
+
+def test_refused_ledger_replacement_writes_nothing_else(tmp_path: Path) -> None:
+    store = RecoveryStore(tmp_path / "recovery", backup_directory=tmp_path / "backup")
+    try:
+        store.commit({"practice/31/000000": b"prima"})
+        with pytest.raises(RecoveryError):
+            store.commit({"session/a": b"altro", "practice/31/000000": b"sostituita"})
+        assert "session/a" not in store.keys()
+    finally:
+        store.close()

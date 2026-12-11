@@ -945,3 +945,201 @@ def test_session_store_record_keeps_the_operator(clients: Clients, reader: Pract
         store.close()
 
     assert (record["v"], record["ordinal"], record["operator"]) == (2, 1, OPERATOR)
+
+
+# ============================================================
+# Across sessions the most recent reading wins (final specification, point 4)
+# ============================================================
+
+
+def test_later_session_value_wins_over_an_equally_confident_older_one(client: lec.LocalExtractionClient,
+                                                                       reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, (SEARCH,), tipo="Tipo letto nella prima sessione")
+    capture(client, reader, second, (SEARCH,), tipo="Tipo letto nella seconda sessione")
+
+    assert client.practice_record(NUMBER).fields["tipo"]["value"] == "Tipo letto nella seconda sessione"
+
+
+def test_older_session_value_stays_when_the_later_one_does_not_read_the_field(
+        client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, (NOTES,), note_della_richiesta="Nota della prima sessione")
+    capture(client, reader, second, (SEARCH,))
+
+    assert client.practice_record(NUMBER).fields["note_della_richiesta"]["value"] == "Nota della prima sessione"
+
+
+def test_reading_in_a_resumed_older_session_wins_when_it_is_the_most_recent(
+        client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, second, (SEARCH,), tipo="Tipo letto prima")
+    capture(client, reader, first, (SEARCH,), tipo="Tipo letto dopo, nella sessione ripresa")
+
+    assert client.practice_record(NUMBER).fields["tipo"]["value"] == "Tipo letto dopo, nella sessione ripresa"
+
+
+def test_later_reading_that_contradicts_a_correction_is_flagged(client: lec.LocalExtractionClient,
+                                                                 reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, (SEARCH,), tipo="Tipo letto")
+    client.set_correction(first, "pef:31", "tipo", "Tipo corretto")
+
+    capture(client, reader, second, (SEARCH,), tipo="Tipo letto di nuovo")
+
+    assert client.practice_export_status(NUMBER).contradicted == ("Tipo",)
+
+
+def test_correction_still_wins_over_a_contradicting_later_reading(client: lec.LocalExtractionClient,
+                                                                   reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, (SEARCH,), tipo="Tipo letto")
+    client.set_correction(first, "pef:31", "tipo", "Tipo corretto")
+
+    capture(client, reader, second, (SEARCH,), tipo="Tipo letto di nuovo")
+
+    assert client.practice_record(NUMBER).fields["tipo"]["value"] == "Tipo corretto"
+
+
+def test_later_reading_that_confirms_a_correction_is_not_flagged(client: lec.LocalExtractionClient,
+                                                                  reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, (SEARCH,), tipo="Tipo letto")
+    client.set_correction(first, "pef:31", "tipo", "Tipo corretto")
+
+    capture(client, reader, second, (SEARCH,), tipo="Tipo  corretto")
+
+    assert client.practice_export_status(NUMBER).contradicted == ()
+
+
+def test_reading_before_the_correction_is_not_a_contradiction(client: lec.LocalExtractionClient,
+                                                              reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job, (SEARCH,), tipo="Tipo letto")
+
+    client.set_correction(job, "pef:31", "tipo", "Tipo corretto")
+
+    assert client.practice_export_status(NUMBER).contradicted == ()
+
+
+def test_contradiction_is_an_info_line_of_the_export_status(client: lec.LocalExtractionClient,
+                                                            reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, (SEARCH,), tipo="Tipo letto")
+    client.set_correction(first, "pef:31", "tipo", "Tipo corretto")
+    capture(client, reader, second, (SEARCH,), tipo="Tipo letto di nuovo")
+
+    assert client.practice_export_status(NUMBER).info_lines() == (
+        "Letture successive diverse dalla correzione dell'operatore: Tipo. Verifica i valori.",)
+
+
+# ============================================================
+# Each version records its export id, its archive and the SHA-256 of its file (ADR 0057)
+# ============================================================
+
+
+def test_written_version_records_the_sha256_of_its_file(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                        out: Path) -> None:
+    import hashlib
+
+    capture(client, reader, client.start_job())
+    path = client.export_practice(NUMBER, out).path
+
+    [entry] = client.practice_history(NUMBER).exports
+
+    assert entry.sha256 == hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_each_version_has_its_own_export_id(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                            out: Path) -> None:
+    capture(client, reader, client.start_job())
+    client.export_practice(NUMBER, out)
+    client.export_practice(NUMBER, out)
+
+    first, second = client.practice_history(NUMBER).exports
+
+    assert first.export_id and second.export_id and first.export_id != second.export_id
+
+
+def test_workbook_names_its_export_and_archive(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                               out: Path) -> None:
+    capture(client, reader, client.start_job())
+    path = client.export_practice(NUMBER, out).path
+    [entry] = client.practice_history(NUMBER).exports
+
+    book = load_workbook(path)
+    try:
+        category = book.properties.category
+    finally:
+        book.close()
+
+    assert category == f"export {entry.export_id} · archivio {client._store.identity}"
+
+
+def test_versioni_sheet_lists_no_intermediate_correction(client: lec.LocalExtractionClient,
+                                                         reader: PracticeReader, out: Path) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    client.set_correction(job, "pef:31", "tipo", "Valore intermedio")
+    client.set_correction(job, "pef:31", "tipo", "Valore finale")
+
+    path = client.export_practice(NUMBER, out).path
+
+    book = load_workbook(path)
+    try:
+        cells = {str(cell) for row in book["Versioni"].values for cell in row if cell is not None}
+    finally:
+        book.close()
+    assert "Valore intermedio" not in cells
+
+
+# ============================================================
+# A copy written while the store failed is recorded at the next start (ADR 0057)
+# ============================================================
+
+
+def _unregistered_copy(clients: Clients, reader: PracticeReader, out: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    job = clients.current.start_job()
+    capture(clients.current, reader, job)
+
+    def full_disk(self: RecoveryStore, changes: Any) -> None:
+        raise OSError("disco pieno")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(RecoveryStore, "commit", full_disk)
+        with pytest.raises(OSError):
+            clients.current.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+        return clients.current.export_unregistered_copy(NUMBER, out)
+
+
+def test_unregistered_copy_is_recorded_at_the_next_start(clients: Clients, reader: PracticeReader, out: Path,
+                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    import hashlib
+
+    path = _unregistered_copy(clients, reader, out, monkeypatch)
+
+    reopened = clients.reopen()
+
+    [entry] = [item for item in reopened.practice_history(NUMBER).decisions if item.subject == path.name]
+    assert (entry.decision, entry.operator) == ("Copia scritta senza versione, registrata al riavvio", OPERATOR)
+    event = next(event for event in reopened._ledgers[NUMBER].events if getattr(event, "file", None) == path.name)
+    assert event.sha256 == hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_unregistered_copy_memo_has_no_field_values(clients: Clients, reader: PracticeReader, out: Path,
+                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    _unregistered_copy(clients, reader, out, monkeypatch)
+
+    [memo] = (clients.recovery / lec.UNREGISTERED_MEMOS).glob("*.json")
+
+    assert set(json.loads(memo.read_text(encoding="utf-8"))) == {"number", "file", "written_at", "sha256", "operator"}
+
+
+def test_unregistered_copy_is_recorded_once(clients: Clients, reader: PracticeReader, out: Path,
+                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    path = _unregistered_copy(clients, reader, out, monkeypatch)
+    clients.reopen()
+
+    reopened = clients.reopen()
+
+    assert len([item for item in reopened.practice_history(NUMBER).decisions if item.subject == path.name]) == 1

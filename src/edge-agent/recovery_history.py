@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from contextlib import closing
 from datetime import datetime, timezone
+import json
 import logging
 import os
 from pathlib import Path
@@ -116,8 +117,13 @@ def create_snapshot(primary_path: Path, replica_directory: Path, *,
         return final
 
 
+# Left in a restored directory; the agent's next start writes a «ripristino» entry in the ledger
+# of every practice, signed by that start's operator, and removes it (ADR 0057).
+RESTORE_MARKER = "ripristino.json"
+
+
 def restore_snapshot(snapshot: Path, destination: Path) -> None:
-    """Validate a history in the current profile and publish it into a new directory."""
+    """Validate a history in the current profile and publish it into a new directory, marked as restored."""
     if os.path.lexists(destination):
         raise FileExistsError(destination)
     # Staging beside the destination permits an atomic directory rename.
@@ -125,6 +131,7 @@ def restore_snapshot(snapshot: Path, destination: Path) -> None:
         stage = Path(work) / "restored"
         stage.mkdir(mode=0o700)
         _copy_verified(snapshot / _DATABASE, stage)
+        (stage / RESTORE_MARKER).write_text(json.dumps({"snapshot": snapshot.name}), encoding="utf-8")
         if os.name == "nt":
             # Windows refuses to replace an existing directory.
             _replace_durably(stage, destination)

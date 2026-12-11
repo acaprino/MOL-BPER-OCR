@@ -31,7 +31,10 @@ class NavigationCard(Card):
         self.current = QtWidgets.QLabel(self)
         self.next_step = QtWidgets.QLabel(self)
         self.next_step.setObjectName("cardTitle")
-        for label in (self.current, self.next_step):
+        # The practice across sessions: where else it was read, what its complete export lacks.
+        self.practice_note = QtWidgets.QLabel(self)
+        self.practice_note.setProperty("muted", True)
+        for label in (self.current, self.next_step, self.practice_note):
             label.setTextFormat(QtCore.Qt.TextFormat.PlainText)
             label.setWordWrap(True)
             self.content.addWidget(label)
@@ -84,6 +87,14 @@ class NavigationCard(Card):
         action = progress.get("action") or ""
         self.next_step.setText(f"Prossima vista · {target}\n{action}".rstrip() if target else action)
         self.next_step.setVisible(bool(self.next_step.text()))
+        number = progress.get("screen_practice_number")
+        notes = []
+        if number and progress.get("other_sessions"):
+            notes.append(f"Pratica {number} presente anche in {', '.join(progress['other_sessions'])}")
+        if number and progress.get("practice_missing"):
+            notes.append(f"Per l'export completo mancano: {', '.join(progress['practice_missing'])}")
+        self.practice_note.setText("\n".join(notes))
+        self.practice_note.setVisible(bool(notes))
         coverage_ndg = progress.get("coverage_ndg") or ndg
         if progress and not coverage_ndg and self._ndg and not (
             progress.get("new_selection") or "decision_key" in progress

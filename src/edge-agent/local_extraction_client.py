@@ -46,17 +46,18 @@ from capture_navigation import (
 from excel_export import ColumnSpec, ExportNotice, build_columns, write_workbook
 from extraction_pool import DaemonThreadPool
 from extraction_service import ExtractionService, ImageReader, worker_limit
-from operator_identity import clean_operator_name, clean_text
+from operator_identity import clean_operator_name, clean_text, windows_account
 from page_registry import PageRegistry
 from practice_consolidation import (
     CORRECTABLE_KEYS, PracticeEngine, PracticeRecord, consolidate_practice, correction_key, has_content,
 )
 from practice_versions import (
-    KIND_COMPLETE, KIND_EMERGENCY, LEDGER_PREFIX, MIGRATION_SNAPSHOT_FAILED, OUTCOME_FAILED, OUTCOME_WRITTEN,
+    KIND_COMPLETE, KIND_EMERGENCY, KIND_PARTIAL, LEDGER_PREFIX, MIGRATION_SNAPSHOT_FAILED, OUTCOME_FAILED,
+    OUTCOME_WRITTEN, PARTIAL_REASON_PREFIX, clean_reason, contradicted_corrections,
     GrabSlot, Planned, PracticeExportStatus, PracticeHistory, PracticeLedger, PracticeSession, ReadingExclusion,
     SessionRef, UtcClock, ViewDecision, build_history, correction_log_line, effective_corrections,
     exclusion_log_line, grab_log_line, grab_outcome, migration_log_line, operator_log_line, outcome_log_line,
-    parse_ledger_key, parse_stamp, practice_file_name, practice_fingerprint, readmission_log_line,
+    parse_ledger_key, parse_stamp, practice_file_name, practice_fingerprint, readmission_log_line, restore_log_line,
     reservation_log_line, row_values, utc_text, version_sheet,
 )
 from screen_workflow import load_installed_workflow, missing_required_fields
@@ -259,22 +260,29 @@ class _Migration:
     grabs: int = 0
 
 
+# Memos of copies written while the store could not record a version (ADR 0057).
+UNREGISTERED_MEMOS = "export-non-registrati"
+
+
 def _session_ref(job: str, payload: Any) -> SessionRef:
     """A stored session record; the [ordinal, local time] shape predates the recorded operator."""
     if isinstance(payload, list) and len(payload) == 2:
         ordinal, timestamp = payload
         started = datetime.fromisoformat(timestamp).astimezone(timezone.utc)
-        operator = None
-    elif isinstance(payload, dict) and payload.get("v") == 2 and set(payload) == {"v", "ordinal", "started",
-                                                                                 "operator"}:
+        operator = account = None
+    elif isinstance(payload, dict) and payload.get("v") == 2 and set(payload) - {"account"} == {
+            "v", "ordinal", "started", "operator"}:
         ordinal, started, operator = payload["ordinal"], parse_stamp(payload["started"]), payload["operator"]
+        account = payload.get("account")
     else:
         raise ValueError("Formato della sessione non riconosciuto.")
     if isinstance(ordinal, bool) or not isinstance(ordinal, int) or ordinal < 1:
         raise ValueError("Numero della sessione non valido.")
     if operator is not None and not isinstance(operator, str):
         raise ValueError("Operatore della sessione non valido.")
-    return SessionRef(job, ordinal, started, operator)
+    if account is not None and not isinstance(account, str):
+        raise ValueError("Utente Windows della sessione non valido.")
+    return SessionRef(job, ordinal, started, operator, account)
 
 
 def _page_catalog() -> PageRegistry | None:
@@ -428,6 +436,7 @@ class LocalExtractionClient(QtCore.QObject):
         self._closed = False
         self._store = None
         self._history = None
+        self._recovery_dir = Path(recovery_dir) if recovery_dir is not None else None
         self.has_recovery = recovery_dir is not None
         self.recovered_jobs: tuple[str, ...] = ()
         self.recovered_from_backup = False
@@ -446,9 +455,68 @@ class LocalExtractionClient(QtCore.QObject):
                         on_error=self._report_history_warning,
                     )
                 self._recover_sessions()
+                if not export_only:
+                    self._record_restore(Path(recovery_dir))
+                    self._record_unregistered_copies(Path(recovery_dir) / UNREGISTERED_MEMOS)
             except Exception as exc:
                 self.shutdown()
                 raise OSError(f"Archivio delle sessioni non disponibile. {exc}") from exc
+
+    def _record_unregistered_copies(self, directory: Path) -> None:
+        """Copies written while the store failed: each memo becomes a ledger entry, then is removed."""
+        memos = sorted(directory.glob("*.json")) if directory.is_dir() else []
+        at = self._clock.stamp()
+        for memo in memos:
+            try:
+                data = json.loads(memo.read_text(encoding="utf-8"))
+                number = str(data["number"])
+                with self._lock:
+                    ledger = self._ledgers.get(number) or PracticeLedger(number)
+                plan = ledger.plan_unregistered(data["file"], data["written_at"], data["sha256"], at=at,
+                                                operator=data.get("operator"))
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                print(f"[VERSIONE] promemoria non leggibile {memo.name}: {type(exc).__name__}")
+                continue
+            try:
+                self._write_many(plan.changes)
+            except (OSError, RuntimeError) as exc:
+                print(f"[VERSIONE] copia non registrata ancora da registrare: {type(exc).__name__}")
+                return
+            with self._lock:
+                ledger.apply(plan)
+                self._ledgers.setdefault(number, ledger)
+            print(f"[VERSIONE] pratica {number} copia non registrata registrata al riavvio · {data['file']}")
+            memo.unlink()
+
+    def _record_restore(self, directory: Path) -> None:
+        """After --recovery-restore: a «ripristino» entry in every practice, signed by this start's operator."""
+        from recovery_history import RESTORE_MARKER
+
+        marker = directory / RESTORE_MARKER
+        if not marker.is_file():
+            return
+        try:
+            snapshot = json.loads(marker.read_text(encoding="utf-8"))["snapshot"]
+            if not isinstance(snapshot, str) or not snapshot.strip():
+                raise ValueError
+        except (OSError, ValueError, KeyError, TypeError):
+            snapshot = "non registrata"
+        at = self._clock.stamp()
+        numbers = set(self.practice_numbers())
+        with self._lock:
+            ledgers = [self._ledgers.get(number) or PracticeLedger(number)
+                       for number in sorted(numbers | set(self._ledgers), key=int)]
+        planned = [(ledger, ledger.plan_restore(snapshot, at=at, operator=self._operator)) for ledger in ledgers]
+        changes = {key: data for _, plan in planned for key, data in plan.changes.items()}
+        if changes:
+            self._write_many(changes)
+        with self._lock:
+            for ledger, plan in planned:
+                ledger.apply(plan)
+                self._ledgers.setdefault(plan.number, ledger)
+        for _, plan in planned:
+            print(restore_log_line(plan.number, plan.events[0]))
+        marker.unlink()
 
     def _recover_sessions(self) -> None:
         """Load ordered results and defer pending image decoding to the pool."""
@@ -676,18 +744,26 @@ class LocalExtractionClient(QtCore.QObject):
 
     @property
     def operator(self) -> str | None:
-        """The operator of this launch; None only for clients built without one (tests, legacy callers)."""
+        """The operator now at the workstation; None only for clients built without one or after a refused relaunch."""
         return self._operator
+
+    def set_operator(self, operator: str | None) -> None:
+        """«Cambia operatore» and the name asked before each capture: the next events are signed by it (ADR 0057)."""
+        name = clean_operator_name(operator) if operator is not None else None
+        with self._writer:
+            self._operator = name
+        print(operator_log_line(name) if name is not None else "[OPERATORE] non indicato")
 
     # ------------------------------------------------------------------ APIClient-compatible interface
 
     def _register_job_locked(self, job_id: str) -> None:
         if job_id not in self._sessions:
             ordinal, stamp = len(self._sessions) + 1, self._clock.stamp()
+            account = windows_account()
             self._write(f"session/{job_id}", json_bytes({"v": 2, "ordinal": ordinal, "started": stamp,
-                                                         "operator": self._operator}))
+                                                         "operator": self._operator, "account": account}))
             with self._lock:
-                self._sessions[job_id] = SessionRef(job_id, ordinal, parse_stamp(stamp), self._operator)
+                self._sessions[job_id] = SessionRef(job_id, ordinal, parse_stamp(stamp), self._operator, account)
 
     def start_job(self) -> str:
         """Generate a new local job ID.
@@ -1478,14 +1554,22 @@ class LocalExtractionClient(QtCore.QObject):
         """Let an excluded session contribute again (lead decision 2); returns the sessions contributing."""
         return self._decide_session(number, job, reason, readmit=True)
 
-    def export_practice(self, number: str, directory: Path | str, *, emergency: bool = False) -> PracticeExportReceipt:
+    def export_practice(self, number: str, directory: Path | str, *, emergency: bool = False,
+                        partial_reason: str | None = None) -> PracticeExportReceipt:
         """Write the next version of the practice: reserve it, write the file without overwriting, record the outcome.
 
         The ordinary export is refused (PracticeExportBlocked, nothing written) while the
         practice is not complete. The emergency export writes a partial version; when the
         store cannot record it, it writes an unregistered copy instead (version None).
+        `partial_reason` makes a partial version from the GUI: the reason is mandatory and is
+        recorded with the version and written in its Stato export sheet (ADR 0057).
         """
         directory = Path(directory)
+        try:
+            reason = clean_reason(partial_reason) if partial_reason is not None else None
+        except ValueError:
+            raise ValueError("Indica il motivo dell'export parziale.") from None
+        partial = emergency or reason is not None
         with self._writer:
             if self._closed:
                 raise RuntimeError("Extraction pool has stopped accepting frames")
@@ -1501,10 +1585,15 @@ class LocalExtractionClient(QtCore.QObject):
                 included = [(job, sequence) for job in contributing
                             for sequence, _ in self._absorbed[job].get(number, ())]
                 columns = build_columns(self._column_labels)
-            if not status.complete and not emergency:
+            if not status.complete and not partial:
+                raise PracticeExportBlocked(status)
+            if status.store_problem and not emergency:
                 raise PracticeExportBlocked(status)
             version = ledger.next_version()
-            name = practice_file_name(number, version, partial=emergency)
+            name = practice_file_name(number, version, partial=partial)
+            kind = KIND_EMERGENCY if emergency else KIND_PARTIAL if reason is not None else KIND_COMPLETE
+            blockers = (*status.blocker_lines(), *((PARTIAL_REASON_PREFIX + reason,) if reason else ())) \
+                if partial else ()
             if (directory / name).exists():
                 raise FileExistsError(errno.EEXIST, f"Nella cartella esiste già {name}.", str(directory / name))
             at = self._clock.stamp()
@@ -1513,11 +1602,12 @@ class LocalExtractionClient(QtCore.QObject):
             scratch.apply(grabs)
             row = row_values(record)
             reservation = scratch.plan_export(
-                kind=KIND_EMERGENCY if emergency else KIND_COMPLETE, file=name, row=row,
+                kind=kind, file=name, row=row,
                 labels={column.schema_key: column.label for column in columns},
                 fingerprint=practice_fingerprint(columns, row), sessions=sessions,
                 grabs={g for job, sequence in included if (g := scratch.grab_number(job, sequence)) is not None},
-                blockers=status.blocker_lines() if emergency else (), at=at, operator=self._operator,
+                blockers=blockers, at=at, operator=self._operator,
+                export_id=uuid.uuid4().hex, archive=self._archive_identity(),
             )
             try:
                 self._write_many({**grabs.changes, **reservation.changes})
@@ -1541,13 +1631,14 @@ class LocalExtractionClient(QtCore.QObject):
             path = self._write_unregistered(number, directory, record, columns)
             return PracticeExportReceipt(number, None, KIND_EMERGENCY, path, None, False)
         path = directory / name
-        notice = self._notice_for(status, unregistered=False) if emergency else None
+        notice = self._notice_for(status, unregistered=False, reason=reason) if partial else None
         try:
             write_workbook([record], columns, str(path), notice, version=sheet, overwrite=False)
         except Exception as exc:
             self._record_outcome(number, version, OUTCOME_FAILED, type(exc).__name__)
             raise
-        recorded = self._record_outcome(number, version, OUTCOME_WRITTEN, None)
+        recorded = self._record_outcome(number, version, OUTCOME_WRITTEN, None,
+                                        hashlib.sha256(path.read_bytes()).hexdigest())
         return PracticeExportReceipt(number, version, reservation.events[0].export_kind, path,
                                      reservation.events[0].identical_to, recorded)
 
@@ -1730,7 +1821,17 @@ class LocalExtractionClient(QtCore.QObject):
             declared_unavailable=declared,
             excluded_sessions=tuple((self._sessions[job], reason) for job, reason in excluded.items()
                                     if job in self._sessions),
+            contradicted=self._contradicted_locked(number, ledger, contributing),
         )
+
+    def _contradicted_locked(self, number: str, ledger: PracticeLedger | None,
+                             contributing: Sequence[str]) -> tuple[str, ...]:
+        if ledger is None or not ledger.correction_events():
+            return ()
+        readings = [(self._acquisition_stamp(row.get("_captured_at"), self._sessions[job]), row.get("fields") or {})
+                    for job in contributing for _, row in self._absorbed[job].get(number, ())]
+        labels = {column.schema_key: column.label for column in build_columns(self._column_labels)}
+        return tuple(labels.get(key, key) for key in contradicted_corrections(ledger.correction_events(), readings))
 
     def _practice_session_locked(self, number: str, job: str, excluded_reason: str | None) -> PracticeSession:
         absorbed = self._absorbed[job].get(number, [])
@@ -1891,13 +1992,20 @@ class LocalExtractionClient(QtCore.QObject):
             self.practices_updated.emit(holder)
         return contributing
 
-    def _record_outcome(self, number: str, version: int, status: str, error: str | None) -> bool:
-        """Commit whether the reserved version's file was written; False when the store refused it."""
+    def _archive_identity(self) -> str | None:
+        try:
+            return self._store.identity if self._store is not None else None
+        except Exception:
+            return None
+
+    def _record_outcome(self, number: str, version: int, status: str, error: str | None,
+                        sha256: str | None = None) -> bool:
+        """Commit whether the reserved version's file was written, with its SHA-256; False when the store refused it."""
         with self._writer:
             with self._lock:
                 ledger = self._ledgers[number]
             plan = ledger.plan_outcome(version, status=status, error=error, at=self._clock.stamp(),
-                                       operator=self._operator)
+                                       operator=self._operator, sha256=sha256)
             try:
                 self._write_many(plan.changes)
             except (OSError, RuntimeError):
@@ -1910,11 +2018,13 @@ class LocalExtractionClient(QtCore.QObject):
             self.practices_updated.emit(session)
         return True
 
-    def _notice_for(self, status: PracticeExportStatus, *, unregistered: bool) -> ExportNotice:
-        """The Stato export sheet of a partial file: counters, missing views and every other blocker."""
+    def _notice_for(self, status: PracticeExportStatus, *, unregistered: bool,
+                    reason: str | None = None) -> ExportNotice:
+        """The Stato export sheet of a partial file: counters, missing views, every other blocker and the reason."""
         others = dataclasses.replace(status, pending=0, unresolved=0, missing_views=())
         missing = ((status.number, status.missing_views),) if status.missing_views else ()
-        return ExportNotice(status.pending, status.unresolved, missing, details=others.blocker_lines(),
+        details = (*others.blocker_lines(), *((PARTIAL_REASON_PREFIX + reason,) if reason else ()))
+        return ExportNotice(status.pending, status.unresolved, missing, details=details,
                             unregistered=unregistered)
 
     def _write_unregistered(self, number: str, directory: Path, record: PracticeRecord,
@@ -1925,4 +2035,18 @@ class LocalExtractionClient(QtCore.QObject):
         path = directory / practice_file_name(number, None, partial=True, at=datetime.now(timezone.utc))
         write_workbook([record], columns, str(path), self._notice_for(status, unregistered=True), overwrite=False)
         print(f"[VERSIONE] pratica {number} copia non registrata · {path.name}")
+        self._remember_unregistered(number, path)
         return path
+
+    def _remember_unregistered(self, number: str, path: Path) -> None:
+        """A memo beside the store, without field values, recorded in the ledger at the next start."""
+        if self._recovery_dir is None:
+            return
+        memo = {"number": number, "file": path.name, "written_at": self._clock.stamp(),
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "operator": self._operator}
+        directory = self._recovery_dir / UNREGISTERED_MEMOS
+        try:
+            directory.mkdir(mode=0o700, exist_ok=True)
+            (directory / f"{uuid.uuid4().hex}.json").write_text(json.dumps(memo), encoding="utf-8")
+        except OSError as exc:
+            print(f"[VERSIONE] promemoria della copia non registrata non salvato: {type(exc).__name__}")
