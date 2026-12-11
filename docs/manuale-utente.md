@@ -1,0 +1,589 @@
+# Manuale utente: BPER Data Extractor & Edge Agent
+
+Guida operativa all'uso quotidiano del **BPER Edge Agent** (cattura dello schermo dal vivo, interamente offline), con un'appendice tecnica dedicata al supporto IT e agli strumenti per analisti e sviluppatori (**GUI desktop Tkinter** e **CLI batch**).
+
+> **Nota sulla riservatezza:** tutti gli screenshot e gli esempi di questo manuale utilizzano esclusivamente dati sintetici (generati dall'emulatore interno) oppure ritagli con dati sensibili oscurati. Nessun dato reale di clienti o pratiche bancarie è riprodotto in questa guida.
+
+---
+
+## Indice
+
+### Parte I: guida per l'operatore (BPER Edge Agent)
+1. [Panoramica: a chi è rivolto ogni strumento](#1-panoramica-a-chi-è-rivolto-ogni-strumento)
+2. [Quickstart in 2 minuti](#2-quickstart-in-2-minuti)
+3. [Avvio quotidiano e chiusura sicura](#3-avvio-quotidiano-e-chiusura-sicura)
+   - [3.1 Avviare l'Edge Agent](#31-avviare-ledge-agent)
+   - [3.2 Ridurre a icona o chiudere l'applicazione](#32-ridurre-a-icona-o-chiudere-lapplicazione)
+4. [Guida all'interfaccia BPER Edge Agent](#4-guida-allinterfaccia-bper-edge-agent)
+   - [4.1 Barra di stato, navigazione laterale e scorciatoie da tastiera](#41-barra-di-stato-navigazione-laterale-e-scorciatoie-da-tastiera)
+   - [4.2 Scheda «Cattura» e «Guida alla pratica»](#42-scheda-cattura-e-guida-alla-pratica)
+   - [4.3 Scheda «Dati estratti»: ricerca, correzioni e bozze](#43-scheda-dati-estratti-ricerca-correzioni-e-bozze)
+   - [4.4 Scheda «Coda»: stato letture e gestione conflitti](#44-scheda-coda-stato-letture-e-gestione-conflitti)
+   - [4.5 Scheda «Mappa»: diagramma del processo e cronologia](#45-scheda-mappa-diagramma-del-processo-e-cronologia)
+   - [4.6 Blocco di sicurezza «Cattura in pausa»](#46-blocco-di-sicurezza-cattura-in-pausa)
+   - [4.7 System tray di Windows, notifiche e tema scuro](#47-system-tray-di-windows-notifiche-e-tema-scuro)
+5. [Tutorial passo-passo: acquisire una pratica BPER dall'inizio all'Excel](#5-tutorial-passo-passo-acquisire-una-pratica-bper-dallinizio-allexcel)
+6. [Esempi pratici e domande frequenti dell'operatore (FAQ)](#6-esempi-pratici-e-domande-frequenti-delloperatore-faq)
+   - [6.1 Quattro situazioni tipiche di lavoro](#61-quattro-situazioni-tipiche-di-lavoro)
+   - [6.2 Risoluzione dei problemi frequenti per l'operatore](#62-risoluzione-dei-problemi-frequenti-per-loperatore)
+
+### Parte II: appendice per supporto IT, analisti e sviluppatori
+7. [Predisposizione postazione, `config.ini`, `.env` offline e recupero IT](#7-predisposizione-postazione-configini-env-offline-e-recupero-it)
+8. [Uso della GUI desktop Tkinter (`gui_app.py`): estrazione da file](#8-uso-della-gui-desktop-tkinter-gui_apppy-estrazione-da-file)
+9. [Uso da riga di comando (CLI batch `main.py`) ed esempi PowerShell](#9-uso-da-riga-di-comando-cli-batch-mainpy-ed-esempi-powershell)
+10. [Riferimento rapido dei 45 campi estratti](#10-riferimento-rapido-dei-45-campi-estratti)
+
+---
+
+## Parte I: guida per l'operatore (BPER Edge Agent)
+
+## 1. Panoramica: a chi è rivolto ogni strumento
+
+Il sistema estrae automaticamente fino a 45 campi strutturati dalle schermate dell'applicativo creditizio BPER (**Nuova PEF 3.0**, **PEF 2.0** e **Scheda Privati**) attraverso tre interfacce distinte per ruolo:
+
+| Strumento | Destinatario e utilizzo | Rete / API Key | Input | Output principale |
+|---|---|---|---|---|
+| **BPER Edge Agent** (`EdgeAgent.exe`) | **Operatore del data entry** nel lavoro quotidiano davanti al browser o al desktop remoto (VDI) BPER. Riconosce da solo le pagine a video, guida sulle viste mancanti e consolida ogni pratica in una riga. Non richiede configurazione di file. | Solo offline (modelli locali su CPU, nessuna API key) | Cattura live del monitor | File Excel `.xlsx` formattato a due livelli + archivio locale cifrato |
+| **GUI desktop Tkinter** (`python gui_app.py`) | **Analisti e sviluppatori** per prove su screenshot già salvati come file immagine, con confronto opzionale rispetto a un CSV di verifica. | Richiede rete + `LLM_API_KEY` (OpenAI o Google Gemini) | File `.png`, `.jpg`, `.jpeg` (+ `dati.csv` opzionale) | Albero interattivo a video, `poc_results_gui.csv`, `poc_outputs_gui.json` |
+| **CLI batch** (`python main.py`) | **Analisti e sviluppatori** per valutare intere cartelle, misurare l'accuratezza (`RAW` / `FILTERED`) e controllare token e costi per schermata. | Richiede rete + `LLM_API_KEY` (OpenAI o Google Gemini) | Cartella `INPUT_DIR` + verità (`dati.csv` o `valori.csv`) | Report in console, `poc_outputs_improved.json`, `poc_debug_improved.csv` |
+
+---
+
+## 2. Quickstart in 2 minuti
+
+Per acquisire le pratiche dal vivo mentre lavori in BPER PEF bastano cinque passaggi:
+
+1. **Apri l'Edge Agent:** fai doppio clic sull'icona **Edge Agent** predisposta sulla postazione (oppure su `EdgeAgent.exe` nella cartella dell'applicazione).
+2. **Avvia la cattura:** clicca sul pulsante blu **Avvia** in alto a destra (oppure premi il tasto `F9`). Un bordo rosso sottile incornicia il monitor osservato per confermare che l'acquisizione è attiva.
+3. **Naviga la pratica in BPER PEF:** tieni la finestra del browser o della VDI dentro il monitor incorniciato di rosso, cerca la pratica in **Nuova PEF 3.0** e soffermati per circa 2 secondi senza scorrere su ciascuna schermata utile (*Elenco Pratiche*, *Colonne estese*, poi nel dettaglio *Elenco Soggetti*, *Gestione Fidi e Garanzie*, eventuali *Tooltip* e *Note da Richiesta*). Il riquadro **Guida alla pratica** indica sempre la prossima vista da mostrare.
+4. **Controlla o correggi i dati:** apri la scheda **Dati estratti** nella barra a sinistra. Trovi una sola riga per ogni pratica; fai doppio clic su qualunque cella per integrare o correggere un valore a mano.
+5. **Esporta in Excel:** premi **Esporta Excel** (oppure `Ctrl+E`), scegli la cartella aziendale di destinazione e salva il file `.xlsx`.
+
+![Finestra iniziale di BPER Edge Agent pronta all'avvio](img/manuale-utente/01-cattura-avvio.png)
+
+*La scheda **Cattura** all'apertura: barra di stato in alto con il pulsante **Avvia** (`F9`), selettore della sessione, velocità di acquisizione (fps) e registro attività.*
+
+---
+
+## 3. Avvio quotidiano e chiusura sicura
+
+### 3.1 Avviare l'Edge Agent
+
+L'applicazione viene consegnata già pronta all'uso sulla postazione Windows: funziona senza connessione a Internet e non richiede chiavi né modifiche a file di configurazione.
+
+1. Fai doppio clic sul collegamento **Edge Agent** (o su `EdgeAgent.exe`). All'apertura il programma verifica automaticamente l'integrità dei modelli locali e mostra la finestra principale.
+2. **Protezione istanza singola:** se l'Edge Agent era già aperto e nascosto nell'area di notifica di Windows (accanto all'orologio), un nuovo doppio clic non avvia una seconda copia, ma riporta subito in primo piano la finestra esistente.
+
+### 3.2 Ridurre a icona o chiudere l'applicazione
+
+- **Continuare in background (`X` o `Riduci in tray`):** cliccare sulla `X` della finestra o sul pulsante **Riduci in tray** nasconde la finestra nell'area di notifica di Windows mantenendo attiva la cattura dello schermo.
+- **Chiudere completamente il programma (`Ctrl+Q` oppure `Esci` dal menu dell'icona nella tray):**
+  - se è in corso il salvataggio di una modifica o un'esportazione Excel, la finestra attende automaticamente il completamento della scrittura prima di chiudersi;
+  - se ci sono pratiche acquisite non ancora esportate in Excel (o schermate ancora in elaborazione), compare l'avviso **`Dati non esportati`** con due scelte: **`Torna all'app`** (per esportare subito) oppure **`Esci e conserva le sessioni`** (i dati restano salvati e cifrati sul PC e saranno pronti all'apertura successiva, anche per l'esportazione).
+
+---
+
+## 4. Guida all'interfaccia BPER Edge Agent
+
+### 4.1 Barra di stato, navigazione laterale e scorciatoie da tastiera
+
+La finestra dell'Edge Agent è divisa in due aree fisse sempre accessibili:
+
+- **Barra laterale sinistra:** permette di passare in ogni momento tra **Cattura**, **Dati estratti**, **Coda** e **Mappa** senza interrompere l'acquisizione in corso.
+- **Barra di stato superiore:** mostra sempre:
+  - lo stato attuale (`○ Cattura ferma`, `● Cattura in corso`, `Arresto della cattura in corso`);
+  - i contatori della sessione attiva (`Sessione 1 · 15:19 · 3 elaborati su 3 · 3 pratiche`);
+  - il pulsante **Riduci in tray** per liberare spazio sullo schermo lasciando attivo il lavoro in background;
+  - il pulsante principale **Avvia** / **Riprendi** / **Ferma**.
+
+#### Scorciatoie da tastiera
+
+| Tasto | Dove funziona | Azione |
+|---|---|---|
+| `F9` | Ovunque nella finestra dell'agent | **Avvia**, **Riprendi** o **Ferma** la cattura dello schermo |
+| `Ctrl+E` | Schede *Cattura* e *Dati estratti* | Avvia **Esporta Excel** per la sessione visualizzata |
+| `Ctrl+F` | Scheda *Dati estratti* | Porta il cursore nella casella di ricerca rapida |
+| Doppio clic o `F2` | Cella in *Dati estratti* | Apre la modifica manuale della cella con salvataggio bozza |
+| `Invio` o `Tab` | Cella in modifica | Conferma la correzione manuale |
+| `Esc` | Cella in modifica | Annulla la modifica e scarta la bozza corrente |
+| `Ctrl+Q` | Ovunque nella finestra dell'agent | Esce completamente dall'applicazione (chiedendo conferma se ci sono dati non esportati) |
+
+---
+
+### 4.2 Scheda «Cattura» e «Guida alla pratica»
+
+La scheda **Cattura** governa l'acquisizione dal monitor e ti accompagna schermata per schermata.
+
+![Scheda Cattura durante l'acquisizione con Guida alla pratica attiva](img/manuale-utente/02-cattura-attiva-guida.png)
+
+*La scheda **Cattura** durante una sessione attiva: le impostazioni si chiudono automaticamente per lasciare spazio alla **Guida alla pratica**.*
+
+#### Impostazioni di cattura (modificabili direttamente nella finestra a cattura ferma)
+- **Sessione di cattura:** scegli **Nuova sessione** per iniziare un nuovo lotto di lavoro, oppure seleziona una sessione precedente recuperata dal disco per riprendere da dove avevi interrotto (il pulsante in alto diventa **Riprendi**).
+- **Velocità di acquisizione (`1`–`10 fps`):** numero di fotogrammi controllati ogni secondo (valore predefinito: `3 fps`). Digita il numero o usa le frecce Su/Giù della tastiera; la scelta viene memorizzata automaticamente all'avvio della cattura.
+- **Filtro titolo finestra (opzionale):** lascialo vuoto (impostazione consigliata) per permettere all'agent di inquadrare automaticamente la finestra attiva sul monitor (Chrome, Edge, VDI / desktop remoto). Compilalo solo se vuoi restringere l'osservazione a una finestra il cui titolo contiene una parola specifica.
+
+> **Dimensione della finestra e riavvio automatico:** il riconoscimento delle pagine funziona a qualsiasi dimensione di finestra; su monitor panoramici molto larghi, mantieni la larghezza della finestra del browser o della VDI entro circa `2800 px` per non ridurre la precisione nella lettura dei caratteri. Se il servizio interno di cattura si interrompe in modo imprevisto, l'agent tenta fino a 3 riavvii automatici (dopo 2, 5 e 10 secondi) e mostra un avviso nell'area di notifica.
+
+#### Come funziona la «Guida alla pratica»
+Appena la cattura parte, compare il riquadro **Guida alla pratica**, che si aggiorna in tempo reale:
+1. **Riga di stato in alto:** indica il numero pratica PEF rilevato nella testata (es. `Pratica 99000001`), l'NDG (`NDG 90000001`), il nome della vista riconosciuta sul monitor (`Gestione Fidi e Garanzie`) e l'esito (`riconoscimento in corso`, `vista rilevata`, `visibile in parte`, `in coda`, `acquisita`, `da riprovare`, `da riacquisire`).
+2. **Prossima vista consigliata:** suggerisce il passo più vicino da compiere nell'applicativo BPER (ad esempio aprire un tooltip nella stessa pagina prima di cambiare scheda nel Navigatore).
+3. **Menu delle viste del fascicolo e pulsante azione:** mostra quante viste obbligatorie sono già state acquisite e quante ne mancano (`4 acquisite · 1 da acquisire`). Selezionando una voce dal menu a tendina puoi usare il pulsante a destra:
+   - **`Non applicabile`** *(sui 4 tooltip facoltativi)*: indica all'agent che in questa pratica quella descrizione non è troncata o non presenta tooltip, così la guida passa oltre senza chiedertelo di nuovo per quel fascicolo.
+   - **`Ripristina`**: rimette tra le viste disponibili un tooltip precedentemente segnato come *Non applicabile*.
+   - **`Da riacquisire`** *(su una vista già acquisita)*: riapre quella vista nella checklist del fascicolo se ti accorgi di averla catturata mentre la pagina non era nella posizione desiderata.
+
+#### Acquisizione manuale (`Acquisisci ora`)
+L'acquisizione automatica scatta dopo 2 secondi di immagine stabile. Se una pagina contiene animazioni continue, oppure se lavori su una finestra VDI con proporzioni insolite in cui una variante di tooltip non scatta da sola:
+1. Seleziona il nome della pagina nel menu **Acquisizione manuale** (es. `Note da Richiesta`).
+2. Clicca **Acquisisci ora**.
+3. Se l'Edge Agent si trova sullo stesso monitor di BPER, la finestra dell'agent si riduce automaticamente a icona e attende 3 secondi: porta subito in primo piano la finestra BPER intera e attendi lo scatto. Quando riapri l'agent trovi la conferma sotto il pulsante.
+
+#### Registro attività
+Il pannello pieghevole in basso mostra sulla riga chiusa l'ultimo evento registrato e l'eventuale conteggio degli errori distinti. Clicca su **Registro attività** per espandere le ultime 1.000 righe tecniche con orario.
+
+---
+
+### 4.3 Scheda «Dati estratti»: ricerca, correzioni e bozze
+
+La scheda **Dati estratti** presenta i valori raccolti come un foglio elettronico pronto per la revisione.
+
+![Scheda Dati estratti con colonne bloccate e cella corretta manualmente](img/manuale-utente/03-dati-estratti.png)
+
+*La scheda **Dati estratti**: tre colonne bloccate a sinistra (`NDG`, `DENOMINAZIONE`, `Numero pratica`), fasce colorate per pagina di origine e cella corretta evidenziata con l'icona della matita.*
+
+#### Una riga = una pratica consolidata
+Anche se per completare una pratica visiti 5 o 9 schermate diverse, l'Edge Agent raccoglie automaticamente tutti i valori in un'unica riga identificata dal numero pratica PEF (e dall'NDG per gli archivi storici). Per ciascun campo viene conservata la lettura valida con confidenza migliore.
+
+#### Strumenti di consultazione rapida
+- **Colonne bloccate a sinistra:** scorrendo verso destra lungo i 45 campi, `NDG`, `DENOMINAZIONE` e `Numero pratica` restano sempre fissi e visibili.
+- **Selettore `Sessione`:** passa tra la sessione attiva e le sessioni precedenti salvate sul PC.
+- **Casella di ricerca (`Ctrl+F`):** filtra all'istante le righe digitando parte del numero pratica, dell'NDG o del nome del cliente.
+- **Menu `Vai a un gruppo di campi`:** salta direttamente con lo scorrimento orizzontale a *Risultato ricerca*, *Elenco Soggetti*, *Gestione Fidi e Garanzie* o *Note da Richiesta*.
+- **Rinomina colonne:** fai doppio clic sull'intestazione di una colonna per personalizzarne l'etichetta (usata anche nell'export Excel). Lascia il testo vuoto e conferma per ripristinare il nome predefinito.
+
+#### Correggere una cella e gestire le bozze salvate
+Tutte le celle dei dati (eccetto gli identificativi strutturali `NDG` e `Numero pratica`) possono essere modificate dall'operatore:
+
+1. Fai doppio clic sulla cella (oppure premi `F2` o inizia a digitare).
+2. Mentre digiti, ogni modifica viene salvata come bozza cifrata su disco (`Salvataggio…` → `Bozza salvata.`). Se cambi scheda o l'app si chiude prima che tu prema Invio, non perdi ciò che stavi scrivendo.
+3. Premi `Invio` o `Tab` per confermare il valore (oppure `Esc` per scartarlo).
+4. Una cella confermata a mano mostra uno sfondo ambrato chiaro, l'icona della matita e un tooltip `Valore originale: ...`. Nessuna cattura automatica successiva può sovrascrivere una tua correzione manuale.
+5. Per ripristinare il valore estratto automaticamente, fai clic con il tasto destro sulla cella corretta e scegli **`Ripristina originale`**.
+
+![Barra di recupero di una bozza aperta in Dati estratti](img/manuale-utente/04-dati-estratti-bozza.png)
+
+*Se lasci una modifica a metà senza premere Invio, compare la barra della bozza: clicca **Riprendi modifica** per tornare direttamente sulla cella e confermarla, oppure **Scarta bozza**.*
+
+---
+
+### 4.4 Scheda «Coda»: stato letture e gestione conflitti
+
+La scheda **Coda** mostra in tempo reale lo stato di lavorazione di ogni singolo screenshot acquisito in tutte le sessioni.
+
+![Scheda Coda di elaborazione con filtro verifiche e guida sui conflitti](img/manuale-utente/05-coda-elaborazione.png)
+
+*La scheda **Coda**: selezionando una lettura che richiede attenzione, in basso compaiono l'istruzione operativa e, per le letture non associabili, il pulsante **Escludi questa lettura**.*
+
+- **Riepilogo in alto:** indica quante schermate sono attualmente `In lettura`, `In coda` o `In attesa delle precedenti` (l'agent pubblica i risultati nell'ordine di cattura, così una nota senza intestazione non finisce mai nella pratica sbagliata).
+- **Filtro `Mostra solo da verificare (N)`:** spuntalo prima di esportare in Excel per isolare subito eventuali catture rimaste in sospeso o in conflitto.
+
+#### Cosa significano gli stati in Coda e cosa fare
+
+| Stato mostrato in Coda | Significato | Azione richiesta all'operatore |
+|---|---|---|
+| `In coda` / `In lettura` / `Salvataggio` | Lo screenshot è stato salvato ed è in fase di elaborazione locale su CPU. | Nessuna: puoi già passare alla schermata successiva in BPER. |
+| `Secondo tentativo` | Una lettura lenta o interrotta viene automaticamente ripetuta una volta. | Attendi il completamento automatico. |
+| `In attesa delle precedenti` | La schermata è già stata letta, ma attende che termini uno scatto precedente della stessa sessione. | Attendi il completamento dello scatto precedente. |
+| `Elaborata` | I campi estratti sono stati consolidati nella riga della pratica in *Dati estratti*. | Nessuna. |
+| `Ignorata · schermata non BPER` / `Navigazione` | Pagina di cortesia o ricerca senza una pratica aperta. | Nessuna (non entra nell'Excel). |
+| `Lettura incompleta · da riacquisire` | Nella vista mancavano i campi minimi leggibili (es. tabella coperta o tagliata). | Torna sulla vista in PEF scoprendo tutta la finestra e lasciala riacquisire. |
+| `Letta · pratica da associare` | Hai acquisito una vista priva di numero pratica leggibile prima che la testata del fascicolo fosse confermata. | Mostra una pagina di dettaglio PEF della pratica con la testata blu leggibile. |
+| `Letta · da riacquisire` | Hai cambiato pratica prima che una lettura anonima potesse essere associata. | Riapri il fascicolo corretto in PEF e riacquisisci quella vista (oppure usa **Escludi questa lettura**). |
+| `Conflitto · pratica diversa allo scatto` | La testata letta nello screenshot appartiene a un numero pratica diverso da quello del contesto attivo (o presenta un NDG discordante). | Verifica testata e pratica; riapri la pratica desiderata oppure seleziona la riga e premi **Escludi questa lettura** indicando il motivo. |
+| `Lettura fallita` / `Tempo di lettura scaduto` | Il lettore OCR non è riuscito a completare lo scatto entro la scadenza. | Riapri la schermata in PEF per sostituire automaticamente la lettura fallita. |
+
+---
+
+### 4.5 Scheda «Mappa»: diagramma del processo e cronologia
+
+La scheda **Mappa** rappresenta graficamente il percorso BPER PEF e la sequenza di pagine visitate.
+
+![Scheda Mappa del processo con stato delle viste e cronologia oraria](img/manuale-utente/06-mappa-processo.png)
+
+*La scheda **Mappa**: in alto la vista attualmente sul monitor con numero pratica, stato e fase PEF; a sinistra il diagramma dei passi obbligatori e facoltativi; a destra la **Cronologia** oraria di ogni visita.*
+
+- **Schermata sul monitor:** mostra a caratteri grandi la vista riconosciuta in questo istante, accompagnata da `Pratica <N>`, stato della vista (`Acquisita`, `Da acquisire`, ecc.) e ultimi valori di `Stato PEF` e `Fase` rilevati.
+- **Diagramma BPER PEF:** raggruppa le viste di *Risultato ricerca* (colonna sinistra) e del dettaglio *Gestione Fidi e Garanzie / Soggetti / Note* (colonna destra). Il nodo attualmente a schermo è evidenziato con bordo blu; i pallini pieni blu indicano le viste già acquisite.
+- **Cronologia:** registra l'ora esatta di ogni passaggio tra le schermate. Ogni ritorno su una pagina già vista aggiunge una nuova riga cronologica; se apri un tooltip in *Gestione Fidi*, l'agent aggiorna la voce con il nome specifico del tooltip riconosciuto dal testo.
+
+---
+
+### 4.6 Blocco di sicurezza «Cattura in pausa»
+
+Se mentre stai lavorando una pratica aperta passa in primo piano un altro applicativo (es. Outlook, Teams, Excel, Q-Task), oppure si verifica un salto anomalo con conflitto di identità, l'Edge Agent protegge il fascicolo da contaminazioni aprendo a schermo intero l'avviso **`Cattura in pausa`**.
+
+![Avviso di protezione Cattura in pausa](img/manuale-utente/07-cattura-in-pausa.png)
+
+*Il blocco di sicurezza **Cattura in pausa**: impedisce di attribuire per errore i testi di un altro programma alla pratica BPER aperta.*
+
+Come procedere in 2 secondi:
+1. Clicca **`Verifica e riprendi`** (oppure **`Ferma cattura`** se hai terminato il lavoro).
+2. Porta in primo piano la finestra di dettaglio **PEF 2.0** con la testata della pratica ben visibile (`NDG: ... | N° Pratica: ...`): non appena l'agent rilegge il numero pratica, l'avviso `Verifica in corso` scompare e la cattura riprende esattamente da dove eri rimasto. Tutte le estrazioni già messe in coda prima della pausa continuano senza perdere dati.
+
+> **Suggerimento:** se devi consultare un altro programma per qualche minuto, premi `F9` per fermare temporaneamente la cattura (o riduci a icona il browser BPER: in quel caso il processo va in pausa silenziosa senza bloccare lo schermo) e ripremi `F9` quando torni su PEF.
+
+---
+
+### 4.7 System tray di Windows, notifiche e tema scuro
+
+Cliccare sulla `X` della finestra o sul pulsante **`Riduci in tray`** non chiude il programma, ma lo sposta nell'area di notifica di Windows (accanto all'orologio), lasciando attiva la cattura mentre lavori a tutto schermo sul browser.
+
+#### Colori dell'icona nella system tray
+
+| Colore icona / bollino | Stato dell'Edge Agent |
+|---|---|
+| **Grigio** (nessun bollino) | Cattura ferma (`Idle`) |
+| **Blu con bollino verde** | Cattura attiva e finestra BPER correttamente inquadrata (`In ascolto`) |
+| **Blu con bollino ambra** | Cattura attiva ma in attesa della finestra BPER (`In attesa dello schermo…`) |
+| **Ambra** | Avviso non bloccante attivo (clicca l'icona per leggere il dettaglio) |
+| **Rosso** | Errore critico (es. spazio disco esaurito): la finestra riappare visibile senza sottrarre il focus della tastiera al browser e lampeggia nella barra applicazioni |
+
+Con un clic destro sull'icona nella system tray accedi direttamente a queste opzioni senza aprire file o impostazioni esterne:
+- **Apri Edge Agent** / **Nascondi nella barra**
+- **Avvia cattura** / **Riprendi cattura** / **Ferma cattura**
+- Riga informativa con conteggio pratiche e letture in coda
+- **Esporta Excel della sessione di cattura**
+- **Silenzia notifiche (30 min)** (sospende gli avvisi informativi e di attenzione, mantenendo attivi solo gli errori critici di salvataggio)
+- **Avvia all'accesso di Windows** (attiva o disattiva con un clic l'avvio automatico al login di Windows)
+- **Esci** (chiude definitivamente l'applicazione, equivalente a `Ctrl+Q`)
+
+#### Tema chiaro e tema scuro automatici
+L'interfaccia si adatta automaticamente al tema di Windows 11/10 (chiaro o scuro), inclusa l'evidenziazione ad alto contrasto delle celle corrette manualmente.
+
+![Scheda Dati estratti in tema scuro](img/manuale-utente/08-tema-scuro.png)
+
+*L'Edge Agent in tema scuro: cambia automaticamente insieme alle impostazioni colore di Windows.*
+
+---
+
+## 5. Tutorial passo-passo: acquisire una pratica BPER dall'inizio all'Excel
+
+Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3.0** + **PEF 2.0**, coprendo tutte le 9 viste del catalogo (5 viste base + 4 viste con tooltip facoltativi).
+
+> **Regola base:** assicurati che la finestra del browser o della VDI con PEF si trovi nel monitor incorniciato dal bordo rosso, sia interamente visibile (non tagliata dai bordi dello schermo e non coperta da altre finestre) e resti ferma per 2 secondi a ogni tappa.
+
+### Passo 1: avvia l'Edge Agent e accendi la cattura
+1. Apri **BPER Edge Agent** e verifica nella scheda **Cattura** che `Sessione di cattura` sia su **Nuova sessione** (o sulla sessione del giorno che vuoi proseguire).
+2. Premi **`Avvia`** (`F9`) e, se lavori su un solo schermo, clicca **`Riduci in tray`** così il browser ha tutto il monitor libero dentro la cornice rossa.
+3. Da **BSpace → Le mie procedure**, apri `PEF 3.0 - Pratica Elettronica di Fido`.
+
+![Accesso a PEF 3.0 e Scheda Privati da BSpace](img/guida-pef/bspace-procedure.png)
+
+*Menu «Le mie procedure» in BSpace da cui si apre PEF 3.0.*
+
+> **Nota su Scheda Privati:** *Scheda Privati* è un applicativo separato, non incluso tra le 9 viste riconosciute automaticamente dall'Edge Agent. Nella fase Checklist non viene aperta e le sue 13 colonne nell'Excel restano vuote (possono comunque essere compilate o corrette a mano in *Dati estratti* se necessario).
+
+---
+
+### Passo 2: Elenco Pratiche, colonne principali e colonne estese (viste 1, 2 e 3)
+1. Esegui la ricerca in **Ricerca Pratica** per aprire la scheda **Elenco Pratiche**.
+2. **Vista 1 (`Risultato ricerca`):** fermati 2 secondi con la barra di scorrimento orizzontale tutta a sinistra, dove sono visibili `NDG`, `Denom.`, `N°`, `Tipo`, `Importo €`, `Stato` e `Fase`.
+
+![Esempio sintetico di Nuova PEF 3.0: Elenco Pratiche](img/manuale-utente/09-pef-elenco-sintetico.png)
+
+*Vista 1 (`Risultato ricerca`) su dati sintetici dell'emulatore: l'agent legge dalla riga dell'elenco `NDG`, `Denominazione`, `N°` pratica, `Tipo`, `Stato`, `Fase` ed eventuali `Evidenze` già visibili.*
+
+3. **Vista 2 (`Risultato ricerca - Colonne estese`):** scorri a destra la tabella di *Elenco Pratiche* finché compaiono nitidamente le colonne `Creazione` ed `Evidenze`, e fermati 2 secondi.
+
+![Colonne estese Creazione ed Evidenze in Elenco Pratiche](img/guida-pef/colonne-estese.png)
+
+*Vista 2: lo scorrimento a destra rende leggibili la data di `Creazione` e le icone/lettere della colonna `Evidenze`.*
+
+4. **Vista 3 (`Risultato ricerca - Tooltip mostrata`, *se presente*):** se nella colonna `Tipo` compare un codice con tooltip (es. `BMB`) o nella colonna `Evidenze` compare la lettera `B`, porta il puntatore del mouse sopra quel valore per far apparire il fumetto nero del tooltip e tienilo fermo 2 secondi. Se la pratica non ha tooltip rilevanti nell'elenco, puoi ignorarlo o segnarlo come **`Non applicabile`** nella *Guida alla pratica*.
+
+![Esempio di tooltip sulla colonna Tipo (BMB)](img/guida-pef/tooltip-tipo-bmb.png)
+![Esempio di tooltip sulla colonna Evidenze (B)](img/guida-pef/tooltip-evidenze-b.png)
+
+*Esempi di tooltip dell'Elenco Pratiche (Vista 3) su `Tipo` (`BMB`) e su `Evidenze` (`B`).*
+
+---
+
+### Passo 3: apri il dettaglio PEF 2.0 ed entra in «Elenco Soggetti» (vista 4)
+1. Clicca sull'icona `⋮` a fine riga della pratica in *Elenco Pratiche* e scegli **Visualizza Pratica** (oppure **Avvia Lavorazione** se previsto dalla tua operatività): si apre la scheda `PEF 2.0 - Pratica: <numero>`.
+2. Nella colonna **Navigatore** a sinistra (sezione *Istruttoria*), clicca su **`Elenco Soggetti`**.
+3. **Vista 4 (`Elenco Soggetti`):** fermati 2 secondi con la testata blu della pratica (`NDG: ... | N° Pratica: ...`) e la tabella dei soggetti visibili. L'agent conferma l'identità del fascicolo ed estrae fino ai primi 4 soggetti collegati (`NDG 1..4`, `Denominazione 1..4`, `Ruolo 1..4`) e la `Filiale relazione`.
+
+![Navigatore di PEF 2.0 con i passi di Istruttoria](img/guida-pef/navigatore-richiesta.png)
+
+*Il **Navigatore** a sinistra nel dettaglio PEF 2.0: da qui si passa tra `Elenco Soggetti` e `Gestione Fidi e Garanzie`.*
+
+---
+
+### Passo 4: «Gestione Fidi e Garanzie» e relativi tooltip (viste 5, 6, 7 e 8)
+1. Nel **Navigatore** a sinistra clicca su **`Gestione Fidi e Garanzie`**.
+2. **Vista 5 (`Gestione Fidi e Garanzie`):** fermati 2 secondi senza il mouse sopra le tabelle. L'agent acquisisce i dati della prima riga della tabella **FIDI** (`N° Fido`, `Rapporto`, `Descrizione`, `Scadenza`, `Importo(€)`, `Tipo Op.`) e vede le righe della tabella **GARANZIE**.
+
+![Esempio sintetico di PEF 2.0: Gestione Fidi e Garanzie](img/manuale-utente/10-pef-fidi-sintetico.png)
+
+*Vista 5 (`Gestione Fidi e Garanzie`) su dati sintetici: in alto la testata blu con `NDG`, `Denominazione`, `Filiale relazione` e `N° Pratica`; al centro le schede interne e le tabelle `FIDI` e `GARANZIE`.*
+
+3. **Vista 6 (`Tooltip Descrizione Fidi`, *se presente*):** porta il puntatore del mouse sulla cella `Descrizione` della riga in tabella **FIDI**; se compare il riquadro giallo con la descrizione completa (es. `M.FOND.PRIVATI - CONSAP ...`), tienilo fermo 2 secondi.
+4. **Viste 7 e 8 (`Tooltip CONSAP DR BIS` e `Tooltip IPOTECA`, *se presenti*):** nella tabella **GARANZIE**, porta il puntatore sulla cella `Descrizione` della garanzia CONSAP DR Sostegni Bis (es. `FID LIM INATTO`) per 2 secondi, poi sulla garanzia ipotecaria (`IPOTECA`) per altri 2 secondi (ciascuna garanzia può trovarsi in qualunque riga della tabella).
+
+![Esempio di tooltip sulla Descrizione Fidi](img/guida-pef/tooltip-fido-m-consap.png)
+
+*Vista 6: riquadro tooltip completo aperto sopra la colonna `Descrizione` della tabella `FIDI`.*
+
+> **Garanzie o tooltip assenti:** non serve fare nulla per esportare, perché i tooltip sono viste facoltative. Se vuoi che la *Guida alla pratica* non te li proponga più mentre lavori quel fascicolo, selezionali nel menu della guida e clicca **`Non applicabile`**.
+
+---
+
+### Passo 5: «Note da Richiesta» (vista 9)
+1. Restando in *Gestione Fidi e Garanzie*, guarda la striscia di linguette grigie subito sopra le tabelle (`Gestione Fidi e Garanzie | Note a Istruttoria | Note da Richiesta | ...`) e clicca su **`Note da Richiesta`**.
+   > **Attenzione:** apri **`Note da Richiesta`**, non `Note a Istruttoria` (che è una pagina diversa fuori catalogo).
+2. **Vista 9 (`Note da Richiesta`):** fermati 2 secondi con il riquadro delle note leggibile. L'agent estrae il testo integrale di `Note della richiesta`.
+
+![Scheda interna Note da Richiesta](img/guida-pef/note-da-richiesta.png)
+
+*Vista 9 (`Note da Richiesta`, con contenuto oscurato): ultima tappa obbligatoria del dettaglio PEF 2.0.*
+
+---
+
+### Passo 6: revisione finale ed esportazione Excel (`.xlsx`)
+1. Riapri la finestra dell'Edge Agent, premi **`Ferma`** (`F9`) se hai concluso le pratiche della sessione, e controlla in alto che il contatore indichi tutti i fotogrammi elaborati (es. `6 elaborati su 6`).
+2. Passa alla scheda **`Dati estratti`**: verifica i valori della pratica ed eventualmente correggi qualsiasi cella con un doppio clic + `Invio`.
+3. Premi **`Esporta Excel`** (`Ctrl+E`):
+   - Se tutte le 5 viste obbligatorie sono state acquisite e non ci sono letture in sospeso, si apre subito la finestra di salvataggio Windows con il nome file precompilato `pratiche_AAAAMMGG_HHMM.xlsx`.
+   - Se mancano viste obbligatorie o ci sono letture in coda/da verificare, una finestra di riepilogo ti elenca esattamente quali viste mancano per ciascuna pratica e ti permette di scegliere **`Torna ai dati`** (per completarle) oppure **`Continua al salvataggio` / `Esporta parziale`**.
+4. Il file `.xlsx` generato (foglio **`Dati Estratti`**) contiene:
+   - doppia riga di intestazione colorata (gruppo pagina in riga 1 + nome campo in riga 2, con filtro automatico attivo sulla riga 2);
+   - una riga per pratica sulle 45 colonne canoniche, con le prime due colonne (`NDG` e `DENOMINAZIONE`) e le due righe di intestazione bloccate per lo scorrimento in Excel, e il numero pratica annotato come commento sulla cella `NDG`;
+   - protezione automatica delle formule (i valori che iniziano con `-`, `+` o `=` vengono salvati come testo puro senza apostrofi visibili e senza alterare gli importi negativi).
+
+> **Nuove catture e riservatezza del file Excel:** se acquisisci altre schermate dopo aver già esportato, accanto al pulsante *Esporta Excel* compare l'indicazione **`Excel da aggiornare`** finché non salvi una versione aggiornata. A differenza dell'archivio interno dell'agent (cifrato sul PC), il file `.xlsx` esportato contiene dati leggibili in chiaro: salvalo solo nella cartella aziendale autorizzata per le pratiche, evitando percorsi personali o supporti rimovibili non protetti.
+
+---
+
+## 6. Esempi pratici e domande frequenti dell'operatore (FAQ)
+
+### 6.1 Quattro situazioni tipiche di lavoro
+
+#### Esempio 1: due pratiche diverse per lo stesso cliente (stesso NDG)
+**Scenario:** lo stesso cliente (`NDG 90000001`) ha due pratiche distinte in elenco: la `99000001` (mutuo in istruttoria) e la `99000055` (fido deliberato).
+- **Come si comporta l'agent:** quando apri il dettaglio della `99000001` e poi quello della `99000055`, il numero pratica nella testata PEF distingue i due fascicoli.
+- **Cosa vedi:** in **Dati estratti** compaiono due righe separate, entrambe con `NDG = 90000001`, distinguibili tramite la terza colonna bloccata `Numero pratica` (`99000001` e `99000055`). Anche le correzioni manuali e le checklist delle viste mancanti restano indipendenti tra le due pratiche.
+
+#### Esempio 2: passare a un'altra pratica e tornare alla precedente
+**Scenario:** mentre lavori la pratica `99000001` ti mancano ancora le *Note da Richiesta*, ma passi subito ad aprire la pratica `99000002`; dieci minuti dopo riapri la `99000001`.
+- **Come si comporta l'agent:** non appena mostri il dettaglio della `99000001`, la *Guida alla pratica* mostra **`Pratica 99000001 ripresa`**, recupera tutte le viste già acquisite prima (senza chiederti di rifare *Soggetti* o *Fidi*) e ti propone subito **`Prossima vista · Note da Richiesta`**.
+
+#### Esempio 3: lavorare su monitor singolo (o VDI) con lo scatto manuale
+**Scenario:** hai un solo monitor su cui girano sia la sessione VDI BPER sia l'Edge Agent, e vuoi forzare l'acquisizione di un tooltip particolare.
+1. Apri la pagina BPER nella VDI sotto l'Edge Agent.
+2. Nell'Edge Agent (scheda **Cattura**), scegli la vista dal menu **Acquisizione manuale** (es. `Gestione Fidi e Garanzie - Tooltip CONSAP DR BIS`) e clicca **`Acquisisci ora`**.
+3. L'Edge Agent si riduce da solo a icona per 3 secondi: sposta subito il mouse sulla descrizione della garanzia per aprire il tooltip e resta fermo finché scadono i 3 secondi.
+4. Clicca sull'icona dell'Edge Agent nella barra applicazioni per verificare il messaggio di conferma.
+
+#### Esempio 4: riprendere il lavoro dopo una chiusura imprevista o un riavvio
+**Scenario:** Windows si riavvia o la corrente salta mentre avevi 8 pratiche già acquisite nella mattinata, 1 screenshot ancora in lettura e 1 cella che stavi correggendo a mano.
+1. Riapri l'Edge Agent accedendo a Windows con lo stesso account utente: le sessioni sono salvate e cifrate automaticamente nel tuo profilo Windows.
+2. Lo screenshot che era rimasto a metà viene riletto automaticamente mantenendo il suo numero progressivo originale.
+3. Vai in **Dati estratti**: trovi la barra **`Bozza per ...`**; clicca **`Riprendi modifica`** e premi `Invio` per confermare la correzione rimasta aperta.
+4. Vai in **Cattura**, verifica che nel menu **`Sessione di cattura`** sia selezionata la sessione interrotta e clicca **`Riprendi`** (`F9`) per continuare ad aggiungere pratiche allo stesso Excel della mattina.
+
+---
+
+### 6.2 Risoluzione dei problemi frequenti per l'operatore
+
+#### 1. Postazione a doppio schermo: il bordo rosso circonda l'altro monitor
+- **Soluzione immediata:** sposta la finestra del browser o della VDI con BPER PEF dentro il monitor incorniciato dal bordo rosso e tieni la finestra dell'Edge Agent sull'altro schermo (oppure riducila in tray). Se sulla tua postazione serve spostare stabilmente la cornice rossa sul secondo monitor, apri una richiesta al supporto IT senza modificare file nella cartella del programma.
+
+#### 2. La Guida alla pratica mostra «Finestra applicativa non inquadrata» o resta «In pausa»
+- **Causa:** il browser è ridotto a icona, è coperto parzialmente da un'altra finestra, esce dai bordi dello schermo, oppure nel campo `Filtro titolo finestra (opzionale)` è rimasta scritta una parola che non compare nel titolo della finestra BPER/VDI.
+- **Soluzione:** ferma la cattura (`F9`), svuota il campo **Filtro titolo finestra (opzionale)** nelle *Impostazioni di cattura*, porta la finestra del browser/VDI con PEF interamente dentro il monitor e premi **Avvia** (`F9`).
+
+#### 3. La pagina BPER è ferma ma l'acquisizione automatica non scatta
+- **Causa:** un elemento animato sullo schermo impedisce il raggiungimento dei 2 secondi di pixel stabili, oppure stai lavorando su un tooltip sottile o una finestra VDI ridimensionata con margine sotto soglia.
+- **Soluzione:** nella scheda **Cattura**, scegli il nome della vista nel menu **Acquisizione manuale** e premi **`Acquisisci ora`**.
+
+#### 4. Durante l'esportazione Excel compare «Salvataggio non riuscito» (`PermissionError`)
+- **Causa:** stai cercando di sovrascrivere un file `.xlsx` che è aperto in Microsoft Excel, che ne blocca la scrittura su Windows.
+- **Soluzione:** chiudi il file in Excel e premi di nuovo **`Esporta Excel`** (`Ctrl+E`), oppure salva con un nuovo nome file.
+
+#### 5. Prima dell'export compare l'avviso «Letture da verificare»
+- **Causa:** nella sessione è rimasta almeno una cattura con stato `Conflitto · pratica diversa allo scatto`, `Letta · pratica da associare`, `Letta · da riacquisire`, `Lettura incompleta · da riacquisire`, `Lettura fallita` o `Tempo di lettura scaduto`.
+- **Soluzione:** apri la scheda **`Coda`**, spunta **`Mostra solo da verificare`**, seleziona la riga segnalata e segui l'azione indicata in basso: puoi tornare sulla pagina in PEF per riacquisirla (sostituendo in automatico quella fallita) oppure cliccare **`Escludi questa lettura`** motivando l'esclusione. In alternativa puoi salvare subito i dati già validi cliccando **`Esporta parziale`**.
+
+#### 6. Segnalare un'anomalia all'assistenza
+- Apri il pannello **Registro attività** in fondo alla scheda *Cattura* per leggere gli ultimi messaggi da riferire all'assistenza (se il supporto IT richiede il registro completo, nella cartella dell'applicazione si trova il file `edge-agent.log`).
+
+---
+
+## Parte II: appendice per supporto IT, analisti e sviluppatori
+
+> **Destinatari:** i capitoli da 7 a 10 sono riservati al personale IT che predispone il pacchetto sulle postazioni, agli analisti e agli sviluppatori. L'operatore del data entry non modifica `config.ini` o `.env` e non utilizza comandi da terminale.
+
+---
+
+## 7. Predisposizione postazione, `config.ini`, `.env` offline e recupero IT
+
+### 7.1 Struttura del pacchetto portable Windows (`EdgeAgent_<data>_OFFLINE.zip`)
+
+L'archivio portable distribuito non richiede Python, diritti di amministratore né accesso alla rete. Estratto in una cartella scrivibile dall'utente (es. `D:\Programmi\EdgeAgent\`), contiene accanto a `EdgeAgent.exe`:
+- `models\` (`dinov3\`, `ocria-nano-rec\`, `lilt\`, `det\PP-OCRv6_det_small.onnx`), verificati con controllo di integrità all'avvio (*preflight*);
+- `assets\templates\bper\` (catalogo viste e riferimenti del router);
+- `backup\` (cartella locale per la replica in tempo reale `sessions-backup.sqlite3` e lo storico `backup\history\`);
+- `config.ini` e `.env` (preconfigurati con i valori predefiniti offline; se `config.ini` o `assets\` mancano, il controllo all'avvio li rigenera dalla copia interna del pacchetto).
+
+### 7.2 Parametri di `config.ini` (configurazione IT della postazione)
+
+Il supporto IT può personalizzare `config.ini` prima del rilascio o su postazioni multi-monitor specifiche:
+
+```ini
+[agent]
+fps = 3                        # Fotogrammi al secondo predefiniti (1-10)
+window_title_contains =        # Vuoto = inquadra automaticamente la finestra attiva sul monitor
+router = ml                    # Fisso su 'ml' (riconoscimento locale offline DINOv3)
+monitor_index = 1              # Monitor da osservare (1 = primario, 2 = secondario...)
+show_capture_border = true     # Mostra il bordo rosso sul monitor catturato
+close_to_tray = true           # Il tasto X riduce nella system tray invece di chiudere l'app
+start_in_tray = false          # Se true, avvia l'agent direttamente nascosto nella system tray
+auto_start_capture = false     # Se true, avvia subito la cattura all'apertura dell'app
+route_retry_seconds = 1.0      # Intervallo di ricontrollo su pagina non ancora riconosciuta
+
+[debug]
+show_llm_tab = false           # Uso diagnostico interno (richiede anche il flag --debug)
+```
+
+### 7.3 Variabili `.env` offline (CPU, timeout e percorsi di backup)
+
+L'Edge Agent ignora qualsiasi chiave cloud (`LLM_API_KEY`), ma legge dal file `.env` accanto a `EdgeAgent.exe` eventuali parametri operativi predisposti dall'IT:
+
+| Variabile | Valore predefinito | Funzione |
+|---|---|---|
+| `EDGE_AGENT_RECOVERY_DIR` | `%LOCALAPPDATA%\MutuiOnline\BPER-EdgeAgent\recovery` | Archivio primario cifrato con Windows DPAPI nel profilo dell'utente Windows. |
+| `EDGE_AGENT_BACKUP_DIR` | `backup` (accanto a `EdgeAgent.exe`) | Cartella della replica istantanea (`sessions-backup.sqlite3`) e delle ultime 3 copie storiche aggiornate ogni 15 minuti (`backup\history\`). Può puntare a un secondo disco tramite percorso assoluto. |
+| `EDGE_AGENT_OCR_THREADS` | `min(4, CPU)` | Numero di thread CPU usati da ONNX Runtime e LiLT nel processo lettore. |
+| `EDGE_AGENT_JOB_TIMEOUT_SECONDS` | `600` | Scadenza in secondi per singolo tentativo di lettura; allo scadere il processo lettore viene riavviato con un nuovo tentativo sullo stesso progressivo. |
+| `EDGE_AGENT_PRIORITY` | *(normale)* | Impostato a `above_normal` su Windows assegna priorità CPU superiore alla normale. |
+| `EDGE_AGENT_MODELS_DIR` / `EDGE_AGENT_DET_MODEL` | `models\` | Percorsi alternativi dei modelli locali (senza fallback di rete). |
+
+> **Vincolo DPAPI e conservazione dati per il supporto IT:** l'archivio di recupero e le repliche sono cifrati con le chiavi DPAPI dell'account Windows dell'operatore e non hanno scadenza automatica neanche dopo l'export Excel. La postazione deve disporre di spazio disco adeguato e rispettare i tempi aziendali di conservazione delle pratiche; la riapertura ordinaria e l'export d'emergenza richiedono lo stesso account e profilo Windows (o il recupero aziendale delle chiavi DPAPI del profilo in caso di guasto del disco di sistema).
+
+### 7.4 Opzioni da riga di comando, avvio da sorgente e recupero d'emergenza
+
+Su una postazione di sviluppo con Python 3.13 o 3.12 e la cartella `models\`, il launcher `.\run_edge_agent.bat` crea o ripara automaticamente `.venv`, installa `requirements.txt` e avvia `src\edge-agent\edge_agent.py` (avviabile anche con `python main.py --gui`; al primo lancio è preferibile usare `run_edge_agent.bat` o `edge_agent.py`).
+
+Opzioni CLI accettate da `EdgeAgent.exe` e `src/edge-agent/edge_agent.py`:
+
+| Opzione | Effetto |
+|---|---|
+| `--tray` oppure `--minimized` | Avvia l'applicazione direttamente nascosta nella system tray. |
+| `--autostart` | Avvia la cattura subito dopo l'apertura. |
+| `--debug` | Mostra il pannello `Diagnostica` del router nella scheda **Mappa** (e la scheda **Debug** se `show_llm_tab = true` in `config.ini`). |
+| `--recovery-export "D:\Out"` | *(Ad app chiusa)* Crea la nuova cartella indicata (che non deve già esistere) e vi salva `riepilogo.txt` più un file Excel per ogni sessione con le letture consecutive già completate (aggiungendo `-PARZIALE` alle sessioni incomplete). |
+| `--recovery-snapshot` | *(Ad app chiusa)* Crea subito una copia storica verificata in `backup\history\`. |
+| `--recovery-restore "COPIA" "NUOVA_DIR"` | *(Ad app chiusa)* Ripristina una copia storica in una cartella nuova ancora inesistente; per aprirla senza sovrascrivere la replica attiva, impostare in PowerShell sia `EDGE_AGENT_RECOVERY_DIR` sia una nuova `EDGE_AGENT_BACKUP_DIR` prima del lancio. |
+
+---
+
+## 8. Uso della GUI desktop Tkinter (`gui_app.py`): estrazione da file
+
+Per estrarre i dati da screenshot statici (`.png`, `.jpg`, `.jpeg`) tramite modelli Vision-LLM cloud (**OpenAI** o **Google Gemini**), configura l'ambiente Python e il file `.env` nella radice del repository:
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Imposta in `.env` la chiave `LLM_API_KEY` (con `LLM_PROVIDER=openai` e `LLM_MODEL=gpt-4o`, oppure `LLM_PROVIDER=gemini` e un modello Gemini compatibile; non committare mai `.env` né chiavi API reali in Git), poi avvia:
+
+```powershell
+python gui_app.py
+```
+
+1. **Scheda `⚙️ Configurazione & Log`:**
+   - **`LLM API Key`:** precompilata da `LLM_API_KEY` (o `OPENAI_API_KEY`), modificabile anche a video.
+   - **`Provider` e `Modello`:** scegli `openai` (`gpt-4o`, `gpt-4o-mini`, `o1`, `o1-mini`) oppure `gemini` (`gemini-1.5-pro`, `gemini-1.5-flash`, `gemini-2.0-flash`, `gemini-2.0-flash-exp`, `gemini-2.0-flash-thinking-exp`, `gemini-3-flash-preview`, `gemini-3.1-flash-lite-preview`, `gemini-3.6-flash`, `gemini-3.8-flash`). Provider e modello devono appartenere alla stessa famiglia, altrimenti l'avvio viene rifiutato con `ValueError`.
+   - **`📁 Seleziona Immagini`** e **`📊 Seleziona CSV Ground Truth` *(opzionale)*:** scegli i file immagine ed eventualmente un `dati.csv` di verifica (`Fotogramma`, `Denominazione da attribuire`, `Valore rilevato`).
+   - Premi **`🚀 AVVIA ESTRAZIONE DATI`**.
+2. **Scheda `📊 Risultati`:** mostra il riepilogo di chiamate, token, costo stimato in USD, eventuale accuratezza `RAW` / `FILTERED` e l'albero dei valori estratti con confidenza (`0.00`–`1.00`) e tabelle `SOGGETTI`, `FIDI`, `GARANZIE`.
+3. **File generati nella cartella corrente:** `poc_outputs_gui.json`, `poc_results_gui.csv` e (se presente il CSV di verifica) `poc_debug_gui.csv`.
+
+---
+
+## 9. Uso da riga di comando (CLI batch `main.py`) ed esempi PowerShell
+
+Il runner CLI elabora in parallelo tutte le immagini di `INPUT_DIR`, confronta ogni campo con la verità di riferimento e produce report di accuratezza e costo.
+
+### Esempio A: esecuzione standard sulla pratica di riferimento (`51350695`)
+Con `LLM_API_KEY` configurata in `.env`:
+```powershell
+python main.py
+```
+Elabora i 9 screenshot di `data/dataset/pratiche/51350695` confrontandoli con `data/dataset/valori.csv`, stampa accuratezza e costi e salva in `outputs/51350695/` i file `poc_outputs_improved.json` e `poc_debug_improved.csv` (separatore `;`, codifica `UTF-8 BOM` per Excel).
+
+### Esempio B: ridurre i costi usando un modello veloce per il passaggio Anchor
+```powershell
+$env:LLM_PROVIDER = "openai"
+$env:LLM_MODEL = "gpt-4o"
+$env:LLM_MODEL_ANCHOR = "gpt-4o-mini"
+python main.py
+```
+
+### Esempio C: eseguire con Google Gemini 3 e ragionamento rapido (`low`)
+```powershell
+$env:LLM_PROVIDER = "gemini"
+$env:LLM_API_KEY = "AIza..."
+$env:LLM_MODEL = "gemini-3-flash-preview"
+$env:LLM_THINKING_LEVEL = "low"
+python main.py
+```
+
+### Esempio D: valutare una cartella personalizzata salvando i ritagli di debug
+Prepara una cartella (es. `D:\Lavoro\PraticaTest`) con gli screenshot `.png` e un file `dati.csv` (`Fotogramma,Denominazione da attribuire,Valore rilevato`, dove `Fotogramma` è il nome del file senza estensione `.png`), poi esegui:
+```powershell
+$env:INPUT_DIR = "D:\Lavoro\PraticaTest"
+$env:OUTPUT_DIR = "D:\Lavoro\OutputPraticaTest"
+$env:DEBUG_MODE = "1"
+$env:DEBUG_SAVE_CROPS = "1"
+python main.py
+```
+In `D:\Lavoro\OutputPraticaTest\debug_crops\` vengono salvati anche tutti i ritagli intermedi (`CONTENT`, `HEADER_IN_CONTENT`, `RETRY_HEADER`, `RETRY_BODY`, `RETRY_FOOTER`).
+
+### Come leggere le metriche della CLI
+- **`OK`**: il valore estratto coincide con il valore atteso (dopo normalizzazione di numeri, date, NDG e testi).
+- **`OK_NULL`**: il campo è assente nella schermata e il modello lo ha lasciato vuoto.
+- **`MISSING`**: il campo era presente nella verità di riferimento ma l'estrazione ha restituito vuoto.
+- **`HALLUCINATED`**: il campo era vuoto nella verità di riferimento ma l'estrazione ha prodotto un valore.
+- **`WRONG`**: sia verità sia estrazione hanno un valore, ma non coincidono.
+- **Differenza tra `RAW` e `FILTERED`:** `RAW` valuta tutte le schermate; `FILTERED` esclude automaticamente eventuali schermate in cui `NDG` o `Denominazione` non corrispondono alla pratica del CSV (`dataset_mismatch_guard`).
+
+---
+
+## 10. Riferimento rapido dei 45 campi estratti
+
+Nell'Edge Agent e nel foglio Excel `Dati Estratti`, i 45 campi canonici (più la colonna `Numero pratica` visibile nella sola tabella dell'app) sono organizzati in 4 gruppi di esportazione:
+
+| Gruppo in tabella / Excel | Vista di origine | Campi inclusi (chiavi dello schema) |
+|---|---|---|
+| **1. Risultato ricerca** *(9 campi)* | *Nuova PEF 3.0, Elenco Pratiche* (viste 1, 2, 3) e testata PEF 2.0 | `ndg`, `denominazione`, `creazione`, `evidenze`, `fase`, `filiale_relazione`, `stato`, `tipo`, `tooltip_evidenze_b` |
+| **2. Elenco Soggetti** *(12 campi)* | *PEF 2.0, Elenco Soggetti* (vista 4) | Fino a 4 soggetti collegati: `ndg_1`..`ndg_4`, `denominazione_1`..`denominazione_4`, `ruolo_1`..`ruolo_4` |
+| **3. Gestione Fidi e Garanzie** *(10 campi)* | *PEF 2.0, Gestione Fidi e Garanzie* + tooltip (viste 3, 5, 6, 7, 8) | `n_fido`, `rapporto`, `descrizione`, `scadenza`, `importo_euro`, `tipo_op`, `tooltip_descrizione_bmb` *(letto dal tooltip su `Tipo` in Elenco Pratiche, ma raggruppato qui nell'Excel)*, `tooltip_descrizione_m_consap`, `tooltip_descrizione_consap_dr_bis`, `tooltip_descrizione_ipoteca` |
+| **4. Note da Richiesta** *(14 campi: 1 PEF + 13 Scheda Privati)* | *PEF 2.0, Note da Richiesta* (vista 9) + *Scheda Privati* (facoltativa, fuori router live) | `note_della_richiesta` + i 13 campi facoltativi di *Scheda Privati*: `professione_principale`, `tipo_contratto`, `dal`, `datore_di_lavoro_anagrafica`, `retribuzione_annua_netta`, `numero_mensilita`, `nr_altri_componenti_nucleo`, `di_cui_percepiscono_reddito`, `importo_totale_annuo_nucleo`, `rating_ufficiale`, `score_cgs`, `ultima_validazione_scheda`, `note_scheda_privati` |
+
+> Per i dettagli bancari di ogni singolo campo e le casistiche di PEF 3.0 / PEF 2.0 consulta la [Guida al data entry PEF](guida-pef.md) e il [Modello dati](06-data-model.md).
+
+---
+
+## Approfondimenti correlati
+
+- [Guida a PEF BPER: pagine, varianti e regole di data entry](guida-pef.md)
+- [Come l'Edge Agent segue la navigazione della pratica](navigazione-edge.md)
+- [Recupero delle sessioni, bozze e copie di sicurezza](recupero-sessioni.md)
+- [Guida completa alla configurazione e variabili d'ambiente](10-configuration-guide.md)
+- [Indice generale della documentazione](INDEX.md)
