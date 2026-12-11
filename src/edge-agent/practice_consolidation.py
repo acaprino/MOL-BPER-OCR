@@ -43,6 +43,8 @@ class PracticeRecord:
     source_pages: Tuple[str, ...]
     frame_count: int
     practice_number: Optional[str] = None
+    # Set on the row a session shows for a practice it was excluded from (ADR 0056).
+    excluded_reason: Optional[str] = None
 
     @property
     def edit_key(self) -> Optional[str]:
@@ -378,6 +380,10 @@ class PracticeCounter:
 # Consolidation
 # ============================================================
 
+# Rank of a reading among all the readings of a practice: the capture sequence within one
+# session, or (capture time or session start, session ordinal, sequence) across sessions.
+ReadingRank = int | Tuple[str, int, int]
+
 # A subject row is (ndg_i, denominazione_i, ruolo_i): its three cells describe one
 # person only when they belong to the same subject (ADR 0053).
 _SUBJECT_SLOTS = 4
@@ -421,13 +427,13 @@ class _Group:
         }
         self.source_pages: List[str] = []
         self.frame_count = 0
-        self._list_state_sequence: dict[str, int] = {}
+        self._list_state_sequence: dict[str, ReadingRank] = {}
         # Subject rows in first-seen order; rows without an NDG by slot, published
         # only while no subject NDG has been read.
         self._subjects: list[SubjectRow] = []
         self._anonymous_subjects: dict[int, SubjectRow] = {}
 
-    def absorb(self, result: Dict[str, Any], sequence: int | None = None) -> None:
+    def absorb(self, result: Dict[str, Any], sequence: ReadingRank | None = None) -> None:
         raw = result.get("fields") or {}
         for key in FIELD_KEYS:
             if key in _SUBJECT_KEYS:
@@ -587,6 +593,28 @@ class PracticeEngine:
     def records(self, *, exportable_only: bool = False) -> tuple[PracticeRecord, ...]:
         return tuple(self._rows[key] for key in self._groups
                      if not exportable_only or self._rows[key].ndg or has_content(self._rows[key]))
+
+
+def consolidate_practice(
+    number: str,
+    readings: Sequence[Tuple[Tuple[str, int, int], Dict[str, Any]]],
+    corrections: Mapping[str, Optional[str]],
+) -> Optional[PracticeRecord]:
+    """One PEF practice merged from the readings of every session that captured it (ADR 0056).
+
+    `readings` come session by session in ordinal order, each session in the order its
+    engine absorbed them, so pick_best() keeps the older session's value on ties. Each
+    carries its acquisition rank (capture time or session start, session ordinal,
+    sequence): verified list readings of stato and fase follow it, not the list order.
+    With a single session the record equals that session's PracticeEngine row.
+    """
+    if not readings:
+        return None
+    group = _Group(None, number)
+    for rank, row in readings:
+        group.absorb(row, rank)
+        group.ndg = normalize_ndg(_value_of(group.fields["ndg"]))
+    return group.to_record(corrections)
 
 
 def consolidate(

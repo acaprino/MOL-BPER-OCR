@@ -1,14 +1,30 @@
 """Tests for src/edge-agent/excel_export.py (formatted workbook writer)."""
 
 import os
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import pytest
 from openpyxl import load_workbook
 
-from excel_export import build_columns, export_results, write_workbook
+from excel_export import STATUS_SHEET_TITLE, ExportNotice, build_columns, export_results, write_workbook
 from practice_consolidation import consolidate
+from practice_versions import (
+    KIND_COMPLETE,
+    KIND_EMERGENCY,
+    OUTCOME_WRITTEN,
+    GrabSlot,
+    PracticeLedger,
+    PracticeSession,
+    SessionRef,
+    VersionSheet,
+    ViewDecision,
+    build_history,
+    practice_file_name,
+    practice_fingerprint,
+    version_sheet,
+)
 
 
 def _frame(ndg: Optional[str], **fields: Any) -> Dict[str, Any]:
@@ -232,3 +248,239 @@ def test_locked_destination_keeps_the_old_export_until_the_new_one_can_replace_i
     assert list(tmp_path.iterdir()) == [path]
     assert export_results([_frame("67890")], str(path)) == 1
     assert load_workbook(path).active["A3"].value == "67890"
+
+
+# ============================================================
+# Versioned workbook of one practice (ADR 0057)
+# ============================================================
+
+CAPTURED = "2026-12-09T08:14:00.000000+00:00"
+EXPORTED = "2026-12-11T15:02:00.000000+00:00"
+OPERATOR = "Mario Rossi"
+SESSION = SessionRef("a", 1, datetime(2026, 12, 9, 8, 14, tzinfo=timezone.utc), OPERATOR)
+
+
+def _version_sheet(
+    rows: Sequence[Dict[str, Optional[str]]] = ({"importo_euro": "1.000,00"},),
+    *,
+    kind: str = KIND_COMPLETE,
+    correction: Optional[str] = None,
+    view_decisions: Sequence[ViewDecision] = (),
+) -> VersionSheet:
+    """The Versioni sheet of practice 31 at its last export, one export per row, built by the real ledger."""
+    columns = build_columns()
+    labels = {column.schema_key: column.label for column in columns}
+    ledger = PracticeLedger("31")
+    ledger.apply(ledger.plan_grabs([GrabSlot(job="a", sequence=0, session=1, page="Note da Richiesta",
+                                             captured_at=CAPTURED, operator=OPERATOR)], at=CAPTURED))
+    if correction is not None:
+        ledger.apply(ledger.plan_correction("a", "tipo", "Mutuo", correction, at=CAPTURED, operator=OPERATOR))
+    for version, row in enumerate(rows, start=1):
+        last = version == len(rows)
+        version_kind = kind if last else KIND_COMPLETE
+        ledger.apply(ledger.plan_export(
+            kind=version_kind, file=practice_file_name("31", version, partial=version_kind != KIND_COMPLETE),
+            row=row, labels=labels, fingerprint=practice_fingerprint(columns, row), sessions=(SESSION,), grabs=(1,),
+            blockers=(), at=EXPORTED, operator=OPERATOR))
+        if not last:
+            ledger.apply(ledger.plan_outcome(version, status=OUTCOME_WRITTEN, error=None, at=EXPORTED,
+                                             operator=OPERATOR))
+    history = build_history(ledger, [PracticeSession(SESSION, "12345", 1, CAPTURED, CAPTURED)],
+                            view_decisions=view_decisions)
+    return version_sheet(history, len(rows))
+
+
+def _write_version(path: Path, version: VersionSheet, notice: Optional[ExportNotice] = None) -> None:
+    write_workbook(consolidate([_frame("12345")]), build_columns(), str(path), notice, version=version)
+
+
+def _versioni_rows(path: Path) -> List[Tuple[Any, ...]]:
+    """The Versioni sheet row by row, without the trailing empty cells."""
+    rows = []
+    for row in load_workbook(path)["Versioni"].values:
+        cells = list(row)
+        while cells and cells[-1] is None:
+            cells.pop()
+        rows.append(tuple(cells))
+    return rows
+
+
+def _versioni_section(path: Path, title: str) -> Tuple[Tuple[Any, ...], List[Tuple[Any, ...]]]:
+    """Header and rows of one Versioni section: they end at the first blank row."""
+    rows = _versioni_rows(path)
+    start = rows.index((title,))
+    body = []
+    for row in rows[start + 2:]:
+        if not row:
+            break
+        body.append(row)
+    return rows[start + 1], body
+
+
+def _status_cells(path: Path) -> List[Any]:
+    return [cell for row in load_workbook(path)[STATUS_SHEET_TITLE].values for cell in row if cell is not None]
+
+
+def test_versioned_workbook_has_three_sheets_in_order(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v1-PARZIALE.xlsx"
+    _write_version(path, _version_sheet(kind=KIND_EMERGENCY), ExportNotice(pending=1))
+
+    book = load_workbook(path)
+
+    assert (book.sheetnames, book.active.title) == (
+        ["Dati Estratti", "Stato export", "Versioni"], "Dati Estratti")
+
+
+def test_complete_versioned_workbook_has_no_status_sheet(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v1.xlsx"
+    _write_version(path, _version_sheet(), ExportNotice())
+
+    assert load_workbook(path).sheetnames == ["Dati Estratti", "Versioni"]
+
+
+def test_emergency_version_without_gaps_still_has_status_sheet(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v1-PARZIALE.xlsx"
+    _write_version(path, _version_sheet(kind=KIND_EMERGENCY))
+
+    assert load_workbook(path).sheetnames == ["Dati Estratti", "Stato export", "Versioni"]
+
+
+def test_versioni_sheet_lists_sections(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v1.xlsx"
+    _write_version(path, _version_sheet())
+
+    titles = {row[0] for row in _versioni_rows(path) if len(row) == 1}
+
+    assert titles >= {"Versioni export", "Campi modificati", "Acquisizioni incluse", "Correzioni dell'operatore",
+                      "Decisioni sulle viste", "Sessioni"}
+
+
+def test_versioni_sheet_lists_declared_unavailable_views(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v1.xlsx"
+    decision = ViewDecision(at=CAPTURED, job="a", page="Gestione Fidi e Garanzie", action="skip",
+                            reason="Fido in istruttoria", operator=OPERATOR)
+    _write_version(path, _version_sheet(view_decisions=[decision]))
+
+    header, rows = _versioni_section(path, "Decisioni sulle viste")
+
+    assert (header, [row[2:] for row in rows]) == (
+        ("Data", "Sessione", "Vista", "Decisione", "Motivo", "Operatore"),
+        [("Gestione Fidi e Garanzie", "Vista non disponibile", "Fido in istruttoria", OPERATOR)])
+
+
+def test_versioni_sheet_lists_every_version_up_to_this_one(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v2.xlsx"
+    _write_version(path, _version_sheet([{"importo_euro": "1.000,00"}, {"importo_euro": "2.000,00"}]))
+
+    header, rows = _versioni_section(path, "Versioni export")
+
+    assert [(row[0], row[header.index("Esito")]) for row in rows] == [("v1", "scritta"), ("v2", "in scrittura")]
+
+
+def test_version_properties(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v3.xlsx"
+    sheet = _version_sheet([{"importo_euro": "1.000,00"}, {"importo_euro": "2.000,00"}, {"importo_euro": "3.000,00"}])
+    _write_version(path, sheet)
+
+    properties = load_workbook(path).properties
+
+    assert (properties.title, properties.identifier, properties.version, properties.revision, properties.subject,
+            properties.creator, properties.lastModifiedBy, properties.description, properties.keywords) == (
+        "Pratica 31 · versione 3", "pef:31:v3", "3", "3", "completo", "EdgeAgent", OPERATOR,
+        sheet.properties.description, None)
+
+
+def test_emergency_version_is_marked_partial_in_properties(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v1-PARZIALE.xlsx"
+    _write_version(path, _version_sheet(kind=KIND_EMERGENCY))
+
+    properties = load_workbook(path).properties
+
+    assert (properties.subject, properties.keywords) == ("parziale-emergenza", "PARZIALE")
+
+
+def test_versioni_cells_are_inert_text(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v1.xlsx"
+    _write_version(path, _version_sheet(correction="=1+1"))
+
+    cells = [cell for row in load_workbook(path)["Versioni"].iter_rows() for cell in row if cell.value == "=1+1"]
+
+    assert [cell.data_type for cell in cells] == ["s"]
+
+
+def test_negative_amount_keeps_its_sign_in_versioni(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v2.xlsx"
+    _write_version(path, _version_sheet([{"importo_euro": "1.000,00"}, {"importo_euro": "-1.200,00"}]))
+
+    _, rows = _versioni_section(path, "Campi modificati")
+
+    assert rows == [("v2", "Importo (€)", "1.000,00", "-1.200,00")]
+
+
+def test_no_overwrite_refuses_existing_file(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v1.xlsx"
+    path.write_bytes(b"consegnato")
+
+    with pytest.raises(FileExistsError):
+        write_workbook(consolidate([_frame("12345")]), build_columns(), str(path), overwrite=False)
+
+    assert (path.read_bytes(), list(tmp_path.iterdir())) == (b"consegnato", [path])
+
+
+def test_no_overwrite_publishes_a_new_file(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v1.xlsx"
+
+    write_workbook(consolidate([_frame("12345")]), build_columns(), str(path), overwrite=False)
+
+    assert (load_workbook(path).active["A3"].value, list(tmp_path.iterdir())) == ("12345", [path])
+
+
+def test_notice_details_make_workbook_partial(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v1-PARZIALE.xlsx"
+    write_workbook(consolidate([_frame("12345")]), build_columns(), str(path),
+                   ExportNotice(details=("Modifica non confermata nella Sessione 3.",)))
+
+    book = load_workbook(path)
+
+    assert ("Modifica non confermata nella Sessione 3." in _status_cells(path), book.properties.keywords) == (
+        True, "PARZIALE")
+
+
+def test_notice_details_keep_the_missing_views_table(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_v1-PARZIALE.xlsx"
+    write_workbook(consolidate([_frame("12345")]), build_columns(), str(path),
+                   ExportNotice(missing_views=(("31", ("Gestione Fidi",)),), details=("Riga uno.", "Riga due.")))
+
+    rows = [tuple(cell for cell in row if cell is not None) for row in load_workbook(path)[STATUS_SHEET_TITLE].values]
+
+    assert rows[rows.index(("Riga due.",)) + 1:] == [
+        (), ("Numero pratica", "Viste obbligatorie da acquisire"), ("31", "Gestione Fidi")]
+
+
+def test_unregistered_copy_is_marked_in_status_sheet(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_non-registrata_20261211-160212-PARZIALE.xlsx"
+    write_workbook(consolidate([_frame("12345")]), build_columns(), str(path), ExportNotice(unregistered=True),
+                   overwrite=False)
+
+    assert "Excel PARZIALE / NON REGISTRATA" in _status_cells(path)
+
+
+def test_legacy_call_writes_only_data_sheet(tmp_path: Path) -> None:
+    path = tmp_path / "sessione.xlsx"
+    write_workbook(consolidate([_frame("12345")]), build_columns(), str(path))
+
+    assert load_workbook(path).sheetnames == ["Dati Estratti"]
+
+
+def test_legacy_partial_status_sheet_layout_is_unchanged(tmp_path: Path) -> None:
+    path = tmp_path / "sessione-PARZIALE.xlsx"
+    write_workbook(consolidate([_frame("12345")]), build_columns(), str(path),
+                   ExportNotice(pending=2, missing_views=(("31", ("Gestione Fidi",)),)))
+
+    rows = [tuple(cell for cell in row if cell is not None) for row in load_workbook(path)[STATUS_SHEET_TITLE].values]
+
+    assert rows == [
+        ("Excel PARZIALE",), ("Le pratiche di questo file possono non essere complete.",), (),
+        ("Letture in sospeso", 2), ("Letture da verificare", 0), (),
+        ("Numero pratica", "Viste obbligatorie da acquisire"), ("31", "Gestione Fidi"),
+    ]

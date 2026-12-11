@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 import io
 import json
 from typing import Any, NamedTuple
@@ -14,6 +15,12 @@ class CaptureStamp(NamedTuple):
     process_revision: int
     image_digest: str | None = None
     view_requirements: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
+
+class CaptureOrigin(NamedTuple):
+    """When a frame was captured (an ISO time with its offset) and by which operator, if recorded."""
+    captured_at: str
+    operator: str | None
 
 
 PendingHeader = tuple[int, str, float, str, int | None, str | None, str | None, bool, CaptureStamp | None]
@@ -33,17 +40,36 @@ def encode_pixels(image: Image.Image) -> bytes:
 def pack_pending(pixels: bytes, page_no: int, page_type: str, confidence: float,
                  view: str, context: int | None, practice: str | None,
                  header_signature: str | None = None, view_from_text: bool = False,
-                 stamp: CaptureStamp | None = None) -> bytes:
-    header = [page_no, page_type, confidence, view, context, practice, header_signature, view_from_text]
-    if stamp is not None:
+                 stamp: CaptureStamp | None = None, origin: CaptureOrigin | None = None) -> bytes:
+    header: list[Any] = [page_no, page_type, confidence, view, context, practice, header_signature, view_from_text]
+    if stamp is not None or origin is not None:
         header.append(stamp)
+    if origin is not None:
+        header.append(_checked_origin(list(origin)))
     return b"P1\n" + json_bytes(header) + b"\n" + pixels
 
 
-def _read_header(source: io.BytesIO) -> PendingHeader:
+def _checked_origin(raw: Any) -> CaptureOrigin:
+    if not isinstance(raw, list) or len(raw) != 2:
+        raise ValueError("Origine della cattura non valida.")
+    captured_at, operator = raw
+    if operator is not None and not isinstance(operator, str):
+        raise ValueError("Operatore della cattura non valido.")
+    try:
+        aware = isinstance(captured_at, str) and datetime.fromisoformat(captured_at).utcoffset() is not None
+    except ValueError:
+        aware = False
+    if not aware:
+        raise ValueError("Ora della cattura non valida.")
+    return CaptureOrigin(captured_at, operator)
+
+
+def _read_header(source: io.BytesIO) -> tuple[PendingHeader, CaptureOrigin | None]:
     if source.readline() != b"P1\n":
         raise ValueError("Formato della cattura in attesa sconosciuto.")
     header = json.loads(source.readline())
+    # Captures since the operator was recorded append their origin after the workflow stamp.
+    origin = _checked_origin(header.pop()) if len(header) == 10 else None
     if len(header) == 3:  # Archives predating practice selection.
         header.append("")
     if len(header) == 4:  # Captures predating immutable context ownership.
@@ -79,18 +105,25 @@ def _read_header(source: io.BytesIO) -> PendingHeader:
         ):
             raise ValueError("Campi richiesti della cattura non validi.")
         stamp = CaptureStamp(process, revision, digest, tuple((view, tuple(fields)) for view, fields in requirements))
-    return page_no, page_type, confidence, view, context, practice, header_signature, view_from_text, stamp
+    return (page_no, page_type, confidence, view, context, practice, header_signature, view_from_text,
+            stamp), origin
 
 
 def pending_metadata(data: bytes) -> PendingHeader:
     with io.BytesIO(data) as source:
-        return _read_header(source)
+        return _read_header(source)[0]
+
+
+def pending_origin(data: bytes) -> CaptureOrigin | None:
+    """Capture time and operator of a pending frame; None for frames journaled before they were recorded."""
+    with io.BytesIO(data) as source:
+        return _read_header(source)[1]
 
 
 def unpack_pending(
     data: bytes,
 ) -> tuple[Image.Image, *PendingHeader]:
     with io.BytesIO(data) as source:
-        header = _read_header(source)
+        header, _ = _read_header(source)
         with Image.open(io.BytesIO(source.read())) as image:
             return (image.copy(), *header)

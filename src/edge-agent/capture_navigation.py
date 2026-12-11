@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Literal, Sequence
 
 from page_registry import PageDef
 from practice_consolidation import SelectedPracticeFlow, frame_ndg
@@ -16,6 +16,66 @@ class PracticeCoverage:
     practice_number: str
     total: int
     missing: tuple[str, ...]
+
+
+def counts_as_view_capture(row: dict) -> bool:
+    """Whether an accepted reading captures its view: a page, every required field, a resolved view."""
+    return bool(row.get("_page_type")) and not row.get("_missing_required_fields") and not row.get("_unresolved_view")
+
+
+# ============================================================
+# Mandatory views across sessions (ADR 0056)
+# ============================================================
+
+ViewAction = Literal["capture", "reopen", "skip", "restore"]
+
+
+@dataclass(frozen=True, slots=True)
+class ViewEvent:
+    """A capture or a decision on one view of a practice, in any session.
+
+    `order` is (UTC stamp, session ordinal, capture sequence, 0 for a capture or 1 for a
+    decision): the stamp is the capture time or the decision time, the session start for
+    records saved without one. A decision applies after the captures up to its sequence.
+    """
+
+    order: tuple[str, int, int, int]
+    page: str
+    action: ViewAction
+    reason: str | None = None
+
+
+def _fold_views(events: Iterable[ViewEvent]) -> dict[str, tuple[bool, bool]]:
+    """{page: (captured, declared unavailable)} after the time-ordered events.
+
+    A capture or a reopen supersedes everything before it. A skip declares the view
+    unavailable only with a reason; a restore withdraws that declaration and leaves an
+    earlier capture in place, as the per-session workflow does.
+    """
+    views: dict[str, tuple[bool, bool]] = {}
+    for event in sorted(events, key=lambda item: item.order):
+        captured, declared = views.get(event.page, (False, False))
+        if event.action == "capture":
+            views[event.page] = True, False
+        elif event.action == "reopen":
+            views[event.page] = False, False
+        elif event.action == "skip" and event.reason and event.reason.strip():
+            views[event.page] = captured, True
+        elif event.action == "restore":
+            views[event.page] = captured, False
+    return views
+
+
+def missing_mandatory_views(required: Sequence[str], events: Iterable[ViewEvent]) -> tuple[str, ...]:
+    """Mandatory views neither captured nor declared unavailable with a reason, in `required` order."""
+    views = _fold_views(events)
+    return tuple(page for page in required if not any(views.get(page, (False, False))))
+
+
+def declared_mandatory_views(required: Sequence[str], events: Iterable[ViewEvent]) -> tuple[str, ...]:
+    """Mandatory views covered only by an operator's declaration, not by a capture."""
+    views = _fold_views(events)
+    return tuple(page for page in required if views.get(page, (False, False)) == (False, True))
 
 
 class CaptureNavigation:
@@ -66,10 +126,16 @@ class CaptureNavigation:
         registered = {self._pages_by_key[step].name for step in self._state(key).completed_steps}
         return registered | self._unmapped_captures.get(key, set())
 
+    def _required_pages(self) -> tuple[tuple[str, str], ...]:
+        return tuple((key, page.name) for key, page in self._pages_by_key.items() if key not in self._optional_steps)
+
+    def mandatory_view_names(self) -> tuple[str, ...]:
+        """Page names of the installed workflow's mandatory steps, in workflow order."""
+        return tuple(name for _, name in self._required_pages())
+
     def mandatory_coverage(self, numbers: Iterable[str]) -> tuple[PracticeCoverage, ...]:
         """Report required views using the same evidence as the capture map."""
-        required = tuple((key, page.name) for key, page in self._pages_by_key.items()
-                         if key not in self._optional_steps)
+        required = self._required_pages()
         if not required:
             return ()
         coverage = []
@@ -179,10 +245,10 @@ class CaptureNavigation:
                     identifier = frame_ndg(row)
                     if identifier:
                         self._case_ndgs[key] = identifier
-                    if not row.get("_missing_required_fields") and not row.get("_unresolved_view"):
-                        self._mark_seen(key, row.get("_page_type"), seq)
-                    elif key not in self._states:
-                        self._states[key] = self._initial_state
+                    if counts_as_view_capture(row):
+                        self._mark_seen(key, row["_page_type"], seq)
+                    elif row.get("_missing_required_fields") or row.get("_unresolved_view"):
+                        self._states.setdefault(key, self._initial_state)
                 self._key = f"pef:{self._flow.number}" if self._flow.number else None
                 self.ndg = self._case_ndgs.get(self._key) if self._key else None
                 self.identity_source = "extracted" if frame_ndg(result) else "preceding"

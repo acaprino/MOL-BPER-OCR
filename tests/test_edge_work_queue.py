@@ -226,3 +226,46 @@ def test_unresponsive_reader_releases_its_slot_after_one_retry(tmp_path: Path, m
         assert service.extract_from_image(image, "successiva")["screen_id"] == "successiva"
     finally:
         service.close()
+
+
+def test_queue_state_survives_eviction() -> None:
+    from work_queue import RECENT_LIMIT, WorkQueue
+
+    queue = WorkQueue()
+    for sequence in range(RECENT_LIMIT + 50):
+        queue.accept("job", sequence, "Sessione 1", "Note", None, "31")
+        queue.update("job", sequence, "done", "31")
+
+    assert queue.finished("job", 0) is None
+    assert queue.state_of("job", 0) == "done"
+
+
+def test_queue_state_tracks_exclusion() -> None:
+    from work_queue import WorkQueue
+
+    queue = WorkQueue()
+    queue.accept("job", 0, "Sessione 1", "Note", 0, None)
+    queue.update("job", 0, "unassigned")
+    queue.mark_excluded(queue.finished("job", 0), "Scatto di prova")
+
+    assert queue.state_of("job", 0) == "excluded"
+
+
+def test_queue_state_follows_an_assignment_after_eviction() -> None:
+    from work_queue import RECENT_LIMIT, WorkQueue
+
+    queue = WorkQueue()
+    queue.accept("job", 0, "Sessione 1", "Elenco", 0, None)
+    queue.update("job", 0, "browsing")
+    for sequence in range(1, RECENT_LIMIT + 2):
+        queue.accept("job", sequence, "Sessione 1", "Note", None, "42")
+        queue.update("job", sequence, "done", "42")
+    queue.mark_assigned("job", 0, "done", "31")
+
+    assert queue.state_of("job", 0) == "done"
+
+
+def test_queue_state_of_an_unknown_capture_is_none() -> None:
+    from work_queue import WorkQueue
+
+    assert WorkQueue().state_of("job", 0) is None
