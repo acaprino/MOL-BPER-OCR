@@ -22,7 +22,7 @@ if not app_paths.is_frozen() and _SRC_DIR not in sys.path:
     sys.path.insert(0, _SRC_DIR)
 
 from extraction.fields import FIELD_KEYS
-from extraction.normalization import is_nullish, normalize_ndg, pick_best, safe_field
+from extraction.normalization import is_nullish, norm_text, normalize_ndg, pick_best, safe_field
 
 from header_signature import HeaderSignature, header_distance, same_practice, signature_from_string
 
@@ -378,6 +378,36 @@ class PracticeCounter:
 # Consolidation
 # ============================================================
 
+# A subject row is (ndg_i, denominazione_i, ruolo_i): its three cells describe one
+# person only when they belong to the same subject (ADR 0053).
+_SUBJECT_SLOTS = 4
+_SUBJECT_COLUMNS = ("ndg", "denominazione", "ruolo")
+_SUBJECT_KEYS = frozenset(f"{column}_{slot}" for slot in range(1, _SUBJECT_SLOTS + 1) for column in _SUBJECT_COLUMNS)
+SubjectRow = Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]
+
+
+def _subject_rank(row: SubjectRow) -> Tuple[int, float]:
+    """More read cells first, then the higher confidence of the weakest read cell."""
+    confidences = [field["confidence"] for field in row if not is_nullish(field["value"])]
+    return len(confidences), min(confidences, default=0.0)
+
+
+def _keep_better(store: Dict[Any, SubjectRow], key: Any, row: SubjectRow) -> None:
+    """Store a whole row unless the one already kept for that slot ranks at least as high."""
+    known = store.get(key)
+    if known is None or _subject_rank(row) > _subject_rank(known):
+        store[key] = row
+
+
+def _merge_rows(known: SubjectRow, row: SubjectRow) -> SubjectRow:
+    """Cells of two readings of the same subject, each chosen by pick_best()."""
+    ndg, name, role = (pick_best(old, new) for old, new in zip(known, row))
+    return ndg, name, role
+
+
+def _subject_name(row: SubjectRow) -> str:
+    return "" if is_nullish(row[1]["value"]) else norm_text(row[1]["value"])
+
 
 class _Group:
     """Mutable accumulator; frozen into a PracticeRecord at the end."""
@@ -392,10 +422,16 @@ class _Group:
         self.source_pages: List[str] = []
         self.frame_count = 0
         self._list_state_sequence: dict[str, int] = {}
+        # Subject rows in first-seen order; rows without an NDG by slot, published
+        # only while no subject NDG has been read.
+        self._subjects: list[SubjectRow] = []
+        self._anonymous_subjects: dict[int, SubjectRow] = {}
 
     def absorb(self, result: Dict[str, Any], sequence: int | None = None) -> None:
         raw = result.get("fields") or {}
         for key in FIELD_KEYS:
+            if key in _SUBJECT_KEYS:
+                continue
             # safe_field() returns a fresh dict, so pick_best never aliases the
             # caller's payload and a later frame cannot mutate an earlier choice.
             candidate = safe_field(raw, key)
@@ -411,12 +447,59 @@ class _Group:
                 if latest is not None:
                     continue
             self.fields[key] = pick_best(self.fields[key], candidate)
+        self._absorb_subjects(raw)
         self.source_pages.append(str(result.get("_page_type") or ""))
         self.frame_count += 1
+
+    def _absorb_subjects(self, raw: Mapping[str, Any]) -> None:
+        """Merge each row of a frame into the subject it describes.
+
+        Row numbers shift between frames when a marker is missed, so a row is matched
+        to a subject by its normalized NDG, never by its row number. A row whose NDG
+        is new but whose name is that of a subject no other row of the same frame
+        matched by NDG or name is a misread NDG of that subject: pick_best() then
+        chooses the NDG.
+        """
+        rows: list[tuple[str, SubjectRow]] = []
+        for slot in range(1, _SUBJECT_SLOTS + 1):
+            row: SubjectRow = (safe_field(raw, f"ndg_{slot}"), safe_field(raw, f"denominazione_{slot}"),
+                               safe_field(raw, f"ruolo_{slot}"))
+            if not _has_values(row):
+                continue
+            ndg = normalize_ndg(_value_of(row[0]))
+            if ndg is None:
+                _keep_better(self._anonymous_subjects, slot, row)
+            else:
+                rows.append((ndg, row))
+        by_ndg = {normalize_ndg(_value_of(known[0])): index for index, known in enumerate(self._subjects)}
+        targets = [by_ndg.get(ndg) for ndg, _ in rows]
+        # Two rows of one frame are two subjects, even with the same name.
+        matched = {index for index in targets if index is not None}
+        for position, (_, row) in enumerate(rows):
+            name = _subject_name(row)
+            if targets[position] is not None or not name:
+                continue
+            found = next((index for index, known in enumerate(self._subjects)
+                          if index not in matched and _subject_name(known) == name), None)
+            if found is not None:
+                targets[position] = found
+                matched.add(found)
+        for (ndg, row), index in zip(rows, targets):
+            # A subject first seen in this frame may be read on two of its rows.
+            index = by_ndg.get(ndg) if index is None else index
+            if index is None:
+                by_ndg[ndg] = len(self._subjects)
+                self._subjects.append(row)
+            else:
+                self._subjects[index] = _merge_rows(self._subjects[index], row)
 
     def to_record(self, corrections: Optional[Mapping[str, Optional[str]]] = None) -> PracticeRecord:
         # Each published row keeps its own field choices across later captures.
         fields = dict(self.fields)
+        rows = list(self._subjects) or [self._anonymous_subjects[slot] for slot in sorted(self._anonymous_subjects)]
+        for slot, row in enumerate(rows[:_SUBJECT_SLOTS], start=1):
+            for column, field in zip(_SUBJECT_COLUMNS, row):
+                fields[f"{column}_{slot}"] = field
         if corrections and self.ndg is not None:
             # The operator wins over any extracted value, applied after the frame merge
             # so a later frame cannot undo it. Copy: never alias the accumulator.
