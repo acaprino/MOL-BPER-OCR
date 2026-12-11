@@ -432,6 +432,7 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 ### 7.1 Struttura del pacchetto portable Windows (`EdgeAgent_<data>_OFFLINE.zip`)
 
 L'archivio portable distribuito non richiede Python, diritti di amministratore né accesso alla rete. Estratto in una cartella scrivibile dall'utente (es. `D:\Programmi\EdgeAgent\`), contiene accanto a `EdgeAgent.exe`:
+- `Manuale_Utente.pdf` (questa guida completa in formato PDF consultabile offline, rigenerata automaticamente a ogni release);
 - `models\` (`dinov3\`, `ocria-nano-rec\`, `lilt\`, `det\PP-OCRv6_det_small.onnx`), verificati con controllo di integrità all'avvio (*preflight*);
 - `assets\templates\bper\` (catalogo viste e riferimenti del router);
 - `backup\` (cartella locale per la replica in tempo reale `sessions-backup.sqlite3` e lo storico `backup\history\`);
