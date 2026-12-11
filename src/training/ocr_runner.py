@@ -449,6 +449,11 @@ def ocr_selection_metrics(examples: list[dict[str, Any]]) -> dict[str, Any]:
 def report(run_dir: Path, archive_dir: Path, include_test: bool = False) -> dict[str, Any]:
     """Build the derived dataset of a complete run, then write its OCR selection metrics."""
     manifest, cache = _complete_run(run_dir, "reporting")
+    reviewed = {s.id: s.sha256 for s in load_screens(archive_dir, include_test)}
+    recorded = manifest["identity"]["screens"]
+    stale = sorted(i for i in reviewed.keys() | recorded.keys() if reviewed.get(i) != recorded.get(i))
+    if stale:
+        raise ValueError(f"{run_dir} was read from another image revision or screen set: {', '.join(stale)}")
     from training.dataset import build_dataset
 
     build_dataset(archive_dir, cache, run_dir / "dataset", include_test)
