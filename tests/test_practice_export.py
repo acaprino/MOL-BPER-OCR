@@ -1,0 +1,947 @@
+"""One complete, versioned Excel per PEF practice across sessions (ADR 0056, 0057).
+
+A real LocalExtractionClient with a real encrypted recovery store; only the OCR
+reader (the extraction boundary), filesystem failures and the store's disk commit
+are faked.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import threading
+import time
+import weakref
+from collections.abc import Iterator, Sequence
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+os.environ.setdefault("LLM_API_KEY", "test-key")
+
+from openpyxl import load_workbook
+from PIL import Image
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QApplication
+
+import app_paths
+import excel_export
+import local_extraction_client as lec
+from excel_export import build_columns
+from recovery_store import RecoveryStore
+from session_frames import json_bytes
+
+OPERATOR = "Mario Rossi"
+NUMBER = "31"
+SELECTION = "Elenco Soggetti"
+CREDIT = "Gestione Fidi e Garanzie"
+NOTES = "Note da Richiesta"
+SEARCH = "Risultato ricerca"
+SEARCH_WIDE = "Risultato ricerca - Colonne estese"
+LEGACY_PAGE = "Scheda storica"
+ALL_VIEWS = (SELECTION, CREDIT, NOTES, SEARCH, SEARCH_WIDE)
+VIEW_KIND = {SELECTION: "selection", CREDIT: "detail", NOTES: "detail", SEARCH: "list", SEARCH_WIDE: "list"}
+# What each view reads by default: the fields the installed workflow requires of it.
+DEFAULTS = {
+    SELECTION: {"ndg_1": None, "denominazione_1": "Cliente sintetico", "ruolo_1": "Intestatario"},
+    CREDIT: {"n_fido": "1", "descrizione": "Mutuo casa", "importo_euro": "100000"},
+    NOTES: {"note_della_richiesta": "Nota della richiesta"},
+    SEARCH: {"denominazione": "Cliente sintetico", "tipo": "BPI Mutui", "stato": "Aperta"},
+    SEARCH_WIDE: {"creazione": "01/12/2026"},
+}
+
+
+# ============================================================
+# The OCR boundary and capture helpers
+# ============================================================
+
+
+class PracticeReader:
+    """Reads the scripted practice on every view; `held` views wait for `release`."""
+
+    def __init__(self) -> None:
+        self.number: str | None = NUMBER
+        self.ndg = "123"
+        self.values: dict[str, str] = {}
+        self.unverified = False
+        self.failing: set[str] = set()
+        self.held: set[str] = set()
+        self.release = threading.Event()
+
+    def extract_from_image(self, image: Image.Image, screen_id: str) -> dict[str, Any]:
+        if screen_id in self.held and not self.release.wait(10):
+            raise TimeoutError("lettura trattenuta dal test")
+        if screen_id in self.failing:
+            raise RuntimeError("lettore non disponibile")
+        if screen_id == LEGACY_PAGE:
+            return {"_status": "OK", "fields": {"ndg": {"value": self.ndg, "confidence": 1.0},
+                                                "tipo": {"value": "Scheda storica", "confidence": 1.0}}}
+        read = {"ndg": self.ndg, **DEFAULTS[screen_id]}
+        if screen_id == SELECTION:
+            read["ndg_1"] = self.ndg
+            read.update({key: value for key, value in self.values.items()
+                         if not any(key in fields for fields in DEFAULTS.values())})
+        read.update({key: value for key, value in self.values.items() if key in DEFAULTS[screen_id]})
+        reply: dict[str, Any] = {"_status": "OK", "fields": {key: {"value": value, "confidence": 1.0}
+                                                             for key, value in read.items()}}
+        if self.unverified:
+            reply["_practice_identity_unverified"] = True
+        else:
+            reply["_practice_number"] = self.number
+            reply["_practice_number_source"] = "elenco" if VIEW_KIND[screen_id] == "list" else "dettaglio"
+        return reply
+
+
+_ANNOUNCED: weakref.WeakKeyDictionary[lec.LocalExtractionClient, dict[str, int]] = weakref.WeakKeyDictionary()
+
+
+def announced(client: lec.LocalExtractionClient) -> dict[str, int]:
+    """Results of each session as the client announces its practices (rows, grab numbers) updated."""
+    seen = _ANNOUNCED.get(client)
+    if seen is None:
+        seen = _ANNOUNCED[client] = {}
+        owner = weakref.ref(client)
+
+        def record(session: str) -> None:
+            current = owner()
+            if current is not None:
+                seen[session] = len(current.get_results(session))
+
+        client.practices_updated.connect(record, Qt.ConnectionType.DirectConnection)
+    return seen
+
+
+def wait_published(client: lec.LocalExtractionClient, job: str, sequence: int) -> None:
+    seen = announced(client)
+    deadline = time.monotonic() + 10
+    while seen.get(job, 0) <= sequence:
+        if time.monotonic() > deadline:
+            pytest.fail(f"Capture {sequence} of {job} was not published")
+        time.sleep(0.005)
+
+
+def ingest(client: lec.LocalExtractionClient, job: str, view: str, *, wait: bool = True) -> int:
+    announced(client)
+    sequence = client.ingest_frame(job, Image.new("L", (4, 4)), page_type=view, practice_view=VIEW_KIND[view])
+    if wait:
+        wait_published(client, job, sequence)
+    return sequence
+
+
+def capture(client: lec.LocalExtractionClient, reader: PracticeReader, job: str,
+            views: Sequence[str] = ALL_VIEWS, *, number: str = NUMBER, ndg: str = "123",
+            **values: str) -> list[int]:
+    """Open the practice from its subjects page, then read the other views in order."""
+    reader.number, reader.ndg, reader.values, reader.unverified = number, ndg, values, False
+    return [ingest(client, job, view) for view in (SELECTION, *(view for view in views if view != SELECTION))]
+
+
+def unverified_note(client: lec.LocalExtractionClient, reader: PracticeReader, job: str,
+                    number: str | None = NUMBER) -> int:
+    """A note of the practice just opened whose number could not be read: it waits in Coda for review.
+
+    With `number` None the note follows a list view, so no practice is known for it.
+    """
+    if number is not None:
+        reader.number = number
+        ingest(client, job, SELECTION)
+    reader.unverified = True
+    try:
+        return ingest(client, job, NOTES)
+    finally:
+        reader.unverified = False
+
+
+def data_rows(path: Path) -> list[dict[str, Any]]:
+    book = load_workbook(path)
+    try:
+        keys = [column.schema_key for column in build_columns()]
+        return [dict(zip(keys, values)) for values in book["Dati Estratti"].iter_rows(min_row=3, values_only=True)]
+    finally:
+        book.close()
+
+
+def write_store(key: str, payload: bytes, directory: Path) -> None:
+    """Change the encrypted store as an older build would have left it."""
+    store = RecoveryStore(directory, backup_directory=app_paths.backup_dir())
+    try:
+        store.put(key, payload)
+    finally:
+        store.close()
+
+
+@pytest.fixture
+def reader() -> PracticeReader:
+    held = PracticeReader()
+    yield held
+    held.release.set()
+
+
+@pytest.fixture
+def recovery(tmp_path: Path, isolated_edge_backup: Path) -> Path:
+    return tmp_path / "recovery"
+
+
+@pytest.fixture
+def out(tmp_path: Path) -> Path:
+    directory = tmp_path / "consegna"
+    directory.mkdir()
+    return directory
+
+
+class Clients:
+    """The client of the test, reopened on the same store as after a restart."""
+
+    def __init__(self, reader: PracticeReader, recovery: Path) -> None:
+        self.reader, self.recovery = reader, recovery
+        self.current = lec.LocalExtractionClient(pipeline=reader, recovery_dir=recovery, operator=OPERATOR)
+
+    def reopen(self, **options: Any) -> lec.LocalExtractionClient:
+        self.current.shutdown()
+        if options.get("export_only"):
+            self.current = lec.LocalExtractionClient(recovery_dir=self.recovery, operator=OPERATOR, **options)
+        else:
+            self.current = lec.LocalExtractionClient(pipeline=self.reader, recovery_dir=self.recovery,
+                                                     operator=OPERATOR, **options)
+        return self.current
+
+
+@pytest.fixture
+def clients(qapp: QApplication, reader: PracticeReader, recovery: Path) -> Iterator[Clients]:
+    opened = Clients(reader, recovery)
+    yield opened
+    opened.current.shutdown()
+
+
+@pytest.fixture
+def client(clients: Clients) -> lec.LocalExtractionClient:
+    return clients.current
+
+
+# ============================================================
+# One row per practice across sessions
+# ============================================================
+
+
+def test_practice_read_in_two_sessions_exports_one_row(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                       out: Path) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, (CREDIT, NOTES), note_della_richiesta="Nota della prima sessione")
+    capture(client, reader, second, (SEARCH, SEARCH_WIDE), tipo="Tipo della seconda sessione")
+
+    receipt = client.export_practice(NUMBER, out)
+
+    assert receipt.path == out / "pratica-31_v1.xlsx"
+    assert [(row["note_della_richiesta"], row["tipo"]) for row in data_rows(receipt.path)] == [
+        ("Nota della prima sessione", "Tipo della seconda sessione")]
+
+
+def test_get_practices_shows_cross_session_row_everywhere(client: lec.LocalExtractionClient,
+                                                          reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, (CREDIT, NOTES), note_della_richiesta="Nota della prima sessione")
+    capture(client, reader, second, (SEARCH, SEARCH_WIDE), tipo="Tipo della seconda sessione")
+
+    rows = [record for job in (first, second) for record in client.get_practices(job)]
+
+    assert [(row.fields["note_della_richiesta"]["value"], row.fields["tipo"]["value"]) for row in rows] == [
+        ("Nota della prima sessione", "Tipo della seconda sessione")] * 2
+
+
+def test_practice_numbers_list_practices_in_numeric_order(client: lec.LocalExtractionClient,
+                                                          reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job, (NOTES,), number="100")
+    capture(client, reader, job, (NOTES,), number="31")
+
+    assert client.practice_numbers() == ("31", "100")
+
+
+def test_session_label_shows_the_date(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job, (NOTES,))
+
+    assert re.fullmatch(r"Sessione 1 · \d\d/\d\d/\d{4} \d\d:\d\d", client.session_label(job))
+
+
+def test_practice_sessions_list_every_session_that_read_the_practice(client: lec.LocalExtractionClient,
+                                                                     reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, (NOTES,))
+    capture(client, reader, second, (NOTES,))
+
+    assert [(item.ref.ordinal, item.readings, item.ndg) for item in client.practice_sessions(NUMBER)] == [
+        (1, 2, "123"), (2, 2, "123")]
+
+
+# ============================================================
+# Versions
+# ============================================================
+
+
+def test_second_export_is_version_two(client: lec.LocalExtractionClient, reader: PracticeReader, out: Path) -> None:
+    capture(client, reader, client.start_job())
+
+    names = [client.export_practice(NUMBER, out).path.name for _ in range(2)]
+
+    assert names == ["pratica-31_v1.xlsx", "pratica-31_v2.xlsx"]
+
+
+def test_identical_export_is_marked(client: lec.LocalExtractionClient, reader: PracticeReader, out: Path) -> None:
+    capture(client, reader, client.start_job())
+    client.export_practice(NUMBER, out)
+
+    client.export_practice(NUMBER, out)
+
+    assert [entry.identical_to for entry in client.practice_history(NUMBER).exports] == [None, 1]
+
+
+def test_changed_field_is_listed_in_next_version(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                 out: Path) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    client.export_practice(NUMBER, out)
+    client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    client.export_practice(NUMBER, out)
+
+    assert client.practice_history(NUMBER).exports[1].changes == (("tipo", "BPI Mutui", "Mutuo corretto"),)
+
+
+def test_workbook_carries_its_version(client: lec.LocalExtractionClient, reader: PracticeReader, out: Path) -> None:
+    capture(client, reader, client.start_job())
+
+    path = client.export_practice(NUMBER, out).path
+
+    book = load_workbook(path)
+    try:
+        assert (book.sheetnames, book.properties.identifier) == (["Dati Estratti", "Versioni"], "pef:31:v1")
+    finally:
+        book.close()
+
+
+def test_versions_survive_restart(clients: Clients, reader: PracticeReader, out: Path) -> None:
+    capture(clients.current, reader, clients.current.start_job())
+    clients.current.export_practice(NUMBER, out)
+
+    reopened = clients.reopen()
+
+    assert reopened.practice_export_status(NUMBER).next_version == 2
+
+
+def test_unexported_practices_after_correction(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                               out: Path) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    client.export_practice(NUMBER, out)
+    assert client.unexported_practices() == ()
+
+    client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    assert client.unexported_practices() == ("31",)
+
+
+def test_failed_write_records_non_riuscita_and_burns_the_number(client: lec.LocalExtractionClient,
+                                                                reader: PracticeReader, out: Path,
+                                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    capture(client, reader, client.start_job())
+
+    def locked_folder(temporary: Path, destination: Path) -> None:
+        raise PermissionError("cartella di sola lettura")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(excel_export, "publish_new_file", locked_folder)
+        with pytest.raises(PermissionError):
+            client.export_practice(NUMBER, out)
+
+    assert [(entry.outcome, entry.error) for entry in client.practice_history(NUMBER).exports] == [
+        ("non riuscita", "PermissionError")]
+    assert client.export_practice(NUMBER, out).path.name == "pratica-31_v2.xlsx"
+
+
+def test_reservation_failure_writes_no_file(client: lec.LocalExtractionClient, reader: PracticeReader, out: Path,
+                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    capture(client, reader, client.start_job())
+
+    def full_disk(self: RecoveryStore, changes: Any) -> None:
+        raise OSError("disco pieno")
+
+    monkeypatch.setattr(RecoveryStore, "commit", full_disk)
+    with pytest.raises(OSError):
+        client.export_practice(NUMBER, out)
+
+    assert list(out.iterdir()) == []
+
+
+def test_existing_file_is_refused_before_reserving(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                   out: Path) -> None:
+    capture(client, reader, client.start_job())
+    (out / "pratica-31_v1.xlsx").write_bytes(b"consegnato a mano")
+
+    with pytest.raises(FileExistsError):
+        client.export_practice(NUMBER, out)
+
+    assert client.practice_export_status(NUMBER).next_version == 1
+
+
+class _Crash(BaseException):
+    """The process dies between the reservation and the outcome."""
+
+
+def test_crash_after_reservation_reads_esito_non_registrato(clients: Clients, reader: PracticeReader, out: Path,
+                                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    capture(clients.current, reader, clients.current.start_job())
+
+    def power_cut(temporary: Path, destination: Path) -> None:
+        raise _Crash()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(excel_export, "publish_new_file", power_cut)
+        with pytest.raises(_Crash):
+            clients.current.export_practice(NUMBER, out)
+
+    reopened = clients.reopen()
+
+    assert [entry.outcome for entry in reopened.practice_history(NUMBER).exports] == ["esito non registrato"]
+    assert reopened.practice_export_status(NUMBER).next_version == 2
+
+
+# ============================================================
+# Completeness
+# ============================================================
+
+
+def test_pending_reading_blocks_complete_export(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                out: Path) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    reader.held = {NOTES}
+    ingest(client, job, NOTES, wait=False)
+
+    with pytest.raises(lec.PracticeExportBlocked) as blocked:
+        client.export_practice(NUMBER, out)
+
+    assert (blocked.value.status.pending, list(out.iterdir())) == (1, [])
+    assert client.practice_export_status(NUMBER).next_version == 1
+
+
+def test_unresolved_reading_in_another_session_blocks(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                      out: Path) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first)
+    unverified_note(client, reader, first)
+    capture(client, reader, second)
+
+    with pytest.raises(lec.PracticeExportBlocked) as blocked:
+        client.export_practice(NUMBER, out)
+
+    assert blocked.value.status.unresolved == 1
+
+
+def test_reading_of_another_practice_does_not_block(client: lec.LocalExtractionClient,
+                                                    reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    unverified_note(client, reader, job, "42")
+
+    assert client.practice_export_status(NUMBER).complete
+
+
+def test_reading_without_a_known_practice_blocks_every_practice_of_its_session(
+        client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    unverified_note(client, reader, job, None)
+
+    assert client.practice_export_status(NUMBER).unresolved == 1
+
+
+def test_missing_mandatory_view_blocks_complete_export(client: lec.LocalExtractionClient,
+                                                       reader: PracticeReader) -> None:
+    capture(client, reader, client.start_job(), (NOTES, SEARCH, SEARCH_WIDE))
+
+    assert client.practice_export_status(NUMBER).missing_views == (CREDIT,)
+
+
+def test_view_captured_in_another_session_completes_the_practice(client: lec.LocalExtractionClient,
+                                                                 reader: PracticeReader) -> None:
+    capture(client, reader, client.start_job(), (NOTES, SEARCH, SEARCH_WIDE))
+    capture(client, reader, client.start_job(), (CREDIT,))
+
+    assert client.practice_missing_views(NUMBER) == ()
+
+
+def test_unconfirmed_draft_blocks_complete_export(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+
+    client.set_cell_draft(job, "pef:31", "tipo", "Mutuo in corso di battitura")
+
+    assert [ref.ordinal for ref in client.practice_export_status(NUMBER).draft_sessions] == [1]
+
+
+def test_identity_conflict_blocks_export(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                         out: Path) -> None:
+    capture(client, reader, client.start_job(), ndg="123")
+    capture(client, reader, client.start_job(), ndg="456")
+
+    with pytest.raises(lec.PracticeExportBlocked) as blocked:
+        client.export_practice(NUMBER, out)
+
+    assert [(ndg, [ref.ordinal for ref in refs]) for ndg, refs in blocked.value.status.identity_conflict] == [
+        ("123", [1]), ("456", [2])]
+
+
+def test_excluding_a_session_resolves_the_conflict(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                   out: Path) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, ndg="123")
+    capture(client, reader, second, (), ndg="456", professione_principale="Professione di un altro cliente")
+
+    remaining = client.exclude_practice_session(NUMBER, second, "Pratica letta sul cliente sbagliato")
+    row, = data_rows(client.export_practice(NUMBER, out).path)
+
+    assert (remaining, row["ndg"], row["professione_principale"]) == (1, "123", None)
+
+
+def test_excluded_session_rows_are_not_correctable(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, ndg="123")
+    capture(client, reader, second, (), ndg="456")
+    client.exclude_practice_session(NUMBER, second, "Pratica letta sul cliente sbagliato")
+
+    with pytest.raises(ValueError, match="esclusa dalla pratica 31"):
+        client.set_correction(second, "pef:31", "tipo", "Mutuo")
+
+
+def test_excluded_session_shows_its_own_row_with_the_reason(client: lec.LocalExtractionClient,
+                                                            reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, ndg="123")
+    capture(client, reader, second, (), ndg="456")
+
+    client.exclude_practice_session(NUMBER, second, "Pratica letta sul cliente sbagliato")
+
+    row, = client.get_practices(second)
+    assert (row.ndg, row.excluded_reason) == ("456", "Pratica letta sul cliente sbagliato")
+
+
+def test_readmitted_session_contributes_again(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first)
+    capture(client, reader, second, (), professione_principale="Impiegato")
+    client.exclude_practice_session(NUMBER, second, "Sessione da verificare")
+
+    contributing = client.readmit_practice_session(NUMBER, second, "Verificata sulla testata")
+
+    assert (contributing, client.practice_record(NUMBER).fields["professione_principale"]["value"]) == (
+        2, "Impiegato")
+
+
+def test_readmission_is_logged_without_its_reason(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                  capsys: pytest.CaptureFixture[str]) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first)
+    capture(client, reader, second, ())
+    client.exclude_practice_session(NUMBER, second, "Sessione da verificare")
+
+    client.readmit_practice_session(NUMBER, second, "Verificata sulla testata")
+
+    out = capsys.readouterr().out
+    assert "[RIAMMISSIONE] pratica 31 · Sessione 2 riammessa · operatore Mario Rossi" in out
+    assert "Verificata sulla testata" not in out
+
+
+def test_readmission_survives_restart(clients: Clients, reader: PracticeReader) -> None:
+    client = clients.current
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first)
+    capture(client, reader, second, (), professione_principale="Impiegato")
+    client.exclude_practice_session(NUMBER, second, "Sessione da verificare")
+    client.readmit_practice_session(NUMBER, second, "Verificata sulla testata")
+
+    reopened = clients.reopen()
+
+    assert reopened.practice_record(NUMBER).fields["professione_principale"]["value"] == "Impiegato"
+
+
+def test_readmitting_a_session_that_is_not_excluded_is_refused(client: lec.LocalExtractionClient,
+                                                               reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+
+    with pytest.raises(ValueError):
+        client.readmit_practice_session(NUMBER, job, "Nessun motivo")
+
+
+def test_excluded_session_is_offered_for_readmission(client: lec.LocalExtractionClient,
+                                                     reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first)
+    capture(client, reader, second, ())
+
+    client.exclude_practice_session(NUMBER, second, "Sessione da verificare")
+
+    assert [(ref.ordinal, reason) for ref, reason in client.practice_export_status(NUMBER).excluded_sessions] == [
+        (2, "Sessione da verificare")]
+
+
+# ============================================================
+# Views declared unavailable (lead decision 1)
+# ============================================================
+
+
+def test_mandatory_view_skip_needs_a_reason(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequences = capture(client, reader, job, (NOTES, SEARCH, SEARCH_WIDE))
+
+    with pytest.raises(ValueError):
+        client.record_navigation_decision(job, "pef:31", CREDIT, "skip", sequences[-1], reason="  ")
+
+
+def test_declared_unavailable_mandatory_view_completes_the_practice(client: lec.LocalExtractionClient,
+                                                                    reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequences = capture(client, reader, job, (NOTES, SEARCH, SEARCH_WIDE))
+
+    client.record_navigation_decision(job, "pef:31", CREDIT, "skip", sequences[-1],
+                                      reason="Fido non ancora istruito")
+
+    assert client.practice_export_status(NUMBER).complete
+
+
+def test_declared_view_is_an_info_line_of_the_export_status(client: lec.LocalExtractionClient,
+                                                            reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequences = capture(client, reader, job, (NOTES, SEARCH, SEARCH_WIDE))
+
+    client.record_navigation_decision(job, "pef:31", CREDIT, "skip", sequences[-1],
+                                      reason="Fido non ancora istruito")
+
+    assert client.practice_export_status(NUMBER).info_lines() == (
+        "Viste dichiarate non disponibili: Gestione Fidi e Garanzie (motivo registrato)",)
+
+
+def test_restored_view_is_required_again(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequences = capture(client, reader, job, (NOTES, SEARCH, SEARCH_WIDE))
+    client.record_navigation_decision(job, "pef:31", CREDIT, "skip", sequences[-1],
+                                      reason="Fido non ancora istruito")
+
+    client.record_navigation_decision(job, "pef:31", CREDIT, "restore", sequences[-1])
+
+    assert client.practice_missing_views(NUMBER) == (CREDIT,)
+
+
+def test_view_decision_records_reason_time_and_operator(client: lec.LocalExtractionClient,
+                                                        reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequences = capture(client, reader, job, (NOTES,))
+
+    client.record_navigation_decision(job, "pef:31", CREDIT, "skip", sequences[-1],
+                                      reason="  Fido   non ancora istruito ")
+
+    decision, = client.navigation_decisions(job)
+    assert (decision["reason"], decision["operator"], decision["at"].endswith("+00:00")) == (
+        "Fido non ancora istruito", OPERATOR, True)
+
+
+def test_declared_view_survives_restart(clients: Clients, reader: PracticeReader) -> None:
+    client = clients.current
+    job = client.start_job()
+    sequences = capture(client, reader, job, (NOTES, SEARCH, SEARCH_WIDE))
+    client.record_navigation_decision(job, "pef:31", CREDIT, "skip", sequences[-1],
+                                      reason="Fido non ancora istruito")
+
+    reopened = clients.reopen()
+
+    assert reopened.practice_export_status(NUMBER).complete
+
+
+# ============================================================
+# Corrections across sessions
+# ============================================================
+
+
+def test_correction_latest_wins_across_sessions(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    first, second = client.start_job(), client.start_job()
+    capture(client, reader, first, (NOTES,))
+    capture(client, reader, second, (NOTES,))
+
+    client.set_correction(first, "pef:31", "tipo", "Correzione della prima sessione")
+    client.set_correction(second, "pef:31", "tipo", "Correzione della seconda sessione")
+
+    assert [record.fields["tipo"]["value"] for job in (first, second) for record in client.get_practices(job)] == [
+        "Correzione della seconda sessione"] * 2
+
+
+def test_restore_shows_the_extracted_value(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    client.clear_correction(job, "pef:31", "tipo")
+
+    assert client.practice_record(NUMBER).fields["tipo"]["value"] == "BPI Mutui"
+
+
+def test_corrections_survive_restart(clients: Clients, reader: PracticeReader) -> None:
+    job = clients.current.start_job()
+    capture(clients.current, reader, job)
+    clients.current.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    reopened = clients.reopen()
+
+    assert reopened.practice_record(NUMBER).fields["tipo"]["value"] == "Mutuo corretto"
+
+
+def _legacy_correction(clients: Clients, reader: PracticeReader) -> str:
+    """A practice corrected by a build that kept pef: corrections in the session's edits."""
+    job = clients.current.start_job()
+    capture(clients.current, reader, job)
+    clients.current.shutdown()
+    write_store(f"edits/{job}", json_bytes({"corrections": {"pef:31": {"tipo": "Correzione storica"}},
+                                            "draft": None}), clients.recovery)
+    clients.reopen()
+    return job
+
+
+def test_legacy_pef_correction_still_applies(clients: Clients, reader: PracticeReader) -> None:
+    _legacy_correction(clients, reader)
+
+    assert clients.current.practice_record(NUMBER).fields["tipo"]["value"] == "Correzione storica"
+
+
+def test_legacy_pef_correction_is_overridden(clients: Clients, reader: PracticeReader) -> None:
+    job = _legacy_correction(clients, reader)
+
+    clients.current.set_correction(job, "pef:31", "tipo", "Correzione nuova")
+
+    assert clients.current.practice_record(NUMBER).fields["tipo"]["value"] == "Correzione nuova"
+
+
+def test_restore_after_a_legacy_correction_shows_the_extracted_value(clients: Clients,
+                                                                     reader: PracticeReader) -> None:
+    job = _legacy_correction(clients, reader)
+
+    clients.current.clear_correction(job, "pef:31", "tipo")
+
+    assert clients.current.practice_record(NUMBER).fields["tipo"]["value"] == "BPI Mutui"
+
+
+def test_correction_and_draft_clear_are_one_commit(clients: Clients, reader: PracticeReader,
+                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    job = clients.current.start_job()
+    capture(clients.current, reader, job)
+    clients.current.set_cell_draft(job, "pef:31", "tipo", "Mutuo corr")
+
+    def full_disk(self: RecoveryStore, changes: Any) -> None:
+        raise OSError("disco pieno")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(RecoveryStore, "commit", full_disk)
+        with pytest.raises(OSError):
+            clients.current.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+    reopened = clients.reopen()
+
+    assert (reopened.practice_record(NUMBER).fields["tipo"]["value"], reopened.get_cell_draft(job)["text"]) == (
+        "BPI Mutui", "Mutuo corr")
+
+
+def test_failed_correction_leaves_the_row_unchanged(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+
+    def full_disk(self: RecoveryStore, changes: Any) -> None:
+        raise OSError("disco pieno")
+
+    monkeypatch.setattr(RecoveryStore, "commit", full_disk)
+    with pytest.raises(OSError):
+        client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    assert client.practice_record(NUMBER).fields["tipo"]["value"] == "BPI Mutui"
+
+
+# ============================================================
+# Legacy NDG sessions and the session workbook
+# ============================================================
+
+
+def test_legacy_ndg_session_stays_on_session_export(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                    tmp_path: Path) -> None:
+    capture(client, reader, client.start_job())
+    legacy = client.start_job()
+    reader.ndg = "555"
+    sequence = client.ingest_frame(legacy, Image.new("L", (4, 4)), page_type=LEGACY_PAGE)
+    wait_published(client, legacy, sequence)
+
+    written = client.export_workbook(legacy, str(tmp_path / "sessione.xlsx"))
+
+    assert (client.practice_numbers(), written) == (("31",), 1)
+
+
+def test_session_export_of_pef_only_session_is_refused(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                       tmp_path: Path) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+
+    with pytest.raises(ValueError, match="Esporta pratica"):
+        client.export_workbook(job, str(tmp_path / "sessione.xlsx"))
+
+
+# ============================================================
+# Operator, log and emergency export
+# ============================================================
+
+
+def test_operator_recorded_everywhere(client: lec.LocalExtractionClient, reader: PracticeReader, out: Path) -> None:
+    job = client.start_job()
+    sequences = capture(client, reader, job, (NOTES, SEARCH, SEARCH_WIDE))
+    client.record_navigation_decision(job, "pef:31", CREDIT, "skip", sequences[-1], reason="Fido non istruito")
+    client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+    client.export_practice(NUMBER, out)
+
+    history = client.practice_history(NUMBER)
+
+    assert {entry.operator for group in (history.grabs, history.corrections, history.exports, history.decisions,
+                                         history.sessions) for entry in group} == {OPERATOR}
+
+
+def test_operator_is_logged_at_start(qapp: QApplication, reader: PracticeReader,
+                                     capsys: pytest.CaptureFixture[str]) -> None:
+    opened = lec.LocalExtractionClient(pipeline=reader, operator="  Mario   Rossi ")
+    opened.shutdown()
+
+    assert "[OPERATORE] Mario Rossi" in capsys.readouterr().out
+
+
+def test_blank_operator_is_refused(qapp: QApplication, reader: PracticeReader) -> None:
+    with pytest.raises(ValueError):
+        lec.LocalExtractionClient(pipeline=reader, operator="   ")
+
+
+def test_logs_carry_no_field_values(client: lec.LocalExtractionClient, reader: PracticeReader, out: Path,
+                                    capsys: pytest.CaptureFixture[str]) -> None:
+    job = client.start_job()
+    capture(client, reader, job, ndg="98765432", tipo="Valore riservato del tipo")
+    client.set_correction(job, "pef:31", "note_della_richiesta", "Correzione riservata")
+    client.export_practice(NUMBER, out)
+
+    log = capsys.readouterr().out
+
+    assert "[VERSIONE] pratica 31 v1" in log
+    assert not [secret for secret in ("98765432", "Valore riservato", "Correzione riservata", "Cliente sintetico")
+                if secret in log]
+
+
+def test_emergency_export_is_partial_and_versioned(clients: Clients, reader: PracticeReader, out: Path) -> None:
+    capture(clients.current, reader, clients.current.start_job(), (NOTES,))
+    offline = clients.reopen(export_only=True)
+
+    receipt = offline.export_practice(NUMBER, out, emergency=True)
+
+    book = load_workbook(receipt.path)
+    try:
+        assert (receipt.path.name, book.sheetnames, offline.practice_history(NUMBER).exports[0].kind) == (
+            "pratica-31_v1-PARZIALE.xlsx", ["Dati Estratti", "Stato export", "Versioni"], "parziale-emergenza")
+    finally:
+        book.close()
+
+
+def test_emergency_export_with_unwritable_store_writes_unregistered_copy(clients: Clients, reader: PracticeReader,
+                                                                         out: Path,
+                                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    capture(clients.current, reader, clients.current.start_job(), (NOTES,))
+    offline = clients.reopen(export_only=True)
+
+    def read_only_medium(self: RecoveryStore, changes: Any) -> None:
+        raise OSError("supporto di sola lettura")
+
+    monkeypatch.setattr(RecoveryStore, "commit", read_only_medium)
+    receipt = offline.export_practice(NUMBER, out, emergency=True)
+
+    assert receipt.version is None
+    assert re.fullmatch(r"pratica-31_non-registrata_\d{8}-\d{6}-PARZIALE\.xlsx", receipt.path.name)
+
+
+def test_unregistered_copy_needs_a_broken_store(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                out: Path) -> None:
+    capture(client, reader, client.start_job())
+
+    with pytest.raises(ValueError):
+        client.export_unregistered_copy(NUMBER, out)
+
+
+def test_unregistered_copy_is_offered_when_the_store_breaks(client: lec.LocalExtractionClient,
+                                                            reader: PracticeReader, out: Path,
+                                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+
+    def full_disk(self: RecoveryStore, changes: Any) -> None:
+        raise OSError("disco pieno")
+
+    monkeypatch.setattr(RecoveryStore, "commit", full_disk)
+    with pytest.raises(OSError):
+        client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    path = client.export_unregistered_copy(NUMBER, out)
+    book = load_workbook(path)
+    try:
+        assert "NON REGISTRATA" in book["Stato export"].cell(1, 1).value
+    finally:
+        book.close()
+
+
+def test_store_problem_blocks_the_complete_export(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+
+    def full_disk(self: RecoveryStore, changes: Any) -> None:
+        raise OSError("disco pieno")
+
+    monkeypatch.setattr(RecoveryStore, "commit", full_disk)
+    with pytest.raises(OSError):
+        client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    assert client.practice_export_status(NUMBER).store_problem
+
+
+def test_status_names_the_next_file(client: lec.LocalExtractionClient, reader: PracticeReader, out: Path) -> None:
+    capture(client, reader, client.start_job())
+    client.export_practice(NUMBER, out)
+
+    status = client.practice_export_status(NUMBER)
+
+    assert (status.next_version, status.file_name, status.identical_to, status.exported) == (
+        2, "pratica-31_v2.xlsx", 1, True)
+
+
+def test_exclusion_of_a_reading_is_listed_in_the_practice_history(client: lec.LocalExtractionClient,
+                                                                  reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    sequence = unverified_note(client, reader, job)
+
+    client.exclude_reading(job, sequence, "Nota di un'altra scheda")
+
+    assert [(entry.scope, entry.reason, entry.operator) for entry in client.practice_history(NUMBER).decisions] == [
+        ("lettura", "Nota di un'altra scheda", OPERATOR)]
+
+
+def test_session_store_record_keeps_the_operator(clients: Clients, reader: PracticeReader) -> None:
+    job = clients.current.start_job()
+    capture(clients.current, reader, job, (NOTES,))
+    clients.current.shutdown()
+
+    store = RecoveryStore(clients.recovery, backup_directory=app_paths.backup_dir())
+    try:
+        record = json.loads(store.read(f"session/{job}"))
+    finally:
+        store.close()
+
+    assert (record["v"], record["ordinal"], record["operator"]) == (2, 1, OPERATOR)

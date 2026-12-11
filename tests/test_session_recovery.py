@@ -175,7 +175,8 @@ def test_replay_keeps_late_results_with_the_selected_practice(
     try:
         assert offline.get_cell_draft("p1")["ndg"] == "pef:31"
         assert [row.fields["tipo"]["value"] for row in offline.get_practices("p1")] == [None, "Corretto B"]
-        assert offline.export_workbook("p1", str(tmp_path / "pratiche.xlsx")) == 2
+        written = [offline.export_practice(number, tmp_path, emergency=True).path.name for number in ("31", "42")]
+        assert written == ["pratica-31_v1-PARZIALE.xlsx", "pratica-42_v1-PARZIALE.xlsx"]
     finally:
         offline.shutdown()
 

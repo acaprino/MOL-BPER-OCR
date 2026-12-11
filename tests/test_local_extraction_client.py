@@ -444,16 +444,24 @@ def test_export_workbook_writes_corrections_and_shared_labels(tmp_path) -> None:
 
 
 def test_complete_export_recovers_after_a_verified_retry_of_the_same_view(tmp_path: Path) -> None:
+    # The views the installed workflow requires, each with the fields it requires (ADR 0056).
+    required = {
+        "Elenco Soggetti": {"ndg_1": "123", "denominazione_1": "Cliente", "ruolo_1": "Intestatario"},
+        "Gestione Fidi e Garanzie": {"n_fido": "1", "descrizione": "Mutuo", "importo_euro": "100000"},
+        "Note da Richiesta": {"note_della_richiesta": "Nota recuperata"},
+        "Risultato ricerca": {"denominazione": "Cliente", "tipo": "BPI Mutui", "stato": "Aperta"},
+        "Risultato ricerca - Colonne estese": {"creazione": "01/12/2026"},
+    }
+
     class Reader:
         def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
             value = img.getpixel((0, 0))
             if value == 0:
                 raise TimeoutError("synthetic timeout")
-            fields = {"ndg": _field("123")}
-            if screen_id == "notes":
-                fields["note_della_richiesta"] = _field("Nota recuperata")
+            fields = {"ndg": _field("123"), **{key: _field(text) for key, text in required[screen_id].items()}}
+            source = "elenco" if screen_id.startswith("Risultato ricerca") else "dettaglio"
             return {"_status": "OK", "_practice_number": str(value),
-                    "_practice_number_source": "dettaglio", "fields": fields}
+                    "_practice_number_source": source, "fields": fields}
 
     app = _app()
     client = lec.LocalExtractionClient(pipeline=Reader())
@@ -465,19 +473,23 @@ def test_complete_export_recovers_after_a_verified_retry_of_the_same_view(tmp_pa
             _wait_for(lambda: len(client.get_results(job)) > sequence, app)
             assert len(client.get_results(job)) > sequence
 
-        read("header", 31, "selection")
-        read("notes", 0, "detail")
-        read("notes", 42, "selection")
-        read("header", 31, "selection")
-        output = str(tmp_path / "complete.xlsx")
-        with pytest.raises(lec.ExportPendingError):
-            client.export_workbook(job, output, allow_pending=False)
+        read("Elenco Soggetti", 31, "selection")
+        read("Note da Richiesta", 0, "detail")
+        read("Elenco Soggetti", 42, "selection")
+        read("Elenco Soggetti", 31, "selection")
+        read("Gestione Fidi e Garanzie", 31, "detail")
+        read("Risultato ricerca", 31, "list")
+        read("Risultato ricerca - Colonne estese", 31, "list")
+        with pytest.raises(lec.PracticeExportBlocked) as blocked:
+            client.export_practice("31", tmp_path)
+        assert blocked.value.status.unresolved == 1
 
-        read("notes", 31, "detail")
+        read("Note da Richiesta", 31, "detail")
 
-        assert client.export_workbook(job, output, allow_pending=False) == 2
-        assert not client.unexported_jobs()
-        assert _cell(output, "note_della_richiesta").value == "Nota recuperata"
+        receipt = client.export_practice("31", tmp_path)
+        assert receipt.path.name == "pratica-31_v1.xlsx"
+        assert "31" not in client.unexported_practices()
+        assert _cell(str(receipt.path), "note_della_richiesta").value == "Nota recuperata"
     finally:
         client.shutdown()
 
@@ -712,7 +724,7 @@ def test_session_labels_number_sessions_in_order_of_their_first_frame() -> None:
     first, second = client.start_job(), client.start_job()
     _ingest(client, first, "p1", app)
     _ingest(client, second, "p1", app)
-    assert re.fullmatch(r"Sessione 1 · \d\d:\d\d", client.session_label(first))
+    assert re.fullmatch(r"Sessione 1 · \d\d/\d\d/\d{4} \d\d:\d\d", client.session_label(first))
     assert client.session_label(second).startswith("Sessione 2 · ")
     client.shutdown()
 
@@ -790,7 +802,7 @@ def test_a_start_without_frames_does_not_consume_a_session_number() -> None:
     client.start_job()  # Avvia then Ferma with no frame in between
     real = client.start_job()
     _ingest(client, real, "p1", app)
-    assert re.fullmatch(r"Sessione 1 · \d\d:\d\d", client.session_label(real))
+    assert re.fullmatch(r"Sessione 1 · \d\d/\d\d/\d{4} \d\d:\d\d", client.session_label(real))
     client.shutdown()
 
 

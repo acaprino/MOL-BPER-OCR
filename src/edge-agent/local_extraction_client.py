@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+import errno
 import hashlib
 import json
 import math
@@ -10,7 +12,8 @@ import sys
 import threading
 import uuid
 from collections import defaultdict
-from datetime import datetime
+from collections.abc import Iterable, Mapping
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
 from PIL import Image
@@ -35,14 +38,31 @@ except Exception:
 from extraction.fields import FIELD_KEYS
 from extraction.normalization import is_nullish, safe_field
 
-from capture_navigation import CaptureNavigation, PracticeCoverage
-from excel_export import ExportNotice, build_columns, write_workbook
+from capture_navigation import (
+    CaptureNavigation, PracticeCoverage, ViewEvent, counts_as_view_capture, declared_mandatory_views,
+    missing_mandatory_views,
+)
+from excel_export import ColumnSpec, ExportNotice, build_columns, write_workbook
 from extraction_pool import DaemonThreadPool
 from extraction_service import ExtractionService, ImageReader, worker_limit
+from operator_identity import clean_operator_name, clean_text
 from page_registry import PageRegistry
-from practice_consolidation import CORRECTABLE_KEYS, PracticeEngine, PracticeRecord, correction_key, has_content
+from practice_consolidation import (
+    CORRECTABLE_KEYS, PracticeEngine, PracticeRecord, consolidate_practice, correction_key, has_content,
+)
+from practice_versions import (
+    KIND_COMPLETE, KIND_EMERGENCY, LEDGER_PREFIX, MIGRATION_SNAPSHOT_FAILED, OUTCOME_FAILED, OUTCOME_WRITTEN,
+    GrabSlot, Planned, PracticeExportStatus, PracticeHistory, PracticeLedger, PracticeSession, ReadingExclusion,
+    SessionRef, UtcClock, ViewDecision, build_history, correction_log_line, effective_corrections,
+    exclusion_log_line, grab_log_line, grab_outcome, migration_log_line, operator_log_line, outcome_log_line,
+    parse_ledger_key, parse_stamp, practice_file_name, practice_fingerprint, readmission_log_line,
+    reservation_log_line, row_values, utc_text, version_sheet,
+)
 from screen_workflow import load_installed_workflow, missing_required_fields
-from session_frames import CaptureStamp, encode_pixels, json_bytes, pack_pending, pending_metadata, unpack_pending
+from session_frames import (
+    CaptureOrigin, CaptureStamp, encode_pixels, json_bytes, pack_pending, pending_metadata, pending_origin,
+    unpack_pending,
+)
 from text_views import FIDI_SCREENS
 from work_queue import REVIEW_STATES, QueueSnapshot, WorkQueue
 
@@ -161,7 +181,72 @@ class ExportPendingError(RuntimeError):
     """The operator has not approved an export with missing readings."""
 
 
+class PracticeExportBlocked(ExportPendingError):
+    """The practice is not complete, so its ordinary export would not be the whole practice (ADR 0056)."""
+
+    def __init__(self, status: PracticeExportStatus) -> None:
+        self.status = status
+        super().__init__(f"La pratica {status.number} non può essere esportata come completa: "
+                         + " ".join(status.blocker_lines()))
+
+
+class PracticeExportReceipt(NamedTuple):
+    """One export of a practice: its version (None for an unregistered copy) and file."""
+
+    number: str
+    version: int | None
+    kind: str
+    path: Path
+    identical_to: int | None
+    outcome_recorded: bool
+
+
 _PARTIAL_EXPORT_PREFIX = "partial:"
+_PEF_PREFIX = "pef:"
+
+
+def _pef_number(key: str | None) -> str | None:
+    """The practice number of a pef:<number> correction key; None for a legacy NDG key."""
+    return key[len(_PEF_PREFIX):] if key is not None and key.startswith(_PEF_PREFIX) else None
+
+
+def _text_of(value: Any) -> str | None:
+    """A cell value as the workbook writes it: text, or None for an empty cell."""
+    text = None if value is None else str(value)
+    return text if text is not None and text.strip() else None
+
+
+def _legacy_records(records: Sequence[PracticeRecord]) -> tuple[PracticeRecord, ...]:
+    """Rows without a PEF number: the only rows the session workbook still writes (ADR 0056)."""
+    return tuple(record for record in records if record.practice_number is None)
+
+
+@dataclasses.dataclass
+class _Migration:
+    """First live start on a store without grab ledgers: one historical copy first, then counts for the log."""
+
+    snapshot_taken: bool = False
+    sessions: set[str] = dataclasses.field(default_factory=set)
+    practices: set[str] = dataclasses.field(default_factory=set)
+    grabs: int = 0
+
+
+def _session_ref(job: str, payload: Any) -> SessionRef:
+    """A stored session record; the [ordinal, local time] shape predates the recorded operator."""
+    if isinstance(payload, list) and len(payload) == 2:
+        ordinal, timestamp = payload
+        started = datetime.fromisoformat(timestamp).astimezone(timezone.utc)
+        operator = None
+    elif isinstance(payload, dict) and payload.get("v") == 2 and set(payload) == {"v", "ordinal", "started",
+                                                                                 "operator"}:
+        ordinal, started, operator = payload["ordinal"], parse_stamp(payload["started"]), payload["operator"]
+    else:
+        raise ValueError("Formato della sessione non riconosciuto.")
+    if isinstance(ordinal, bool) or not isinstance(ordinal, int) or ordinal < 1:
+        raise ValueError("Numero della sessione non valido.")
+    if operator is not None and not isinstance(operator, str):
+        raise ValueError("Operatore della sessione non valido.")
+    return SessionRef(job, ordinal, started, operator)
 
 
 def _page_catalog() -> PageRegistry | None:
@@ -228,11 +313,18 @@ class LocalExtractionClient(QtCore.QObject):
         *,
         recovery_dir: Optional[Path] = None,
         export_only: bool = False,
+        operator: str | None = None,
+        clock: UtcClock | None = None,
     ) -> None:
         super().__init__(parent)
         self._export_only = export_only
         if export_only and recovery_dir is None:
             raise ValueError("L'esportazione di recupero richiede un archivio esistente.")
+        # The operator recorded with every capture, edit, decision and export (ADR 0057).
+        self._operator = clean_operator_name(operator) if operator is not None else None
+        self._clock = clock or UtcClock()
+        if self._operator is not None:
+            print(operator_log_line(self._operator))
 
         if not export_only:
             print(f"[OFFLINE] motore locale attivo (modelli: {app_paths.models_dir()})")
@@ -254,6 +346,10 @@ class LocalExtractionClient(QtCore.QObject):
         # The catalog names Gestione Fidi views read from the text and brings saved page names up to date.
         self._pages = _page_catalog()
         self.workflow = load_installed_workflow()
+        # The views a complete practice export needs, matched by page name in every session (ADR 0056).
+        self._mandatory_views = (CaptureNavigation(self._pages.acquirable("ml"), self.workflow).mandatory_view_names()
+                                 if self._pages is not None else ())
+        self._workflow_has_steps = any(application.steps for application in self.workflow.applications)
 
         self._results: Dict[str, List[Dict[str, Any]]] = {}
         self._engines: dict[str, PracticeEngine] = defaultdict(PracticeEngine)
@@ -269,15 +365,32 @@ class LocalExtractionClient(QtCore.QObject):
 
         # In-memory views of the committed session data.
         # {job: {normalized NDG: {schema_key: value}}}, renamed column labels shared by
-        # every export, the start (ordinal, time) of each session and the fingerprint
-        # of what each session last exported.
+        # every export, each session (ordinal, UTC start, operator) and the fingerprint
+        # of what each legacy session last exported.
         self._corrections: Dict[str, Dict[str, Dict[str, Optional[str]]]] = {}
         self._column_labels: Dict[str, str] = {}
-        self._started: Dict[str, Tuple[int, datetime]] = {}
+        self._sessions: dict[str, SessionRef] = {}
         self._exported: Dict[str, Optional[str]] = {}
         self._drafts: dict[str, dict[str, str]] = {}
         self._navigation: dict[str, list[dict]] = {}
         self._review_exclusions: dict[str, dict[int, str]] = defaultdict(dict)
+        # (UTC time, operator) of each review exclusion; None for exclusions saved before they were recorded.
+        self._exclusion_records: dict[str, dict[int, tuple[str | None, str | None]]] = defaultdict(dict)
+
+        # Practices across sessions (ADR 0056, 0057). Each practice's ledger of grabs,
+        # corrections, session decisions and export versions; the readings each session's
+        # engine absorbed per practice, in absorption order; the practice each attributed
+        # reading belongs to now; per practice, the attributed readings of each session;
+        # the practice of each slot still in flight, as captured; the cross-session rows.
+        self._ledgers: dict[str, PracticeLedger] = {}
+        self._absorbed: dict[str, dict[str, list[tuple[int, dict]]]] = defaultdict(dict)
+        self._slot_owner: dict[tuple[str, int], str] = {}
+        self._attributed: dict[str, dict[str, set[int]]] = defaultdict(dict)
+        self._in_flight_practice: dict[str, dict[int, str | None]] = defaultdict(dict)
+        self._practice_rows: dict[str, PracticeRecord] = {}
+        # Practices with attributed readings whose grab numbering has not been committed yet.
+        self._unnumbered: set[str] = set()
+        self._migration: _Migration | None = None
         self._writer = threading.RLock()
         self._closed = False
         self._store = None
@@ -310,6 +423,7 @@ class LocalExtractionClient(QtCore.QObject):
         slots: dict[str, set[int]] = defaultdict(set)
         recovered: dict[str, dict[int, dict]] = defaultdict(dict)
         captures: dict[tuple[str, int], tuple[str, str, int | None, str | None]] = {}
+        ledgers: dict[str, dict[int, bytes]] = defaultdict(dict)
         for key in self._store.keys():
             data = self._store.read(key)
             if key == "labels":
@@ -317,8 +431,11 @@ class LocalExtractionClient(QtCore.QObject):
                 continue
             kind, job, *tail = key.split("/")
             if kind == "session":
-                ordinal, timestamp = json.loads(data)
-                self._started[job] = ordinal, datetime.fromisoformat(timestamp)
+                self._sessions[job] = _session_ref(job, json.loads(data))
+                self._clock.observe(self._sessions[job].stamp)
+            elif kind == "practice":
+                number, index = parse_ledger_key(key)
+                ledgers[number][index] = data
             elif kind == "edits":
                 edits = json.loads(data)
                 self._corrections[job] = edits["corrections"]
@@ -332,23 +449,38 @@ class LocalExtractionClient(QtCore.QObject):
                     if isinstance(decision, dict) else decision
                     for decision in json.loads(data)
                 ]
+                for decision in self._navigation[job]:
+                    if isinstance(decision, dict) and decision.get("at") is not None:
+                        self._clock.observe(decision["at"])
             elif kind == "review_exclusion":
-                reason = json.loads(data)["reason"]
+                exclusion = json.loads(data)
+                reason = exclusion["reason"]
                 if not isinstance(reason, str) or not reason.strip():
                     raise ValueError("Motivo dell'esclusione non valido.")
+                at, operator = exclusion.get("at"), exclusion.get("operator")
+                if at is not None:
+                    self._clock.observe(at)
+                if operator is not None and not isinstance(operator, str):
+                    raise ValueError("Operatore dell'esclusione non valido.")
                 self._review_exclusions[job][int(tail[0])] = reason
+                self._exclusion_records[job][int(tail[0])] = at, operator
             elif kind == "frame":
                 sequence = int(tail[0])
                 slots[job].add(sequence)
                 if data.startswith(b"P1\n"):
                     pending.append((job, sequence))
                     number, page, _, view, context, practice, _, _, stamp = pending_metadata(data)
+                    origin = pending_origin(data)
+                    if origin is not None:
+                        self._clock.observe(origin.captured_at)
                     process = stamp.process_id if stamp is not None else None
                     page = self._current_page_name(page) or f"pagina {number}"
                 elif data.startswith(b"R1\n"):
                     result = json.loads(data[3:])
                     if result["_capture_sequence"] != sequence:
                         raise ValueError("Progressivo del risultato incoerente.")
+                    if result.get("_captured_at") is not None:
+                        self._clock.observe(result["_captured_at"])
                     result = _checked_result(result)
                     if result.get("_page_type"):
                         result["_page_type"] = self._current_page_name(result["_page_type"])
@@ -369,20 +501,32 @@ class LocalExtractionClient(QtCore.QObject):
                 if sequence not in recovered[job]:
                     raise ValueError("Esclusione senza una lettura archiviata.")
                 recovered[job][sequence]["_operator_excluded"] = True
-        for job in sorted(slots, key=lambda item: self._started.get(item, (0,))[0]):
+        for number, entries in ledgers.items():
+            ledger = PracticeLedger.load(number, entries, jobs=self._sessions)
+            for event in ledger.events:
+                self._clock.observe(event.at)
+            self._ledgers[number] = ledger
+        # The first live start of a store without ledgers numbers its readings (ADR 0057).
+        if not ledgers and not self._export_only:
+            self._migration = _Migration()
+        for job in sorted(slots, key=lambda item: self._sessions[item].ordinal if item in self._sessions else 0):
             sequences = slots[job]
-            if job not in self._started or sequences != set(range(len(sequences))):
+            if job not in self._sessions or sequences != set(range(len(sequences))):
                 raise ValueError("Sequenza di catture incompleta.")
             self._next_capture_sequence[job] = len(sequences)
             label = self.session_label(job)
             for sequence in range(len(sequences)):
                 page, view, context, practice = captures[job, sequence]
                 self._queue.accept(job, sequence, label, page, context, practice)
+                self._in_flight_practice[job][sequence] = practice
                 self._capture_contexts[job] = context, view
             self._publish_completed(job, recovered[job])
-        self.recovered_jobs = tuple(job for job in sorted(slots, key=self._started.__getitem__))
+        migration, self._migration = self._migration, None
+        if migration is not None and migration.grabs:
+            print(migration_log_line(len(migration.sessions), len(migration.practices), migration.grabs))
+        self.recovered_jobs = tuple(job for job in sorted(slots, key=lambda item: self._sessions[item].ordinal))
         if self._pool is not None:
-            for job, sequence in sorted(pending, key=lambda pair: (self._started[pair[0]][0], pair[1])):
+            for job, sequence in sorted(pending, key=lambda pair: (self._sessions[pair[0]].ordinal, pair[1])):
                 self._pool.submit(self._resume_frame, job, sequence)
 
     def pending_capture_sequences(self, job: str) -> tuple[int, ...]:
@@ -401,12 +545,13 @@ class LocalExtractionClient(QtCore.QObject):
                     return
                 data = self._store.read(f"frame/{job}/{sequence}")
             image, page_no, page, confidence, view, context, practice, header, from_text, stamp = unpack_pending(data)
+            origin = pending_origin(data)
         except Exception as exc:
             self._queue_state(job, sequence, "storage_error")
             self._report_recovery_failure(exc)
             return
         self._process_frame(job, image, page_no, page, confidence, "{}", sequence, view, context, practice, header,
-                            from_text, stamp)
+                            from_text, stamp, origin)
 
     def _report_recovery_failure(self, exc: Exception) -> None:
         with self._writer:
@@ -440,14 +585,41 @@ class LocalExtractionClient(QtCore.QObject):
         if self._history is not None and not key.startswith("session/"):
             self._history.request()
 
+    def _write_many(self, changes: Mapping[str, bytes | None]) -> None:
+        """Commit several keys as one generation of the store; nothing is written when it fails.
+
+        The emergency export may append to a practice's ledger, and nothing else.
+        """
+        if self._closed:
+            raise RuntimeError("Extraction pool has stopped accepting frames")
+        if self._export_only and any(not key.startswith(LEDGER_PREFIX) for key in changes):
+            raise RuntimeError("L'archivio è aperto per la sola esportazione.")
+        if self._store is None or not changes:
+            return
+        if self.recovery_problem:
+            raise OSError(self.recovery_problem)
+        try:
+            self._store.commit(changes)
+        except Exception as exc:
+            self._report_recovery_failure(exc)
+            raise OSError(self.recovery_problem) from exc
+        if self._history is not None:
+            self._history.request()
+
+    @property
+    def operator(self) -> str | None:
+        """The operator of this launch; None only for clients built without one (tests, legacy callers)."""
+        return self._operator
+
     # ------------------------------------------------------------------ APIClient-compatible interface
 
     def _register_job_locked(self, job_id: str) -> None:
-        if job_id not in self._started:
-            ordinal, timestamp = len(self._started) + 1, datetime.now()
-            self._write(f"session/{job_id}", json_bytes([ordinal, timestamp.isoformat()]))
+        if job_id not in self._sessions:
+            ordinal, stamp = len(self._sessions) + 1, self._clock.stamp()
+            self._write(f"session/{job_id}", json_bytes({"v": 2, "ordinal": ordinal, "started": stamp,
+                                                         "operator": self._operator}))
             with self._lock:
-                self._started[job_id] = ordinal, timestamp
+                self._sessions[job_id] = SessionRef(job_id, ordinal, parse_stamp(stamp), self._operator)
 
     def start_job(self) -> str:
         """Generate a new local job ID.
@@ -506,9 +678,10 @@ class LocalExtractionClient(QtCore.QObject):
                 context = sequence
             practice = (engine.confirmed_practice(context, self._completed.get(job_id, {}).get(context))
                         if context is not None else None)
+            origin = CaptureOrigin(self._clock.stamp(), self._operator)
             if pixels is not None:
                 payload = pack_pending(pixels, page_no, page_type, confidence, practice_view, context, practice,
-                                       header_signature, view_from_text, stamp)
+                                       header_signature, view_from_text, stamp, origin)
                 self._write(f"frame/{job_id}/{sequence}", payload)
             with self._lock:
                 if self.has_recovery:
@@ -517,11 +690,12 @@ class LocalExtractionClient(QtCore.QObject):
                     accepted = self._pool.submit(
                         self._process_frame, job_id, img, page_no, page_type,
                         confidence, fields_json, sequence, practice_view, context, practice,
-                        header_signature, view_from_text, stamp,
+                        header_signature, view_from_text, stamp, origin,
                     )
                 if not accepted:
                     raise RuntimeError("Extraction pool has stopped accepting frames")
                 self._queue.accept(job_id, sequence, label, page_type or f"pagina {page_no}", context, practice)
+                self._in_flight_practice[job_id][sequence] = practice
                 self._capture_contexts[job_id] = context, practice_view
                 self._next_capture_sequence[job_id] = sequence + 1
                 if stamp is not None:
@@ -557,6 +731,7 @@ class LocalExtractionClient(QtCore.QObject):
         header_signature: str | None = None,
         view_from_text: bool = False,
         stamp: CaptureStamp | None = None,
+        origin: CaptureOrigin | None = None,
     ) -> None:
         """Pool worker: run the pipeline and publish the result."""
         page_type = self._current_page_name(page_type)  # a capture saved before a rename
@@ -582,6 +757,10 @@ class LocalExtractionClient(QtCore.QObject):
             if isinstance(e, TimeoutError):
                 result["_timed_out"] = True
 
+        if origin is not None:
+            # Frames journaled before the operator was recorded keep neither (legacy grabs).
+            result["_captured_at"] = origin.captured_at
+            result["_operator"] = origin.operator
         if practice_view:
             if context is not None:
                 result["_capture_context"] = context
@@ -634,10 +813,10 @@ class LocalExtractionClient(QtCore.QObject):
                     self._report_recovery_failure(exc)
                     return
             # When the provider failed, keep the original pixels on disk for retry on restart.
-            merged = self._publish_completed(job_id, {capture_sequence: result})
+            changed = self._publish_completed(job_id, {capture_sequence: result})
 
-        if merged:
-            self.practices_updated.emit(job_id)
+        for session in changed:
+            self.practices_updated.emit(session)
         self.frame_finished.emit(job_id, page_type or screen_id, str(result.get("_status") or "OK"))
         self.result_ready.emit(job_id, dict(result))
 
@@ -653,8 +832,12 @@ class LocalExtractionClient(QtCore.QObject):
         page = self._pages.resolve(label) if self._pages is not None and label in FIDI_SCREENS.values() else None
         return (page.order, page.name) if page is not None else (page_no, page_type)
 
-    def _publish_completed(self, job: str, incoming: dict[int, dict]) -> bool:
-        """The single writer merges off the UI lock and publishes the prefix atomically."""
+    def _publish_completed(self, job: str, incoming: dict[int, dict]) -> tuple[str, ...]:
+        """The single writer merges off the UI lock and publishes the prefix atomically.
+
+        Returns the sessions whose rows changed: this one and every other session holding a
+        practice it touched (ADR 0056). Empty when no new prefix was published.
+        """
         engine = self._engines[job]
         with self._lock:
             completed = self._completed.setdefault(job, {})
@@ -670,15 +853,20 @@ class LocalExtractionClient(QtCore.QObject):
         while end in completed:
             end += 1
         if end == start:
-            return False
+            return ()
         frames = [completed[i] for i in range(start, end)]
         excluded: set[int] = set()
         assigned = engine.merge(frames, self._corrections.get(job, {}), excluded=excluded)
         records = engine.records(exportable_only=True)
         awaiting = engine.awaiting_association()
+        touched: set[str] = set()
         with self._lock:
             unresolved = self._unresolved[job]
             review_exclusions = self._review_exclusions.get(job, {})
+            # The engine absorbs the published row objects themselves, in this order.
+            for seq, practice in assigned.items():
+                self._absorb_locked(job, practice, seq, published[seq] if seq < start else frames[seq - start])
+                touched.add(practice)
             for seq, practice in assigned.items():
                 if seq < start:
                     result = published[seq]
@@ -691,6 +879,7 @@ class LocalExtractionClient(QtCore.QObject):
                         self._resolve_replaced_readings_locked(job, seq, result, practice)
             for i in range(start, end):
                 result = completed.pop(i)
+                self._in_flight_practice[job].pop(i, None)
                 reason = review_exclusions.get(i)
                 if reason is not None:
                     self._queue.update(job, i, "excluded", exclusion_reason=reason)
@@ -712,13 +901,24 @@ class LocalExtractionClient(QtCore.QObject):
                 if state in REVIEW_STATES:
                     owner = result.get("_capture_practice") if state in {"failed", "timed_out"} else practice
                     unresolved[i] = _reading_view(result, owner) if state in {"failed", "timed_out", "incomplete"} else None
+                    # A reading to review belongs to the practice it was captured for, when known.
+                    captured_for = result.get("_capture_practice")
+                    if not practice and captured_for:
+                        self._attribute_locked(job, captured_for, i)
+                        touched.add(captured_for)
                 self._queue.update(job, i, state, practice)
                 if state in {"done", "uncertain"} and practice:
                     self._resolve_replaced_readings_locked(job, i, result, practice)
             self._queue.update_attachability(job, awaiting)
             published.extend(frames)
             self._records[job] = records
-        return True
+            for number in touched:
+                self._refresh_practice_locked(number)
+        if touched and not self._export_only:
+            self._number_grabs(touched)
+        with self._lock:
+            others = {session for number in touched for session in self._holders_locked(number)} - {job}
+        return (job, *sorted(others, key=lambda session: self._sessions[session].ordinal))
 
     @staticmethod
     def _assigned_state(result: dict[str, Any]) -> str:
@@ -767,14 +967,20 @@ class LocalExtractionClient(QtCore.QObject):
                 if (row is None or row.state not in {"unassigned", "conflict"} or row.attachable
                         or sequence not in self._unresolved.get(job, ())):
                     raise ValueError("La lettura selezionata non può più essere esclusa.")
+            at = self._clock.stamp()
             self._write(f"review_exclusion/{job}/{sequence}",
-                        json_bytes({"reason": reason, "at": datetime.now().astimezone().isoformat()}))
+                        json_bytes({"reason": reason, "at": at, "operator": self._operator}))
             with self._lock:
                 self._review_exclusions[job][sequence] = reason
+                self._exclusion_records[job][sequence] = at, self._operator
                 self._results[job][sequence] = {**self._results[job][sequence], "_operator_excluded": True}
                 del self._unresolved[job][sequence]
                 self._queue.mark_excluded(row, reason)
+                others = {session for number in self._reading_owners_locked(job, sequence)
+                          for session in self._holders_locked(number)} - {job}
         self.practices_updated.emit(job)
+        for session in others:
+            self.practices_updated.emit(session)
 
     def requeue_job(self, job_id: str) -> bool:
         """No-op stub for local mode."""
@@ -828,9 +1034,23 @@ class LocalExtractionClient(QtCore.QObject):
         return len(self.get_practices(job_id))
 
     def get_practices(self, job_id: str) -> tuple[PracticeRecord, ...]:
-        """Ready-to-display rows from the last completed merge."""
+        """Ready-to-display rows from the last completed merge.
+
+        A PEF practice shows its row across sessions in every session that read it; a
+        session excluded from the practice shows its own row, marked with the reason.
+        """
         with self._lock:
-            return self._records.get(job_id, ())
+            rows = []
+            for record in self._records.get(job_id, ()):
+                number = record.practice_number
+                reason = self._exclusion_reason_locked(number, job_id) if number is not None else None
+                if reason is not None:
+                    rows.append(dataclasses.replace(record, excluded_reason=reason))
+                elif number is not None:
+                    rows.append(self._practice_rows.get(number, record))
+                else:
+                    rows.append(record)
+            return tuple(rows)
 
     def get_all_job_ids(self) -> List[str]:
         with self._lock:
@@ -846,22 +1066,27 @@ class LocalExtractionClient(QtCore.QObject):
     # ------------------------------------------------------------------ Sessions, corrections, export
 
     def session_label(self, job_id: str) -> str:
-        """Readable name of a session, e.g. "Sessione 2 · 10:42"."""
+        """Readable name of a session with its local start, e.g. "Sessione 2 · 10/12/2026 10:42"."""
         with self._lock:
-            started = self._started.get(job_id)
-        if started is None:
-            return f"Sessione {job_id[:8]}"
-        ordinal, at = started
-        return f"Sessione {ordinal} · {at:%H:%M}"
+            ref = self._sessions.get(job_id)
+        return ref.label if ref is not None else f"Sessione {job_id[:8]}"
 
     def set_correction(self, job_id: str, ndg: str, schema_key: str, value: Optional[str]) -> None:
-        """Record the operator's value for one field of one practice (None = cleared)."""
+        """Record the operator's value for one field of one practice (None = cleared).
+
+        A PEF practice is corrected across sessions: the correction is a ledger event and
+        the latest one wins in every session (ADR 0056).
+        """
         key = correction_key(ndg)
         if key is None:
             raise ValueError(f"NDG non leggibile: {ndg!r}")
         if schema_key not in CORRECTABLE_KEYS:
             raise ValueError(f"Il campo {schema_key!r} non è correggibile")
         cleaned = clean_correction(value)
+        number = _pef_number(key)
+        if number is not None:
+            self._correct_practice(job_id, number, schema_key, cleaned, restore=False)
+            return
         with self._writer:
             corrections = self.get_corrections(job_id)
             corrections.setdefault(key, {})[schema_key] = cleaned
@@ -871,6 +1096,9 @@ class LocalExtractionClient(QtCore.QObject):
     def clear_correction(self, job_id: str, ndg: str, schema_key: str) -> None:
         """Drop one correction, restoring the extracted value."""
         key = correction_key(ndg)
+        number = _pef_number(key)
+        if number is not None and self._correct_practice(job_id, number, schema_key, None, restore=True):
+            return
         with self._writer:
             by_ndg = self.get_corrections(job_id)
             fields = by_ndg.get(key or "", {})
@@ -926,15 +1154,29 @@ class LocalExtractionClient(QtCore.QObject):
         with self._lock:
             return [dict(decision) for decision in self._navigation.get(job, [])]
 
-    def record_navigation_decision(self, job: str, ndg: str, page: str, action: str, sequence: int) -> None:
+    def record_navigation_decision(self, job: str, ndg: str, page: str, action: str, sequence: int,
+                                   *, reason: str | None = None) -> None:
+        """Save a decision on one view, with its time, operator and reason.
+
+        A mandatory view can be declared "Vista non disponibile" only with a reason; the
+        declaration then covers it for the complete export of that practice (lead decision 1).
+        """
         if action not in {"reopen", "skip", "restore"}:
             raise ValueError("Azione di navigazione non valida.")
+        text = clean_text(reason) if reason is not None else ""
+        if action == "skip" and page in self._mandatory_views and not text:
+            raise ValueError("Indica il motivo: la vista è obbligatoria per l'export completo della pratica.")
         with self._writer:
             decisions = self.navigation_decisions(job)
-            decisions.append(dict(ndg=ndg, page=page, action=action, sequence=sequence))
+            decisions.append(dict(ndg=ndg, page=page, action=action, sequence=sequence, at=self._clock.stamp(),
+                                  operator=self._operator, reason=text or None))
             self._write(f"navigation/{job}", json_bytes(decisions))
             with self._lock:
                 self._navigation[job] = decisions
+                number = _pef_number(ndg)
+                holders = self._holders_locked(number) if number is not None else []
+        for session in holders:
+            self.practices_updated.emit(session)
 
     def get_corrections(self, job_id: str) -> Dict[str, Dict[str, Optional[str]]]:
         with self._lock:
@@ -969,8 +1211,9 @@ class LocalExtractionClient(QtCore.QObject):
             unresolved = len(self._unresolved.get(job_id, ()))
             exported = self._exported.get(job_id)
             labels = dict(self._column_labels)
-        outdated = bool(records and exported and (
-            exported.removeprefix(_PARTIAL_EXPORT_PREFIX) != _fingerprint(records, labels)
+        legacy = _legacy_records(records)
+        outdated = bool(legacy and exported and (
+            exported.removeprefix(_PARTIAL_EXPORT_PREFIX) != _fingerprint(legacy, labels)
             or (exported.startswith(_PARTIAL_EXPORT_PREFIX) and not (pending or unresolved))
         ))
         return ExportStatus(len(records), pending, outdated, unresolved)
@@ -1000,7 +1243,7 @@ class LocalExtractionClient(QtCore.QObject):
         return navigation.mandatory_coverage(numbers)
 
     def export_workbook(self, job_id: str, path: str, *, allow_pending: bool = True) -> int:
-        """Write the session workbook and return its number of practices."""
+        """Write the session workbook of the rows without a PEF number and return their number."""
         return self.export_workbook_with_status(job_id, path, allow_pending=allow_pending).written
 
     def export_workbook_with_status(
@@ -1009,10 +1252,14 @@ class LocalExtractionClient(QtCore.QObject):
         """Write the session workbook and report missing readings at snapshot time.
 
         Exports from one snapshot and remembers *its* fingerprint, so a result that
-        lands mid-export keeps the session marked as not exported.
+        lands mid-export keeps the session marked as not exported. PEF practices leave
+        only through export_practice() (ADR 0056): this workbook holds the legacy NDG rows.
         """
         with self._lock:
-            records = self._records.get(job_id, ())
+            session_records = self._records.get(job_id, ())
+            records = _legacy_records(session_records)
+            if not records and session_records:
+                raise ValueError("La sessione contiene solo pratiche PEF: esportale con Esporta pratica.")
             receipt = ExportReceipt(len(records), self._pending_frames_locked(job_id),
                                     len(self._unresolved.get(job_id, ())))
             if not allow_pending and receipt.partial:
@@ -1044,11 +1291,11 @@ class LocalExtractionClient(QtCore.QObject):
         return receipt
 
     def unexported_jobs(self) -> List[str]:
-        """Sessions whose exportable content differs from their last export."""
+        """Sessions whose legacy NDG rows differ from their last export; PEF practices: unexported_practices()."""
         with self._lock:
             labels = dict(self._column_labels)
             snapshot = [
-                (job_id, records, self._exported.get(job_id), bool(self._unresolved.get(job_id)))
+                (job_id, _legacy_records(records), self._exported.get(job_id), bool(self._unresolved.get(job_id)))
                 for job_id, records in self._records.items()
             ]
         pending = []
@@ -1057,3 +1304,510 @@ class LocalExtractionClient(QtCore.QObject):
             if fingerprint is not None and (fingerprint != exported or unresolved):
                 pending.append(job_id)
         return pending
+
+    # ------------------------------------------------------------------ Practices across sessions (ADR 0056, 0057)
+
+    def practice_numbers(self) -> tuple[str, ...]:
+        """PEF practices with at least one attributed reading, in numeric order."""
+        with self._lock:
+            numbers = {number for number in self._attributed if self._holders_locked(number)}
+            numbers |= {number for number, ledger in self._ledgers.items() if ledger.grab_events()}
+        return tuple(sorted(numbers, key=int))
+
+    def practice_sessions(self, number: str) -> tuple[PracticeSession, ...]:
+        """The sessions that read the practice, excluded ones included, in session order."""
+        with self._lock:
+            excluded = self._excluded_locked(number)
+            return tuple(self._practice_session_locked(number, job, excluded.get(job))
+                         for job in self._holders_locked(number))
+
+    def practice_record(self, number: str) -> PracticeRecord | None:
+        """The practice's row across the sessions that contribute to it."""
+        with self._lock:
+            return self._practice_rows.get(number)
+
+    def practice_missing_views(self, number: str) -> tuple[str, ...]:
+        """Mandatory views neither captured nor declared unavailable in any contributing session."""
+        with self._lock:
+            return self._views_locked(number, self._contributing_locked(number))[0]
+
+    def practice_export_status(self, number: str) -> PracticeExportStatus:
+        """What stands between the practice and its complete export, and the version it would get."""
+        with self._lock:
+            return self._export_status_locked(number)
+
+    def practice_history(self, number: str) -> PracticeHistory:
+        """The read-only history of the practice: versions, grabs, corrections, decisions, sessions."""
+        with self._lock:
+            return self._history_locked(number)
+
+    def unexported_practices(self) -> tuple[str, ...]:
+        """Practices whose row differs from their last written complete version, or that have none."""
+        with self._lock:
+            labels = dict(self._column_labels)
+            numbers = []
+            for number, record in self._practice_rows.items():
+                if not has_content(record):
+                    continue
+                ledger = self._ledgers.get(number)
+                last = ledger.last_written(KIND_COMPLETE) if ledger is not None else None
+                if last is None or last.fingerprint != self._fingerprint_of(record, labels):
+                    numbers.append(number)
+        return tuple(sorted(numbers, key=int))
+
+    def exclude_practice_session(self, number: str, job: str, reason: str) -> int:
+        """Stop a session's readings contributing to the practice; returns the sessions still contributing."""
+        return self._decide_session(number, job, reason, readmit=False)
+
+    def readmit_practice_session(self, number: str, job: str, reason: str) -> int:
+        """Let an excluded session contribute again (lead decision 2); returns the sessions contributing."""
+        return self._decide_session(number, job, reason, readmit=True)
+
+    def export_practice(self, number: str, directory: Path | str, *, emergency: bool = False) -> PracticeExportReceipt:
+        """Write the next version of the practice: reserve it, write the file without overwriting, record the outcome.
+
+        The ordinary export is refused (PracticeExportBlocked, nothing written) while the
+        practice is not complete. The emergency export writes a partial version; when the
+        store cannot record it, it writes an unregistered copy instead (version None).
+        """
+        directory = Path(directory)
+        with self._writer:
+            if self._closed:
+                raise RuntimeError("Extraction pool has stopped accepting frames")
+            with self._lock:
+                record = self._practice_rows.get(number)
+                if record is None:
+                    raise ValueError(f"La pratica {number} non ha dati da esportare.")
+                status = self._export_status_locked(number)
+                ledger = self._ledgers.get(number) or PracticeLedger(number)
+                slots = self._grab_slots_locked(number)
+                contributing = self._contributing_locked(number)
+                sessions = [self._sessions[job] for job in contributing]
+                included = [(job, sequence) for job in contributing
+                            for sequence, _ in self._absorbed[job].get(number, ())]
+                columns = build_columns(self._column_labels)
+            if not status.complete and not emergency:
+                raise PracticeExportBlocked(status)
+            version = ledger.next_version()
+            name = practice_file_name(number, version, partial=emergency)
+            if (directory / name).exists():
+                raise FileExistsError(errno.EEXIST, f"Nella cartella esiste già {name}.", str(directory / name))
+            at = self._clock.stamp()
+            scratch = ledger.copy()
+            grabs = scratch.plan_grabs(slots, at=at)
+            scratch.apply(grabs)
+            row = row_values(record)
+            reservation = scratch.plan_export(
+                kind=KIND_EMERGENCY if emergency else KIND_COMPLETE, file=name, row=row,
+                labels={column.schema_key: column.label for column in columns},
+                fingerprint=practice_fingerprint(columns, row), sessions=sessions,
+                grabs={g for job, sequence in included if (g := scratch.grab_number(job, sequence)) is not None},
+                blockers=status.blocker_lines() if emergency else (), at=at, operator=self._operator,
+            )
+            try:
+                self._write_many({**grabs.changes, **reservation.changes})
+            except OSError:
+                if not emergency:
+                    raise
+                unregistered = True
+            else:
+                unregistered = False
+                with self._lock:
+                    ledger.apply(grabs)
+                    ledger.apply(reservation)
+                    self._ledgers.setdefault(number, ledger)
+                    if not self._grab_slots_locked(number):
+                        self._unnumbered.discard(number)
+                    sheet = version_sheet(self._history_locked(number), version)
+                for event in grabs.events:
+                    print(grab_log_line(number, event))
+                print(reservation_log_line(number, reservation.events[0]))
+        if unregistered:
+            path = self._write_unregistered(number, directory, record, columns)
+            return PracticeExportReceipt(number, None, KIND_EMERGENCY, path, None, False)
+        path = directory / name
+        notice = self._notice_for(status, unregistered=False) if emergency else None
+        try:
+            write_workbook([record], columns, str(path), notice, version=sheet, overwrite=False)
+        except Exception as exc:
+            self._record_outcome(number, version, OUTCOME_FAILED, type(exc).__name__)
+            raise
+        recorded = self._record_outcome(number, version, OUTCOME_WRITTEN, None)
+        return PracticeExportReceipt(number, version, reservation.events[0].export_kind, path,
+                                     reservation.events[0].identical_to, recorded)
+
+    def export_unregistered_copy(self, number: str, directory: Path | str) -> Path:
+        """A partial copy without a version, only while the recovery store cannot record one."""
+        with self._lock:
+            if not self.recovery_problem:
+                raise ValueError("L'archivio di recupero è scrivibile: esporta la pratica con una versione.")
+            record = self._practice_rows.get(number)
+            if record is None:
+                raise ValueError(f"La pratica {number} non ha dati da esportare.")
+            columns = build_columns(self._column_labels)
+        return self._write_unregistered(number, Path(directory), record, columns)
+
+    # ------------------------------------------------------------------ cross-session state (under _lock)
+
+    def _absorb_locked(self, job: str, number: str, sequence: int, row: dict) -> None:
+        """The session's engine absorbed this reading into the practice."""
+        self._absorbed[job].setdefault(number, []).append((sequence, row))
+        self._attribute_locked(job, number, sequence)
+
+    def _attribute_locked(self, job: str, number: str, sequence: int) -> None:
+        """The reading belongs to the practice now; a practice it belonged to before keeps its grab number."""
+        previous = self._slot_owner.get((job, sequence))
+        if previous is not None and previous != number:
+            self._attributed[previous].get(job, set()).discard(sequence)
+        self._slot_owner[job, sequence] = number
+        self._attributed[number].setdefault(job, set()).add(sequence)
+
+    def _holders_locked(self, number: str) -> list[str]:
+        """Sessions holding attributed readings of the practice, in session order."""
+        jobs = [job for job, sequences in self._attributed.get(number, {}).items() if sequences]
+        return sorted(jobs, key=lambda job: self._sessions[job].ordinal)
+
+    def _excluded_locked(self, number: str) -> dict[str, str]:
+        ledger = self._ledgers.get(number)
+        return ledger.excluded_sessions() if ledger is not None else {}
+
+    def _exclusion_reason_locked(self, number: str, job: str) -> str | None:
+        return self._excluded_locked(number).get(job)
+
+    def _contributing_locked(self, number: str) -> list[str]:
+        excluded = self._excluded_locked(number)
+        return [job for job in self._holders_locked(number) if job not in excluded]
+
+    @staticmethod
+    def _acquisition_stamp(stamp: str | None, session: SessionRef) -> str:
+        """A capture or decision time in the stored form; the session start for records saved without one."""
+        return utc_text(parse_stamp(stamp)) if stamp is not None else session.stamp
+
+    def _refresh_practice_locked(self, number: str) -> None:
+        """Rebuild the practice's row from every contributing session, with the corrections across sessions."""
+        contributing = self._contributing_locked(number)
+        readings = []
+        for job in contributing:
+            session = self._sessions[job]
+            for sequence, row in self._absorbed[job].get(number, ()):
+                rank = (self._acquisition_stamp(row.get("_captured_at"), session), session.ordinal, sequence)
+                readings.append((rank, row))
+        ledger = self._ledgers.get(number)
+        legacy = [(self._sessions[job].ordinal, self._corrections.get(job, {}).get(f"{_PEF_PREFIX}{number}", {}))
+                  for job in contributing]
+        corrections = effective_corrections(legacy, ledger.correction_events() if ledger is not None else ())
+        record = consolidate_practice(number, readings, corrections)
+        if record is None:
+            self._practice_rows.pop(number, None)
+        else:
+            self._practice_rows[number] = record
+
+    def _reading_locked(self, job: str, sequence: int) -> dict:
+        return self._results[job][sequence]
+
+    def _reading_owners_locked(self, job: str, sequence: int) -> set[str]:
+        """Practices a published reading belongs to: the one that absorbed it, else the one it was captured for
+        and, for a conflict, the one read on screen too."""
+        state = self._queue.state_of(job, sequence)
+        owner = self._slot_owner.get((job, sequence))
+        if owner is not None and any(sequence == seq for seq, _ in self._absorbed[job].get(owner, ())):
+            return {owner}
+        result = self._reading_locked(job, sequence)
+        owners = {result.get("_capture_practice")}
+        if state in {"conflict", "excluded"}:
+            owners.add(result.get("_practice_number"))
+        return {number for number in owners if number}
+
+    def _grab_slots_locked(self, number: str) -> list[GrabSlot]:
+        """Attributed readings of the practice without a grab number yet."""
+        ledger = self._ledgers.get(number)
+        slots = []
+        for job, sequences in self._attributed.get(number, {}).items():
+            session = self._sessions[job]
+            for sequence in sorted(sequences):
+                if ledger is not None and ledger.grab_number(job, sequence) is not None:
+                    continue
+                row = self._reading_locked(job, sequence)
+                slots.append(GrabSlot(job=job, sequence=sequence, session=session.ordinal,
+                                      page=row.get("_page_type") or None, captured_at=row.get("_captured_at"),
+                                      operator=row.get("_operator"), legacy="_captured_at" not in row))
+        return slots
+
+    def _fingerprint_of(self, record: PracticeRecord, labels: Mapping[str, str]) -> str:
+        return practice_fingerprint(build_columns(labels), row_values(record))
+
+    def _pending_for_locked(self, number: str, contributing: Sequence[str], excluded: Mapping[str, str]) -> int:
+        """Slots still in flight captured for the practice, or for no known practice in a session holding it."""
+        return sum(1 for job, slots in self._in_flight_practice.items() if job not in excluded
+                   for practice in slots.values()
+                   if practice == number or (practice is None and job in contributing))
+
+    def _unresolved_for_locked(self, number: str, contributing: Sequence[str], excluded: Mapping[str, str]) -> int:
+        """Readings to review owned by the practice, or by no known practice in a session holding it."""
+        count = 0
+        for job, slots in self._unresolved.items():
+            if job in excluded:
+                continue
+            for sequence in slots:
+                owners = self._reading_owners_locked(job, sequence)
+                if number in owners or (not owners and job in contributing):
+                    count += 1
+        return count
+
+    def _views_locked(self, number: str, contributing: Sequence[str]) -> tuple[tuple[str, ...], tuple[str, ...], bool]:
+        """(missing mandatory views, views declared unavailable, catalog missing) folded across sessions."""
+        if not self._mandatory_views:
+            return (), (), self._pages is None and self._workflow_has_steps
+        events = []
+        key = f"{_PEF_PREFIX}{number}"
+        for job in contributing:
+            session = self._sessions[job]
+            for sequence, row in self._absorbed[job].get(number, ()):
+                if counts_as_view_capture(row):
+                    order = (self._acquisition_stamp(row.get("_captured_at"), session), session.ordinal, sequence, 0)
+                    events.append(ViewEvent(order, row["_page_type"], "capture"))
+            for decision in self._navigation.get(job, ()):
+                if (isinstance(decision, dict) and decision.get("ndg") == key
+                        and decision.get("action") in {"reopen", "skip", "restore"}):
+                    order = (self._acquisition_stamp(decision.get("at"), session), session.ordinal,
+                             decision["sequence"], 1)
+                    events.append(ViewEvent(order, decision["page"], decision["action"], decision.get("reason")))
+        return (missing_mandatory_views(self._mandatory_views, events),
+                declared_mandatory_views(self._mandatory_views, events), False)
+
+    def _identity_conflict_locked(self, number: str,
+                                  contributing: Sequence[str]) -> tuple[tuple[str, tuple[SessionRef, ...]], ...]:
+        """Different NDGs read for the same practice number by the contributing sessions."""
+        by_ndg: dict[str, list[SessionRef]] = {}
+        for job in contributing:
+            row = next((record for record in self._records.get(job, ()) if record.practice_number == number), None)
+            if row is not None and row.ndg:
+                by_ndg.setdefault(row.ndg, []).append(self._sessions[job])
+        if len(by_ndg) < 2:
+            return ()
+        return tuple((ndg, tuple(refs)) for ndg, refs in sorted(by_ndg.items(), key=lambda item: item[1][0].ordinal))
+
+    def _export_status_locked(self, number: str) -> PracticeExportStatus:
+        ledger = self._ledgers.get(number)
+        excluded = self._excluded_locked(number)
+        contributing = self._contributing_locked(number)
+        missing, declared, catalog_missing = self._views_locked(number, contributing)
+        key = f"{_PEF_PREFIX}{number}"
+        drafts = tuple(self._sessions[job] for job in contributing if (self._drafts.get(job) or {}).get("ndg") == key)
+        record = self._practice_rows.get(number)
+        fingerprint = self._fingerprint_of(record, self._column_labels) if record is not None else None
+        next_version = ledger.next_version() if ledger is not None else 1
+        last = ledger.last_written(KIND_COMPLETE) if ledger is not None else None
+        return PracticeExportStatus(
+            number,
+            pending=self._pending_for_locked(number, contributing, excluded),
+            unresolved=self._unresolved_for_locked(number, contributing, excluded),
+            missing_views=missing,
+            identity_conflict=self._identity_conflict_locked(number, contributing),
+            draft_sessions=drafts,
+            store_problem=bool(self.recovery_problem),
+            catalog_missing=catalog_missing,
+            next_version=next_version,
+            file_name=practice_file_name(number, next_version, partial=False),
+            identical_to=(ledger.identical_version(fingerprint)
+                          if ledger is not None and fingerprint is not None else None),
+            exported=last is not None and last.fingerprint == fingerprint,
+            declared_unavailable=declared,
+            excluded_sessions=tuple((self._sessions[job], reason) for job, reason in excluded.items()
+                                    if job in self._sessions),
+        )
+
+    def _practice_session_locked(self, number: str, job: str, excluded_reason: str | None) -> PracticeSession:
+        absorbed = self._absorbed[job].get(number, [])
+        captured = sorted(self._acquisition_stamp(row["_captured_at"], self._sessions[job])
+                          for _, row in absorbed if row.get("_captured_at") is not None)
+        row = next((record for record in self._records.get(job, ()) if record.practice_number == number), None)
+        return PracticeSession(self._sessions[job], row.ndg if row is not None else None, len(absorbed),
+                               captured[0] if captured else None, captured[-1] if captured else None,
+                               excluded_reason)
+
+    def _history_locked(self, number: str) -> PracticeHistory:
+        ledger = self._ledgers.get(number) or PracticeLedger(number)
+        excluded = ledger.excluded_sessions()
+        jobs = set(self._holders_locked(number))
+        for event in ledger.events:
+            jobs.update(job for job, _, _ in getattr(event, "sessions", ()))
+            if getattr(event, "job", None) is not None:
+                jobs.add(event.job)
+        sessions = [self._practice_session_locked(number, job, excluded.get(job))
+                    for job in sorted(jobs & self._sessions.keys(), key=lambda item: self._sessions[item].ordinal)]
+        outcomes = {
+            (event.job, event.sequence): grab_outcome(
+                self._queue.state_of(event.job, event.sequence), number=number,
+                owner=self._slot_owner.get((event.job, event.sequence)), session_excluded=event.job in excluded)
+            for event in ledger.grab_events()
+        }
+        key = f"{_PEF_PREFIX}{number}"
+        decisions = [
+            ViewDecision(at=decision.get("at"), job=job, page=decision["page"], action=decision["action"],
+                         reason=decision.get("reason"), operator=decision.get("operator"))
+            for job, entries in self._navigation.items() for decision in entries
+            if isinstance(decision, dict) and decision.get("ndg") == key
+            and decision.get("action") in {"reopen", "skip", "restore"}
+        ]
+        exclusions = [
+            ReadingExclusion(at=self._exclusion_records[job].get(sequence, (None, None))[0], job=job,
+                             sequence=sequence, reason=reason,
+                             operator=self._exclusion_records[job].get(sequence, (None, None))[1])
+            for job, readings in self._review_exclusions.items() for sequence, reason in readings.items()
+            if number in self._reading_owners_locked(job, sequence)
+        ]
+        return build_history(ledger, sessions, grab_outcomes=outcomes, view_decisions=decisions,
+                             reading_exclusions=exclusions)
+
+    # ------------------------------------------------------------------ ledger writes (under _writer)
+
+    def _number_grabs(self, numbers: Iterable[str]) -> None:
+        """Give the attributed readings of `numbers` their grab numbers: plan, one commit, apply, log.
+
+        A failed commit leaves them for the next publish or export; nothing is applied.
+        """
+        plans: list[tuple[PracticeLedger, Planned]] = []
+        with self._lock:
+            for number in sorted(set(numbers) | self._unnumbered, key=int):
+                slots = self._grab_slots_locked(number)
+                if slots:
+                    ledger = self._ledgers.get(number) or PracticeLedger(number)
+                    plans.append((ledger, ledger.plan_grabs(slots, at=self._clock.stamp())))
+        if not plans:
+            return
+        migration = self._migration
+        if migration is not None and not migration.snapshot_taken and self._store is not None:
+            migration.snapshot_taken = True
+            self._snapshot_before_migration()
+        try:
+            self._write_many({key: data for _, plan in plans for key, data in plan.changes.items()})
+        except (OSError, RuntimeError):
+            with self._lock:
+                self._unnumbered.update(plan.number for _, plan in plans)
+            return
+        with self._lock:
+            for ledger, plan in plans:
+                ledger.apply(plan)
+                self._ledgers.setdefault(plan.number, ledger)
+                self._unnumbered.discard(plan.number)
+        for _, plan in plans:
+            for event in plan.events:
+                print(grab_log_line(plan.number, event))
+                if migration is not None:
+                    migration.sessions.add(event.job)
+                    migration.practices.add(plan.number)
+                    migration.grabs += 1
+
+    def _snapshot_before_migration(self) -> None:
+        """One verified historical copy of the store as the earlier build left it, before any numbering."""
+        from recovery_history import create_snapshot
+        try:
+            create_snapshot(self._store.primary_path, self._store.replica_directory)
+        except Exception:  # noqa: BLE001 - the numbering goes on; the copy is a safety net
+            print(MIGRATION_SNAPSHOT_FAILED)
+
+    def _correct_practice(self, job: str, number: str, field: str, new: str | None, *, restore: bool) -> bool:
+        """Record a correction (or a restore) of the practice row as a ledger event, with the draft cleared.
+
+        Returns False for a restore of a field that holds no correction: nothing to record.
+        """
+        if self._export_only:
+            raise RuntimeError("L'archivio è aperto per la sola esportazione.")
+        with self._writer:
+            with self._lock:
+                if self._exclusion_reason_locked(number, job) is not None:
+                    raise ValueError(f"La {self._sessions[job].label} è esclusa dalla pratica {number}: "
+                                     "le sue celle non sono modificabili.")
+                record = self._practice_rows.get(number)
+                if record is None:
+                    raise ValueError(f"La pratica {number} non ha una riga da correggere.")
+                shown = record.fields[field]
+                if restore and not shown.get("corrected"):
+                    return False
+                old = _text_of(shown.get("value"))
+                if restore:
+                    new = _text_of(shown.get("original_value"))
+                ledger = self._ledgers.get(number) or PracticeLedger(number)
+                draft = self._drafts.get(job)
+                clears_draft = draft is not None and (draft["ndg"], draft["key"]) == (f"{_PEF_PREFIX}{number}", field)
+                corrections = self._corrections_locked(job)
+            planned = ledger.plan_correction(job, field, old, new, restore=restore, at=self._clock.stamp(),
+                                             operator=self._operator)
+            changes: dict[str, bytes | None] = dict(planned.changes)
+            if clears_draft:
+                changes[f"edits/{job}"] = json_bytes({"corrections": corrections, "draft": None})
+            self._write_many(changes)
+            with self._lock:
+                ledger.apply(planned)
+                self._ledgers.setdefault(number, ledger)
+                if clears_draft:
+                    self._drafts.pop(job, None)
+                self._refresh_practice_locked(number)
+                holders = self._holders_locked(number)
+            print(correction_log_line(number, planned.events[0]))
+        for session in holders:
+            self.practices_updated.emit(session)
+        return True
+
+    def _decide_session(self, number: str, job: str, reason: str, *, readmit: bool) -> int:
+        """Exclude a session from the practice, or readmit it, as one ledger event."""
+        if self._export_only:
+            raise RuntimeError("L'archivio è aperto per la sola esportazione.")
+        with self._writer:
+            with self._lock:
+                if job not in self._holders_locked(number):
+                    raise ValueError(f"La sessione indicata non contiene la pratica {number}.")
+                ledger = self._ledgers.get(number) or PracticeLedger(number)
+                session = self._sessions[job]
+            plan = (ledger.plan_session_readmission if readmit else ledger.plan_session_exclusion)(
+                job, reason, at=self._clock.stamp(), operator=self._operator)
+            self._write_many(plan.changes)
+            with self._lock:
+                ledger.apply(plan)
+                self._ledgers.setdefault(number, ledger)
+                self._refresh_practice_locked(number)
+                holders = self._holders_locked(number)
+                contributing = len(self._contributing_locked(number))
+            event = plan.events[0]
+            print(readmission_log_line(number, event, session) if readmit
+                  else exclusion_log_line(number, event, session))
+        for holder in holders:
+            self.practices_updated.emit(holder)
+        return contributing
+
+    def _record_outcome(self, number: str, version: int, status: str, error: str | None) -> bool:
+        """Commit whether the reserved version's file was written; False when the store refused it."""
+        with self._writer:
+            with self._lock:
+                ledger = self._ledgers[number]
+            plan = ledger.plan_outcome(version, status=status, error=error, at=self._clock.stamp(),
+                                       operator=self._operator)
+            try:
+                self._write_many(plan.changes)
+            except (OSError, RuntimeError):
+                return False
+            with self._lock:
+                ledger.apply(plan)
+                holders = self._holders_locked(number)
+            print(outcome_log_line(number, plan.events[0]))
+        for session in holders:
+            self.practices_updated.emit(session)
+        return True
+
+    def _notice_for(self, status: PracticeExportStatus, *, unregistered: bool) -> ExportNotice:
+        """The Stato export sheet of a partial file: counters, missing views and every other blocker."""
+        others = dataclasses.replace(status, pending=0, unresolved=0, missing_views=())
+        missing = ((status.number, status.missing_views),) if status.missing_views else ()
+        return ExportNotice(status.pending, status.unresolved, missing, details=others.blocker_lines(),
+                            unregistered=unregistered)
+
+    def _write_unregistered(self, number: str, directory: Path, record: PracticeRecord,
+                            columns: Sequence[ColumnSpec]) -> Path:
+        """A copy the store could not record: no version, marked PARZIALE / NON REGISTRATA."""
+        with self._lock:
+            status = self._export_status_locked(number)
+        path = directory / practice_file_name(number, None, partial=True, at=datetime.now(timezone.utc))
+        write_workbook([record], columns, str(path), self._notice_for(status, unregistered=True), overwrite=False)
+        print(f"[VERSIONE] pratica {number} copia non registrata · {path.name}")
+        return path
