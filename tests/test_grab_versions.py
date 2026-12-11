@@ -291,3 +291,51 @@ def test_legacy_session_label_has_date_and_unrecorded_operator(qapp: QApplicatio
         client.shutdown()
 
     assert (label, display_operator(session.ref.operator)) == ("Sessione 1 · 01/12/2026 09:14", "non registrato")
+
+
+# ============================================================
+# A restored archive records the restore in every practice (ADR 0057)
+# ============================================================
+
+
+def _restored(recovery: Path, reader: PracticeReader, tmp_path: Path) -> Path:
+    from recovery_history import create_snapshot
+
+    client = lec.LocalExtractionClient(pipeline=reader, recovery_dir=recovery, operator=OPERATOR)
+    try:
+        capture(client, reader, client.start_job())
+        primary, replica = client._store.primary_path, client._store.replica_directory
+    finally:
+        client.shutdown()
+    snapshot = create_snapshot(primary, replica)
+    restore_snapshot(snapshot, tmp_path / "restored")
+    return snapshot
+
+
+def test_first_start_after_a_restore_records_it(qapp: QApplication, recovery: Path, reader: PracticeReader,
+                                                isolated_edge_backup: Path, tmp_path: Path) -> None:
+    snapshot = _restored(recovery, reader, tmp_path)
+
+    client = lec.LocalExtractionClient(pipeline=reader, recovery_dir=tmp_path / "restored", operator="Anna Bianchi")
+    try:
+        [decision] = [entry for entry in client.practice_history(NUMBER).decisions if entry.scope == "archivio"]
+    finally:
+        client.shutdown()
+
+    assert (decision.decision, decision.operator) == (f"Archivio ripristinato dalla copia {snapshot.name}",
+                                                      "Anna Bianchi")
+
+
+def test_restore_is_recorded_once(qapp: QApplication, recovery: Path, reader: PracticeReader,
+                                  isolated_edge_backup: Path, tmp_path: Path) -> None:
+    _restored(recovery, reader, tmp_path)
+    for _ in range(2):
+        lec.LocalExtractionClient(pipeline=reader, recovery_dir=tmp_path / "restored", operator=OPERATOR).shutdown()
+
+    client = lec.LocalExtractionClient(pipeline=reader, recovery_dir=tmp_path / "restored", operator=OPERATOR)
+    try:
+        restores = [entry for entry in client.practice_history(NUMBER).decisions if entry.scope == "archivio"]
+    finally:
+        client.shutdown()
+
+    assert len(restores) == 1

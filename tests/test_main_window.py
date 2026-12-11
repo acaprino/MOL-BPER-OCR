@@ -766,7 +766,9 @@ def reopened_window(
 def test_reopening_lists_every_session_before_another_capture(reopened_window: tuple[MainWindow, list[str]]) -> None:
     win, jobs = reopened_window
     assert not win.capture_tab.is_running()
-    assert win.capture_tab.get_current_job_id() == jobs[-1]
+    combo = win.capture_tab.session_combo
+    assert (combo.currentText(), win.capture_tab.get_current_job_id()) == ("Nuova sessione", None)
+    combo.setCurrentIndex(combo.findData(jobs[-1]))
     assert "1 elaborati su 1" in win.header.counters_label.text()
     win.nav.set_current(1)
     combo = win.data_tab.job_combo
@@ -899,6 +901,8 @@ def test_pending_only_session_is_selectable_while_its_replay_is_running(
         assert pipeline.started.wait(3)
         win = MainWindow(AgentConfig(config_path=tmp_path / "config.ini"), extraction_client=client)
         assert win.data_tab.job_combo.currentData() == job
+        sessions = win.capture_tab.session_combo
+        sessions.setCurrentIndex(sessions.findData(job))
         assert win.header.toggle_button.text() == "Riprendi"
         assert "0 elaborati su 1" in win.header.counters_label.text()
         pipeline.release.set()

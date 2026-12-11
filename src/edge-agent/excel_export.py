@@ -289,6 +289,7 @@ def _apply_version_properties(wb: Workbook, version: VersionSheet) -> None:
     wb.properties.lastModifiedBy = properties.last_modified_by
     wb.properties.description = properties.description
     wb.properties.keywords = properties.keywords
+    wb.properties.category = properties.category
 
 
 def write_workbook(

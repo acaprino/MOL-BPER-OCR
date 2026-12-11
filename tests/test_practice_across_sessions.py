@@ -53,9 +53,23 @@ def test_two_sessions_fill_complementary_fields() -> None:
     assert (_value(record, "note_della_richiesta"), _value(record, "n_fido"), record.frame_count) == ("Nota", "7", 2)
 
 
-def test_older_session_wins_pick_best_ties() -> None:
+def test_most_recent_session_wins_over_an_equally_confident_older_one() -> None:
     readings = [((START_1, 1, 0), _shot(0, "selection", "31", "Note da Richiesta", 0.9, ndg="100", tipo="A")),
                 ((START_2, 2, 0), _shot(0, "selection", "31", "Note da Richiesta", 0.9, ndg="100", tipo="B"))]
+
+    assert _value(consolidate_practice("31", readings, {}), "tipo") == "B"
+
+
+def test_most_recent_session_wins_over_a_more_confident_older_one() -> None:
+    readings = [((START_1, 1, 0), _shot(0, "selection", "31", "Note da Richiesta", 0.99, ndg="100", tipo="A")),
+                ((START_2, 2, 0), _shot(0, "selection", "31", "Note da Richiesta", 0.6, ndg="100", tipo="B"))]
+
+    assert _value(consolidate_practice("31", readings, {}), "tipo") == "B"
+
+
+def test_within_a_session_pick_best_still_chooses() -> None:
+    readings = [((START_1, 1, 0), _shot(0, "selection", "31", "Note da Richiesta", 0.99, ndg="100", tipo="A")),
+                ((START_1, 1, 1), _shot(1, "selection", "31", "Note da Richiesta", 0.6, ndg="100", tipo="B"))]
 
     assert _value(consolidate_practice("31", readings, {}), "tipo") == "A"
 

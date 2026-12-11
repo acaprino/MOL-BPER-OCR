@@ -374,6 +374,13 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 status_field, phase_field = record.fields["stato"], record.fields["fase"]
                 state.update(practice_status=status_field.get("original_value", status_field["value"]),
                              practice_phase=phase_field.get("original_value", phase_field["value"]))
+        if screen_practice:
+            # Across sessions (ADR 0056): where else the practice was read, and what its complete export lacks.
+            if callable(sessions := getattr(self.api_client, "practice_sessions", None)):
+                state["other_sessions"] = [session.ref.label for session in sessions(screen_practice)
+                                           if session.ref.job != self._active_job]
+            if callable(missing := getattr(self.api_client, "practice_missing_views", None)):
+                state["practice_missing"] = list(missing(screen_practice))
         state["capture_lock"] = self._capture_lock
         if self._navigation.identity_conflict:
             title = "Conflitto pratica/NDG"

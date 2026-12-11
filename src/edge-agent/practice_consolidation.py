@@ -603,17 +603,36 @@ def consolidate_practice(
     """One PEF practice merged from the readings of every session that captured it (ADR 0056).
 
     `readings` come session by session in ordinal order, each session in the order its
-    engine absorbed them, so pick_best() keeps the older session's value on ties. Each
-    carries its acquisition rank (capture time or session start, session ordinal,
-    sequence): verified list readings of stato and fase follow it, not the list order.
-    With a single session the record equals that session's PracticeEngine row.
+    engine absorbed them. Each carries its acquisition rank (capture time or session
+    start, session ordinal, sequence). Within a session pick_best() chooses each field,
+    as in PracticeEngine; across sessions the session that read the field most recently
+    wins, not the higher confidence, because the practice can change between sessions
+    (final specification, point 4). Verified list readings of stato and fase follow the
+    acquisition rank, and subject rows merge per subject (ADR 0053). With a single
+    session the record equals that session's PracticeEngine row.
     """
     if not readings:
         return None
     group = _Group(None, number)
+    sessions: dict[int, _Group] = {}
+    latest: dict[tuple[int, str], ReadingRank] = {}
     for rank, row in readings:
         group.absorb(row, rank)
-        group.ndg = normalize_ndg(_value_of(group.fields["ndg"]))
+        ordinal = rank[1] if isinstance(rank, tuple) else 0
+        session = sessions.setdefault(ordinal, _Group(None, number))
+        session.absorb(row, rank)
+        raw = row.get("fields") or {}
+        for key in FIELD_KEYS:
+            if key not in _SUBJECT_KEYS and not is_nullish(safe_field(raw, key)["value"]):
+                latest[ordinal, key] = max(latest.get((ordinal, key), rank), rank)
+    if len(sessions) > 1:
+        for key in FIELD_KEYS:
+            if key in _SUBJECT_KEYS or key in group._list_state_sequence:
+                continue
+            read = [(latest[ordinal, key], ordinal) for ordinal in sessions if (ordinal, key) in latest]
+            if read:
+                group.fields[key] = sessions[max(read)[1]].fields[key]
+    group.ndg = normalize_ndg(_value_of(group.fields["ndg"]))
     return group.to_record(corrections)
 
 

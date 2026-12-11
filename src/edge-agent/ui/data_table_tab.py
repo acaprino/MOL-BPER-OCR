@@ -44,7 +44,8 @@ from practice_consolidation import PracticeRecord, is_correctable
 
 from . import icons
 from .frozen_table import FrozenColumnsTable
-from .workbook_export import WorkbookExport
+from .version_history import VersionHistoryDialog
+from .workbook_export import WorkbookExport, practice_of_session
 
 # ============================================================
 # Costanti
@@ -208,6 +209,7 @@ class DataTableTab(QWidget):
         self._export = workbook_export or WorkbookExport(extraction_client, self)
         self._current_job_id: Optional[str] = None
         self._job_selection_is_explicit = False
+        self._capture_job_id: Optional[str] = None
         self._records: tuple[PracticeRecord, ...] = ()
         self._columns = _table_columns(self._client.get_column_labels())
         self._loading = False         # filling the table is not an edit
@@ -277,13 +279,31 @@ class DataTableTab(QWidget):
         self.export_button.setShortcut(QtGui.QKeySequence("Ctrl+E"))
         self.export_button.setToolTip("Esporta tutte le pratiche della sessione in Excel (Ctrl+E)")
         self.export_button.clicked.connect(self._on_export_excel)
+        self.history_button = QPushButton("Storico versioni", self)
+        self.history_button.setToolTip("Versioni esportate, acquisizioni, correzioni e sessioni della pratica")
+        self.history_button.clicked.connect(self._show_history)
 
         toolbar.addWidget(session_label)
         toolbar.addWidget(self.job_combo)
         toolbar.addWidget(self.search_box, 1)
         toolbar.addWidget(refresh_btn)
+        toolbar.addWidget(self.history_button)
         toolbar.addWidget(self.export_button)
         layout.addLayout(toolbar)
+
+        # Shown while the operator reads another session than the one the capture writes to.
+        self.capture_banner = QWidget(self)
+        banner_layout = QHBoxLayout(self.capture_banner)
+        banner_layout.setContentsMargins(0, 0, 0, 0)
+        self.capture_banner_label = QLabel(self.capture_banner)
+        self.capture_banner_label.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+        self.capture_banner_label.setWordWrap(True)
+        banner_layout.addWidget(self.capture_banner_label, stretch=1)
+        self.capture_banner_button = QPushButton("Mostra la sessione di cattura", self.capture_banner)
+        self.capture_banner_button.clicked.connect(self._show_capture_job)
+        banner_layout.addWidget(self.capture_banner_button)
+        self.capture_banner.hide()
+        layout.addWidget(self.capture_banner)
 
         controls = QHBoxLayout()
         self.group_combo = QComboBox(self)
@@ -356,6 +376,7 @@ class DataTableTab(QWidget):
         self.table.horizontalHeader().setToolTip("Doppio click su un'intestazione per rinominare la colonna")
         self.table.verticalHeader().setVisible(False)
         self.table.itemChanged.connect(self._on_item_changed)
+        self.table.currentCellChanged.connect(lambda *_args: self._update_export_controls())
         # The two views (scrolling and frozen) behave the same way.
         frozen = self.table.frozen_view
         for view in (self.table, frozen):
@@ -462,6 +483,7 @@ class DataTableTab(QWidget):
             if not self.has_pending_writes():
                 self.save_status.hide()
         self._current_job_id = job_id or None
+        self._update_capture_banner()
         self._update_export_controls()
         if self._current_job_id:
             self._load_table(self._current_job_id)
@@ -638,6 +660,11 @@ class DataTableTab(QWidget):
         field = record.fields.get(column.schema_key) or {}
         value = field.get("value")
         item = QTableWidgetItem("" if value is None else str(value))
+        if record.excluded_reason is not None:
+            item.setFlags(item.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+            item.setToolTip(f"Sessione esclusa dalla pratica {record.practice_number}: {record.excluded_reason}")
+            self.table.setItem(row, col, item)
+            return
         if is_correctable(record, column.schema_key):
             item.setFlags(item.flags() | QtCore.Qt.ItemFlag.ItemIsEditable)
         else:
@@ -782,7 +809,7 @@ class DataTableTab(QWidget):
         if not job_id or not 0 <= index < len(self._records) or not 0 <= col < len(self._columns):
             return None
         record, key = self._records[index], self._columns[col].schema_key
-        if not record.ndg or not is_correctable(record, key):
+        if not record.ndg or record.excluded_reason is not None or not is_correctable(record, key):
             return None
         field = record.fields[key]
         original = field["original_value"] if field.get("corrected") else field["value"]
@@ -854,13 +881,40 @@ class DataTableTab(QWidget):
 
     # ------------------------------------------------------------------ Export
 
+    def selected_practice(self) -> Optional[str]:
+        """The PEF practice of the selected row; without a selection, the practice of a session of PEF rows."""
+        index = self.table.currentRow() - _FIRST_DATA_ROW
+        if 0 <= index < len(self._records):
+            return self._records[index].practice_number or None
+        if not hasattr(self._client, "practice_export_status"):
+            return None
+        return practice_of_session(self._client, self._current_job_id)
+
     def _on_export_excel(self) -> None:
-        self._export.start(self, self._current_job_id)
+        number = self.selected_practice()
+        if number is not None:
+            self._export.start_practice(self, number)
+        else:
+            self._export.start(self, self._current_job_id)
+
+    def _show_history(self) -> None:
+        number = self.selected_practice()
+        if number is not None:
+            VersionHistoryDialog(self._client, number, self).exec()
 
     @QtCore.pyqtSlot(str)
     def _update_export_controls(self, changed_job: str = "") -> None:
-        if not changed_job or changed_job == self._current_job_id:
+        if changed_job and changed_job != self._current_job_id:
+            return
+        number = self.selected_practice()
+        self.history_button.setVisible(number is not None)
+        if number is not None:
+            self._export.update_practice_controls(self.export_button, self.export_summary, number,
+                                                  self._current_job_id)
+            self.export_button.setToolTip(f"Esporta la pratica {number} in un nuovo Excel versionato (Ctrl+E)")
+        else:
             self._export.update_controls(self.export_button, self.export_summary, self._current_job_id)
+            self.export_button.setToolTip("Esporta tutte le pratiche della sessione in Excel (Ctrl+E)")
 
     @QtCore.pyqtSlot(bool)
     def _update_export_after_edit(self, pending: bool) -> None:
@@ -884,6 +938,29 @@ class DataTableTab(QWidget):
     def follow_capture_job(self, job_id: Optional[str]) -> None:
         if job_id and not self._job_selection_is_explicit:
             self._display_job(job_id)
+
+    def set_capture_job(self, job_id: Optional[str]) -> None:
+        """The session the capture writes to (None when it stops): it is shown and the explicit choice resets."""
+        self._capture_job_id = job_id or None
+        if job_id:
+            self._job_selection_is_explicit = False
+            self._display_job(job_id)
+        self._update_capture_banner()
+
+    def _show_capture_job(self) -> None:
+        if self._capture_job_id:
+            self._job_selection_is_explicit = False
+            self._display_job(self._capture_job_id)
+
+    def _update_capture_banner(self) -> None:
+        capture, shown = self._capture_job_id, self._current_job_id
+        if capture and shown and capture != shown:
+            self.capture_banner_label.setText(
+                f"Stai consultando la {self._client.session_label(shown)}. "
+                f"La cattura in corso scrive nella {self._client.session_label(capture)}.")
+            self.capture_banner.show()
+        else:
+            self.capture_banner.hide()
 
     def _display_job(self, job_id: str) -> None:
         self._select_job(job_id)

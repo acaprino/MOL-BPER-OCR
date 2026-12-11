@@ -351,8 +351,18 @@ def test_versioni_sheet_lists_sections(tmp_path: Path) -> None:
 
     titles = {row[0] for row in _versioni_rows(path) if len(row) == 1}
 
-    assert titles >= {"Versioni export", "Campi modificati", "Acquisizioni incluse", "Correzioni dell'operatore",
-                      "Decisioni sulle viste", "Sessioni"}
+    assert titles >= {"Versioni export", "Campi modificati", "Acquisizioni incluse", "Decisioni sulle viste",
+                      "Sessioni"}
+
+
+def test_versioni_sheet_has_no_intermediate_corrections(tmp_path: Path) -> None:
+    # Final specification, point 7: the sheet holds only the differences between exported versions.
+    path = tmp_path / "pratica-31_v1.xlsx"
+    _write_version(path, _version_sheet(correction="Valore intermedio"))
+
+    cells = {cell for row in _versioni_rows(path) for cell in row}
+
+    assert "Correzioni dell'operatore" not in cells and "Valore intermedio" not in cells
 
 
 def test_versioni_sheet_lists_declared_unavailable_views(tmp_path: Path) -> None:
@@ -400,8 +410,8 @@ def test_emergency_version_is_marked_partial_in_properties(tmp_path: Path) -> No
 
 
 def test_versioni_cells_are_inert_text(tmp_path: Path) -> None:
-    path = tmp_path / "pratica-31_v1.xlsx"
-    _write_version(path, _version_sheet(correction="=1+1"))
+    path = tmp_path / "pratica-31_v2.xlsx"
+    _write_version(path, _version_sheet([{"importo_euro": "1.000,00"}, {"importo_euro": "=1+1"}]))
 
     cells = [cell for row in load_workbook(path)["Versioni"].iter_rows() for cell in row if cell.value == "=1+1"]
 

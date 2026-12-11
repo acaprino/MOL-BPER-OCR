@@ -153,7 +153,11 @@ The edge-agent UI has offscreen Qt tests (one shared `QApplication`, created in 
 `test_theme.py` (WCAG contrast of both palettes), `test_icons.py`, `test_main_window.py` (navigation,
 status header, the warning on close with unexported data), `test_capture_tab.py`,
 `test_data_table_tab.py` (search, operator corrections), `test_frozen_table.py` and
-`test_ui_screenshots.py`. `python tools/ui_screenshots.py [--scale 1.5]` renders both tabs, light and
+`test_ui_screenshots.py`. The practice export and versions (ADR 0056, 0057) are covered by `test_practice_export.py`,
+`test_practice_across_sessions.py`, `test_practice_versions.py`, `test_grab_versions.py`,
+`test_workbook_export_coverage.py` (the «Esporta pratica N» dialogs), `test_practice_data_tab.py`,
+`test_operator_dialog.py`, `test_operator_window.py` and `test_edge_agent_startup.py`; `tests/conftest.py` answers
+the operator dialog for every other test. `python tools/ui_screenshots.py [--scale 1.5]` renders both tabs, light and
 dark, to `outputs/ui-review/` for visual review.
 
 `pyproject.toml` only registers pytest's `slow` marker. `python tools/check.py` runs the fast
@@ -358,11 +362,22 @@ downstream effects.
       `denominazione_i` and `ruolo_i` are merged per subject, matched by normalized subject NDG
       (or by the same name when the NDG is new, a misread), never by row number, and within one
       subject each cell uses `pick_best()`, so an exported row never mixes two people (ADR 0053). Verified list readings of `stato` and `fase` follow acquisition order because those values can change during a session.
+      A PEF practice is one row across every session that read it (`consolidate_practice()`): within a
+      session `pick_best()` chooses, across sessions the most recent reading of a field wins (ADR 0056).
     - **Operator corrections are a durable overlay.** `consolidate(results, corrections)`
       applies edits keyed by `pef:<practice number>` (legacy records use the normalized NDG) after the frame merge (the operator wins and a later
       frame cannot undo it; `pick_best()` stays the frame-merge rule, applied per subject for the subject rows). `LocalExtractionClient`
-      owns them, the shared column labels and `export_workbook()`, the single export path of both
-      tabs. The NDG and records without one are not correctable. The GUI commits accepted captures, results, edits, drafts and navigation decisions to an encrypted local recovery store with a transactional replica. Successful extraction replaces the saved pixels. Resume pending slots with their original sequence numbers. See [ADR 0039](docs/adr/0039-recupero-sessioni.md).
+      owns them, the shared column labels and the export paths of both tabs: `export_practice()` for a PEF
+      practice (one versioned `pratica-N_vK.xlsx`, refused while the practice is incomplete unless the operator
+      gives a partial reason, ADR 0056) and `export_workbook()` for rows without a PEF number. Corrections of a
+      PEF practice are ledger entries: the latest wins across sessions. The NDG and records without one are not correctable. The GUI commits accepted captures, results, edits, drafts and navigation decisions to an encrypted local recovery store with a transactional replica. Successful extraction replaces the saved pixels. Resume pending slots with their original sequence numbers. See [ADR 0039](docs/adr/0039-recupero-sessioni.md).
+    - **Ledger, versions and operator (ADR 0057).** Every grab `gN`, correction, session exclusion,
+      version `vN` with its outcome and file SHA-256, restore and unregistered copy is an entry
+      `practice/<N>/<index>` of an append-only, hash-chained ledger in the encrypted store: `RecoveryStore.commit()`
+      inserts these keys with a plain `INSERT` and refuses to delete them. The operator's name is asked at every
+      launch (`operator_dialog.ask_operator_name()`, after the `ui.main_window` import and before the store opens),
+      at every capture after the first and on a second launch; it signs every entry. Logs carry operator, practice,
+      versions and field keys, never values, reasons or NDGs.
     - **`normalize_ndg()` is not `norm_number_str()`.** The latter is a *quantity* normalizer: it
       turns `12.345` into `12.35` (splitting one practice across two rows) and `12345/A` into
       `12345.00` (merging two distinct practices). An NDG is an identifier.

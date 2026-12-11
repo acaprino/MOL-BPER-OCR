@@ -42,6 +42,9 @@ from practice_consolidation import CORRECTABLE_KEYS, PracticeRecord
 LEDGER_PREFIX = "practice/"
 KIND_COMPLETE = "completo"
 KIND_EMERGENCY = "parziale-emergenza"
+# A partial version from the GUI, only with the operator's reason (final specification, ADR 0057).
+KIND_PARTIAL = "parziale"
+PARTIAL_REASON_PREFIX = "Motivo dell'export parziale: "
 OUTCOME_WRITTEN = "scritta"
 OUTCOME_FAILED = "non riuscita"
 OUTCOME_UNRECORDED = "esito non registrato"
@@ -52,7 +55,7 @@ CREATOR = "EdgeAgent"
 MIGRATION_SNAPSHOT_FAILED = "[MIGRAZIONE] copia storica non riuscita"
 
 _FORMAT_VERSION = 1
-_EXPORT_KINDS = frozenset({KIND_COMPLETE, KIND_EMERGENCY})
+_EXPORT_KINDS = frozenset({KIND_COMPLETE, KIND_EMERGENCY, KIND_PARTIAL})
 _OUTCOMES = frozenset({OUTCOME_WRITTEN, OUTCOME_FAILED})
 _FINGERPRINT_PREFIX = "sha256:"
 _EMPTY_VALUE = "(vuoto)"
@@ -148,6 +151,7 @@ class SessionRef:
     ordinal: int
     started: datetime
     operator: str | None = None
+    account: str | None = None  # the Windows account that started the session
 
     @property
     def label(self) -> str:
@@ -221,17 +225,22 @@ class ExportEvent:
     sessions: tuple[tuple[str, int, str], ...]
     grabs: tuple[int, ...]
     blockers: tuple[str, ...]
+    # A unique id of this export and the identity of the archive that reserved it; None for
+    # entries saved before they were recorded.
+    export_id: str | None = None
+    archive: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
 class OutcomeEvent:
-    """Whether the file of a reserved version was written."""
+    """Whether the file of a reserved version was written, with the SHA-256 of the written file."""
 
     at: str
     operator: str | None
     version: int
     status: str
     error: str | None
+    sha256: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -254,11 +263,33 @@ class SessionReadmittedEvent:
     reason: str
 
 
-Event = Union[GrabEvent, CorrectionEvent, ExportEvent, OutcomeEvent, SessionExcludedEvent, SessionReadmittedEvent]
+@dataclass(frozen=True, kw_only=True)
+class RestoreEvent:
+    """The archive was restored from a historical copy (--recovery-restore): later entries follow it."""
+
+    at: str
+    operator: str | None
+    snapshot: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class UnregisteredExportEvent:
+    """A copy written while the archive could not record a version, recorded at the next start."""
+
+    at: str
+    operator: str | None
+    file: str
+    written_at: str
+    sha256: str
+
+
+Event = Union[GrabEvent, CorrectionEvent, ExportEvent, OutcomeEvent, SessionExcludedEvent, SessionReadmittedEvent,
+              RestoreEvent, UnregisteredExportEvent]
 
 _KINDS: dict[type, str] = {
     GrabEvent: "grab", CorrectionEvent: "correction", ExportEvent: "export", OutcomeEvent: "outcome",
-    SessionExcludedEvent: "session_excluded", SessionReadmittedEvent: "session_readmitted",
+    SessionExcludedEvent: "session_excluded", SessionReadmittedEvent: "session_readmitted", RestoreEvent: "restore",
+    UnregisteredExportEvent: "unregistered_export",
 }
 _CLASSES = {kind: cls for cls, kind in _KINDS.items()}
 _ENVELOPE = ("at", "operator")
@@ -278,10 +309,18 @@ def parse_ledger_key(key: str) -> tuple[str, int]:
     return number, int(index)
 
 
-def encode_event(event: Event) -> bytes:
+def entry_digest(data: bytes) -> str:
+    """The digest the next ledger entry stores as `prev` (ADR 0057)."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def encode_event(event: Event, prev: str | None = None) -> bytes:
+    """The stored entry; `prev` is the digest of the previous entry ("" for the first one)."""
     payload: dict[str, Any] = {"v": _FORMAT_VERSION, "kind": _KINDS[type(event)]}
     for item in fields(event):
         payload[_STORED_NAMES.get(item.name, item.name)] = getattr(event, item.name)
+    if prev is not None:
+        payload["prev"] = prev
     return json.dumps(payload, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
 
 
@@ -396,13 +435,25 @@ def _body(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
                     row=_row(payload["row"]), labels=_labels(payload["labels"]),
                     sessions=tuple(_session(item) for item in _items(payload["sessions"], "sessioni")),
                     grabs=tuple(_integer(item, 1, "acquisizione") for item in _items(payload["grabs"], "acquisizioni")),
-                    blockers=tuple(_text(item, "blocco") for item in _items(payload["blockers"], "blocchi")))
+                    blockers=tuple(_text(item, "blocco") for item in _items(payload["blockers"], "blocchi")),
+                    export_id=_optional_text(payload.get("export_id"), "identificativo dell'export"),
+                    archive=_optional_text(payload.get("archive"), "archivio"))
+    if kind == "restore":
+        return dict(snapshot=_text(payload["snapshot"], "copia ripristinata"))
+    if kind == "unregistered_export":
+        return dict(file=_text(payload["file"], "file"), written_at=_stamp(payload["written_at"], "data del file"),
+                    sha256=_text(payload["sha256"], "impronta del file"))
     if kind == "outcome":
         if payload["status"] not in _OUTCOMES:
             raise _invalid("esito")
         return dict(version=_integer(payload["version"], 1, "versione"), status=payload["status"],
-                    error=_optional_text(payload["error"], "errore"))
+                    error=_optional_text(payload["error"], "errore"),
+                    sha256=_optional_text(payload.get("sha256"), "impronta del file"))
     return dict(job=_text(payload["job"], "sessione"), reason=_text(payload["reason"], "motivo"))
+
+
+# Keys added after the first stored format: an older entry without them still loads.
+_OPTIONAL_KEYS = frozenset({"export_id", "archive", "sha256"})
 
 
 def decode_event(data: bytes) -> Event:
@@ -417,16 +468,23 @@ def decode_event(data: bytes) -> Event:
     if cls is None:
         raise _invalid("tipo di evento")
     expected = {"v", "kind"} | {_STORED_NAMES.get(item.name, item.name) for item in fields(cls)}
-    if set(payload) != expected:
+    present = set(payload) - {"prev"}
+    if not (expected - _OPTIONAL_KEYS) <= present <= expected or not isinstance(payload.get("prev", ""), str):
         raise _invalid("chiavi dell'evento")
     return cls(at=_stamp(payload["at"], "data"), operator=_optional_text(payload["operator"], "operatore"),
                **_body(payload["kind"], payload))
 
 
-def _stored(event: Event) -> tuple[Event, bytes]:
+def _chain_link(data: bytes) -> str | None:
+    """The `prev` digest an entry stores; None for an entry written before the chain."""
+    prev = json.loads(data.decode("utf-8")).get("prev")
+    return prev if isinstance(prev, str) else None
+
+
+def _stored(event: Event, prev: str) -> tuple[Event, bytes]:
     """The event as load() reads it back, with its bytes; ValueError when load() would refuse it."""
     try:
-        data = encode_event(event)
+        data = encode_event(event, prev)
     except (TypeError, ValueError) as exc:
         raise _invalid("evento non registrabile") from exc
     return decode_event(data), data
@@ -470,6 +528,7 @@ class Planned:
     start: int
     events: tuple[Event, ...]
     changes: dict[str, bytes]
+    digest: str = ""  # of the last planned entry: the `prev` of the entry after them
 
 
 class PracticeLedger:
@@ -483,6 +542,7 @@ class PracticeLedger:
         self._outcomes: dict[int, OutcomeEvent] = {}
         self._excluded: dict[str, str] = {}
         self._corrections: list[tuple[int, CorrectionEvent]] = []
+        self._digest = ""  # of the last stored entry
 
     @classmethod
     def load(cls, number: str, entries: Mapping[int, bytes], *, jobs: Collection[str] | None = None) -> PracticeLedger:
@@ -494,8 +554,20 @@ class PracticeLedger:
         ledger = cls(number)
         if sorted(entries) != list(range(len(entries))):
             raise _invalid("indici non contigui")
+        chained = False
         for index in range(len(entries)):
             event = decode_event(entries[index])
+            # Each entry names the digest of the one before it: an entry changed, removed or
+            # put back out of order breaks the chain. Entries saved before the chain carry
+            # none; once the chain starts, every later entry must continue it.
+            link = _chain_link(entries[index])
+            if link is None and chained:
+                raise _invalid("catena del registro interrotta")
+            if link is not None:
+                if link != ledger._digest:
+                    raise _invalid("catena del registro interrotta")
+                chained = True
+            ledger._digest = entry_digest(entries[index])
             if jobs is not None and not _jobs_of(event) <= set(jobs):
                 raise _invalid("sessione sconosciuta")
             ledger._check(event, planning=False)
@@ -507,6 +579,7 @@ class PracticeLedger:
         clone = PracticeLedger(self.number)
         for event in self._events:
             clone._append(event)
+        clone._digest = self._digest
         return clone
 
     # ------------------------------------------------------------ validation
@@ -551,14 +624,19 @@ class PracticeLedger:
 
     def _planned(self, events: Sequence[Event]) -> Planned:
         """Check every event as load() will: a plan whose changes would not reopen raises before any commit."""
-        stored = [_stored(event) for event in events]
+        stored = []
+        digest = self._digest
+        for event in events:
+            item = _stored(event, digest)
+            stored.append(item)
+            digest = entry_digest(item[1])
         scratch = self.copy()
         for event, _ in stored:
             scratch._check(event, planning=True)
             scratch._append(event)
         start = self.next_index()
         changes = {ledger_key(self.number, start + offset): data for offset, (_, data) in enumerate(stored)}
-        return Planned(self.number, start, tuple(event for event, _ in stored), changes)
+        return Planned(self.number, start, tuple(event for event, _ in stored), changes, digest)
 
     # ------------------------------------------------------------ planning (never mutates)
 
@@ -586,7 +664,8 @@ class PracticeLedger:
 
     def plan_export(self, *, kind: str, file: str, row: Mapping[str, str | None], labels: Mapping[str, str],
                     fingerprint: str, sessions: Sequence[SessionRef], grabs: Iterable[int], blockers: Sequence[str],
-                    at: str, operator: str | None) -> Planned:
+                    at: str, operator: str | None, export_id: str | None = None,
+                    archive: str | None = None) -> Planned:
         """Reserve the next version: changes compare with the last written version of any kind."""
         if kind not in _EXPORT_KINDS:
             raise ValueError("Tipo di export non valido.")
@@ -596,16 +675,27 @@ class PracticeLedger:
             identical_to=self.identical_version(fingerprint), previous=previous.version if previous else None,
             changes=field_changes(previous.row if previous else None, row), row=dict(row), labels=dict(labels),
             sessions=tuple((ref.job, ref.ordinal, ref.stamp) for ref in sessions), grabs=tuple(sorted(grabs)),
-            blockers=tuple(blockers),
+            blockers=tuple(blockers), export_id=export_id, archive=archive,
         )])
 
-    def plan_outcome(self, version: int, *, status: str, error: str | None, at: str, operator: str | None) -> Planned:
+    def plan_outcome(self, version: int, *, status: str, error: str | None, at: str, operator: str | None,
+                     sha256: str | None = None) -> Planned:
         if status not in _OUTCOMES:
             raise ValueError("Esito non valido.")
-        return self._planned([OutcomeEvent(at=at, operator=operator, version=version, status=status, error=error)])
+        return self._planned([OutcomeEvent(at=at, operator=operator, version=version, status=status, error=error,
+                                           sha256=sha256)])
 
     def plan_session_exclusion(self, job: str, reason: str, *, at: str, operator: str | None) -> Planned:
         return self._planned([SessionExcludedEvent(at=at, operator=operator, job=job, reason=clean_reason(reason))])
+
+    def plan_unregistered(self, file: str, written_at: str, sha256: str, *, at: str,
+                          operator: str | None) -> Planned:
+        """Record a copy written without a version; `operator` is who wrote it."""
+        return self._planned([UnregisteredExportEvent(at=at, operator=operator, file=file, written_at=written_at,
+                                                      sha256=sha256)])
+
+    def plan_restore(self, snapshot: str, *, at: str, operator: str | None) -> Planned:
+        return self._planned([RestoreEvent(at=at, operator=operator, snapshot=clean_text(snapshot))])
 
     def plan_session_readmission(self, job: str, reason: str, *, at: str, operator: str | None) -> Planned:
         return self._planned([SessionReadmittedEvent(at=at, operator=operator, job=job, reason=clean_reason(reason))])
@@ -616,6 +706,8 @@ class PracticeLedger:
             raise ValueError("Piano del registro non più valido.")
         for event in planned.events:
             self._append(event)
+        if planned.events:
+            self._digest = planned.digest
 
     # ------------------------------------------------------------ queries
 
@@ -695,6 +787,34 @@ def effective_corrections(
     return {key: value for key, (_, value, restore) in latest.items() if not restore}
 
 
+def contradicted_corrections(
+    events: Sequence[tuple[int, CorrectionEvent]],
+    readings: Iterable[tuple[str, Mapping[str, Any]]],
+) -> tuple[str, ...]:
+    """Fields whose standing correction a later reading contradicts (final specification, point 4).
+
+    `readings` are (acquisition stamp, fields of the reading). A correction stands when its
+    latest ledger event is not a restore; a reading acquired after it that reads another
+    non-empty value contradicts it. The correction still wins: the operator is told to check.
+    """
+    standing: dict[str, tuple[tuple[str, int], str | None, bool]] = {}
+    for index, event in events:
+        rank = (utc_text(parse_stamp(event.at)), index)
+        if event.field not in standing or rank > standing[event.field][0]:
+            standing[event.field] = rank, event.new, event.restore
+    since = {key: (rank[0], " ".join((value or "").split()).casefold())
+             for key, (rank, value, restore) in standing.items() if not restore}
+    found: set[str] = set()
+    for stamp, read in readings:
+        moment = utc_text(parse_stamp(stamp))
+        for key, (at, corrected) in since.items():
+            value = (read.get(key) or {}).get("value") if isinstance(read.get(key), Mapping) else None
+            text = " ".join(str(value).split()).casefold() if value is not None else ""
+            if moment > at and text and text != corrected:
+                found.add(key)
+    return tuple(key for key in FIELD_KEYS if key in found)
+
+
 def row_values(record: PracticeRecord) -> dict[str, str | None]:
     """The 45 values as the workbook writes them: text, or None for an empty cell."""
     values: dict[str, str | None] = {}
@@ -764,6 +884,8 @@ class PracticeExportStatus:
     exported: bool = False
     declared_unavailable: tuple[str, ...] = ()
     excluded_sessions: tuple[tuple[SessionRef, str], ...] = ()
+    # Labels of corrected fields that a later reading reads differently (not a blocker).
+    contradicted: tuple[str, ...] = ()
 
     @property
     def complete(self) -> bool:
@@ -795,9 +917,13 @@ class PracticeExportStatus:
 
     def info_lines(self) -> tuple[str, ...]:
         """Italian notes that do not block the export."""
-        if not self.declared_unavailable:
-            return ()
-        return (f"Viste dichiarate non disponibili: {', '.join(self.declared_unavailable)} (motivo registrato)",)
+        lines = []
+        if self.declared_unavailable:
+            lines.append(f"Viste dichiarate non disponibili: {', '.join(self.declared_unavailable)} (motivo registrato)")
+        if self.contradicted:
+            lines.append(f"Letture successive diverse dalla correzione dell'operatore: {', '.join(self.contradicted)}."
+                         " Verifica i valori.")
+        return tuple(lines)
 
 
 # ============================================================
@@ -866,6 +992,9 @@ class ExportEntry:
     blockers: tuple[str, ...]
     fingerprint: str
     operator: str | None
+    export_id: str | None = None
+    archive: str | None = None
+    sha256: str | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -900,7 +1029,7 @@ class DecisionEntry:
     decision: str
     reason: str | None
     operator: str | None
-    scope: Literal["vista", "lettura", "sessione"]
+    scope: Literal["vista", "lettura", "sessione", "archivio"]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -908,6 +1037,7 @@ class SessionEntry:
     session: str
     started: str
     operator: str | None
+    account: str | None
     first_capture: str | None
     last_capture: str | None
     excluded_reason: str | None
@@ -959,6 +1089,7 @@ def build_history(
             sessions=tuple(SessionRef(job, ordinal, parse_stamp(started), refs[job].operator if job in refs else None)
                            for job, ordinal, started in event.sessions),
             grabs=event.grabs, blockers=event.blockers, fingerprint=event.fingerprint, operator=event.operator,
+            export_id=event.export_id, archive=event.archive, sha256=outcome.sha256 if outcome is not None else None,
         ))
     outcomes = grab_outcomes or {}
     grabs = tuple(GrabEntry(
@@ -987,9 +1118,20 @@ def build_history(
                 at=event.at, session=label(event.job), subject=label(event.job),
                 decision="Sessione esclusa dalla pratica" if excluded else "Sessione riammessa",
                 reason=event.reason, operator=event.operator, scope="sessione"))
+        elif isinstance(event, UnregisteredExportEvent):
+            decisions.append(DecisionEntry(
+                at=event.written_at, session="—", subject=event.file,
+                decision="Copia scritta senza versione, registrata al riavvio", reason=None,
+                operator=event.operator, scope="archivio"))
+        elif isinstance(event, RestoreEvent):
+            decisions.append(DecisionEntry(
+                at=event.at, session="—", subject="Archivio delle sessioni",
+                decision=f"Archivio ripristinato dalla copia {event.snapshot}", reason=None,
+                operator=event.operator, scope="archivio"))
     decisions.sort(key=lambda entry: _moment(entry.at))
     session_entries = tuple(SessionEntry(
         session=session.ref.label, started=session.ref.stamp, operator=session.ref.operator,
+        account=session.ref.account,
         first_capture=session.first_capture, last_capture=session.last_capture,
         excluded_reason=session.excluded_reason,
     ) for session in sorted(sessions, key=lambda item: item.ref.ordinal))
@@ -1019,6 +1161,7 @@ class WorkbookProperties:
     last_modified_by: str
     description: str
     keywords: str | None
+    category: str | None = None  # "export <id> · archivio <identity>"
 
 
 @dataclass(frozen=True)
@@ -1030,7 +1173,7 @@ class VersionSheet:
 
 
 _EXPORT_HEADER = ("Versione", "Data", "Tipo", "File", "Esito", "Identica a", "Campi modificati", "Sessioni",
-                  "Operatore")
+                  "Operatore", "ID export")
 _CHANGES_HEADER = ("Versione", "Campo", "Valore precedente", "Nuovo valore")
 _GRABS_HEADER = ("Acquisizione", "Data acquisizione", "Sessione", "Cattura", "Vista", "Esito", "Operatore")
 _CORRECTIONS_HEADER = ("Data", "Sessione", "Campo", "Valore precedente", "Nuovo valore", "Operatore")
@@ -1060,7 +1203,7 @@ def _session_labels(entry: ExportEntry) -> str:
 def _export_row(entry: ExportEntry, outcome: str) -> tuple[str, ...]:
     return (f"v{entry.version}", format_local(entry.at), entry.kind, entry.file, outcome,
             f"v{entry.identical_to}" if entry.identical_to is not None else "", _changed_labels(entry),
-            _session_labels(entry), display_operator(entry.operator))
+            _session_labels(entry), display_operator(entry.operator), entry.export_id or NOT_RECORDED)
 
 
 def _change_rows(entries: Iterable[ExportEntry]) -> tuple[tuple[str, ...], ...]:
@@ -1118,8 +1261,6 @@ def version_sheet(history: PracticeHistory, version: int) -> VersionSheet:
             for item in exports)),
         SheetSection("Campi modificati", _CHANGES_HEADER, _change_rows(exports)),
         SheetSection("Acquisizioni incluse", _GRABS_HEADER, tuple(_grab_row(grab) for grab in grabs)),
-        SheetSection("Correzioni dell'operatore", _CORRECTIONS_HEADER, tuple(
-            _correction_row(item, entry.labels) for item in history.corrections if _moment(item.at) <= moment)),
         SheetSection("Decisioni sulle viste", _VIEW_DECISIONS_HEADER, tuple(
             _decision_row(item) for item in history.decisions if item.scope == "vista" and _moment(item.at) <= moment)),
         SheetSection("Sessioni", _SESSIONS_HEADER, tuple(_session_row(item) for item in history.sessions)),
@@ -1130,6 +1271,8 @@ def version_sheet(history: PracticeHistory, version: int) -> VersionSheet:
         version=str(version), revision=str(version), subject=entry.kind, creator=CREATOR,
         last_modified_by=display_operator(entry.operator), description=_description(entry, grabs),
         keywords=PARTIAL_KEYWORD if partial else None,
+        category=(f"export {entry.export_id} · archivio {entry.archive}"
+                  if entry.export_id is not None and entry.archive is not None else None),
     )
     return VersionSheet(sections, properties)
 
@@ -1140,8 +1283,8 @@ def history_sections(history: PracticeHistory) -> tuple[SheetSection, ...]:
     for entry in history.exports:
         labels.update(entry.labels)
     return (
-        SheetSection("Export", _EXPORT_HEADER, tuple(_export_row(entry, _export_outcome(entry))
-                                                     for entry in history.exports)),
+        SheetSection("Export", (*_EXPORT_HEADER, "SHA-256 del file"), tuple(
+            (*_export_row(entry, _export_outcome(entry)), entry.sha256 or "") for entry in history.exports)),
         SheetSection("Acquisizioni", (*_GRABS_HEADER[:-1], "Export", _GRABS_HEADER[-1]), tuple(
             (*_grab_row(grab)[:-1], ", ".join(f"v{version}" for version in grab.exports), _grab_row(grab)[-1])
             for grab in history.grabs)),
@@ -1149,7 +1292,9 @@ def history_sections(history: PracticeHistory) -> tuple[SheetSection, ...]:
                                                               for entry in history.corrections)),
         SheetSection("Decisioni ed esclusioni", _DECISIONS_HEADER, tuple(_decision_row(entry)
                                                                          for entry in history.decisions)),
-        SheetSection("Sessioni", _SESSIONS_HEADER, tuple(_session_row(entry) for entry in history.sessions)),
+        SheetSection("Sessioni", (*_SESSIONS_HEADER[:3], "Utente Windows", *_SESSIONS_HEADER[3:]), tuple(
+            (*_session_row(entry)[:3], display_operator(entry.account), *_session_row(entry)[3:])
+            for entry in history.sessions)),
     )
 
 
@@ -1189,6 +1334,10 @@ def correction_log_line(number: str, event: CorrectionEvent) -> str:
 def exclusion_log_line(number: str, event: SessionExcludedEvent, session: SessionRef) -> str:
     return (f"[ESCLUSIONE] pratica {number} · Sessione {session.ordinal} esclusa"
             f" · operatore {display_operator(event.operator)}")
+
+
+def restore_log_line(number: str, event: RestoreEvent) -> str:
+    return f"[RIPRISTINO] pratica {number} · copia {event.snapshot} · operatore {display_operator(event.operator)}"
 
 
 def readmission_log_line(number: str, event: SessionReadmittedEvent, session: SessionRef) -> str:

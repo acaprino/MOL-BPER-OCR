@@ -10,10 +10,10 @@ Ogni screenshot accettato ha già una copia cifrata con pagina e progressivo. Il
 
 ## Alla riapertura
 
-1. Apri l’agent con lo stesso account Windows. In **Dati estratti** seleziona la sessione interrotta e verifica la riga della pratica.
+1. Apri l’agent con lo stesso account Windows e indica il tuo nome nella finestra **EdgeAgent · Operatore**. In **Dati estratti** seleziona la sessione interrotta e verifica la riga della pratica. La riga di una pratica PEF unisce tutte le sessioni che l’hanno letta.
 2. Se avevi una cella aperta, scegli **Riprendi modifica** e premi **Invio** per confermare il testo. **Scarta bozza** lo elimina. L’Excel contiene i valori confermati. Durante la digitazione **Salvataggio…** indica che la scrittura è in corso. Un arresto forzato in quell’istante può perdere gli ultimi caratteri. Il testo già confermato su disco è recuperabile. Se la scrittura fallisce, controlla l’ultimo testo salvato prima di reinserire la modifica.
-3. In **Cattura**, seleziona la sessione precedente e avvia la cattura. Apri la pratica nell’applicativo BPER. La guida ritrova le viste acquisite, escluse e riaperte per quel numero pratica. Il riconoscimento della pagina sul monitor riparte dall’immagine attuale.
-4. Controlla le viste mancanti e i dati. Attendi gli ultimi risultati prima dell’export definitivo. Durante la scrittura dell’Excel puoi continuare a lavorare. I dati arrivati dopo l’inizio del salvataggio restano disponibili per un nuovo export. La chiusura normale attende la fine della scrittura. Se Excel tiene aperto il file precedente, chiudilo e ripeti l’esportazione, oppure scegli un altro nome.
+3. In **Cattura** la sessione proposta è **Nuova sessione**: per continuare quella interrotta selezionala nell’elenco, poi avvia la cattura. L’agent chiede di nuovo il nome dell’operatore a ogni avvio di cattura dopo il primo. Apri la pratica nell’applicativo BPER. La guida ritrova le viste acquisite, escluse e riaperte per quel numero pratica. Il riconoscimento della pagina sul monitor riparte dall’immagine attuale.
+4. Controlla le viste mancanti e i dati. Attendi gli ultimi risultati prima dell’export definitivo. **Esporta pratica N** scrive una nuova versione `pratica-N_vK.xlsx` solo se la pratica è completa; altrimenti elenca cosa manca. [Export per pratica](adr/0056-export-per-pratica-tra-sessioni.md) Durante la scrittura dell’Excel puoi continuare a lavorare. I dati arrivati dopo l’inizio del salvataggio restano disponibili per un nuovo export. La chiusura normale attende la fine della scrittura. Se Excel tiene aperto il file precedente, chiudilo e ripeti l’esportazione, oppure scegli un altro nome.
 
 | Interruzione | Cosa recuperi |
 |---|---|
@@ -21,7 +21,8 @@ Ogni screenshot accettato ha già una copia cifrata con pagina e progressivo. Il
 | Un risultato successivo arriva prima di uno precedente | Il risultato completato resta registrato. Appena si risolve la cattura precedente, entrambi tornano disponibili in ordine. |
 | La sessione contiene correzioni o una bozza | I valori confermati prevalgono sulle letture successive. La bozza conserva anche il testo ancora da confermare. |
 | La copia principale è illeggibile | Se la replica supera le verifiche e corrisponde alla revisione confermata, l’agent recupera e avvisa. In presenza di copie incompatibili conserva i file e interrompe l’apertura. |
-| Manca spazio o la replica diventa inaccessibile | La cattura si ferma. Lascia aperta la finestra ed esporta su un percorso funzionante i risultati già disponibili. Ripristina l’accesso al disco e riapri l’agent. |
+| Manca spazio o la replica diventa inaccessibile | La cattura si ferma. Lascia aperta la finestra. Per una pratica PEF **Salva copia non registrata…** scrive un Excel marcato PARZIALE / NON REGISTRATA; accanto all’archivio resta un promemoria senza valori. Ripristina l’accesso al disco e riapri l’agent: la copia entra nello storico della pratica. |
+| L’agent si ferma durante un export | La versione riservata resta nello storico con **esito non registrato**. Il numero non viene riusato: il prossimo export prende il successivo. |
 | Fallisce soltanto una copia storica | La GUI segnala il problema. Controlla lo spazio nella cartella di backup. La replica in tempo reale continua a proteggere le operazioni che l’agent conferma. |
 
 ## Dove si trovano le copie
@@ -34,14 +35,26 @@ Ogni screenshot accettato ha già una copia cifrata con pagina e progressivo. Il
 
 Nel pacchetto portable trovi `EdgeAgent\backup\` già vuota. L’agent scrive la replica in `backup/sessions-backup.sqlite3` e le copie storiche in `backup/history/`. Se aggiorni un’installazione che aveva la replica accanto all’archivio primario, l’agent la verifica e può usarla per ricostruire i file. Le copie storiche precedenti restano recuperabili dalla loro cartella `history` originale.
 
+## Registro e versioni delle pratiche
+
+Ogni pratica PEF ha nell’archivio cifrato un registro: acquisizioni `g1, g2…`, correzioni con valore prima e dopo, esclusioni e riammissioni di sessione, versioni `v1, v2…` con il loro esito e lo SHA-256 del file, ripristini e copie non registrate. Ogni voce ha data e operatore. Una voce non si sostituisce e non si cancella, e ciascuna contiene l’impronta della precedente: un registro alterato impedisce l’apertura dell’archivio. **Storico versioni** in **Dati estratti** lo mostra in sola lettura. Al primo avvio su un archivio precedente l’agent fa una copia storica, poi numera le letture già presenti. Da quel momento le build precedenti rifiutano l’archivio: per tornare indietro serve la copia storica fatta prima dell’aggiornamento. [Versioni e operatore](adr/0057-versioni-export-acquisizioni-operatore.md)
+
+## Conservazione
+
 L’archivio conserva i dati delle sessioni anche dopo l’export. Per impostazione predefinita non c’è una scadenza delle sessioni. La postazione deve avere spazio sufficiente e le cartelle di lavoro devono seguire i tempi di conservazione stabiliti per le pratiche. Con la configurazione Windows i dati sono cifrati con DPAPI nel profilo dell’utente. Per il recupero ordinario occorrono lo stesso account e la stessa postazione. Se si guasta il disco che contiene anche il profilo Windows, per leggere la replica serve poter recuperare le chiavi DPAPI di quel profilo. L’IT deve verificare questa possibilità prima di considerare coperta la perdita della postazione. [Requisiti di decrittazione Windows](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) L’Excel esportato contiene dati leggibili e va salvato nella destinazione aziendale prevista.
 
 ## Esportazione di emergenza
 
-Con l’agent chiuso, da PowerShell nella cartella del progetto, indica una cartella di destinazione nuova. Il comando esporta il prefisso già leggibile di ogni sessione e riepiloga le letture in sospeso, quelle da verificare e le bozze. I file delle sessioni ancora incomplete riportano `-PARZIALE` nel nome. Vale anche quando una pratica numerata non ha tutte le viste obbligatorie: il riepilogo elenca le viste mancanti per pratica. Un Excel con letture o viste mancanti contiene anche il foglio **Stato export**. Al rilancio normale si possono completare le letture interrotte.
+Con l’agent chiuso, da PowerShell nella cartella del progetto, indica una cartella di destinazione nuova e il nome di chi esegue il comando. Senza `--operatore` il comando si ferma e non crea la cartella.
+
+- Ogni pratica PEF riceve una versione `pratica-N_vK-PARZIALE.xlsx`, unita tra le sessioni e firmata dall’operatore indicato, con i fogli **Stato export** e **Versioni**. Se l’archivio non scrive, una copia non registrata.
+- Le righe senza numero PEF escono per sessione, come prima: `sessione-NNN.xlsx`, con `-PARZIALE` se la sessione ha letture in sospeso, da verificare o una bozza.
+- `riepilogo.txt` riporta l’operatore, le letture di ogni sessione e, per pratica, versione, file e blocchi, senza NDG.
+
+Al rilancio normale si possono completare le letture interrotte.
 
 ```powershell
-python src/edge-agent/edge_agent.py --recovery-export "D:\Lavoro\Export-recuperato"
+python src/edge-agent/edge_agent.py --recovery-export "D:\Lavoro\Export-recuperato" --operatore "Nome Cognome"
 ```
 
 ## Recuperare una versione precedente
@@ -54,6 +67,8 @@ Per creare subito una copia e poi ripristinare una versione precisa, usa una car
 python src/edge-agent/edge_agent.py --recovery-snapshot
 python src/edge-agent/edge_agent.py --recovery-restore "E:\BPER\backup\history\snapshot-..." "D:\Lavoro\BPER-ripristinato"
 ```
+
+Nella cartella ripristinata resta `ripristino.json`. Al primo avvio su quella cartella l’agent scrive una voce **ripristino** nello storico di ogni pratica, firmata dall’operatore di quell’avvio.
 
 Chiudi l’agent prima di cambiare archivio. In una nuova finestra PowerShell seleziona il percorso ripristinato e una **nuova cartella di replica** sul disco di backup. I percorsi delle copie originali restano disponibili per tornare all’ultima versione.
 

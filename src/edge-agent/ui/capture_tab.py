@@ -32,7 +32,7 @@ from .navigation_card import NavigationCard
 from .overlay import CaptureBorderOverlay, CaptureLockOverlay
 from .tray_alerts import AlertEvent, AlertSeverity
 from .widgets import CollapsiblePanel
-from .workbook_export import WorkbookExport
+from .workbook_export import WorkbookExport, practice_of_session
 
 
 class CaptureTab(QWidget):
@@ -103,9 +103,10 @@ class CaptureTab(QWidget):
         self._export.changed.connect(self._update_export_controls)
         self._update_export_controls()
         if getattr(self.api_client, "has_recovery", False):
+            # Recovered sessions are listed with their date; a launch starts a new one unless
+            # the operator picks one to resume (ADR 0056).
             for job_id in self.api_client.recovered_jobs:
                 self.session_combo.addItem(self.api_client.session_label(job_id), job_id)
-            self.session_combo.setCurrentIndex(self.session_combo.count() - 1)
         # Settings are read when a capture starts: they are locked while it runs.
         self.running_changed.connect(self._update_settings_visibility)
         self.running_changed.connect(self.navigation_card.set_live)
@@ -674,12 +675,26 @@ class CaptureTab(QWidget):
 
     # ------------------------------------------------------------------ Azioni backend
 
+    def _guided_practice(self) -> Optional[str]:
+        if not hasattr(self.api_client, "practice_export_status"):
+            return None
+        return practice_of_session(self.api_client, self.job_id)
+
     def _on_export_excel(self) -> None:
-        self._export.start(self, self.job_id, self._log)
+        number = self._guided_practice()
+        if number is not None:
+            self._export.start_practice(self, number, self._log)
+        else:
+            self._export.start(self, self.job_id, self._log)
 
     @QtCore.pyqtSlot(str)
     def _update_export_controls(self, changed_job: str = "") -> None:
-        if not changed_job or changed_job == self.job_id:
+        if changed_job and changed_job != self.job_id:
+            return
+        number = self._guided_practice()
+        if number is not None:
+            self._export.update_practice_controls(self.export_button, self.export_summary, number, self.job_id)
+        else:
             self._export.update_controls(self.export_button, self.export_summary, self.job_id)
 
     def _on_frame_queued(self, job_id: str, _page_type: str) -> None:

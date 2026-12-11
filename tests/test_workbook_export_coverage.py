@@ -1,149 +1,306 @@
-"""Verify the coverage shown before saving a numbered PEF session."""
+"""The «Esporta pratica N» flow of the GUI: refusal, what unblocks it, the versioned file (ADR 0056, 0057).
+
+A real LocalExtractionClient on a real encrypted store; only the OCR reader, the Qt
+dialogs (the operator's boundary) and, where named, the store's disk commit are faked.
+"""
+
+from __future__ import annotations
 
 import time
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 from openpyxl import load_workbook
-from PIL import Image
 from PyQt6 import QtCore, QtWidgets
 from PyQt6.QtTest import QTest
 
-from local_extraction_client import LocalExtractionClient
-from offline_extraction import build_extraction_result
+import local_extraction_client as lec
+from recovery_store import RecoveryStore
+from test_practice_export import (
+    CREDIT, NOTES, NUMBER, OPERATOR, SEARCH, SEARCH_WIDE, PracticeReader, capture,
+)
 from ui.workbook_export import WorkbookExport
 
 
-SUBJECTS = "Elenco Soggetti"
-NOTES = "Note da Richiesta"
+class Dialogs:
+    """Records every dialog of the export and answers the blocked-export box with a scripted button."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, folder: Path) -> None:
+        self.boxes: list[tuple[str, list[str]]] = []
+        self.answers: list[str] = []
+        self.folders: list[str] = []
+        self.messages: list[tuple[str, str, str]] = []
+        self.folder = folder
+        original_exec = QtWidgets.QMessageBox.exec
+
+        def scripted(box: QtWidgets.QMessageBox) -> int:
+            labels = [button.text() for button in box.buttons()]
+            self.boxes.append((f"{box.text()}\n{box.informativeText()}", labels))
+            wanted = self.answers.pop(0) if self.answers else "Chiudi"
+            [button] = [button for button in box.buttons() if button.text().startswith(wanted)]
+            QtCore.QTimer.singleShot(0, button.click)
+            return original_exec(box)
+
+        def folder_dialog(_owner: QtWidgets.QWidget, title: str, _start: str = "") -> str:
+            self.folders.append(title)
+            return str(self.folder)
+
+        def recorder(kind: str) -> Callable[..., None]:
+            return lambda _owner, title, text, *_rest: self.messages.append((kind, title, text))
+
+        monkeypatch.setattr(QtWidgets.QMessageBox, "exec", scripted)
+        monkeypatch.setattr(QtWidgets.QFileDialog, "getExistingDirectory", folder_dialog)
+        for kind in ("information", "warning", "critical"):
+            monkeypatch.setattr(QtWidgets.QMessageBox, kind, recorder(kind))
 
 
-class CoverageReader:
-    def extract_from_image(self, image: Image.Image, name: str) -> dict[str, Any]:
-        practice = str(image.getpixel((0, 0)))
-        fields = {"ndg": "100", "denominazione": "Cliente sintetico"}
-        if name == SUBJECTS:
-            fields.update(ndg_1="100", denominazione_1="Cliente sintetico", ruolo_1="Intestatario")
-        else:
-            fields["note_della_richiesta"] = "Nota sintetica"
-        return build_extraction_result(name, fields, {}, practice_number=practice, practice_source="dettaglio")
+class Harness:
+    def __init__(self, client: lec.LocalExtractionClient, reader: PracticeReader, dialogs: Dialogs) -> None:
+        self.client, self.reader, self.dialogs = client, reader, dialogs
+        self.owner = QtWidgets.QWidget()
+        self.export = WorkbookExport(client, self.owner)
+        self.reasons: list[tuple[str, str]] = []
+        self.export.reason_prompt = self._reason
+        self.settled: list[bool] = []
+        self.export.settled.connect(self.settled.append)
+
+    def _reason(self, _owner: QtWidgets.QWidget, title: str, label: str) -> str:
+        self.reasons.append((title, label))
+        return "Motivo indicato dal test"
+
+    def run(self, number: str = NUMBER) -> None:
+        """Start the export and wait until the file is written or the operator gives up."""
+        self.export.start_practice(self.owner, number)
+        deadline = time.monotonic() + 10
+        while self.export.busy and time.monotonic() < deadline:
+            QTest.qWait(10)
+        assert not self.export.busy
 
 
-def test_export_previews_missing_views_by_practice_with_a_shared_ndg(
-    qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    client = LocalExtractionClient(pipeline=CoverageReader())
-    owner = QtWidgets.QWidget()
-    export = WorkbookExport(client, owner)
-    prompts: list[str] = []
-    saved: list[bool] = []
-    failures: list[str] = []
-    output = tmp_path / "copertura.xlsx"
-    original_exec = QtWidgets.QMessageBox.exec
+def _full_disk(self: RecoveryStore, changes: Any) -> None:
+    raise OSError("disco pieno")
 
-    def inspect_preview(box: QtWidgets.QMessageBox) -> int:
-        prompts.append(box.detailedText())
-        button = box.defaultButton()
-        assert button is not None
-        QtCore.QTimer.singleShot(0, button.click)
-        return original_exec(box)
 
-    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", inspect_preview)
-    monkeypatch.setattr(QtWidgets.QMessageBox, "information", lambda *_: None)
-    monkeypatch.setattr(QtWidgets.QMessageBox, "warning", lambda _, title, body: failures.append(body))
-    monkeypatch.setattr(QtWidgets.QMessageBox, "critical", lambda _, title, body: failures.append(body))
-    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *_: (str(output), ""))
-    export.settled.connect(saved.append)
+@pytest.fixture
+def out(tmp_path: Path) -> Path:
+    directory = tmp_path / "consegna"
+    directory.mkdir()
+    return directory
 
+
+@pytest.fixture
+def harness(qapp: QtWidgets.QApplication, tmp_path: Path, isolated_edge_backup: Path, out: Path,
+            monkeypatch: pytest.MonkeyPatch) -> Iterator[Harness]:
+    reader = PracticeReader()
+    client = lec.LocalExtractionClient(pipeline=reader, recovery_dir=tmp_path / "recovery", operator=OPERATOR)
     try:
-        job = client.start_job()
-        for practice, page, order, role in (
-            (10031, SUBJECTS, 4, "selection"),
-            (10042, SUBJECTS, 4, "selection"),
-            (10042, NOTES, 9, "detail"),
-        ):
-            client.ingest_frame(job, Image.new("I", (16, 16), practice), order, page, practice_view=role)
-        deadline = time.monotonic() + 5.0
-        while client.capture_counts(job)[1] < 3 and time.monotonic() < deadline:
-            QTest.qWait(10)
-        assert [row.practice_number for row in client.get_practices(job)] == ["10031", "10042"]
-        assert not client.export_status(job).incomplete
-
-        export.start(owner, job)
-        deadline = time.monotonic() + 5.0
-        while not saved and time.monotonic() < deadline:
-            QTest.qWait(10)
-
-        assert not failures, failures
-        assert len(prompts) == 1
-        first, second = prompts[0].split("\n\n")
-        assert "Pratica 10031 · 1 di 5 viste obbligatorie acquisite" in first
-        assert NOTES in first
-        assert "Pratica 10042 · 2 di 5 viste obbligatorie acquisite" in second
-        assert "Gestione Fidi e Garanzie" in second
-        assert NOTES not in second
-        assert saved == [True] and output.is_file()
+        yield Harness(client, reader, Dialogs(monkeypatch, out))
     finally:
+        reader.release.set()
         client.shutdown()
 
 
-def _export_with_missing_views(
-    qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-) -> tuple[list[str], Path]:
-    """Export one numbered practice that lacks mandatory views; return the proposed names and the file."""
-    client = LocalExtractionClient(pipeline=CoverageReader())
-    owner = QtWidgets.QWidget()
-    export = WorkbookExport(client, owner)
-    proposed: list[str] = []
-    saved: list[bool] = []
-    output = tmp_path / "scelto.xlsx"
-    original_exec = QtWidgets.QMessageBox.exec
+# ============================================================
+# Refusal and what unblocks it
+# ============================================================
 
-    def proceed(box: QtWidgets.QMessageBox) -> int:
-        button = box.defaultButton()
-        assert button is not None
-        QtCore.QTimer.singleShot(0, button.click)
-        return original_exec(box)
 
-    def choose(_owner: QtWidgets.QWidget, _title: str, name: str, _filter: str) -> tuple[str, str]:
-        proposed.append(name)
-        return str(output), ""
+def test_incomplete_practice_is_refused_with_its_missing_views(harness: Harness, out: Path) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job(), (NOTES,))
 
-    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", proceed)
-    monkeypatch.setattr(QtWidgets.QMessageBox, "information", lambda *_: None)
-    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", choose)
-    export.settled.connect(saved.append)
+    harness.run()
+
+    [(text, _)] = harness.dialogs.boxes
+    assert "La pratica 31 non può essere esportata come completa:" in text
+    assert "Viste obbligatorie da acquisire:" in text
+    assert harness.dialogs.folders == [] and list(out.iterdir()) == []
+
+
+def test_refusal_offers_one_declaration_per_missing_view(harness: Harness) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job(), (NOTES, SEARCH, SEARCH_WIDE))
+
+    harness.run()
+
+    [(_, labels)] = harness.dialogs.boxes
+    assert [label for label in labels if label.startswith("Vista non disponibile")] == [
+        f"Vista non disponibile: {CREDIT}…"]
+
+
+def test_declaring_a_view_unavailable_with_a_reason_unblocks_the_export(harness: Harness, out: Path) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job(), (NOTES, SEARCH, SEARCH_WIDE))
+    harness.dialogs.answers = ["Vista non disponibile"]
+
+    harness.run()
+
+    assert harness.reasons[0][0] == "Vista non disponibile"
+    assert harness.dialogs.folders == ["Cartella per pratica-31_v1.xlsx"]
+    assert (out / "pratica-31_v1.xlsx").is_file()
+
+
+def test_conflict_dialog_offers_session_exclusion(harness: Harness, out: Path) -> None:
+    client = harness.client
+    capture(client, harness.reader, client.start_job(), ndg="123")
+    second = client.start_job()
+    capture(client, harness.reader, second, (), ndg="456")
+    harness.dialogs.answers = ["Escludi Sessione 2"]
+
+    harness.run()
+
+    assert harness.reasons == [("Motivo dell'esclusione", "Perché la Sessione 2 non appartiene alla pratica 31?")]
+    assert [ref.job for ref, _ in client.practice_export_status(NUMBER).excluded_sessions] == [second]
+    assert (out / "pratica-31_v1.xlsx").is_file()
+
+
+def test_store_problem_offers_unregistered_copy(harness: Harness, monkeypatch: pytest.MonkeyPatch) -> None:
+    job = harness.client.start_job()
+    capture(harness.client, harness.reader, job)
+    monkeypatch.setattr(RecoveryStore, "commit", _full_disk)
+    with pytest.raises(OSError):
+        harness.client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    harness.run()
+
+    [(_, labels)] = harness.dialogs.boxes
+    assert "Salva copia non registrata…" in labels and "Esporta parziale…" not in labels
+
+
+def test_unregistered_copy_is_written_without_a_version(harness: Harness, out: Path,
+                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    job = harness.client.start_job()
+    capture(harness.client, harness.reader, job)
+    monkeypatch.setattr(RecoveryStore, "commit", _full_disk)
+    with pytest.raises(OSError):
+        harness.client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+    harness.dialogs.answers = ["Salva copia non registrata"]
+
+    harness.run()
+
+    [written] = list(out.iterdir())
+    assert written.name.startswith("pratica-31_non-registrata_") and written.name.endswith("-PARZIALE.xlsx")
+    assert harness.dialogs.messages[-1][1] == "Copia non registrata salvata"
+
+
+# ============================================================
+# The partial export from the GUI (final specification, point D)
+# ============================================================
+
+
+def test_partial_export_asks_for_a_reason(harness: Harness) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job(), (NOTES,))
+    harness.dialogs.answers = ["Esporta parziale"]
+
+    harness.run()
+
+    assert harness.reasons == [("Esporta parziale", "Perché esporti la pratica 31 incompleta?")]
+
+
+def test_partial_export_writes_a_partial_version(harness: Harness, out: Path) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job(), (NOTES,))
+    harness.dialogs.answers = ["Esporta parziale"]
+
+    harness.run()
+
+    assert harness.dialogs.folders == ["Cartella per pratica-31_v1-PARZIALE.xlsx"]
+    assert [(entry.version, entry.kind) for entry in harness.client.practice_history(NUMBER).exports] == [
+        (1, "parziale")]
+
+
+def test_partial_export_writes_its_reason_in_the_workbook(harness: Harness, out: Path) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job(), (NOTES,))
+    harness.dialogs.answers = ["Esporta parziale"]
+
+    harness.run()
+
+    book = load_workbook(out / "pratica-31_v1-PARZIALE.xlsx")
     try:
-        job = client.start_job()
-        client.ingest_frame(job, Image.new("I", (16, 16), 10031), 4, SUBJECTS, practice_view="selection")
-        deadline = time.monotonic() + 5.0
-        while client.capture_counts(job)[1] < 1 and time.monotonic() < deadline:
-            QTest.qWait(10)
-        export.start(owner, job)
-        deadline = time.monotonic() + 5.0
-        while not saved and time.monotonic() < deadline:
-            QTest.qWait(10)
-        assert saved == [True]
+        cells = [str(cell) for row in book["Stato export"].values for cell in row if cell is not None]
     finally:
-        client.shutdown()
-    return proposed, output
+        book.close()
+    assert any("Motivo dell'export parziale: Motivo indicato dal test" in cell for cell in cells)
 
 
-def test_export_with_missing_views_proposes_a_partial_file_name(
-    qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    proposed, _ = _export_with_missing_views(qapp, tmp_path, monkeypatch)
+def test_partial_export_without_a_reason_writes_nothing(harness: Harness, out: Path) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job(), (NOTES,))
+    harness.export.reason_prompt = lambda *_args: None
+    harness.dialogs.answers = ["Esporta parziale"]
 
-    [name] = proposed
-    assert name.startswith("pratiche_") and name.endswith("-PARZIALE.xlsx")
+    harness.run()
+
+    assert list(out.iterdir()) == [] and harness.client.practice_history(NUMBER).exports == ()
 
 
-def test_export_with_missing_views_lists_them_inside_the_workbook(
-    qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    _, output = _export_with_missing_views(qapp, tmp_path, monkeypatch)
+def test_blank_partial_reason_is_refused_by_the_client(harness: Harness, out: Path) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job(), (NOTES,))
 
-    status = [[cell for cell in row if cell is not None] for row in load_workbook(output)["Stato export"].values]
-    [row] = [row for row in status if row and row[0] == "10031"]
-    assert NOTES in row[1] and "Gestione Fidi e Garanzie" in row[1]
+    with pytest.raises(ValueError, match="motivo dell'export parziale"):
+        harness.client.export_practice(NUMBER, out, partial_reason="   ")
+
+
+# ============================================================
+# The versioned file
+# ============================================================
+
+
+def test_practice_export_never_proposes_a_partial_name(harness: Harness) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job())
+
+    harness.run()
+
+    assert harness.dialogs.boxes == []
+    assert harness.dialogs.folders == ["Cartella per pratica-31_v1.xlsx"]
+
+
+def test_practice_export_writes_versioned_file_in_chosen_folder(harness: Harness, out: Path) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job())
+
+    harness.run()
+
+    assert (out / "pratica-31_v1.xlsx").is_file()
+    assert harness.dialogs.messages[-1] == (
+        "information", "Excel salvato", "Pratica 31 esportata come versione 1: pratica-31_v1.xlsx.")
+
+
+def test_identical_export_message_mentions_previous_version(harness: Harness, tmp_path: Path) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job())
+    harness.client.export_practice(NUMBER, tmp_path)
+
+    harness.run()
+
+    assert "Il contenuto è identico alla versione 1." in harness.dialogs.messages[-1][2]
+
+
+def test_existing_file_asks_for_another_folder(harness: Harness, out: Path) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job())
+    (out / "pratica-31_v1.xlsx").write_bytes(b"di un collega")
+
+    harness.run()
+
+    assert harness.dialogs.messages[-1][2] == (
+        "Nella cartella esiste già pratica-31_v1.xlsx. Scegli un'altra cartella.")
+    assert harness.client.practice_history(NUMBER).exports == ()
+
+
+def test_practice_summary_shows_last_version(harness: Harness) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job())
+    harness.run()
+
+    summary = harness.export.practice_summary(NUMBER)
+
+    assert summary.startswith("Pratica 31 · ultima versione v1 (") and summary.endswith("pronta per la v2")
+
+
+def test_practice_summary_counts_missing_views(harness: Harness) -> None:
+    capture(harness.client, harness.reader, harness.client.start_job(), (NOTES, SEARCH, SEARCH_WIDE))
+
+    assert harness.export.practice_summary(NUMBER) == "Pratica 31 · manca 1 vista obbligatoria"
+
+
+def test_practice_summary_marks_a_change_after_the_export(harness: Harness) -> None:
+    job = harness.client.start_job()
+    capture(harness.client, harness.reader, job)
+    harness.run()
+    harness.client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    assert "modificata dopo l'export" in harness.export.practice_summary(NUMBER)
