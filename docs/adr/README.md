@@ -26,7 +26,7 @@
 - [0038 · Rifiutare una falsa pagina Note quando sono visibili intestazioni tabellari](0038-evidenze-del-router.md)
 - [0050 · Leggere dal testo la vista di Gestione Fidi](0050-vista-gestione-fidi-letta-dal-testo.md)
 - [0051 · Verifica delle catture PEF](0051-verifica-delle-catture-pef.md)
-- [0052 · Verifica prima dell’export Excel](0052-verifica-prima-dell-export.md)
+- [0052 · Verifica prima dell’export Excel](0052-verifica-prima-dell-export.md) · sostituito da 0056 e 0057 per le pratiche numerate
 
 ## Cattura e navigazione per pratica
 
@@ -42,7 +42,9 @@
 - [0039 · Recupero locale delle sessioni dell’operatore](0039-recupero-sessioni.md)
 - [0033 · Applicare le correzioni dell’operatore alle righe esportate](0033-correzioni-ed-export.md)
 - [0053 · Fondere le righe dei soggetti per soggetto, non per numero di riga](0053-righe-soggetto-come-tuple.md)
-- [0055 · Un Excel parziale lo dichiara al proprio interno](0055-excel-parziale-riconoscibile.md)
+- [0055 · Un Excel parziale lo dichiara al proprio interno](0055-excel-parziale-riconoscibile.md) · sostituito da 0057
+- [0056 · Un registro per pratica e versioni numerate degli export e delle acquisizioni](0056-registro-della-pratica-e-versioni.md)
+- [0057 · Operatore dichiarato ed export completo per pratica](0057-operatore-ed-export-per-pratica.md)
 - [0020 · Separare la pagina sorgente dal gruppo di esportazione](0020-pagina-sorgente-separata-dal-gruppo-export.md)
 - [0040 · Assistente daemon in system tray, notifiche non invasive e resilienza di cattura](0040-daemon-system-tray-e-notifiche.md)
 - [0045 · Applicare il tema Qt prima del preflight](0045-tema-desktop.md)

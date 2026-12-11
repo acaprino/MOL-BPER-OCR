@@ -56,7 +56,31 @@ def test_inaccessible_recovery_directory_stops_startup_with_an_operator_message(
     monkeypatch.setattr(bootstrap, "run_preflight", lambda _parent: config)
     dialog = Mock()
     monkeypatch.setattr(QtWidgets.QMessageBox, "critical", dialog)
+    import operator_dialog
+    from operator_identity import Operator
+    monkeypatch.setattr(operator_dialog, "ask_operator", lambda *_args, **_kwargs: Operator("Mario Rossi", "PC\\mrossi"))
 
     assert edge_agent.main() == 1
     assert "recupero" in dialog.call_args.args[2].lower()
     assert blocked.read_text(encoding="utf-8") == "occupied"
+
+
+def test_leaving_the_operator_dialog_closes_the_app_before_opening_the_sessions(
+    qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import bootstrap
+    import edge_agent
+    import operator_dialog
+    from config import AgentConfig
+
+    recovery = tmp_path / "recovery"
+    monkeypatch.setenv("EDGE_AGENT_RECOVERY_DIR", str(recovery))
+    monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(tmp_path / "backup"))
+    monkeypatch.setattr(sys, "argv", ["edge_agent.py", "--tray", "--autostart"])
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)
+    config = AgentConfig(config_path=tmp_path / "config.ini")
+    monkeypatch.setattr(bootstrap, "run_preflight", lambda _parent: config)
+    monkeypatch.setattr(operator_dialog, "ask_operator", lambda *_args, **_kwargs: None)
+
+    assert edge_agent.main() == 0
+    assert not (recovery / "sessions.sqlite3").exists()

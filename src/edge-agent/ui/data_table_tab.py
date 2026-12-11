@@ -29,6 +29,7 @@ from PyQt6.QtWidgets import (
     QStyledItemDelegate,
     QStyleOptionViewItem,
     QMenu,
+    QMessageBox,
 )
 
 import app_paths
@@ -44,6 +45,7 @@ from practice_consolidation import PracticeRecord, is_correctable
 
 from . import icons
 from .frozen_table import FrozenColumnsTable
+from .practice_dialogs import PracticeHistoryDialog
 from .workbook_export import WorkbookExport
 
 # ============================================================
@@ -281,7 +283,13 @@ class DataTableTab(QWidget):
         toolbar.addWidget(session_label)
         toolbar.addWidget(self.job_combo)
         toolbar.addWidget(self.search_box, 1)
+        # Read-only ledger of the selected numbered practice (ADR 0056).
+        self.history_button = QPushButton("Storico versioni", self)
+        self.history_button.setToolTip("Export, acquisizioni, correzioni, decisioni e sessioni della pratica")
+        self.history_button.clicked.connect(self._on_show_history)
+
         toolbar.addWidget(refresh_btn)
+        toolbar.addWidget(self.history_button)
         toolbar.addWidget(self.export_button)
         layout.addLayout(toolbar)
 
@@ -855,7 +863,22 @@ class DataTableTab(QWidget):
     # ------------------------------------------------------------------ Export
 
     def _on_export_excel(self) -> None:
-        self._export.start(self, self._current_job_id)
+        self._export.start(self, self._current_job_id, preferred_practice=self.selected_practice())
+
+    def selected_practice(self) -> Optional[str]:
+        """The PEF number of the selected row, else the first numbered practice of the session."""
+        index = self.table.currentRow() - _FIRST_DATA_ROW
+        if 0 <= index < len(self._records) and self._records[index].practice_number:
+            return self._records[index].practice_number
+        return next((record.practice_number for record in self._records if record.practice_number), None)
+
+    def _on_show_history(self) -> None:
+        practice = self.selected_practice()
+        if practice is None:
+            QMessageBox.information(self, "Storico versioni",
+                                    "Lo storico riguarda le pratiche con numero PEF. Questa sessione non ne contiene.")
+            return
+        PracticeHistoryDialog(self._client, practice, self).exec()
 
     @QtCore.pyqtSlot(str)
     def _update_export_controls(self, changed_job: str = "") -> None:

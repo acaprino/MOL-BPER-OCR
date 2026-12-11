@@ -23,6 +23,12 @@ _FORMAT = 1
 _DATABASE_ID = 0x42504552  # BPER
 _WITNESS_ID = 0x42505754  # BPWT
 _UPSERT = "INSERT OR REPLACE INTO {}.records (key, payload, checksum) VALUES (?, ?, ?)"
+# Append-only records (the practice ledger, ADR 0056): a second write of the same key fails.
+_INSERT = "INSERT INTO {}.records (key, payload, checksum) VALUES (?, ?, ?)"
+
+
+class RecordExistsError(RuntimeError):
+    """An append-only record already holds this key; nothing was written."""
 _CONNECTION_TIMEOUT = 1.0
 
 
@@ -227,6 +233,14 @@ def _install_database(path: Path, generation: _Generation, *, source: Path | Non
         temporary.unlink(missing_ok=True)
 
 
+APPEND_ONLY_PREFIX = "ledger/"
+
+
+def _refuse_append_only(key: str) -> None:
+    if key.startswith(APPEND_ONLY_PREFIX):
+        raise RecoveryError("Ledger records can only be inserted, never replaced or deleted.")
+
+
 class RecoveryStore:
     """Single-owner, thread-safe storage. A successful mutation includes its backup."""
 
@@ -313,7 +327,16 @@ class RecoveryStore:
             raise RecoveryError("The recovery store is closed.")
         return self._db
 
-    def _write(self, key: str, payload: bytes | None) -> None:
+    @property
+    def identity(self) -> str:
+        """The store identity shared by its three copies (`state.identity`)."""
+        with self._mutex:
+            try:
+                return self._connection().execute("SELECT identity FROM main.state").fetchone()[0]
+            except sqlite3.Error as exc:
+                raise RecoveryError(f"Could not read the recovery identity: {exc}") from exc
+
+    def _write(self, key: str, payload: bytes | None, *, append_only: bool = False) -> None:
         with self._mutex:
             db = self._connection()
             try:
@@ -325,17 +348,29 @@ class RecoveryStore:
                     for schema in ("main", "replica"):
                         if sealed is None:
                             db.execute(f"DELETE FROM {schema}.records WHERE key=?", (key,))
+                        elif append_only:
+                            db.execute(_INSERT.format(schema), (key, sealed, checksum))
                         else:
                             db.execute(_UPSERT.format(schema), (key, sealed, checksum))
                     for schema in ("main", "replica", "witness"):
                         db.execute(f"UPDATE {schema}.state SET revision=?, number=number+1", (revision,))
+            except sqlite3.IntegrityError as exc:
+                if append_only:
+                    raise RecordExistsError(f"Append-only record already present: {key}") from exc
+                raise RecoveryError(f"Could not commit local recovery: {exc}") from exc
             except Exception as exc:
                 raise RecoveryError(f"Could not commit local recovery: {exc}") from exc
 
+    def insert(self, key: str, payload: bytes) -> None:
+        """Add a record that must not exist yet: never REPLACE, never DELETE (ADR 0056)."""
+        self._write(key, payload, append_only=True)
+
     def put(self, key: str, payload: bytes) -> None:
+        _refuse_append_only(key)
         self._write(key, payload)
 
     def delete(self, key: str) -> None:
+        _refuse_append_only(key)
         self._write(key, None)
 
     def keys(self) -> list[str]:

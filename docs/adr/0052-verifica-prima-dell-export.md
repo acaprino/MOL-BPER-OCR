@@ -1,5 +1,7 @@
 # 0052 — Verifica prima dell’export Excel
 
+- **Stato:** Sostituito da [0056](0056-registro-della-pratica-e-versioni.md) e [0057](0057-operatore-ed-export-per-pratica.md) per le pratiche numerate. Resta valido per la Coda e l’esclusione di una lettura.
+
 ## Contesto
 
 Una lettura senza pratica verificabile poteva continuare a bloccare l’export dopo una cattura corretta. Dopo cento esiti recenti spariva anche dalla Coda. Una sessione senza blocchi poteva invece esportare mentre Mappa indicava ancora viste obbligatorie da acquisire.

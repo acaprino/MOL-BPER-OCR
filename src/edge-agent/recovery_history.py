@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from contextlib import closing
 from datetime import datetime, timezone
+import json
 import logging
 import os
 from pathlib import Path
@@ -116,8 +117,15 @@ def create_snapshot(primary_path: Path, replica_directory: Path, *,
         return final
 
 
+RESTORE_MARKER = "ripristino.json"  # read by LocalExtractionClient, which writes the «ripristino» entries
+
+
 def restore_snapshot(snapshot: Path, destination: Path) -> None:
-    """Validate a history in the current profile and publish it into a new directory."""
+    """Validate a history in the current profile and publish it into a new directory.
+
+    The restored directory carries a marker: at its first opening the agent writes a «ripristino»
+    entry in the ledger of every practice (ADR 0056), signed by the operator of that start.
+    """
     if os.path.lexists(destination):
         raise FileExistsError(destination)
     # Staging beside the destination permits an atomic directory rename.
@@ -137,6 +145,10 @@ def restore_snapshot(snapshot: Path, destination: Path) -> None:
                 if stage.exists():
                     destination.rmdir()
                 raise
+    marker = destination / RESTORE_MARKER
+    marker.write_text(json.dumps({"snapshot": snapshot.name,
+                                  "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}),
+                      encoding="utf-8")
 
 
 class RecoveryHistory:

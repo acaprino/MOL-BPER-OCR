@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import List, Optional, Sequence
+from typing import Callable, List, Optional, Sequence
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 import app_paths
@@ -10,6 +10,7 @@ import theme
 import win_startup
 from config import AgentConfig
 from local_extraction_client import LocalExtractionClient
+from operator_identity import Operator
 
 from .capture_tab import CaptureTab
 from .data_table_tab import DataTableTab
@@ -80,8 +81,14 @@ class MainWindow(QtWidgets.QMainWindow):
         extraction_client: Optional[LocalExtractionClient] = None,
         tray_backend: Optional[TrayBackend] = None,
         startup_controller: Optional[StartupController] = None,
+        operator: Optional[Operator] = None,
+        operator_prompt: Optional[Callable[..., Optional[Operator]]] = None,
     ) -> None:
         super().__init__(parent)
+        # With a prompt the operator is mandatory: asked before each capture, never reused (ADR 0057).
+        self._operator_prompt = operator_prompt
+        # The name typed at launch counts for the first capture, so autostart does not ask twice.
+        self._operator_fresh = operator is not None
 
         self.config = config
         self._show_debug = show_debug
@@ -95,8 +102,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self._resume_selected = False
         self._queue_tab_index = 2
         self.extraction_client = extraction_client or LocalExtractionClient(
-            parent=self, recovery_dir=app_paths.recovery_dir(),
+            parent=self, recovery_dir=app_paths.recovery_dir(), operator=operator,
+            require_operator=operator_prompt is not None,
         )
+        if operator is not None:
+            self.extraction_client.set_operator(operator)
         self.workbook_export = WorkbookExport(self.extraction_client, self)
         self.workbook_export.settled.connect(self._after_export)
 
@@ -110,6 +120,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.setWindowIcon(tray_icon(TrayState.IDLE))
         self.resize(1180, 760)
         self._init_ui()
+        self.header.set_operator(operator.name if operator else None)
 
         # Marshal uncaught exceptions safely onto the Qt GUI thread.
         self._unexpected_error_signal.connect(
@@ -188,6 +199,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.nav.page_selected.connect(self._on_page_selected)
         self.header.toggle_requested.connect(self._toggle_capture)
         self.header.tray_requested.connect(self.hide_to_tray)
+        self.header.change_operator_requested.connect(self.change_operator)
         self.capture_tab.running_changed.connect(self._on_running_changed)
         self.capture_tab.running_changed.connect(self.process_map.set_running)
         self.capture_tab.process_updated.connect(self.process_map.show_progress)
@@ -248,7 +260,59 @@ class MainWindow(QtWidgets.QMainWindow):
         """Start capture automatically on daemon launch unless recovery is halted."""
         if self._recovery_failed or self.capture_tab.is_running():
             return
+        if not self._operator_for_capture():
+            return
         self.capture_tab.start_capture(silent_errors=True)
+
+    # ------------------------------------------------------------------ Operator (ADR 0057)
+
+    @property
+    def operator(self) -> Optional[Operator]:
+        return self.extraction_client.operator
+
+    def _set_operator(self, operator: Optional[Operator]) -> None:
+        self.extraction_client.set_operator(operator)
+        self.header.set_operator(operator.name if operator else None)
+
+    def _ask_operator(self, *, exit_label: str, message: str = "") -> Optional[Operator]:
+        if self._operator_prompt is None:
+            return self.operator
+        return self._operator_prompt(self, exit_label=exit_label, message=message)
+
+    def _operator_for_capture(self) -> bool:
+        """A new capture starts only with a name typed for it (or the one typed at launch)."""
+        if self._operator_prompt is None:
+            return True
+        if self._operator_fresh and self.operator is not None:
+            self._operator_fresh = False
+            return True
+        operator = self._ask_operator(exit_label="Annulla",
+                                      message="Indica nome e cognome di chi esegue questa sessione di cattura.")
+        if operator is None:
+            return False
+        self._set_operator(operator)
+        return True
+
+    def change_operator(self) -> None:
+        """«Cambia operatore»: the next actions are signed by the new name."""
+        operator = self._ask_operator(exit_label="Annulla", message="Indica nome e cognome del nuovo operatore.")
+        if operator is not None:
+            self._set_operator(operator)
+
+    def reconfirm_operator(self) -> None:
+        """A relaunch of the running instance asks the name again; without one the capture stops."""
+        self.restore_from_tray()
+        if self._operator_prompt is None:
+            return
+        operator = self._ask_operator(exit_label="Annulla",
+                                      message="L'Edge Agent è stato riaperto. Indica chi lavora ora sulla postazione.")
+        if operator is None:
+            if self.capture_tab.is_running():
+                self.capture_tab.stop_capture()
+            self._set_operator(None)
+            return
+        self._operator_fresh = False
+        self._set_operator(operator)
 
     @QtCore.pyqtSlot(object)
     def handle_alert(self, event: AlertEvent) -> None:
@@ -408,7 +472,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if self.capture_tab.is_running():
             self.capture_tab.stop_capture()
-        else:
+        elif self._operator_for_capture():
             self.capture_tab.start_capture()
 
     def _on_capture_stopping(self) -> None:

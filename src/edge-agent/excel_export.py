@@ -6,6 +6,7 @@ and per-cell styling that df.to_excel() cannot express.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import sys
 from dataclasses import dataclass
@@ -42,6 +43,8 @@ SHEET_TITLE = "Dati Estratti"
 # Second sheet of a partial workbook only: what it lacks, readable once the file leaves the app.
 STATUS_SHEET_TITLE = "Stato export"
 PARTIAL_KEYWORD = "PARZIALE"
+# Practice workbooks only (ADR 0056): the history of the exported versions up to this one.
+VERSIONS_SHEET_TITLE = "Versioni"
 
 # NDG and DENOMINAZIONE must anchor the reading, but the canonical sort orders
 # display names by codepoint, which puts "Creazione" first and NDG sixth.
@@ -194,6 +197,7 @@ class ExportNotice:
     pending: int = 0
     unresolved: int = 0
     missing_views: tuple[tuple[str, tuple[str, ...]], ...] = ()  # (practice number, views to acquire)
+    reason: Optional[str] = None  # the operator's reason for a partial practice export (ADR 0057)
 
     @property
     def partial(self) -> bool:
@@ -212,6 +216,8 @@ def _write_status_sheet(wb: Workbook, notice: ExportNotice) -> None:
         ("Letture in sospeso", notice.pending),
         ("Letture da verificare", notice.unresolved),
     ]
+    if notice.reason:
+        rows.append(("Motivo dell'export parziale", notice.reason))
     for offset, (label, count) in enumerate(rows, start=4):
         _set_text(ws, offset, 1, label).font = Font(bold=True)
         ws.cell(row=offset, column=2, value=count)
@@ -229,15 +235,178 @@ def _write_status_sheet(wb: Workbook, notice: ExportNotice) -> None:
     ws.column_dimensions["B"].width = MAX_WIDTH * 2
 
 
+@dataclass(frozen=True)
+class VersionStamp:
+    """Identity and history of one practice workbook (ADR 0056, 0057)."""
+
+    practice: str
+    version: Optional[int]          # None: the archive did not record this export
+    export_id: str
+    archive: str
+    kind: str                       # completo, parziale, emergenza
+    operator: str
+    windows_user: str
+    at: str
+    reason: Optional[str] = None
+    sessions: tuple[str, ...] = ()
+    acquisitions: tuple[int, ...] = ()
+    # (version, date, operator, Windows user, kind, reason, outcome, sessions, acquisitions, export id)
+    history: tuple[tuple[Any, ...], ...] = ()
+    # (version, field label, before, after): only what changed between exported versions
+    changes: tuple[tuple[Any, ...], ...] = ()
+    # (view, reason, operator, date)
+    unavailable_views: tuple[tuple[str, str, str, str], ...] = ()
+    # (session, reason)
+    excluded_sessions: tuple[tuple[str, str], ...] = ()
+    contradictions: tuple[str, ...] = ()
+
+    @property
+    def registered(self) -> bool:
+        return self.version is not None
+
+    @property
+    def tag(self) -> str:
+        return f"pef:{self.practice}:v{self.version}" if self.registered else f"pef:{self.practice}:non-registrato"
+
+    @property
+    def keywords(self) -> tuple[str, ...]:
+        words = [self.tag]
+        if self.kind != "completo":
+            words.append(PARTIAL_KEYWORD)
+        if self.kind == "emergenza":
+            words.append("EMERGENZA")
+        if not self.registered:
+            words.append("NON REGISTRATO")
+        return tuple(words)
+
+
+def _header_row(ws: Worksheet, row: int, labels: Sequence[str]) -> None:
+    for col, label in enumerate(labels, start=1):
+        cell = _set_text(ws, row, col, label)
+        cell.font = Font(bold=True)
+        cell.fill = PatternFill("solid", start_color=LABEL_FILL)
+
+
+def _write_versions_sheet(wb: Workbook, stamp: VersionStamp) -> None:
+    """Every name, reason and value is written as inert text (ADR 0057)."""
+    ws = wb.create_sheet(VERSIONS_SHEET_TITLE)
+    title = _set_text(ws, 1, 1, f"Pratica {stamp.practice} · "
+                      + (f"versione {stamp.version}" if stamp.registered else "export NON REGISTRATO"))
+    title.font = Font(bold=True)
+    facts = [
+        ("Riferimento", stamp.tag),
+        ("Tipo di export", stamp.kind.upper()),
+        ("Data (UTC)", stamp.at),
+        ("Operatore", stamp.operator),
+        ("Utente Windows", stamp.windows_user),
+        ("Motivo", stamp.reason or ""),
+        ("Sessioni incluse", ", ".join(stamp.sessions)),
+        ("Acquisizioni incluse", ", ".join(f"g{g}" for g in stamp.acquisitions)),
+        ("ID export", stamp.export_id),
+        ("Archivio", stamp.archive),
+    ]
+    row = 3
+    for label, value in facts:
+        _set_text(ws, row, 1, label).font = Font(bold=True)
+        _set_text(ws, row, 2, value)
+        row += 1
+    if not stamp.registered:
+        _set_text(ws, row, 1, "L'archivio non ha registrato questo export: verrà riconciliato al riavvio.").font = \
+            Font(bold=True, color="C00000")
+        row += 1
+
+    row += 1
+    _set_text(ws, row, 1, "Storico delle versioni").font = Font(bold=True)
+    row += 1
+    _header_row(ws, row, ("Versione", "Data (UTC)", "Operatore", "Utente Windows", "Tipo", "Motivo", "Esito",
+                          "Sessioni", "Acquisizioni", "ID export"))
+    for entry in stamp.history:
+        row += 1
+        for col, value in enumerate(entry, start=1):
+            _set_text(ws, row, col, value)
+
+    row += 2
+    _set_text(ws, row, 1, "Campi cambiati tra le versioni esportate").font = Font(bold=True)
+    row += 1
+    _header_row(ws, row, ("Versione", "Campo", "Prima", "Dopo"))
+    if not stamp.changes:
+        row += 1
+        _set_text(ws, row, 1, "Nessuno")
+    for change in stamp.changes:
+        row += 1
+        for col, value in enumerate(change, start=1):
+            _set_text(ws, row, col, value)
+
+    row += 2
+    _set_text(ws, row, 1, "Viste dichiarate non disponibili").font = Font(bold=True)
+    row += 1
+    _header_row(ws, row, ("Vista", "Motivo", "Operatore", "Data (UTC)"))
+    if not stamp.unavailable_views:
+        row += 1
+        _set_text(ws, row, 1, "Nessuna")
+    for entry in stamp.unavailable_views:
+        row += 1
+        for col, value in enumerate(entry, start=1):
+            _set_text(ws, row, col, value)
+
+    if stamp.excluded_sessions:
+        row += 2
+        _set_text(ws, row, 1, "Sessioni escluse dalla pratica").font = Font(bold=True)
+        row += 1
+        _header_row(ws, row, ("Sessione", "Motivo"))
+        for entry in stamp.excluded_sessions:
+            row += 1
+            for col, value in enumerate(entry, start=1):
+                _set_text(ws, row, col, value)
+
+    if stamp.contradictions:
+        row += 2
+        _set_text(ws, row, 1, "Letture che contraddicono una correzione").font = Font(bold=True)
+        for line in stamp.contradictions:
+            row += 1
+            _set_text(ws, row, 1, line)
+
+    for letter, width in zip("ABCDEFGHIJ", (22, 30, 24, 24, 14, 30, 14, 30, 20, 34)):
+        ws.column_dimensions[letter].width = width
+
+
+def _apply_stamp(wb: Workbook, stamp: VersionStamp) -> None:
+    properties = wb.properties
+    properties.title = stamp.tag
+    properties.identifier = stamp.export_id
+    properties.subject = f"Pratica {stamp.practice} · archivio {stamp.archive}"
+    properties.creator = stamp.operator
+    properties.lastModifiedBy = stamp.operator
+    properties.keywords = "; ".join(stamp.keywords)
+    if stamp.version is not None:
+        properties.version = str(stamp.version)
+    _write_versions_sheet(wb, stamp)
+
+
+def _publish(staged: str, destination: Path, overwrite: bool) -> None:
+    if overwrite:
+        os.replace(staged, destination)
+    elif os.name == "nt":
+        os.rename(staged, destination)  # Windows refuses an existing destination.
+    else:
+        os.link(staged, destination)  # Fails with FileExistsError: never replaces a file.
+        os.unlink(staged)
+
+
 def write_workbook(
     records: Sequence[PracticeRecord],
     columns: Sequence[ColumnSpec],
     path: str,
     notice: Optional[ExportNotice] = None,
-) -> None:
-    """Write the formatted workbook: page bands, labels, one row per practice.
+    stamp: Optional[VersionStamp] = None,
+    *,
+    overwrite: bool = True,
+) -> str:
+    """Write the formatted workbook: page bands, labels, one row per practice; return its SHA-256.
 
     A partial `notice` adds the "Stato export" sheet after the data sheet, which stays first and unchanged.
+    A `stamp` adds the "Versioni" sheet and the version in the document properties. With
+    `overwrite=False` an existing file is never replaced: FileExistsError instead.
     """
     wb = Workbook()
     ws = wb.active
@@ -271,22 +440,31 @@ def write_workbook(
     last_row = HEADER_ROWS + max(1, len(records))
     ws.auto_filter.ref = f"A2:{last_column}{last_row}"
     ws.freeze_panes = "C3"
-    if notice is not None and notice.partial:
+    if notice is not None and (notice.partial or (stamp is not None and stamp.kind != "completo")):
         _write_status_sheet(wb, notice)
+    if stamp is not None:
+        _apply_stamp(wb, stamp)
 
     # Stage on the destination volume for atomic replace. Windows requires
     # the temporary handle to be closed before the rename.
     destination = Path(path)
+    if not overwrite and destination.exists():
+        raise FileExistsError(destination)
     staged = NamedTemporaryFile(dir=destination.parent, prefix=".edge-agent-", delete=False)
+    digest = hashlib.sha256()
     try:
         with staged:
             wb.save(staged)
             staged.flush()
             os.fsync(staged.fileno())
-        os.replace(staged.name, destination)
+        with open(staged.name, "rb") as written:
+            for block in iter(lambda: written.read(1 << 20), b""):
+                digest.update(block)
+        _publish(staged.name, destination, overwrite)
     except BaseException:
         Path(staged.name).unlink(missing_ok=True)
         raise
+    return digest.hexdigest()
 
 
 def export_results(

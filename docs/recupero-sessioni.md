@@ -4,6 +4,14 @@ Una cattura diventa recuperabile quando l’agent ne conferma l’ingresso in co
 
 Il salvataggio comprende il contesto di ogni scatto, il numero pratica già verificato, la revisione del processo e i campi richiesti. Se il computer si arresta mentre leggi la 42 e rimane una cattura della 31 da elaborare, al riavvio quella cattura riparte nel contesto della 31 con le regole dello scatto. Un esito con una testata incompatibile rimane nell’archivio e viene escluso dal fascicolo e dall’Excel.
 
+## Operatore e registro della pratica
+
+A ogni avvio la finestra **EdgeAgent · Operatore** chiede nome e cognome; **Esci** chiude l’agent senza aprire l’archivio. Il nome si chiede di nuovo prima di ogni cattura e quando riapri l’agent già aperto. Resta visibile nell’intestazione con **Cambia operatore**.
+
+Ogni pratica numerata ha nell’archivio cifrato un registro a cui si aggiungono voci e da cui niente si cancella: acquisizioni (`g1`, `g2`…), correzioni con il valore prima e dopo, viste dichiarate non disponibili, sessioni escluse o riammesse, ripristini ed export (`v1`, `v2`…). Ogni voce riporta data UTC, operatore e utente Windows. Il numero di una lettura non cambia dopo un riavvio. Un numero di versione non si riusa: se un export non riesce, lo storico lo spiega; se manca la conferma, la versione compare con **esito ignoto**. In **Dati estratti**, **Storico versioni** mostra il registro in sola lettura. `edge-agent.log` riporta operatore, pratica, versioni e nomi dei campi, mai i valori né i motivi. [Registro e versioni](adr/0056-registro-della-pratica-e-versioni.md)
+
+Dopo l’aggiornamento a questa versione le build precedenti non aprono più l’archivio, perché non riconoscono le voci del registro. Per tornare indietro serve una copia storica creata prima dell’aggiornamento.
+
 ## Se si interrompe il processo di estrazione
 
 Ogni screenshot accettato ha già una copia cifrata con pagina e progressivo. Il lettore locale elabora uno scatto alla volta. Il timeout parte quando lo scatto raggiunge il lettore. Se il processo termina inaspettatamente, lo smistatore ritenta una volta nella posizione originale. La finestra resta utilizzabile. Se fallisce anche il secondo tentativo, **Coda** segnala l’errore e l’archivio conserva i pixel per il riavvio. Gli esiti già salvati mantengono la loro posizione. [Misure di OCRia-nano e LiLT](ocr-lilt.md)
@@ -13,7 +21,7 @@ Ogni screenshot accettato ha già una copia cifrata con pagina e progressivo. Il
 1. Apri l’agent con lo stesso account Windows. In **Dati estratti** seleziona la sessione interrotta e verifica la riga della pratica.
 2. Se avevi una cella aperta, scegli **Riprendi modifica** e premi **Invio** per confermare il testo. **Scarta bozza** lo elimina. L’Excel contiene i valori confermati. Durante la digitazione **Salvataggio…** indica che la scrittura è in corso. Un arresto forzato in quell’istante può perdere gli ultimi caratteri. Il testo già confermato su disco è recuperabile. Se la scrittura fallisce, controlla l’ultimo testo salvato prima di reinserire la modifica.
 3. In **Cattura**, seleziona la sessione precedente e avvia la cattura. Apri la pratica nell’applicativo BPER. La guida ritrova le viste acquisite, escluse e riaperte per quel numero pratica. Il riconoscimento della pagina sul monitor riparte dall’immagine attuale.
-4. Controlla le viste mancanti e i dati. Attendi gli ultimi risultati prima dell’export definitivo. Durante la scrittura dell’Excel puoi continuare a lavorare. I dati arrivati dopo l’inizio del salvataggio restano disponibili per un nuovo export. La chiusura normale attende la fine della scrittura. Se Excel tiene aperto il file precedente, chiudilo e ripeti l’esportazione, oppure scegli un altro nome.
+4. Controlla le viste mancanti e i dati. Attendi gli ultimi risultati prima dell’export definitivo. **Esporta Excel** produce `pratica-<N>_v<K>.xlsx` con i dati di tutte le sessioni della pratica e non sostituisce mai un file esistente. Durante la scrittura dell’Excel puoi continuare a lavorare. I dati arrivati dopo l’inizio del salvataggio restano disponibili per un nuovo export. La chiusura normale attende la fine della scrittura. Se Excel tiene aperto il file precedente, chiudilo e ripeti l’esportazione, oppure scegli un altro nome.
 
 | Interruzione | Cosa recuperi |
 |---|---|
@@ -22,6 +30,7 @@ Ogni screenshot accettato ha già una copia cifrata con pagina e progressivo. Il
 | La sessione contiene correzioni o una bozza | I valori confermati prevalgono sulle letture successive. La bozza conserva anche il testo ancora da confermare. |
 | La copia principale è illeggibile | Se la replica supera le verifiche e corrisponde alla revisione confermata, l’agent recupera e avvisa. In presenza di copie incompatibili conserva i file e interrompe l’apertura. |
 | Manca spazio o la replica diventa inaccessibile | La cattura si ferma. Lascia aperta la finestra ed esporta su un percorso funzionante i risultati già disponibili. Ripristina l’accesso al disco e riapri l’agent. |
+| L’archivio non registra l’export | Nessun file viene scritto. Puoi salvare un Excel marcato NON REGISTRATO; al riavvio successivo l’export entra nel registro della pratica. |
 | Fallisce soltanto una copia storica | La GUI segnala il problema. Controlla lo spazio nella cartella di backup. La replica in tempo reale continua a proteggere le operazioni che l’agent conferma. |
 
 ## Dove si trovano le copie
@@ -38,10 +47,10 @@ L’archivio conserva i dati delle sessioni anche dopo l’export. Per impostazi
 
 ## Esportazione di emergenza
 
-Con l’agent chiuso, da PowerShell nella cartella del progetto, indica una cartella di destinazione nuova. Il comando esporta il prefisso già leggibile di ogni sessione e riepiloga le letture in sospeso, quelle da verificare e le bozze. I file delle sessioni ancora incomplete riportano `-PARZIALE` nel nome. Vale anche quando una pratica numerata non ha tutte le viste obbligatorie: il riepilogo elenca le viste mancanti per pratica. Un Excel con letture o viste mancanti contiene anche il foglio **Stato export**. Al rilancio normale si possono completare le letture interrotte.
+Con l’agent chiuso, da PowerShell nella cartella del progetto, indica una cartella di destinazione nuova e il tuo nome. Il comando esporta il prefisso già leggibile di ogni sessione e riepiloga le letture in sospeso, quelle da verificare e le bozze. Ogni pratica numerata esce come versione di tipo «emergenza», `pratica-<N>_v<K>.xlsx`, con i fogli **Stato export** e **Versioni** e la parola `PARZIALE` nelle proprietà; il riepilogo elenca per pratica cosa manca. Se il registro non si scrive, il file si chiama `pratica-<N>_emergenza-non-registrata-<id>.xlsx`. Le righe senza numero pratica escono nel file della sessione, con `-PARZIALE` nel nome se la sessione è incompleta. Al rilancio normale si possono completare le letture interrotte.
 
 ```powershell
-python src/edge-agent/edge_agent.py --recovery-export "D:\Lavoro\Export-recuperato"
+python src/edge-agent/edge_agent.py --recovery-export "D:\Lavoro\Export-recuperato" --operatore "Nome Cognome"
 ```
 
 ## Recuperare una versione precedente
@@ -54,6 +63,8 @@ Per creare subito una copia e poi ripristinare una versione precisa, usa una car
 python src/edge-agent/edge_agent.py --recovery-snapshot
 python src/edge-agent/edge_agent.py --recovery-restore "E:\BPER\backup\history\snapshot-..." "D:\Lavoro\BPER-ripristinato"
 ```
+
+Alla prima apertura dell’archivio ripristinato l’agent scrive una voce «ripristino» nel registro di ogni pratica, con il nome dell’operatore di quell’avvio.
 
 Chiudi l’agent prima di cambiare archivio. In una nuova finestra PowerShell seleziona il percorso ripristinato e una **nuova cartella di replica** sul disco di backup. I percorsi delle copie originali restano disponibili per tornare all’ultima versione.
 

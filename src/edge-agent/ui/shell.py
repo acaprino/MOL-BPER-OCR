@@ -68,6 +68,7 @@ class StatusHeader(QtWidgets.QFrame):
 
     toggle_requested = QtCore.pyqtSignal()
     tray_requested = QtCore.pyqtSignal()
+    change_operator_requested = QtCore.pyqtSignal()
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
@@ -81,6 +82,12 @@ class StatusHeader(QtWidgets.QFrame):
         self.state_label.setObjectName("headerState")
         self.counters_label = QtWidgets.QLabel(self)
         self.counters_label.setProperty("muted", True)
+        # The operator stays in sight with the way to hand over the workstation (ADR 0057).
+        self.operator_label = QtWidgets.QLabel(self)
+        self.operator_label.setAccessibleName("Operatore")
+        self.operator_button = QtWidgets.QPushButton("Cambia operatore", self)
+        self.operator_button.setToolTip("Indica chi lavora ora sulla postazione")
+        self.operator_button.clicked.connect(self.change_operator_requested)
         self.tray_button = QtWidgets.QPushButton("Riduci in tray", self)
         self.tray_button.setAccessibleName("Riduci nell'area di notifica")
         self.tray_button.setToolTip("Riduci nell'area di notifica mantenendo attiva la cattura")
@@ -97,6 +104,8 @@ class StatusHeader(QtWidgets.QFrame):
         layout.addWidget(self.state_label)
         layout.addWidget(self.counters_label)
         layout.addStretch(1)
+        layout.addWidget(self.operator_label)
+        layout.addWidget(self.operator_button)
         layout.addWidget(self.tray_button)
         layout.addWidget(self.toggle_button)
 
@@ -105,6 +114,7 @@ class StatusHeader(QtWidgets.QFrame):
         theme.notifier().changed.connect(self._retint)
         self.set_running(False)
         self.set_counters(0, 0, 0)
+        self.set_operator(None)
 
     def _retint(self) -> None:
         self.toggle_button.setIcon(
@@ -134,6 +144,9 @@ class StatusHeader(QtWidgets.QFrame):
     def set_counters(self, queued: int, done: int, practices: int, session: str = "") -> None:
         counts = f"{done} elaborati su {queued} · {practices} pratiche"
         self.counters_label.setText(f"{session} · {counts}" if session else counts)
+
+    def set_operator(self, name: str | None) -> None:
+        self.operator_label.setText(f"Operatore: {name}" if name else "Operatore: non indicato")
 
     def set_tray_available(self, available: bool) -> None:
         self.tray_button.setVisible(available)

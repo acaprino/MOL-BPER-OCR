@@ -36,7 +36,13 @@ from extraction.fields import FIELD_KEYS
 from extraction.normalization import is_nullish, safe_field
 
 from capture_navigation import CaptureNavigation, PracticeCoverage
-from excel_export import ExportNotice, build_columns, write_workbook
+from excel_export import ExportNotice, VersionStamp, build_columns, write_workbook
+from extraction.field_definitions import CANONICAL_FIELD_DEFINITIONS
+from operator_identity import Operator
+import practice_ledger as ledger_kinds
+from practice_ledger import LedgerEntry, PracticeLedger, is_practice_number, utc_now
+from recovery_history import RESTORE_MARKER
+from practice_export import PracticeStatus, SessionPart, changed_fields, exported_values, merge_sessions
 from extraction_pool import DaemonThreadPool
 from extraction_service import ExtractionService, ImageReader, worker_limit
 from page_registry import PageRegistry
@@ -161,6 +167,36 @@ class ExportPendingError(RuntimeError):
     """The operator has not approved an export with missing readings."""
 
 
+class PracticeIncompleteError(RuntimeError):
+    """A complete export of the practice was asked while something is still missing (ADR 0057)."""
+
+    def __init__(self, status: PracticeStatus) -> None:
+        super().__init__("La pratica non è completa:\n" + "\n".join(status.blockers))
+        self.status = status
+
+
+class LedgerUnavailableError(OSError):
+    """The archive did not record the export: nothing was written (ADR 0057)."""
+
+
+class PracticeExportReceipt(NamedTuple):
+    path: str
+    practice: str
+    version: Optional[int]   # None: export not registered
+    export_id: str
+    kind: str
+    confirmed: bool          # False: the file exists but its confirmation is missing (esito ignoto)
+    changed: tuple[str, ...]  # field keys changed since the previous written version
+    contradictions: int
+
+    @property
+    def registered(self) -> bool:
+        return self.version is not None
+
+
+UNREGISTERED_DIRECTORY = "export-non-registrati"
+
+
 _PARTIAL_EXPORT_PREFIX = "partial:"
 
 
@@ -228,9 +264,17 @@ class LocalExtractionClient(QtCore.QObject):
         *,
         recovery_dir: Optional[Path] = None,
         export_only: bool = False,
+        operator: Optional[Operator] = None,
+        require_operator: bool = False,
     ) -> None:
         super().__init__(parent)
         self._export_only = export_only
+        # The declared operator signs acquisitions, corrections, decisions and exports (ADR 0057).
+        self._operator = operator
+        self._require_operator = require_operator
+        self._recovering = False
+        self._recovery_dir = recovery_dir
+        self._ledger = PracticeLedger(self._ledger_insert)
         if export_only and recovery_dir is None:
             raise ValueError("L'esportazione di recupero richiede un archivio esistente.")
 
@@ -299,7 +343,12 @@ class LocalExtractionClient(QtCore.QObject):
                         self._store.primary_path, self._store.replica_directory,
                         on_error=self._report_history_warning,
                     )
-                self._recover_sessions()
+                self._recovering = True
+                try:
+                    self._recover_sessions()
+                finally:
+                    self._recovering = False
+                self._reconcile_markers()
             except Exception as exc:
                 self.shutdown()
                 raise OSError(f"Archivio delle sessioni non disponibile. {exc}") from exc
@@ -316,7 +365,9 @@ class LocalExtractionClient(QtCore.QObject):
                 self._column_labels = json.loads(data)
                 continue
             kind, job, *tail = key.split("/")
-            if kind == "session":
+            if kind == ledger_kinds.PREFIX:
+                self._ledger.load(key, data)
+            elif kind == "session":
                 ordinal, timestamp = json.loads(data)
                 self._started[job] = ordinal, datetime.fromisoformat(timestamp)
             elif kind == "edits":
@@ -364,6 +415,7 @@ class LocalExtractionClient(QtCore.QObject):
                 captures[job, sequence] = page, view, context, practice
             else:
                 raise ValueError("Versione dell'archivio delle sessioni non riconosciuta.")
+        self._ledger.finish_loading()
         for job, exclusions in self._review_exclusions.items():
             for sequence in exclusions:
                 if sequence not in recovered[job]:
@@ -440,6 +492,90 @@ class LocalExtractionClient(QtCore.QObject):
         if self._history is not None and not key.startswith("session/"):
             self._history.request()
 
+    # ------------------------------------------------------------------ Operator and practice ledger
+
+    @property
+    def operator(self) -> Optional[Operator]:
+        return self._operator
+
+    def set_operator(self, operator: Optional[Operator]) -> None:
+        """The operator of the next acquisitions, corrections, decisions and exports."""
+        self._operator = operator
+        if operator is not None:
+            print(f"[OPERATORE] {operator.name} ({operator.windows_user})")
+
+    def _ledger_writable(self) -> bool:
+        return not self._export_only or self._operator is not None
+
+    def _ledger_insert(self, key: str, data: bytes) -> None:
+        """Insert one ledger record; the store refuses an existing key (append-only)."""
+        if not self._ledger_writable():
+            raise RuntimeError("L'archivio è aperto per la sola esportazione.")
+        if self._closed:
+            raise RuntimeError("Extraction pool has stopped accepting frames")
+        if self._store is None:
+            return
+        if self.recovery_problem:
+            raise LedgerUnavailableError(self.recovery_problem)
+        try:
+            self._store.insert(key, data)
+        except Exception as exc:
+            self._report_recovery_failure(exc)
+            raise LedgerUnavailableError(self.recovery_problem) from exc
+        if self._history is not None:
+            self._history.request()
+
+    def _record_acquisitions(self, job: str, assigned: dict[int, str]) -> None:
+        """Number each reading attributed to a practice once (gN, ADR 0056)."""
+        if not assigned or not self._ledger_writable():
+            return
+        with self._lock:
+            published = self._results.get(job, [])
+            pages = {seq: str(published[seq].get("_page_type") or "") if seq < len(published) else ""
+                     for seq in assigned}
+            label = self._label_locked(job)
+        for sequence, practice in sorted(assigned.items()):
+            if not is_practice_number(practice):
+                continue
+            try:
+                g = self._ledger.record_acquisition(practice, job, label, sequence, pages[sequence], self._operator,
+                                                    reconciled=self._recovering)
+            except Exception as exc:  # noqa: BLE001 - numbered again at the next start
+                print(f"[REGISTRO] acquisizione non registrata pratica={practice} ({type(exc).__name__})")
+                return
+            if g is not None:
+                print(f"[REGISTRO] pratica={practice} acquisizione=g{g} sessione={label} progressivo={sequence + 1}")
+
+    def _reconcile_markers(self) -> None:
+        """Record what happened while the archive could not: a restore and unregistered exports."""
+        if self._store is None or not self._ledger_writable() or self._recovery_dir is None:
+            return
+        marker = Path(self._recovery_dir) / RESTORE_MARKER
+        if marker.is_file():
+            try:
+                restored = json.loads(marker.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                restored = {}
+            with self._lock:
+                numbers = {record.practice_number for records in self._records.values() for record in records
+                           if record.practice_number}
+            for practice in sorted(numbers | set(self._ledger.practices())):
+                self._ledger.append(practice, ledger_kinds.RESTORE, self._operator, {
+                    "snapshot": str(restored.get("snapshot") or ""), "restored_at": str(restored.get("at") or ""),
+                })
+            marker.unlink(missing_ok=True)
+        pending = Path(self._store.replica_directory) / UNREGISTERED_DIRECTORY
+        for path in sorted(pending.glob("*.json")) if pending.is_dir() else ():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                practice = str(data["practice"])
+            except (OSError, ValueError, KeyError):
+                continue
+            if is_practice_number(practice):
+                self._ledger.append(practice, ledger_kinds.EXPORT_UNREGISTERED, self._operator, data)
+                print(f"[REGISTRO] pratica={practice} export non registrato riconciliato id={data.get('export_id')}")
+            path.unlink(missing_ok=True)
+
     # ------------------------------------------------------------------ APIClient-compatible interface
 
     def _register_job_locked(self, job_id: str) -> None:
@@ -486,6 +622,8 @@ class LocalExtractionClient(QtCore.QObject):
             raise ValueError("Contesto di navigazione non valido.")
         if header_signature is not None and not isinstance(header_signature, str):
             raise ValueError("Impronta della testata non valida.")
+        if self._require_operator and self._operator is None:
+            raise RuntimeError("Indica l'operatore prima di acquisire.")
         pixels = encode_pixels(img) if self.has_recovery else None
         stamp = self._capture_stamp(img, page_type, view_from_text) if practice_view and self.workflow.id else None
         with self._writer:
@@ -718,6 +856,7 @@ class LocalExtractionClient(QtCore.QObject):
             self._queue.update_attachability(job, awaiting)
             published.extend(frames)
             self._records[job] = records
+        self._record_acquisitions(job, assigned)
         return True
 
     @staticmethod
@@ -848,7 +987,10 @@ class LocalExtractionClient(QtCore.QObject):
     def session_label(self, job_id: str) -> str:
         """Readable name of a session, e.g. "Sessione 2 · 10:42"."""
         with self._lock:
-            started = self._started.get(job_id)
+            return self._label_locked(job_id)
+
+    def _label_locked(self, job_id: str) -> str:
+        started = self._started.get(job_id)
         if started is None:
             return f"Sessione {job_id[:8]}"
         ordinal, at = started
@@ -863,22 +1005,49 @@ class LocalExtractionClient(QtCore.QObject):
             raise ValueError(f"Il campo {schema_key!r} non è correggibile")
         cleaned = clean_correction(value)
         with self._writer:
+            before = self._displayed_value(job_id, key, schema_key)
             corrections = self.get_corrections(job_id)
             corrections.setdefault(key, {})[schema_key] = cleaned
             self._save_confirmed_edits(job_id, key, schema_key, corrections)
+            self._record_correction(job_id, key, schema_key, before)
         self.practices_updated.emit(job_id)
 
     def clear_correction(self, job_id: str, ndg: str, schema_key: str) -> None:
         """Drop one correction, restoring the extracted value."""
         key = correction_key(ndg)
         with self._writer:
+            before = self._displayed_value(job_id, key or "", schema_key)
             by_ndg = self.get_corrections(job_id)
             fields = by_ndg.get(key or "", {})
             fields.pop(schema_key, None)
             if not fields:
                 by_ndg.pop(key or "", None)
             self._save_confirmed_edits(job_id, key or "", schema_key, by_ndg)
+            self._record_correction(job_id, key or "", schema_key, before)
         self.practices_updated.emit(job_id)
+
+    def _displayed_value(self, job: str, key: str, schema_key: str) -> Any:
+        with self._lock:
+            for record in self._records.get(job, ()):
+                if record.edit_key == key:
+                    return (record.fields.get(schema_key) or {}).get("value")
+        return None
+
+    def _record_correction(self, job: str, key: str, schema_key: str, before: Any) -> None:
+        """A correction of a numbered practice enters its ledger with the value before and after."""
+        if not key.startswith("pef:"):
+            return
+        after = self._displayed_value(job, key, schema_key)
+        practice = key[4:]
+        try:
+            self._ledger.append(practice, ledger_kinds.CORRECTION, self._operator, {
+                "session": job, "session_label": self.session_label(job), "field": schema_key,
+                "before": None if before is None else str(before), "after": None if after is None else str(after),
+            })
+        except Exception as exc:  # noqa: BLE001 - the correction is saved; recovery_error explains the fault
+            print(f"[REGISTRO] correzione non registrata pratica={practice} campo={schema_key} ({type(exc).__name__})")
+            return
+        print(f"[REGISTRO] pratica={practice} correzione campo={schema_key} sessione={self.session_label(job)}")
 
     def _save_confirmed_edits(self, job: str, ndg: str, key: str, corrections: dict) -> None:
         draft = self.get_cell_draft(job)
@@ -969,14 +1138,18 @@ class LocalExtractionClient(QtCore.QObject):
             unresolved = len(self._unresolved.get(job_id, ()))
             exported = self._exported.get(job_id)
             labels = dict(self._column_labels)
-        outdated = bool(records and exported and (
-            exported.removeprefix(_PARTIAL_EXPORT_PREFIX) != _fingerprint(records, labels)
+        loose = _unnumbered(records)
+        fingerprint = _fingerprint(loose, labels)
+        outdated = bool(loose and exported and (
+            exported.removeprefix(_PARTIAL_EXPORT_PREFIX) != fingerprint
             or (exported.startswith(_PARTIAL_EXPORT_PREFIX) and not (pending or unresolved))
         ))
+        outdated = outdated or any(self._practice_outdated(number, require_export=True)
+                                   for number in self.numbered_practices(job_id))
         return ExportStatus(len(records), pending, outdated, unresolved)
 
     def export_coverage(self, job_id: str) -> tuple[PracticeCoverage, ...]:
-        """Preview required views for the numbered practices included in this session's workbook."""
+        """Preview required views for the numbered practices captured in this session."""
         with self._lock:
             snapshot = self._coverage_snapshot_locked(job_id, self._records.get(job_id, ()))
         return self._coverage(*snapshot) if snapshot is not None else ()
@@ -1000,19 +1173,20 @@ class LocalExtractionClient(QtCore.QObject):
         return navigation.mandatory_coverage(numbers)
 
     def export_workbook(self, job_id: str, path: str, *, allow_pending: bool = True) -> int:
-        """Write the session workbook and return its number of practices."""
+        """Write the session workbook of the rows without a practice number and return their count."""
         return self.export_workbook_with_status(job_id, path, allow_pending=allow_pending).written
 
     def export_workbook_with_status(
         self, job_id: str, path: str, *, allow_pending: bool = True,
     ) -> ExportReceipt:
-        """Write the session workbook and report missing readings at snapshot time.
+        """Write the unversioned session workbook: only rows not attributed to a PEF number (ADR 0057).
 
+        A numbered practice is exported by `export_practice()`, one versioned file per practice.
         Exports from one snapshot and remembers *its* fingerprint, so a result that
         lands mid-export keeps the session marked as not exported.
         """
         with self._lock:
-            records = self._records.get(job_id, ())
+            records = _unnumbered(self._records.get(job_id, ()))
             receipt = ExportReceipt(len(records), self._pending_frames_locked(job_id),
                                     len(self._unresolved.get(job_id, ())))
             if not allow_pending and receipt.partial:
@@ -1020,13 +1194,8 @@ class LocalExtractionClient(QtCore.QObject):
                     raise ExportPendingError("Ci sono letture da verificare in Coda. Controllale oppure scegli Esporta parziale.")
                 raise ExportPendingError("Ci sono nuove letture in sospeso. Attendi oppure scegli Esporta parziale.")
             labels = dict(self._column_labels)
-            coverage = self._coverage_snapshot_locked(job_id, records)
-        missing = tuple(item for item in self._coverage(*coverage) if item.missing) if coverage is not None else ()
-        receipt = receipt._replace(missing_views=missing)
         # The workbook itself says it is partial: the file name alone does not travel with its contents.
-        notice = ExportNotice(receipt.pending, receipt.unresolved,
-                              tuple((item.practice_number, item.missing) for item in missing))
-        write_workbook(records, build_columns(labels), path, notice)
+        write_workbook(records, build_columns(labels), path, ExportNotice(receipt.pending, receipt.unresolved))
         if self._export_only:
             return receipt
         fingerprint = _fingerprint(records, labels)
@@ -1044,7 +1213,7 @@ class LocalExtractionClient(QtCore.QObject):
         return receipt
 
     def unexported_jobs(self) -> List[str]:
-        """Sessions whose exportable content differs from their last export."""
+        """Sessions whose loose rows differ from their last export, or with a practice not exported as it is now."""
         with self._lock:
             labels = dict(self._column_labels)
             snapshot = [
@@ -1053,7 +1222,293 @@ class LocalExtractionClient(QtCore.QObject):
             ]
         pending = []
         for job_id, records, exported, unresolved in snapshot:
-            fingerprint = _fingerprint(records, labels)
-            if fingerprint is not None and (fingerprint != exported or unresolved):
+            fingerprint = _fingerprint(_unnumbered(records), labels)
+            loose = fingerprint is not None and (fingerprint != exported.removeprefix(_PARTIAL_EXPORT_PREFIX)
+                                                 if exported else True)
+            loose = loose or bool(fingerprint is not None and unresolved)
+            if loose or any(self._practice_outdated(record.practice_number, require_export=False)
+                            for record in records if record.practice_number):
                 pending.append(job_id)
         return pending
+
+    # ------------------------------------------------------------------ Practices across sessions (ADR 0056, 0057)
+
+    def numbered_practices(self, job_id: str) -> tuple[str, ...]:
+        """PEF numbers with a row in this session, in row order."""
+        with self._lock:
+            return tuple(dict.fromkeys(record.practice_number for record in self._records.get(job_id, ())
+                                       if record.practice_number))
+
+    def unnumbered_count(self, job_id: str) -> int:
+        with self._lock:
+            return len(_unnumbered(self._records.get(job_id, ())))
+
+    def _parts_locked(self, practice: str) -> tuple[list[SessionPart], list[tuple[str, str, str]]]:
+        excluded = self._ledger.excluded_sessions(practice)
+        parts, left_out = [], []
+        for job in sorted(self._records, key=lambda item: self._started.get(item, (0,))[0]):
+            for record in self._records[job]:
+                if record.practice_number != practice:
+                    continue
+                label = self._label_locked(job)
+                if job in excluded:
+                    left_out.append((job, label, excluded[job]))
+                else:
+                    parts.append(SessionPart(job, self._started.get(job, (0,))[0], label, record))
+        return parts, left_out
+
+    def practice_sessions(self, practice: str) -> tuple[tuple[str, str, Optional[str]], ...]:
+        """(session, label, exclusion reason or None) of every session that captured the practice."""
+        with self._lock:
+            parts, excluded = self._parts_locked(practice)
+        rows = [(part.job, part.label, None) for part in parts] + list(excluded)
+        with self._lock:
+            return tuple(sorted(rows, key=lambda row: self._started.get(row[0], (0,))[0]))
+
+    def practice_status(self, practice: str) -> PracticeStatus:
+        """What a complete export of the practice still needs, over all its admitted sessions."""
+        with self._lock:
+            parts, excluded = self._parts_locked(practice)
+            jobs = [part.job for part in parts]
+            pending = sum(1 for job in jobs for owner in self._queue.active_practices(job) if owner in (None, practice))
+            unresolved = sum(1 for job in jobs for view in self._unresolved.get(job, {}).values()
+                             if view is None or view.practice in (None, practice))
+            draft = any((self._drafts.get(job) or {}).get("ndg") == f"pef:{practice}" for job in jobs)
+            snapshots = [snapshot for job in jobs
+                         if (snapshot := self._coverage_snapshot_locked(job, [part.record for part in parts
+                                                                               if part.job == job]))]
+        missing: set[str] | None = None
+        ordered: list[str] = []
+        for _, results, decisions in snapshots:
+            for item in self._coverage((practice,), results, decisions):
+                ordered = ordered or [name for name in item.missing]
+                missing = set(item.missing) if missing is None else missing & set(item.missing)
+        unavailable = self._ledger.unavailable_views(practice)
+        views = tuple(name for name in ordered if missing and name in missing and name not in unavailable)
+        contradictions = merge_sessions(practice, parts)[1] if parts else ()
+        return PracticeStatus(
+            practice, tuple((part.job, part.label) for part in parts), tuple(excluded), pending, unresolved, views,
+            tuple((view, str(entry.data.get("reason") or ""), entry.operator) for view, entry in unavailable.items()),
+            contradictions, draft,
+        )
+
+    def practice_record(self, practice: str) -> Optional[PracticeRecord]:
+        with self._lock:
+            parts, _ = self._parts_locked(practice)
+        return merge_sessions(practice, parts)[0] if parts else None
+
+    def practice_history(self, practice: str) -> tuple[LedgerEntry, ...]:
+        """The practice ledger, oldest first: acquisitions, corrections, decisions, sessions and exports."""
+        return self._ledger.entries(practice)
+
+    def practice_versions(self, practice: str) -> tuple[ledger_kinds.ExportVersion, ...]:
+        return self._ledger.versions(practice)
+
+    def _practice_outdated(self, practice: Optional[str], *, require_export: bool) -> bool:
+        if not practice:
+            return False
+        record = self.practice_record(practice)
+        if record is None or not has_content(record):
+            return False
+        previous = self._ledger.last_written_values(practice)
+        if previous is None:
+            return not require_export
+        return dict(previous) != exported_values(record)
+
+    def _decide(self, practice: str, kind: str, data: dict[str, Any]) -> None:
+        if not is_practice_number(practice):
+            raise ValueError("Numero pratica non valido.")
+        with self._writer:
+            self._ledger.append(practice, kind, self._operator, data)
+        print(f"[REGISTRO] pratica={practice} {kind}")
+        with self._lock:
+            jobs = [job for job, records in self._records.items()
+                    if any(record.practice_number == practice for record in records)]
+        for job in jobs:
+            self.practices_updated.emit(job)
+
+    def exclude_session(self, practice: str, job: str, reason: str) -> None:
+        """Leave a session out of the practice (an NDG that disagrees); `readmit_session()` undoes it."""
+        reason = (reason or "").strip()
+        if not reason:
+            raise ValueError("Indica il motivo dell’esclusione.")
+        if job not in {row[0] for row in self.practice_sessions(practice)}:
+            raise ValueError("La sessione non contiene la pratica.")
+        if job in self._ledger.excluded_sessions(practice):
+            raise ValueError("La sessione è già esclusa.")
+        self._decide(practice, ledger_kinds.SESSION_EXCLUDED,
+                     {"session": job, "session_label": self.session_label(job), "reason": reason})
+
+    def readmit_session(self, practice: str, job: str, reason: str = "") -> None:
+        if job not in self._ledger.excluded_sessions(practice):
+            raise ValueError("La sessione non è esclusa.")
+        self._decide(practice, ledger_kinds.SESSION_READMITTED,
+                     {"session": job, "session_label": self.session_label(job), "reason": (reason or "").strip()})
+
+    def declare_view_unavailable(self, practice: str, view: str, reason: str) -> None:
+        """A mandatory view that the bank application does not show for this practice."""
+        reason = (reason or "").strip()
+        if not reason:
+            raise ValueError("Indica il motivo per cui la vista non è disponibile.")
+        if view not in self.practice_status(practice).missing_views:
+            raise ValueError("La vista non è tra quelle obbligatorie mancanti.")
+        self._decide(practice, ledger_kinds.VIEW_UNAVAILABLE, {"view": view, "reason": reason})
+
+    def _version_stamp(self, practice: str, version: Optional[int], export_id: str, kind: str, at: str,
+                       reason: Optional[str], parts: Sequence[SessionPart], acquisitions: tuple[int, ...],
+                       status: PracticeStatus, values: dict[str, Any]) -> VersionStamp:
+        labels = self.get_column_labels()
+
+        def label(key: str) -> str:
+            return labels.get(key) or CANONICAL_FIELD_DEFINITIONS[key]["display_name"]
+
+        history, changes = [], []
+        previous: Optional[dict] = None
+        for item in self._ledger.versions(practice):
+            current = item.version == version
+            outcome = "questa versione" if current else item.outcome
+            history.append((f"v{item.version}", item.at, item.operator, item.windows_user, item.kind.upper(),
+                            item.reason or "", outcome, ", ".join(item.sessions),
+                            ", ".join(f"g{g}" for g in item.acquisitions), item.export_id))
+            if not item.written:
+                continue
+            for key, before, after in changed_fields(previous, item.values):
+                changes.append((f"v{item.version}", label(key), before, after))
+            previous = dict(item.values)
+        if version is None:
+            for key, before, after in changed_fields(previous, values):
+                changes.append(("non registrato", label(key), before, after))
+        operator = self._operator
+        unavailable = tuple((view, str(entry.data.get("reason") or ""), entry.operator, entry.at)
+                            for view, entry in self._ledger.unavailable_views(practice).items())
+        contradictions = tuple(
+            f"{label(item.field)}: corretto in «{item.corrected}» ({item.corrected_in}), letto «{item.read}» "
+            f"({item.read_in})" for item in status.contradictions)
+        return VersionStamp(
+            practice, version, export_id, self._store.identity if self._store is not None else "", kind,
+            operator.name if operator else "", operator.windows_user if operator else "", at, reason,
+            tuple(part.label for part in parts), acquisitions, tuple(history), tuple(changes), unavailable,
+            tuple((label_, reason_) for _, label_, reason_ in status.excluded), contradictions,
+        )
+
+    def export_practice(
+        self, practice: str, directory: str | Path, *, partial_reason: Optional[str] = None,
+        emergency: bool = False, unregistered: bool = False,
+    ) -> PracticeExportReceipt:
+        """Write `pratica-<N>_v<K>.xlsx` from every admitted session of the practice (ADR 0056, 0057).
+
+        Ordinary export: complete only, otherwise PracticeIncompleteError lists what is missing.
+        `partial_reason` makes a partial version (reason mandatory). `emergency` is the command-line export.
+        The version is started in the ledger before the file is written and confirmed with its SHA-256 after;
+        a version left unconfirmed reads as an unknown outcome. `unregistered` writes a marked file when the
+        archive cannot record it; the export is reconciled at the next start.
+        """
+        if self._require_operator and self._operator is None:
+            raise RuntimeError("Indica l'operatore prima di esportare.")
+        if not is_practice_number(practice):
+            raise ValueError("Numero pratica non valido.")
+        directory = Path(directory)
+        with self._writer:
+            status = self.practice_status(practice)
+            with self._lock:
+                parts, _ = self._parts_locked(practice)
+            if not parts:
+                raise ValueError("Nessuna sessione ammessa contiene la pratica.")
+            record, _ = merge_sessions(practice, parts)
+            if not has_content(record):
+                raise ValueError("Non c'è ancora niente da esportare per questa pratica.")
+            reason = (partial_reason or "").strip() or None
+            if emergency:
+                kind = ledger_kinds.EMERGENCY
+                reason = reason or "Esportazione di emergenza"
+            elif partial_reason is not None:
+                if not reason:
+                    raise ValueError("Indica il motivo dell'export parziale.")
+                kind = ledger_kinds.PARTIAL
+            else:
+                if not status.complete:
+                    raise PracticeIncompleteError(status)
+                kind = ledger_kinds.COMPLETE
+            values = exported_values(record)
+            previous = self._ledger.last_written_values(practice)
+            changed = tuple(key for key, _, _ in changed_fields(previous, values))
+            export_id = uuid.uuid4().hex
+            at = utc_now()
+            jobs = [part.job for part in parts]
+            acquisitions = self._ledger.acquisitions(practice, jobs)
+            version: Optional[int] = None
+            if unregistered:
+                suffix = "emergenza-non-registrata" if emergency else "non-registrato"
+                file_name = f"pratica-{practice}_{suffix}-{export_id[:8]}.xlsx"
+            else:
+                version = self._ledger.next_version(practice)
+                file_name = f"pratica-{practice}_v{version}.xlsx"
+            path = directory / file_name
+            if path.exists():
+                raise FileExistsError(f"Esiste già {path}. L'export non sovrascrive un file.")
+            if version is not None:
+                try:
+                    self._ledger.append(practice, ledger_kinds.EXPORT_STARTED, self._operator, {
+                        "v": version, "export_id": export_id, "export_kind": kind, "file_name": file_name,
+                        "reason": reason, "sessions": [part.label for part in parts], "session_ids": jobs,
+                        "acquisitions": list(acquisitions), "values": values,
+                        "archive": self._store.identity if self._store is not None else "",
+                    })
+                except Exception as exc:
+                    raise LedgerUnavailableError(
+                        "L'archivio non registra l'export. Puoi esportare un file NON REGISTRATO.") from exc
+            stamp = self._version_stamp(practice, version, export_id, kind, at, reason, parts, acquisitions,
+                                        status, values)
+            notice = ExportNotice(status.pending, status.unresolved,
+                                  ((practice, status.missing_views),) if status.missing_views else (),
+                                  reason if kind != ledger_kinds.COMPLETE else None)
+            try:
+                digest = write_workbook([record], build_columns(self.get_column_labels()), str(path), notice, stamp,
+                                        overwrite=False)
+            except BaseException as exc:
+                if version is not None:
+                    try:
+                        self._ledger.append(practice, ledger_kinds.EXPORT_FAILED, self._operator,
+                                            {"v": version, "export_id": export_id, "error": type(exc).__name__})
+                    except Exception:  # noqa: BLE001 - the version stays as an unknown outcome
+                        pass
+                raise
+            confirmed = True
+            if version is not None:
+                try:
+                    self._ledger.append(practice, ledger_kinds.EXPORT_CONFIRMED, self._operator,
+                                        {"v": version, "export_id": export_id, "sha256": digest})
+                except Exception:  # noqa: BLE001 - the history shows the version with an unknown outcome
+                    confirmed = False
+            else:
+                confirmed = False
+                self._leave_unregistered_marker(practice, export_id, file_name, kind, reason, at, digest)
+        print(f"[EXPORT] pratica={practice} versione={'v' + str(version) if version else 'non registrata'} "
+              f"tipo={kind} operatore={self._operator.name if self._operator else '-'} "
+              f"esito={'confermato' if confirmed else 'da riconciliare' if version is None else 'esito ignoto'} "
+              f"campi_cambiati={','.join(changed) or '-'}")
+        return PracticeExportReceipt(str(path), practice, version, export_id, kind, confirmed, changed,
+                                     len(status.contradictions))
+
+    def _leave_unregistered_marker(self, practice: str, export_id: str, file_name: str, kind: str,
+                                   reason: Optional[str], at: str, digest: str) -> None:
+        """A small note, without field values, for the next start to record the export in the ledger."""
+        if self._store is None:
+            return
+        directory = Path(self._store.replica_directory) / UNREGISTERED_DIRECTORY
+        operator = self._operator
+        try:
+            directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+            (directory / f"{export_id}.json").write_text(json.dumps({
+                "practice": practice, "export_id": export_id, "file_name": file_name, "export_kind": kind,
+                "reason": reason, "at": at, "sha256": digest,
+                "exported_by": operator.name if operator else "",
+                "exported_by_windows_user": operator.windows_user if operator else "",
+            }, ensure_ascii=False), encoding="utf-8")
+        except OSError as exc:
+            print(f"[REGISTRO] promemoria dell'export non registrato non scritto ({type(exc).__name__})")
+
+
+def _unnumbered(records: Sequence[PracticeRecord]) -> tuple[PracticeRecord, ...]:
+    """Rows not attributed to a PEF number keep the unversioned session export (ADR 0057)."""
+    return tuple(record for record in records if not record.practice_number)

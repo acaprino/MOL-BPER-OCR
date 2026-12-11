@@ -469,15 +469,17 @@ def test_complete_export_recovers_after_a_verified_retry_of_the_same_view(tmp_pa
         read("notes", 0, "detail")
         read("notes", 42, "selection")
         read("header", 31, "selection")
-        output = str(tmp_path / "complete.xlsx")
-        with pytest.raises(lec.ExportPendingError):
-            client.export_workbook(job, output, allow_pending=False)
+        assert client.practice_status("31").unresolved == 1
 
         read("notes", 31, "detail")
 
-        assert client.export_workbook(job, output, allow_pending=False) == 2
+        assert client.practice_status("31").unresolved == 0
+        # The synthetic pages are not catalog views, so the mandatory views stay missing: partial versions.
+        receipt = client.export_practice("31", tmp_path, partial_reason="Viste sintetiche")
+        client.export_practice("42", tmp_path, partial_reason="Viste sintetiche")
         assert not client.unexported_jobs()
-        assert _cell(output, "note_della_richiesta").value == "Nota recuperata"
+        assert Path(receipt.path).name == "pratica-31_v1.xlsx"
+        assert _cell(receipt.path, "note_della_richiesta").value == "Nota recuperata"
     finally:
         client.shutdown()
 

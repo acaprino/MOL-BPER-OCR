@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 from PyQt6 import QtCore, QtWidgets
 
 from capture_navigation import PracticeCoverage
-from local_extraction_client import ExportPendingError, ExportReceipt, ExportStatus, LocalExtractionClient
+from local_extraction_client import (
+    ExportPendingError, ExportReceipt, ExportStatus, LedgerUnavailableError, LocalExtractionClient,
+    PracticeExportReceipt, PracticeIncompleteError,
+)
+from .practice_dialogs import LOOSE_ROWS, PracticeExportDialog
 from .widgets import default_export_name
 
 
@@ -25,6 +30,11 @@ class WorkbookExport(QtCore.QObject):
         self._pending_edits = False
         self._edit_failed = False
         self._selected: tuple[str, bool] | None = None
+        # (practice, directory, partial reason, unregistered) of the practice export waiting to start.
+        self._practice_request: tuple[str, str, str | None, bool] | None = None
+        self._last_directory = ""
+        # Replaced in tests; returns the dialog after exec().
+        self.practice_dialog: Callable[..., PracticeExportDialog] = self._run_practice_dialog
         self._completed.connect(self._finish, QtCore.Qt.ConnectionType.QueuedConnection)
         client.frame_queued.connect(self._on_session_activity)
         client.frame_finished.connect(self._on_session_activity)
@@ -103,8 +113,16 @@ class WorkbookExport(QtCore.QObject):
         box.exec()
         return box.clickedButton() is proceed
 
+    @staticmethod
+    def _run_practice_dialog(client: LocalExtractionClient, job: str, owner: QtWidgets.QWidget,
+                             preferred: str | None) -> PracticeExportDialog:
+        dialog = PracticeExportDialog(client, job, owner, preferred)
+        dialog.exec()
+        return dialog
+
     def start(self, owner: QtWidgets.QWidget, job_id: str | None,
-              log: Callable[[str], None] | None = None) -> None:
+              log: Callable[[str], None] | None = None, preferred_practice: str | None = None) -> None:
+        """Numbered practices: one versioned Excel per practice. Loose rows: the session Excel (ADR 0057)."""
         if self.busy or self._pending_edits:
             return
         if not job_id or not (status := self._client.export_status(job_id)).practices:
@@ -113,16 +131,24 @@ class WorkbookExport(QtCore.QObject):
                 "Non c'è ancora niente da esportare. Avvia la cattura e attendi almeno un'estrazione.",
             )
             return
+        if self._client.numbered_practices(job_id):
+            choice = self.practice_dialog(self._client, job_id, owner, preferred_practice).choice
+            if choice is None:
+                return
+            target, reason = choice
+            if target != LOOSE_ROWS:
+                self._start_practice(owner, job_id, target, reason, log)
+                return
         self._owner, self._job_id, self._log = owner, job_id, log
         self._edit_failed = False
         self.changed.emit("")
         try:
             scope = self._scope(job_id, status)
-            coverage = tuple(item for item in self._client.export_coverage(job_id) if item.missing)
-            if (status.incomplete or coverage) and not self._confirm_export(owner, scope, status, coverage):
+            coverage: tuple[PracticeCoverage, ...] = ()
+            if status.incomplete and not self._confirm_export(owner, scope, status, coverage):
                 self._release(False)
                 return
-            proposed = default_export_name(partial=status.incomplete or bool(coverage))
+            proposed = default_export_name(partial=status.incomplete)
             path, _ = QtWidgets.QFileDialog.getSaveFileName(owner, scope, proposed, "File Excel (*.xlsx)")
             if not path:
                 self._release(False)
@@ -133,8 +159,32 @@ class WorkbookExport(QtCore.QObject):
         except Exception as exc:
             self._finish("", None, exc)
 
+    def _start_practice(self, owner: QtWidgets.QWidget, job_id: str, practice: str, reason: str | None,
+                        log: Callable[[str], None] | None) -> None:
+        directory = QtWidgets.QFileDialog.getExistingDirectory(
+            owner, f"Cartella per l'Excel della pratica {practice}", self._last_directory)
+        if not directory:
+            return
+        self._last_directory = directory
+        self._owner, self._job_id, self._log = owner, job_id, log
+        self._edit_failed = False
+        self.changed.emit("")
+        self._practice_request = practice, directory, reason, False
+        self._start_selected()
+
     def _start_selected(self) -> None:
         job_id = self._job_id
+        if self._practice_request is not None and not self._pending_edits and job_id is not None:
+            request, self._practice_request = self._practice_request, None
+            if self._edit_failed:
+                self._finish(request[1], None, RuntimeError("La modifica della cella non è stata salvata. "
+                                                            "Verifica i dati prima di ripetere l'esportazione."))
+                return
+            try:
+                QtCore.QThreadPool.globalInstance().start(lambda: self._save_practice(*request))
+            except Exception as exc:
+                self._finish(request[1], None, exc)
+            return
         if self._selected is None or self._pending_edits or job_id is None:
             return
         path, allow_pending = self._selected
@@ -156,8 +206,59 @@ class WorkbookExport(QtCore.QObject):
         else:
             self._completed.emit(path, receipt, None)
 
+    def _save_practice(self, practice: str, directory: str, reason: str | None, unregistered: bool) -> None:
+        try:
+            receipt = self._client.export_practice(practice, directory, partial_reason=reason,
+                                                   unregistered=unregistered)
+        except Exception as exc:
+            error = exc
+            if isinstance(exc, LedgerUnavailableError):
+                error = _Unregistered(practice, directory, reason, exc)
+            self._completed.emit(directory, None, error)
+        else:
+            self._completed.emit(receipt.path, receipt, None)
+
+    def _report_practice(self, receipt: PracticeExportReceipt) -> None:
+        name = Path(receipt.path).name
+        if receipt.registered:
+            title = "Excel parziale salvato" if receipt.kind != "completo" else "Excel salvato"
+            text = f"Pratica {receipt.practice} · versione v{receipt.version} salvata in\n{receipt.path}"
+            if not receipt.confirmed:
+                text += ("\n\nIl file è stato scritto ma l'archivio non ne ha registrato la conferma: "
+                         "lo storico mostrerà l'esito come ignoto.")
+        else:
+            title = "Excel NON REGISTRATO salvato"
+            text = (f"Pratica {receipt.practice} · {name}\n\nL'archivio non ha registrato l'export. "
+                    "Il file è marcato e verrà riconciliato al prossimo avvio.")
+        changed = len(receipt.changed)
+        text += f"\n\nCampi cambiati rispetto alla versione precedente: {changed}."
+        if receipt.contradictions:
+            text += "\nAlcune letture recenti contraddicono correzioni precedenti: controlla il foglio «Versioni»."
+        if self._log:
+            self._log(f"Excel della pratica {receipt.practice} salvato: {name}")
+        QtWidgets.QMessageBox.information(self._owner, title, text)
+
     @QtCore.pyqtSlot(str, object, object)
-    def _finish(self, path: str, receipt: ExportReceipt | None, error: Exception | None) -> None:
+    def _finish(self, path: str, receipt: object, error: Exception | None) -> None:
+        if isinstance(error, _Unregistered):
+            answer = QtWidgets.QMessageBox.question(
+                self._owner, "Archivio non disponibile",
+                "L'archivio non registra l'export e nessun file è stato scritto.\n\n"
+                "Vuoi salvare comunque un Excel marcato NON REGISTRATO? Verrà riconciliato al riavvio.",
+            )
+            if answer == QtWidgets.QMessageBox.StandardButton.Yes:
+                self._practice_request = error.practice, error.directory, error.reason, True
+                self._start_selected()
+                return
+            self._release(False)
+            return
+        if isinstance(receipt, PracticeExportReceipt) or (error is not None and self._practice_failure(error)):
+            try:
+                if isinstance(receipt, PracticeExportReceipt):
+                    self._report_practice(receipt)
+            finally:
+                self._release(error is None)
+            return
         try:
             if isinstance(error, ExportPendingError):
                 QtWidgets.QMessageBox.warning(self._owner, "Verifica letture", str(error))
@@ -187,9 +288,28 @@ class WorkbookExport(QtCore.QObject):
         finally:
             self._release(error is None)
 
+    def _practice_failure(self, error: Exception) -> bool:
+        """Show a practice export refusal; True when it was one."""
+        if isinstance(error, PracticeIncompleteError):
+            QtWidgets.QMessageBox.warning(self._owner, "Pratica incompleta", str(error))
+            return True
+        if isinstance(error, FileExistsError):
+            QtWidgets.QMessageBox.warning(self._owner, "File già presente",
+                                          f"{error}\n\nScegli un'altra cartella: l'export non sovrascrive un file.")
+            return True
+        return False
+
     def _release(self, success: bool) -> None:
         self._owner = None
         self._job_id = None
         self._log = None
         self.changed.emit("")
         self.settled.emit(success)
+
+
+class _Unregistered(Exception):
+    """The ledger refused the export: the GUI may offer the marked, unregistered file."""
+
+    def __init__(self, practice: str, directory: str, reason: str | None, cause: Exception) -> None:
+        super().__init__(str(cause))
+        self.practice, self.directory, self.reason = practice, directory, reason

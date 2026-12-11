@@ -361,8 +361,10 @@ downstream effects.
     - **Operator corrections are a durable overlay.** `consolidate(results, corrections)`
       applies edits keyed by `pef:<practice number>` (legacy records use the normalized NDG) after the frame merge (the operator wins and a later
       frame cannot undo it; `pick_best()` stays the frame-merge rule, applied per subject for the subject rows). `LocalExtractionClient`
-      owns them, the shared column labels and `export_workbook()`, the single export path of both
-      tabs. The NDG and records without one are not correctable. The GUI commits accepted captures, results, edits, drafts and navigation decisions to an encrypted local recovery store with a transactional replica. Successful extraction replaces the saved pixels. Resume pending slots with their original sequence numbers. See [ADR 0039](docs/adr/0039-recupero-sessioni.md).
+      owns them, the shared column labels and the two export paths of both tabs: `export_practice()`
+      writes one versioned `pratica-<N>_v<K>.xlsx` per numbered practice from all its admitted sessions
+      (per view the latest session wins, `practice_export.py`), and `export_workbook()` keeps the
+      unversioned session workbook only for rows without a practice number (ADR 0057). The NDG and records without one are not correctable. The GUI commits accepted captures, results, edits, drafts and navigation decisions to an encrypted local recovery store with a transactional replica. Successful extraction replaces the saved pixels. Resume pending slots with their original sequence numbers. See [ADR 0039](docs/adr/0039-recupero-sessioni.md).
     - **`normalize_ndg()` is not `norm_number_str()`.** The latter is a *quantity* normalizer: it
       turns `12.345` into `12.35` (splitting one practice across two rows) and `12345/A` into
       `12345.00` (merging two distinct practices). An NDG is an identifier.
@@ -511,6 +513,14 @@ Called out individually, because the filename alone does not tell you:
   `validate_offline_models()` integrity gate (ADR 0041).
 - `env_key.py` -- stdlib-only `.env` key helper (legacy utility, no longer called by the offline
   edge-agent bootstrap or `build_exe.bat`).
+- `practice_ledger.py` -- append-only, hash-chained ledger per PEF practice in the recovery store
+  (`ledger/<practice>/<position>`, written only by `RecoveryStore.insert()`; `put()`/`delete()` refuse
+  those keys): acquisitions `gN`, corrections before/after, view and session decisions, restores and
+  two-phase exports `vN`. Numbers are never reused (ADR 0056). Older builds refuse an archive with these keys.
+- `operator_identity.py` / `operator_dialog.py` -- the operator declared at every start and before every
+  capture, never reused automatically; `operator_dialog.py` is top-level like `theme.py` because
+  `edge_agent.main()` shows it before importing `ui.main_window` (ADR 0057). `edge-agent.log` may name the
+  operator, practice, versions and changed field names, never field values or free-text reasons.
 - `error_report.py` -- stdlib-only `install_excepthook()`: an exception that escapes a Qt slot is
   logged and shown. The recovery store also protects accepted work if the process terminates. Installed first thing in `main()`.
 - `bootstrap.py` -- `run_preflight()` creates/loads the local `.env` and verifies offline model

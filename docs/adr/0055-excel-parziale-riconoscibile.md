@@ -1,6 +1,6 @@
 # 0055 — Un Excel parziale lo dichiara al proprio interno
 
-- **Stato:** Accettato
+- **Stato:** Sostituito da [0057](0057-operatore-ed-export-per-pratica.md). Il foglio **Stato export** resta, ma l’export parziale di una pratica numerata richiede un motivo ed è una versione numerata; l’Excel per sessione vale solo per le righe senza numero pratica.
 - **Data della decisione:** 2026-12-11
 - **Interessa:** `src/edge-agent/excel_export.py`, `src/edge-agent/local_extraction_client.py`, `src/edge-agent/ui/workbook_export.py`, `src/edge-agent/ui/widgets.py`, `src/edge-agent/recovery_export.py`
 - **Test:** `tests/test_local_extraction_client.py`, `tests/test_workbook_export_coverage.py`, `tests/test_recovery_export.py`

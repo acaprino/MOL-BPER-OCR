@@ -157,12 +157,13 @@ def check_recovered_exclusion(session: _Session, first: int) -> None:
     assert client.get_results(job)[first]["fields"][NOTE_FIELD]["value"] == UNVERIFIED_NOTE
 
 
-@then("l'Excel ordinario contiene soltanto la nota verificata")
+@then("l'Excel della pratica contiene soltanto la nota verificata")
 def check_export_after_restart(session: _Session, tmp_path: Path) -> None:
-    path = tmp_path / "verified.xlsx"
-    receipt = session.client.export_workbook_with_status(session.job, str(path), allow_pending=False)
-    assert receipt.written == 1
-    assert not receipt.partial
+    status = session.client.practice_status(PRACTICE_NUMBER)
+    assert (status.pending, status.unresolved) == (0, 0)
+    # Mandatory views are still missing in this scenario, so the version is partial with a reason (ADR 0057).
+    receipt = session.client.export_practice(PRACTICE_NUMBER, tmp_path, partial_reason="Viste ancora da acquisire")
+    path = Path(receipt.path)
     workbook = load_workbook(path, read_only=True)
     try:
         values = {value for row in workbook.active.values for value in row}

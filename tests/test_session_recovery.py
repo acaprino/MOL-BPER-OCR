@@ -19,6 +19,7 @@ from PyQt6.QtCore import QCoreApplication
 
 os.environ.setdefault("LLM_API_KEY", "offline-test")
 from local_extraction_client import LocalExtractionClient
+from operator_identity import Operator
 from extraction_service import ImageReader
 
 
@@ -171,11 +172,15 @@ def test_replay_keeps_late_results_with_the_selected_practice(
         resumed.set_cell_draft("p1", "pef:31", "tipo", "Bozza A")
     finally:
         resumed.shutdown()
-    offline = LocalExtractionClient(export_only=True, recovery_dir=directory)
+    offline = LocalExtractionClient(export_only=True, recovery_dir=directory,
+                                    operator=Operator("Anna Bianchi", "BANCA\\abianchi"))
     try:
         assert offline.get_cell_draft("p1")["ndg"] == "pef:31"
         assert [row.fields["tipo"]["value"] for row in offline.get_practices("p1")] == [None, "Corretto B"]
-        assert offline.export_workbook("p1", str(tmp_path / "pratiche.xlsx")) == 2
+        # Numbered practices leave the session workbook: each has its own versioned file (ADR 0057).
+        assert offline.export_workbook("p1", str(tmp_path / "pratiche.xlsx")) == 0
+        receipt = offline.export_practice("42", tmp_path, emergency=True)
+        assert (receipt.version, receipt.confirmed) == (1, True)
     finally:
         offline.shutdown()
 

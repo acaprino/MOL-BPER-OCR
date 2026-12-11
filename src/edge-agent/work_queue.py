@@ -108,5 +108,9 @@ class WorkQueue:
             self._finished[key] = replace(row, attachable=attachable)
             self.revision += 1
 
+    def active_practices(self, job: str) -> list[str | None]:
+        """The practice of each slot of the session not published yet (None while unattributed)."""
+        return [row.practice for (owner, _), row in self._active.items() if owner == job]
+
     def rows(self) -> tuple[QueueRow, ...]:
         return (*self._active.values(), *reversed(self._finished.values()))

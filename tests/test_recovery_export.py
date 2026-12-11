@@ -15,7 +15,10 @@ from openpyxl import load_workbook
 from PIL import Image
 
 from local_extraction_client import LocalExtractionClient
+from operator_identity import Operator
 from recovery_store import RecoveryStore
+
+OPERATOR = Operator("Anna Bianchi", "BANCA\\abianchi")
 
 
 class _OfflineExtraction:
@@ -57,7 +60,8 @@ def test_offline_export_keeps_the_ordered_prefix_and_leaves_the_session_recovera
            "LLM_MODEL": "provider-unavailable", "PYTHON_DOTENV_DISABLED": "1",
            "LLM_API_KEY": "", "OPENAI_API_KEY": "", "GEMINI_API_KEY": "", "GOOGLE_API_KEY": "",
            "QT_QPA_PLATFORM": "absent-on-purpose"}
-    run = subprocess.run([sys.executable, str(entry), "--recovery-export", str(destination)],
+    run = subprocess.run([sys.executable, str(entry), "--recovery-export", str(destination),
+                          "--operatore", "Anna  Bianchi"],
                          env=env, capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr
     books = list(destination.glob("*.xlsx"))
@@ -82,7 +86,7 @@ def test_offline_export_refuses_an_existing_destination(tmp_path: Path) -> None:
     workbook = destination / "sessione-001.xlsx"
     workbook.write_bytes(b"operator workbook")
     with pytest.raises(FileExistsError):
-        export_recovery(tmp_path / "absent", destination)
+        export_recovery(tmp_path / "absent", destination, OPERATOR)
     assert workbook.read_bytes() == b"operator workbook"
 
 
@@ -113,10 +117,12 @@ def test_offline_export_reports_a_reading_that_could_not_be_assigned(
     finally:
         client.shutdown()
 
-    export_recovery(source, destination)
+    export_recovery(source, destination, OPERATOR)
 
-    assert (destination / "sessione-001-PARZIALE.xlsx").is_file()
+    # The numbered practice has its own versioned workbook; no row is left for a session workbook.
+    assert sorted(path.name for path in destination.glob("*.xlsx")) == ["pratica-31_v1.xlsx"]
     report = (destination / "riepilogo.txt").read_text(encoding="utf-8-sig")
+    assert "Pratica 31 — PARZIALE" in report
     assert "Fotogrammi da elaborare: nessuno" in report
     assert "Letture da verificare: 1" in report
 
@@ -147,13 +153,15 @@ def test_offline_export_marks_a_practice_missing_mandatory_views_as_partial(
     finally:
         client.shutdown()
 
-    export_recovery(source, destination)
+    export_recovery(source, destination, OPERATOR)
 
-    assert (destination / "sessione-001-PARZIALE.xlsx").is_file()
+    workbook = destination / "pratica-31_v1.xlsx"
     report = (destination / "riepilogo.txt").read_text(encoding="utf-8-sig")
-    assert "PARZIALE" in report and "COMPLETA" not in report
-    assert "Pratica 31 · viste obbligatorie da acquisire: " in report
-    assert "Note da Richiesta" in report
+    assert "Pratica 31 — PARZIALE" in report
+    assert "Vista obbligatoria da acquisire: Note da Richiesta." in report
+    with closing(load_workbook(workbook, read_only=True)) as book:
+        assert book.sheetnames == ["Dati Estratti", "Stato export", "Versioni"]
+        assert "PARZIALE" in book.properties.keywords and "EMERGENZA" in book.properties.keywords
 
 
 def test_offline_export_refuses_a_missing_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -162,5 +170,15 @@ def test_offline_export_refuses_a_missing_source(tmp_path: Path, monkeypatch: py
     monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(tmp_path / "backup"))
     directory = tmp_path / "absent"
     with pytest.raises(OSError):
-        export_recovery(directory, tmp_path / "export")
+        export_recovery(directory, tmp_path / "export", OPERATOR)
     assert not directory.exists()
+
+
+def test_offline_export_needs_a_declared_operator(tmp_path: Path) -> None:
+    entry = Path(__file__).resolve().parents[1] / "src" / "edge-agent" / "edge_agent.py"
+    env = {**os.environ, "EDGE_AGENT_RECOVERY_DIR": str(tmp_path / "source"), "QT_QPA_PLATFORM": "absent-on-purpose"}
+    run = subprocess.run([sys.executable, str(entry), "--recovery-export", str(tmp_path / "output")],
+                         env=env, capture_output=True, text=True, timeout=60)
+    assert run.returncode == 2
+    assert "--operatore" in run.stderr
+    assert not (tmp_path / "output").exists()

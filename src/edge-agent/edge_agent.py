@@ -70,13 +70,15 @@ def _recovery_command(args: list[str]) -> int:
 
             restore_snapshot(Path(args[1]), Path(args[2]))
             print(f"Sessioni ripristinate in {args[2]}", flush=True)
-        elif args[0] == "--recovery-export" and len(args) == 2:
+        elif args[0] == "--recovery-export" and len(args) == 4 and args[2] == "--operatore":
+            from operator_identity import operator_from_text
             from recovery_export import export_recovery
 
-            export_recovery(app_paths.recovery_dir(), Path(args[1]))
+            # The emergency export is versioned too, so it needs a declared operator (ADR 0057).
+            export_recovery(app_paths.recovery_dir(), Path(args[1]), operator_from_text(args[3]))
         else:
             print("Uso: --recovery-snapshot | --recovery-restore COPIA CARTELLA_NUOVA "
-                  "| --recovery-export CARTELLA_NUOVA", file=sys.stderr)
+                  '| --recovery-export CARTELLA_NUOVA --operatore "Nome Cognome"', file=sys.stderr)
             return 2
     except Exception as exc:
         print(f"Operazione di recupero non riuscita. {exc}", file=sys.stderr, flush=True)
@@ -144,8 +146,16 @@ def main() -> int:
             )
             return 1
 
+        # The operator is asked at every start, also with --tray --autostart (ADR 0057).
+        from operator_dialog import ask_operator
+
+        operator = ask_operator(None)
+        if operator is None:
+            return 0
+
         try:
-            window = MainWindow(config, show_debug=options.show_debug)
+            window = MainWindow(config, show_debug=options.show_debug, operator=operator,
+                                operator_prompt=ask_operator)
         except OSError as exc:
             print(f"[RECOVERY] {exc}", file=sys.stderr)
             QtWidgets.QMessageBox.critical(
@@ -163,7 +173,7 @@ def main() -> int:
             )
             return 1
 
-        guard.activation_requested.connect(window.restore_from_tray)
+        guard.activation_requested.connect(window.reconfirm_operator)
         error_report.set_presenter(window.report_unexpected_error)
         app.commitDataRequest.connect(window.handle_session_commit)
         app.aboutToQuit.connect(window.prepare_shutdown)
