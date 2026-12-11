@@ -4,6 +4,7 @@
 
 | Obiettivo | Documento |
 |---|---|
+| Usare l'Edge Agent, la GUI Tkinter e la CLI con quickstart, screenshot, tutorial ed esempi | [Manuale utente](manuale-utente.md) |
 | Capire PEF 3.0 e PEF 2.0, i tipi di pratica e le varianti, e raccogliere i 45 campi | [Guida a PEF: realtà di interesse e uso](guida-pef.md) · [Confronto con la registrazione del 26/11/2026](registrazione-pef-2026-11-26.md) |
 | Capire prossima vista, ritorni, errori e viste mancanti per pratica | [Navigazione dell’edge-agent](navigazione-edge.md) |
 | Riprendere una sessione, una bozza o una copia di sicurezza | [Recupero dopo un arresto](recupero-sessioni.md) |

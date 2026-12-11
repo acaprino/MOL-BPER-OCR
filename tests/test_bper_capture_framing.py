@@ -1,5 +1,6 @@
 """The BPER worker must hand a window-framed image to routing and extraction."""
 
+from pathlib import Path
 from typing import Any, Dict
 from types import SimpleNamespace
 
@@ -489,3 +490,405 @@ def test_partial_window_is_recognized_without_acquiring_until_uncovered(monkeypa
 
     assert len(ingested) == 1
     assert ingested[0]["page_type"] == worker.registry.resolve("screen 1").name
+
+
+# ------------------------------------ reuse of locate_window verdict and digest
+
+class _CountingPrototypeClassifier:
+    """Real locate_window() from BPERPagePrototypeClassifier over deterministic verdicts."""
+
+    from page_classifier import BPERPagePrototypeClassifier as _Base
+
+    locate_window = _Base.locate_window
+
+    def __init__(
+        self,
+        verdicts_by_size: dict[tuple[int, int], Any],
+        *,
+        sweep_box: tuple[int, int, int, int] | None = None,
+        aligned_verdict: Any = None,
+    ) -> None:
+        self._disabled = False
+        self.model = object()
+        self._patch_detector = object()
+        self._os_viewport = None
+        self._verdicts_by_size = verdicts_by_size
+        self._sweep_box = sweep_box
+        self._aligned_verdict = aligned_verdict
+        self.classify_calls: list[tuple[int, int]] = []
+        self.aligned_calls: list[tuple[tuple[int, int], tuple[str, ...]]] = []
+
+    def classify_detailed(self, image: Image.Image) -> Any:
+        self.classify_calls.append(image.size)
+        return self._verdicts_by_size[image.size]
+
+    def _sweep_content_box(self, _image: Image.Image) -> tuple[float, tuple[int, int, int, int]] | None:
+        if self._sweep_box is None:
+            return None
+        return (0.85, self._sweep_box)
+
+    def classify_detailed_aligned(self, image: Image.Image, clipped_sides: tuple[str, ...] = ()) -> Any:
+        if not clipped_sides:
+            return self.classify_detailed(image)
+        self.aligned_calls.append((image.size, clipped_sides))
+        return self._aligned_verdict if self._aligned_verdict is not None else self._verdicts_by_size[image.size]
+
+
+def test_capture_once_reuses_direct_os_window_verdict_without_reclassifying(monkeypatch) -> None:
+    from frame_normalize import CaptureWindow
+    from llm_router import MLPageRouter
+    from page_classifier import Classification
+
+    chrome_rect = (100, 50, 1100, 850)
+    chrome = CaptureWindow(42, 9999, "Nuova PEF 3.0", chrome_rect, "Chrome_WidgetWin_1")
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: chrome)
+
+    verdict = Classification(
+        label="screen 4", score=0.88, margin=0.31, runner_up="screen 5", rejected_by=None, reject_margin=0.42
+    )
+    clf = _CountingPrototypeClassifier({(1000, 800): verdict}, sweep_box=None)
+    worker = _tracking_worker(_maximized_app(), window_filter="")
+    worker._load_registry()
+    worker.router = MLPageRouter(Path("unused"), classifier=clf)
+    worker._router_ready = True
+
+    states: list[dict[str, Any]] = []
+    worker.navigation_changed.connect(lambda _job, state: states.append(state))
+
+    worker._capture_once()
+
+    assert clf.classify_calls == [(1000, 800)]
+    assert states[-1]["current_page"] == worker.registry.resolve("screen 4").name
+    assert states[-1]["route_result"].margin == 0.31
+    assert states[-1]["route_result"].runner_up == "screen 5"
+
+
+def test_capture_once_reuses_localized_rejection_reason_without_reclassifying(monkeypatch) -> None:
+    from frame_normalize import CaptureWindow
+    from llm_router import MLPageRouter
+    from page_classifier import Classification
+
+    vdi = CaptureWindow(77, 4444, "Remote Desktop", (0, 0, MONITOR["width"], MONITOR["height"]), "TscShellContainerClass")
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: vdi)
+
+    outer_uncertain = Classification(
+        label=None, score=0.32, margin=0.04, runner_up="screen 1", rejected_by=None, reject_margin=0.02
+    )
+    inner_rejected = Classification(
+        label=None,
+        score=0.42,
+        margin=0.12,
+        runner_up="screen 1",
+        rejected_by="SCARTO-altro-applicativo",
+        reject_margin=-0.15,
+    )
+    sweep_box = (
+        WINDOW_AT[0] + 30,
+        WINDOW_AT[1] + 30,
+        WINDOW_AT[0] + WINDOW_SIZE[0] - 30,
+        WINDOW_AT[1] + WINDOW_SIZE[1] - 30,
+    )
+    clf = _CountingPrototypeClassifier(
+        {(MONITOR["width"], MONITOR["height"]): outer_uncertain, WINDOW_SIZE: inner_rejected},
+        sweep_box=sweep_box,
+    )
+    worker = _tracking_worker(_busy_frame_with_window(WINDOW_AT), window_filter="")
+    worker._load_registry()
+    worker.router = MLPageRouter(Path("unused"), classifier=clf)
+    worker._router_ready = True
+
+    states: list[dict[str, Any]] = []
+    worker.navigation_changed.connect(lambda _job, state: states.append(state))
+
+    worker._capture_once()
+
+    assert clf.classify_calls.count(WINDOW_SIZE) == 1
+    assert states[-1]["status"] == "paused"
+
+
+def test_capture_once_reclassifies_when_final_crop_clamps_located_rect(monkeypatch) -> None:
+    from page_classifier import Classification, WindowLocation
+
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+
+    out_of_bounds_rect = (-20, WINDOW_AT[1], WINDOW_SIZE[0] - 20, WINDOW_AT[1] + WINDOW_SIZE[1])
+    stale_verdict = Classification("screen 4", 0.91, 0.30, "screen 5", None, 0.40)
+
+    class _ClampedRouter:
+        def __init__(self) -> None:
+            self.route_sizes: list[tuple[int, int]] = []
+
+        def locate_window(self, _img: Image.Image, *, within_os_window: bool = False) -> WindowLocation:
+            return WindowLocation(
+                rect=out_of_bounds_rect,
+                page="screen 4",
+                score=0.91,
+                sweep_score=0.80,
+                reason="localized",
+                verdict=stale_verdict,
+                verdict_clipped_sides=(),
+            )
+
+        def route(self, img: Image.Image) -> Any:
+            self.route_sizes.append(img.size)
+            return SimpleNamespace(page_type="screen 1", confidence=0.86, fields={}, reason=None)
+
+    router = _ClampedRouter()
+    worker = _tracking_worker(_busy_frame_with_window((0, WINDOW_AT[1])), window_filter="")
+    worker._load_registry()
+    worker.router = router
+    worker._router_ready = True
+
+    worker._capture_once()
+
+    assert router.route_sizes == [(WINDOW_SIZE[0] - 20, WINDOW_SIZE[1])]
+
+
+def test_capture_once_reclassifies_when_clipped_sides_differ_from_verdict(monkeypatch) -> None:
+    from page_classifier import Classification, WindowLocation
+
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    clock = SimpleNamespace(now=1000.0)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.time.time", lambda: clock.now)
+    partial_rect = (0, WINDOW_AT[1], WINDOW_SIZE[0] - 80, WINDOW_AT[1] + WINDOW_SIZE[1])
+    aligned = Classification("screen 1", 0.89, 0.25, "screen 2", None, 0.30)
+    unaligned = Classification("screen 4", 0.75, 0.11, "screen 5", None, 0.14)
+
+    class _PartialRevalidatingRouter:
+        def __init__(self) -> None:
+            self.verify_calls = 0
+            self.aligned_calls = 0
+
+        def locate_window(self, _img: Image.Image, *, within_os_window: bool = False) -> WindowLocation:
+            return WindowLocation(
+                rect=partial_rect,
+                page="screen 1",
+                score=0.89,
+                sweep_score=0.82,
+                reason="localized",
+                partial=True,
+                clipped_sides=("left",),
+                verdict=aligned,
+                verdict_clipped_sides=("left",),
+            )
+
+        def verify_window(self, _img: Image.Image) -> Classification:
+            self.verify_calls += 1
+            return unaligned
+
+        def route_aligned(self, _img: Image.Image, clipped_sides: tuple[str, ...]) -> Any:
+            assert clipped_sides == ("left",)
+            self.aligned_calls += 1
+            return SimpleNamespace(page_type="screen 1", confidence=0.90, fields={}, reason=None)
+
+        def route(self, _img: Image.Image) -> Any:
+            raise AssertionError("unaligned route must not run on a clipped window")
+
+    router = _PartialRevalidatingRouter()
+    # Paste at x=-80 so the window's true right edge sits at partial_rect[2] and edges_hold() is True.
+    worker = _tracking_worker(_busy_frame_with_window((-80, WINDOW_AT[1])), window_filter="")
+    worker._load_registry()
+    worker.router = router
+    worker._router_ready = True
+
+    worker._capture_once()
+    assert router.aligned_calls == 0
+
+    # Inner pixels change while the clipped window edges stay in place: verify_window runs unaligned,
+    # so _detect_page must re-run route_aligned("left") instead of reusing the unaligned verdict.
+    clock.now += 2.0
+    worker._mss_ctx = _FakeMss(_busy_frame_with_window((-80, WINDOW_AT[1]), fill=(240, 245, 252)))
+    worker._capture_once()
+
+    assert router.verify_calls == 1
+    assert router.aligned_calls == 1
+
+
+def test_capture_once_hashes_located_window_pixels_only_once(monkeypatch) -> None:
+    import hashlib as _hashlib
+    from page_classifier import Classification, WindowLocation
+
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    frame = _busy_frame_with_window(WINDOW_AT)
+    expected_crop_bytes = frame.crop(rect).tobytes()
+    real_blake2b = _hashlib.blake2b
+    crop_hashes = 0
+
+    def counting_blake2b(data: bytes = b"", *args: Any, **kwargs: Any) -> Any:
+        nonlocal crop_hashes
+        if data == expected_crop_bytes:
+            crop_hashes += 1
+        return real_blake2b(data, *args, **kwargs)
+
+    monkeypatch.setattr("workers.capture.bper_capture_worker.hashlib.blake2b", counting_blake2b)
+
+    verdict = Classification("screen 1", 0.91, 0.28, "screen 2", None, 0.35)
+
+    class _SinglePassRouter:
+        def locate_window(self, _img: Image.Image, *, within_os_window: bool = False) -> WindowLocation:
+            return WindowLocation(
+                rect=rect,
+                page="screen 1",
+                score=0.91,
+                sweep_score=0.84,
+                reason="localized",
+                verdict=verdict,
+                verdict_clipped_sides=(),
+            )
+
+        def route(self, _img: Image.Image) -> Any:
+            return SimpleNamespace(page_type="screen 1", confidence=0.91, fields={}, reason=None)
+
+    worker = _tracking_worker(frame, window_filter="")
+    worker._load_registry()
+    worker.router = _SinglePassRouter()
+    worker._router_ready = True
+
+    worker._capture_once()
+
+    assert crop_hashes == 1
+
+
+def test_capture_once_reuses_verify_window_verdict_on_unclipped_stationary_window(monkeypatch) -> None:
+    from page_classifier import Classification, WindowLocation
+
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    clock = SimpleNamespace(now=1000.0)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.time.time", lambda: clock.now)
+
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    first_verdict = Classification("screen 1", 0.90, 0.25, "screen 2", None, 0.30)
+    second_verdict = Classification("screen 4", 0.88, 0.29, "screen 5", None, 0.35)
+
+    class _UnclippedRevalidatingRouter:
+        def __init__(self) -> None:
+            self.verify_calls = 0
+            self.route_calls = 0
+
+        def locate_window(self, _img: Image.Image, *, within_os_window: bool = False) -> WindowLocation:
+            return WindowLocation(
+                rect=rect,
+                page="screen 1",
+                score=0.90,
+                sweep_score=0.84,
+                reason="localized",
+                verdict=first_verdict,
+                verdict_clipped_sides=(),
+            )
+
+        def verify_window(self, _img: Image.Image) -> Classification:
+            self.verify_calls += 1
+            return second_verdict
+
+        def route(self, _img: Image.Image) -> Any:
+            self.route_calls += 1
+            return SimpleNamespace(page_type="screen 4", confidence=0.88, fields={}, reason=None)
+
+    router = _UnclippedRevalidatingRouter()
+    worker = _tracking_worker(_busy_frame_with_window(WINDOW_AT), window_filter="")
+    worker._load_registry()
+    worker.router = router
+    worker._router_ready = True
+    states: list[dict[str, Any]] = []
+    worker.navigation_changed.connect(lambda _job, state: states.append(state))
+
+    worker._capture_once()
+    clock.now += 2.0
+    worker._mss_ctx = _FakeMss(_busy_frame_with_window(WINDOW_AT, fill=(240, 245, 252)))
+    worker._capture_once()
+
+    assert router.verify_calls == 1
+    assert router.route_calls == 0
+    assert states[-1]["current_page"] == worker.registry.resolve("screen 4").name
+    assert states[-1]["route_result"].margin == 0.29
+
+
+def test_capture_once_reclassifies_clipped_rejected_nested_window(monkeypatch) -> None:
+    from frame_normalize import CaptureWindow
+    from llm_router import MLPageRouter
+    from page_classifier import Classification
+
+    vdi = CaptureWindow(77, 4444, "Remote Desktop", (0, 0, MONITOR["width"], MONITOR["height"]), "TscShellContainerClass")
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: vdi)
+
+    # Paste window shifted past the right edge of the monitor so assess_visibility marks clipped_sides=("right",).
+    clipped_x = MONITOR["width"] - (WINDOW_SIZE[0] - 80)
+    clipped_size = (WINDOW_SIZE[0] - 80, WINDOW_SIZE[1])
+    frame = _busy_frame_with_window((clipped_x, WINDOW_AT[1]))
+    sweep_box = (
+        clipped_x + 30,
+        WINDOW_AT[1] + 30,
+        MONITOR["width"] - 20,
+        WINDOW_AT[1] + WINDOW_SIZE[1] - 30,
+    )
+    outer_uncertain = Classification(None, 0.30, 0.03, "screen 1", None, 0.01)
+    aligned_rejected = Classification(None, 0.42, 0.12, "screen 1", "SCARTO-fuori-processo", -0.15)
+    unaligned_rejected = Classification(None, 0.41, 0.10, "screen 1", "SCARTO-fuori-processo", -0.12)
+
+    clf = _CountingPrototypeClassifier(
+        {(MONITOR["width"], MONITOR["height"]): outer_uncertain, clipped_size: unaligned_rejected},
+        sweep_box=sweep_box,
+        aligned_verdict=aligned_rejected,
+    )
+    worker = _tracking_worker(frame, window_filter="")
+    worker._load_registry()
+    worker.router = MLPageRouter(Path("unused"), classifier=clf)
+    worker._router_ready = True
+
+    worker._capture_once()
+
+    # locate_window classified with align_sides=("right",) while WindowLocation cleared clipped_sides to (),
+    # so _detect_page must re-run unaligned classify_detailed() on the cropped window.
+    assert any(sides == ("right",) for _size, sides in clf.aligned_calls)
+    assert clf.classify_calls.count(clipped_size) == 1
+
+
+def test_manual_capture_does_not_retain_prepared_frame_in_memory(monkeypatch) -> None:
+    import gc
+    import weakref
+    from page_classifier import Classification, WindowLocation
+
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    verdict = Classification("screen 1", 0.91, 0.28, "screen 2", None, 0.35)
+
+    class _Locator:
+        def locate_window(self, _img: Image.Image, *, within_os_window: bool = False) -> WindowLocation:
+            return WindowLocation(rect, "screen 1", 0.91, 0.84, "localized", verdict=verdict, verdict_clipped_sides=())
+
+        def route(self, _img: Image.Image) -> Any:
+            return SimpleNamespace(page_type="screen 1", confidence=0.91, fields={}, reason=None)
+
+    worker = _tracking_worker(_busy_frame_with_window(WINDOW_AT), window_filter="")
+    worker._load_registry()
+    worker.router = _Locator()
+    worker._router_ready = True
+    worker.api_client = SimpleNamespace(tracks_practice_selection=False, ingest_frame=lambda **_kw: 0)
+
+    grabbed_refs: list[weakref.ReferenceType[Image.Image]] = []
+    real_grab = worker._grab_raw
+
+    def spy_grab() -> Image.Image | None:
+        img = real_grab()
+        if img is not None:
+            grabbed_refs.append(weakref.ref(img))
+        return img
+
+    monkeypatch.setattr(worker, "_grab_raw", spy_grab)
+
+    msg = worker._execute_manual_capture(worker.registry.resolve("screen 1").name)
+    gc.collect()
+
+    assert "accodato" in msg.lower()
+    assert len(grabbed_refs) == 1
+    assert grabbed_refs[0]() is None
+
+

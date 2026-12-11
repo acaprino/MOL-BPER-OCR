@@ -313,7 +313,7 @@ def find_window_rect(title_substring: str) -> Optional[Rect]:
         return None
 
 
-def _valid_crop_rect(rect: Optional[Rect], size: Tuple[int, int]) -> Optional[Rect]:
+def valid_crop_rect(rect: Optional[Rect], size: Tuple[int, int]) -> Optional[Rect]:
     """Clamp `rect` to `size` and return it when large enough to hold a window, else None."""
     if rect is None:
         return None
@@ -325,6 +325,9 @@ def _valid_crop_rect(rect: Optional[Rect], size: Tuple[int, int]) -> Optional[Re
     if x2 - x1 < _MIN_CROP_SIDE or y2 - y1 < _MIN_CROP_SIDE:
         return None
     return (x1, y1, x2, y2)
+
+
+_valid_crop_rect = valid_crop_rect
 
 
 def normalize_frame(
@@ -354,7 +357,7 @@ def normalize_frame(
         if cropped is not img:
             if content_locator is not None:
                 try:
-                    inner = _valid_crop_rect(content_locator(cropped, True), cropped.size)
+                    inner = valid_crop_rect(content_locator(cropped, True), cropped.size)
                 except Exception:  # noqa: BLE001 — un localizzatore fallito non deve fermare la cattura
                     inner = None
                 if inner is not None and inner != (0, 0, cropped.width, cropped.height):
@@ -367,7 +370,7 @@ def normalize_frame(
 
     if content_locator is not None:
         try:
-            located = _valid_crop_rect(content_locator(img, False), img.size)
+            located = valid_crop_rect(content_locator(img, False), img.size)
         except Exception:  # noqa: BLE001 — un localizzatore fallito non deve fermare la cattura
             located = None
         if located is not None:

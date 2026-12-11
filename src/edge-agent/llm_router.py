@@ -45,6 +45,18 @@ class PageRouter:
         return None
 
 
+def classification_to_router_result(res: Any) -> RouterResult:
+    """Convert a full local Classification verdict into a RouterResult."""
+    return RouterResult(
+        page_type=res.label,
+        confidence=float(res.score or 0.0),
+        fields={},
+        reason=getattr(res, "rejected_by", None),
+        margin=getattr(res, "margin", None),
+        runner_up=getattr(res, "runner_up", None),
+    )
+
+
 class MLPageRouter(PageRouter):
     """Owns the local classifier used by the capture worker."""
 
@@ -64,30 +76,14 @@ class MLPageRouter(PageRouter):
     def route(self, image: Image.Image) -> RouterResult:
         classify_detailed = getattr(self.classifier, "classify_detailed", None)
         if callable(classify_detailed):
-            res = classify_detailed(image)
-            return RouterResult(
-                page_type=res.label,
-                confidence=float(res.score or 0.0),
-                fields={},
-                reason=getattr(res, "rejected_by", None),
-                margin=getattr(res, "margin", None),
-                runner_up=getattr(res, "runner_up", None),
-            )
+            return classification_to_router_result(classify_detailed(image))
         label, score = self.classifier.classify(image)
         return RouterResult(page_type=label, confidence=float(score or 0.0), fields={})
 
     def route_aligned(self, image: Image.Image, clipped_sides: tuple[str, ...]) -> RouterResult:
         classify_aligned = getattr(self.classifier, "classify_detailed_aligned", None)
         if clipped_sides and callable(classify_aligned):
-            res = classify_aligned(image, clipped_sides)
-            return RouterResult(
-                page_type=res.label,
-                confidence=float(res.score or 0.0),
-                fields={},
-                reason=res.rejected_by,
-                margin=getattr(res, "margin", None),
-                runner_up=getattr(res, "runner_up", None),
-            )
+            return classification_to_router_result(classify_aligned(image, clipped_sides))
         return self.route(image)
 
     def locate_window(self, image: Image.Image, *, within_os_window: bool = False) -> Optional[Any]:

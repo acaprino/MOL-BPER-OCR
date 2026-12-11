@@ -47,3 +47,4 @@ __pycache__/
 # Retrained model weights under models/ are versioned through Git LFS (.gitattributes)
 !/models/**/*.safetensors
 /models/dinov3/
+/docs/manuale-utente.pdf

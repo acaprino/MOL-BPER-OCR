@@ -24,7 +24,7 @@ import hashlib
 import logging
 import time
 import zlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any
 
@@ -141,6 +141,8 @@ class WindowLocation:
     from_cache: bool = False
     partial: bool = False
     clipped_sides: Tuple[str, ...] = ()
+    verdict: Optional[Classification] = field(default=None, compare=False)
+    verdict_clipped_sides: Tuple[str, ...] = field(default=(), compare=False)
 
 
 def _encode_patch_grids(
@@ -970,25 +972,40 @@ class BPERPagePrototypeClassifier:
             memo = self._os_viewport
             if confident and memo is not None and memo[0] == image.size and memo[2] == _toolbar_digest(image, memo[1]):
                 # The same browser window as last framed, its toolbar unchanged: its page still fills it.
-                return WindowLocation(None, direct.label, direct.score, 0.0, "direct-os-window")
+                return WindowLocation(
+                    None, direct.label, direct.score, 0.0, "direct-os-window",
+                    verdict=direct, verdict_clipped_sides=(),
+                )
 
         sweep = self._sweep_content_box(image)
         if sweep is None:
-            if confident:
-                return WindowLocation(None, direct.label, direct.score, 0.0, "direct-os-window")
-            return WindowLocation(None, None, 0.0, 0.0, "sweep-empty")
+            if confident and direct is not None:
+                return WindowLocation(
+                    None, direct.label, direct.score, 0.0, "direct-os-window",
+                    verdict=direct, verdict_clipped_sides=(),
+                )
+            return WindowLocation(
+                None, None, 0.0, 0.0, "sweep-empty",
+                verdict=direct, verdict_clipped_sides=(),
+            )
         sweep_score, content_box = sweep
 
         rect = frame_window(image, content_box)
-        if confident and _fills_os_window(rect, image.size):
+        if confident and direct is not None and _fills_os_window(rect, image.size):
             # The page is the OS window's own viewport. A window nested in a remote desktop leaves a margin, and
             # there the whole-window answer, however confident, does not say where the page is. Without a toolbar
             # (full screen) nothing tells the same window again: it is framed on every capture.
             toolbar = rect[1] >= OS_VIEWPORT_MIN_PX
             self._os_viewport = (image.size, rect, _toolbar_digest(image, rect)) if toolbar else None
-            return WindowLocation(None, direct.label, direct.score, sweep_score, "direct-os-window")
+            return WindowLocation(
+                None, direct.label, direct.score, sweep_score, "direct-os-window",
+                verdict=direct, verdict_clipped_sides=(),
+            )
         if within_os_window and rect == (0, 0, image.width, image.height):
-            return WindowLocation(None, None, 0.0, sweep_score, "no-nested-window")
+            return WindowLocation(
+                None, None, 0.0, sweep_score, "no-nested-window",
+                verdict=direct, verdict_clipped_sides=(),
+            )
 
         vis = assess_visibility(image, rect)
         align_sides = tuple(dict.fromkeys((*vis.clipped_sides, *vis.covered_sides)))
@@ -998,13 +1015,21 @@ class BPERPagePrototypeClassifier:
             reason = f"rejected:{verdict.rejected_by}" if verdict.rejected_by else "unrecognized"
             # Inside an OS window the window found is handed back even when it is no page: the router reads it, not
             # the remote desktop around it, which the head can take for a page.
-            return WindowLocation(rect if within_os_window else None, None, verdict.score, sweep_score, reason)
+            return WindowLocation(
+                rect if within_os_window else None, None, verdict.score, sweep_score, reason,
+                verdict=verdict if within_os_window else None,
+                verdict_clipped_sides=align_sides if within_os_window else (),
+            )
         if (direct is not None and direct.label is not None and not confident and verdict.score <= direct.score
                 and _fills_os_window(rect, image.size)):  # never a remote desktop read whole
-            return WindowLocation(None, direct.label, direct.score, sweep_score, "os-window-better")
+            return WindowLocation(
+                None, direct.label, direct.score, sweep_score, "os-window-better",
+                verdict=direct, verdict_clipped_sides=(),
+            )
         return WindowLocation(
             rect, verdict.label, verdict.score, sweep_score, "localized",
             partial=vis.partial, clipped_sides=align_sides,
+            verdict=verdict, verdict_clipped_sides=align_sides,
         )
 
     def _compute_patch_grid(self, image: Image.Image, side: int = PATCH_GRID_SIDE) -> Optional[Any]:

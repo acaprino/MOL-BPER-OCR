@@ -136,6 +136,14 @@ if errorlevel 1 (
     goto fail
 )
 
+rem Manuale utente PDF rigenerato da docs\manuale-utente.md e incluso a ogni release.
+echo [INFO] Esporto il manuale utente in PDF nel pacchetto...
+".venv\Scripts\python.exe" "tools\export_user_manual_pdf.py" "%PACKAGE_DIR%\Manuale_Utente.pdf"
+if errorlevel 1 (
+    echo [ERRORE] Esportazione del manuale utente PDF fallita.
+    goto fail
+)
+
 echo [INFO] Creo lo zip finale (puo' richiedere alcuni minuti: include i pesi LiLT da ~1,1 GB)...
 set "BUILD_DATE="
 for /f "delims=" %%i in ('.venv\Scripts\python.exe -c "from datetime import date; print(date.today().isoformat())"') do set "BUILD_DATE=%%i"
