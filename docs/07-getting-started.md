@@ -245,7 +245,7 @@ La prima baseline con un provider reale (2026-09-29, `gemini-3.8-flash`, tre run
 python gui_app.py
 ```
 
-Il campo della chiave API si pre-compila da `LLM_API_KEY` (o dalla legacy `OPENAI_API_KEY`, `gui_app.py:24`); scegli provider/modello dai menu a tendina, seleziona le immagini, opzionalmente un CSV di GT, ed esegui. Gli output finiscono nella directory corrente: `poc_outputs_gui.json`, `poc_results_gui.csv` e (se è stato indicato un CSV di GT) `poc_debug_gui.csv`.
+Il campo della chiave API si pre-compila con la stessa regola della CLI (`resolve_api_key()` in `src/extraction/llm_factory.py`): `LLM_API_KEY` se non è vuota, altrimenti la variabile legacy del provider (`OPENAI_API_KEY` o `GEMINI_API_KEY`); cambiando provider la chiave pre-compilata segue, una chiave digitata a mano resta. Scegli provider/modello dai menu a tendina, seleziona le immagini, opzionalmente un CSV di GT, ed esegui. Gli output finiscono in una nuova cartella `outputs/gui/<data e ora UTC>/` accanto a `gui_app.py`, una per esecuzione: `poc_results_gui.csv`, (se è stato indicato un CSV di GT) `poc_debug_gui.csv` e per ultimo `poc_outputs_gui.json`.
 <!-- Source: gui_app.py:250-273 -->
 
 ### Smoke test della cattura dal vivo (edge-agent)

@@ -32,7 +32,7 @@ Copy-Item .env.example .env
 API key required. Set LLM_API_KEY env var or pass api_key=.
 ```
 
-Sostituisci il placeholder di `.env.example` con una chiave reale. Anche `gui_app.py` carica `.env` prima del motore, senza sovrascrivere le variabili già esportate. Il campo API key resta precompilato da `LLM_API_KEY`, con fallback `OPENAI_API_KEY`, e consente di inserire la chiave manualmente. I selettori iniziali usano provider e modello effettivi ([ADR 0021](adr/0021-dotenv-prima-del-motore-nella-gui-tkinter.md)).
+Sostituisci il placeholder di `.env.example` con una chiave reale. Anche `gui_app.py` carica `.env` prima del motore, senza sovrascrivere le variabili già esportate. Il campo API key è precompilato con la regola della CLI (`resolve_api_key()`): `LLM_API_KEY` se non è vuota, altrimenti `OPENAI_API_KEY` o `GEMINI_API_KEY` secondo il provider, anche quando lo si cambia nel menu; una chiave inserita manualmente resta. I selettori iniziali usano provider e modello effettivi ([ADR 0021](adr/0021-dotenv-prima-del-motore-nella-gui-tkinter.md)).
 
 **Passo 4 -- Scegliere provider e modello (opzionale).** I default in `src/extraction/config.py:17-18` sono `LLM_PROVIDER=openai` e `LLM_MODEL=gpt-4o`. Con una chiave OpenAI non cambi nulla. Per passare a Gemini, vedi Profili d'ambiente -- provider e modello devono muoversi insieme o la factory li rifiuta.
 
@@ -202,7 +202,7 @@ In `src/edge-agent/config.ini`, sezione `[agent]`:
 monitor_index = 2
 ```
 
-Risultato: `mss` cattura il monitor 2 (indicizzazione a partire da 1). Letto in `src/edge-agent/config.py:163-167` (valori sotto 1 ricadono sul default); indici fuori intervallo ricadono sul monitor 1 nel loop di cattura (`src/edge-agent/workers/capture/bper_capture_worker.py:554,569`). Un overlay a bordo rosso marca il monitor catturato quando `show_capture_border = true` (`config.ini:6`).
+Risultato: `mss` cattura il monitor 2 (indicizzazione a partire da 1). Letto da `AgentConfig` in `src/edge-agent/config.py` (valori sotto 1 ricadono sul default). Se il monitor indicato non è collegato, la cattura non usa un altro schermo: va in pausa con l'avviso «Monitor non disponibile», non disegna il bordo rosso e riprende da sola quando il monitor torna disponibile (`_grab_raw()` in `src/edge-agent/workers/capture/bper_capture_worker.py`, [navigazione edge](navigazione-edge.md)). Un overlay a bordo rosso marca il monitor catturato quando `show_capture_border = true` (`config.ini:6`).
 
 ## Operazioni comuni
 
@@ -228,7 +228,7 @@ Cosa fa (`src/extraction/cli.py::main`): trova la verità di `INPUT_DIR` (ADR 00
 python gui_app.py
 ```
 
-Apre una finestra nativa con campo API key, dropdown provider/modello e selettori di file/CSV. Il CSV di ground truth qui è opzionale (`gui_app.py:263`), quindi questa è la via per estrarre screenshot estemporanei senza `dati.csv`. Gli output vengono scritti nella **directory di lavoro corrente**: `poc_outputs_gui.json`, `poc_results_gui.csv` e (se è stato selezionato un CSV di GT) `poc_debug_gui.csv` (`gui_app.py:250-256,273-274`).
+Apre una finestra nativa con campo API key, dropdown provider/modello e selettori di file/CSV. Il CSV di ground truth qui è opzionale (`gui_app.py:263`), quindi questa è la via per estrarre screenshot estemporanei senza `dati.csv`. Gli output vengono scritti in una nuova cartella `outputs/gui/<data e ora UTC>/` accanto a `gui_app.py`, una per esecuzione: `poc_results_gui.csv`, (se è stato selezionato un CSV di GT) `poc_debug_gui.csv` e per ultimo `poc_outputs_gui.json` (`src/gui_run.py`). Un'esecuzione non sovrascrive mai quelle precedenti.
 
 ### Dimensioni delle immagini e soglia dei retry
 
@@ -332,7 +332,7 @@ ValueError: Pydantic validation failed for screen 1/CONTENT_MAIN: ...
 ValueError: Structured output parsing failed for screen 1/CONTENT_MAIN: ...
 ```
 
-**Causa:** il VLM ha restituito output che non corrisponde allo schema Pydantic. Questi errori **non vengono ritentati** per scelta -- `call_vlm_with_retry()` rilancia `ValueError` immediatamente (`src/extraction/vlm_client.py:252-253`). I guasti API transitori (rate limit, timeout) sono diversi: quelli si ritentano fino a 3 volte con backoff esponenziale con tetto (`src/extraction/vlm_client.py:254-257`).
+**Causa:** il VLM ha restituito output che non corrisponde allo schema Pydantic. Questi errori **non vengono ritentati** per scelta -- `call_vlm_with_retry()` rilancia `ValueError` immediatamente (`src/extraction/vlm_client.py:252-253`). I guasti API transitori (rate limit, timeout) sono diversi: quelli si ritentano fino a 3 volte con backoff esponenziale con tetto, senza attesa dopo l'ultimo tentativo. Un rifiuto del provider (HTTP 4xx diverso da 408 e 429, per esempio chiave errata) non si ritenta (`call_vlm_with_retry()` in `src/extraction/vlm_client.py`).
 
 **Soluzione:** di solito il modello scelto è troppo debole per l'estrazione visiva strutturata. Passa a uno più forte (`gpt-4o`, `gemini-1.5-pro`). Nota che il fallimento di un solo retry non è fatale -- la pipeline conserva i risultati del main e stampa `Warning: retry {AREA} for {screen} failed (keeping main-pass results)` (`src/extraction/pipeline.py:291`).
 
@@ -357,9 +357,9 @@ mss non disponibile: ...
 Cattura fallita 5 volte consecutive. Ultimo errore: ...
 ```
 
-**Causa:** la libreria `mss` non si è inizializzata, oppure 5 errori di cattura consecutivi hanno fatto scattare l'auto-stop (`_MAX_CONSECUTIVE_CAPTURE_ERRORS = 5`, `bper_capture_worker.py:98`) -- spesso un `monitor_index` sbagliato.
+**Causa:** la libreria `mss` non si è inizializzata, oppure 5 errori di cattura consecutivi hanno fatto scattare l'auto-stop (`_MAX_CONSECUTIVE_CAPTURE_ERRORS = 5`, `bper_capture_worker.py:98`).
 
-**Soluzione:** conferma che `mss` sia installato (`pip install -r requirements.txt`); controlla `monitor_index` in `src/edge-agent/config.ini:5` (a partire da 1; gli indici fuori intervallo ricadono sul monitor 1).
+**Soluzione:** conferma che `mss` sia installato (`pip install -r requirements.txt`); controlla `monitor_index` in `src/edge-agent/config.ini:5` (a partire da 1). Un indice di un monitor non collegato non produce errori di cattura: la cattura resta in pausa con l'avviso «Monitor non disponibile» e riprende quando il monitor torna disponibile.
 
 ### Edge-agent: il riconoscimento locale non parte
 
@@ -418,7 +418,7 @@ Non può accadere da questo progetto -- non apre **nessuna** porta. Le voci `htt
 | Installare le dipendenze a mano | `pip install -r requirements.txt` | Il desktop usa torch per DINOv3 e LiLT |
 | Creare la configurazione | `Copy-Item .env.example .env` | Poi imposta `LLM_API_KEY` |
 | Eseguire il batch CLI | `python main.py` | Verità da `dati.csv` o da `data/dataset/valori.csv`, con fallback al workbook storico; scrive JSON + CSV di debug in `OUTPUT_DIR` |
-| Avviare la GUI Tkinter | `python gui_app.py` | CSV di GT opzionale; chiave incollabile in-app; output nella CWD |
+| Avviare la GUI Tkinter | `python gui_app.py` | CSV di GT opzionale; chiave incollabile in-app; output in `outputs/gui/<data e ora UTC>/` |
 | Avviare l'edge-agent | `python src/edge-agent/edge_agent.py` | Equivalente a `python main.py --gui` |
 | Usare Gemini | `LLM_PROVIDER=gemini` + `LLM_MODEL=gemini-1.5-flash` | Provider e modello devono concordare |
 | Anchor più economico | `LLM_MODEL_ANCHOR=gpt-4o-mini` | Default = `LLM_MODEL` |

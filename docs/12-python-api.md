@@ -33,9 +33,10 @@ def run_extraction_batch(
 ```
 
 **Source:** [extraction/cli.py](../src/extraction/cli.py), righe 285–312.
-Restituisce `{screen_id: risultato}`; salta i percorsi inesistenti con un avviso.
-Le callback sono eseguite dal thread che chiama il batch. In parallelo un errore viene
-segnalato a `on_error` oppure stampato; in sequenziale, senza `on_error`, viene rilanciato.
+Restituisce `{screen_id: risultato}`; salta i percorsi inesistenti con un avviso e solleva
+`ValueError`, prima di qualsiasi chiamata VLM, se due percorsi hanno lo stesso stem.
+Le callback sono eseguite dal thread che chiama il batch. Un errore viene segnalato a
+`on_error` oppure stampato, e il batch prosegue con le altre schermate, in parallelo come in sequenza.
 Se `model_main` è esplicito e manca `model_anchor`, entrambi usano il modello scelto.
 <!-- Source: src/extraction/cli.py::BatchRunner.__init__; src/extraction/cli.py::BatchRunner.run -->
 

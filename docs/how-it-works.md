@@ -49,7 +49,9 @@ Each screenshot is processed in three stages by `ExtractionPipeline` in `src/ext
 
 The call budget counts logical passes, not HTTP requests. `call_vlm_with_retry()` can
 attempt each pass up to three times. It immediately re-raises `ValueError`, `KeyError`
-and `IndexError`; other exceptions enter backoff. Anchor and main still run when the
+and `IndexError`, and a provider refusal (an HTTP 4xx other than 408 and 429, recognized
+by the family adapter's `is_permanent_error()`); other exceptions enter backoff, with no
+wait after the final attempt. Anchor and main still run when the
 configured budget is below two, unless the early anchor exit applies.
 <!-- Source: src/extraction/vlm_client.py:63; src/extraction/pipeline.py:151; src/extraction/pipeline.py:317 -->
 
@@ -69,7 +71,10 @@ Evaluation compares `ndg` and `ndg_1..4` with the same `normalize_ndg()` used by
 mismatch guard and live practice consolidation. It lives in `src/extraction/normalization.py`,
 preserves alphanumeric suffixes and removes leading zeros only for entirely numeric
 identifiers ([ADR 0017](adr/0017-identita-ndg-condivisa-tra-valutazione-e-consolidamento.md)).
-Quantity comparison for `importo_euro` and `n_fido` continues to use `norm_number_str()`.
+Quantity comparison for `importo_euro` continues to use `norm_number_str()`. `n_fido` and
+`rapporto` are codes, compared like the training evaluator does (only spacing and case ignored,
+no fuzzy match), and only `valori.csv` rows with a scored outcome enter the score
+([ADR 0054](adr/0054-valutazione-vlm-identificativi-ed-esiti.md)).
 <!-- Source: src/extraction/normalization.py:40; src/extraction/normalization.py:150; src/extraction/normalization.py:218; src/edge-agent/practice_consolidation.py:22; tests/test_normalization.py:22 -->
 
 Two entry methods exist by design:

@@ -41,6 +41,8 @@
 
 - [0039 · Recupero locale delle sessioni dell’operatore](0039-recupero-sessioni.md)
 - [0033 · Applicare le correzioni dell’operatore alle righe esportate](0033-correzioni-ed-export.md)
+- [0053 · Fondere le righe dei soggetti per soggetto, non per numero di riga](0053-righe-soggetto-come-tuple.md)
+- [0055 · Un Excel parziale lo dichiara al proprio interno](0055-excel-parziale-riconoscibile.md)
 - [0020 · Separare la pagina sorgente dal gruppo di esportazione](0020-pagina-sorgente-separata-dal-gruppo-export.md)
 - [0040 · Assistente daemon in system tray, notifiche non invasive e resilienza di cattura](0040-daemon-system-tray-e-notifiche.md)
 - [0045 · Applicare il tema Qt prima del preflight](0045-tema-desktop.md)
@@ -66,6 +68,7 @@
 ## Archivio, corpus e valutazione dei modelli
 
 - [0032 · Conservare schermate e verità della CLI in `data/dataset`](0032-data-in-una-sola-radice.md)
+- [0054 · Valutare i codici come identificativi e solo i valori misurabili dell'archivio](0054-valutazione-vlm-identificativi-ed-esiti.md)
 - [0027 · Conservare il ruolo e la tracciabilità delle pratiche storiche](0027-ogni-pratica-ha-un-ruolo.md)
 - [0044 · Screenshot HD nativi dell'emulatore per i dataset dei modelli](0044-corpus-emulatore-hd.md)
 - [0049 · Riconoscere ed estrarre a qualsiasi risoluzione e dimensione di finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md)

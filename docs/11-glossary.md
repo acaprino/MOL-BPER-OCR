@@ -85,7 +85,7 @@ Se sei nuovo del progetto, leggi prima la [Sintesi per tutti](00-executive-summa
 | **thread pool** | Gruppo di thread che esegue più estrazioni in parallelo. Il batch e il client live condividono ciascuno una pipeline fra i propri worker; il client live usa thread daemon. |
 | **visita** | Permanenza su un frame normalizzato identico. Ha uno stato in attesa o completato; `ERROR` consente un nuovo tentativo, un cambiamento dei pixel avvia una visita nuova. |
 | **sequenza di acquisizione** | Numero progressivo `_capture_sequence` assegnato al frame accettato per un job. Impedisce che l’ordine di completamento alteri l’associazione dei frame senza NDG alla pratica precedente. |
-| **consolidamento** | Unione dei campi di più frame per NDG normalizzato, con la stessa scelta `pick_best()` del motore. Produce una riga per pratica nella UI e nel workbook. |
+| **consolidamento** | Unione dei campi di più frame per NDG normalizzato, con la stessa scelta `pick_best()` del motore; le righe soggetto si fondono per soggetto, non per numero di riga (ADR 0053). Produce una riga per pratica nella UI e nel workbook. |
 | **env var / `.env`** | Configurazione tramite variabili d'ambiente, caricate da un file `.env` locale (mai committato). |
 | **OCR** | "Optical Character Recognition", la tecnologia classica di lettura del testo dalle immagini. Qui il lavoro lo fa il VLM in cloud; il nome sopravvive solo in `preprocess_for_ocr()`, che è un ritocco dell'immagine, non un lettore. |
 | **POC** (proof of concept) | Software costruito per dimostrare e misurare un approccio, non per essere consegnato a utenti finali. |

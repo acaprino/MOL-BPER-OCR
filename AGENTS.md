@@ -71,8 +71,9 @@ export LLM_MODEL=gemini-1.5-flash
 python main.py
 ```
 
-`LLM_API_KEY` must be set for the CLI batch and Tkinter GUI (which pre-fills from
-`LLM_API_KEY`/`OPENAI_API_KEY`). `gui_app.py` calls `load_dotenv()` before importing `extraction`,
+`LLM_API_KEY` must be set for the CLI batch and Tkinter GUI (which pre-fills through
+`resolve_api_key()` in `llm_factory.py`: `LLM_API_KEY`, then the provider's legacy key, the same order
+as `create_chat_model()`). `gui_app.py` calls `load_dotenv()` before importing `extraction`,
 as does the CLI entry point. Its initial provider/model selection uses the
 effective configuration and keeps a configured custom model available. The edge-agent (`src/edge-agent/edge_agent.py` or `python main.py --gui`) runs strictly offline with no API key: its capture/router settings come from `src/edge-agent/config.ini` (`router = ml` enforced), and its local models live under `models/` (override via `EDGE_AGENT_MODELS_DIR` / `EDGE_AGENT_DET_MODEL`, ADR 0041).
 
@@ -353,10 +354,13 @@ downstream effects.
       before dispatch. A context can bind to one practice only. A conflicting number closes
       the context and requires a fresh capture. Delayed results and replay use the original
       capture metadata regardless of the currently displayed window.
-      Both paths use `pick_best()` for field values. Verified list readings of `stato` and `fase` follow acquisition order because those values can change during a session.
+      Both paths use `pick_best()` for field values, except the subject rows: `ndg_i`,
+      `denominazione_i` and `ruolo_i` are merged per subject, matched by normalized subject NDG
+      (or by the same name when the NDG is new, a misread), never by row number, and within one
+      subject each cell uses `pick_best()`, so an exported row never mixes two people (ADR 0053). Verified list readings of `stato` and `fase` follow acquisition order because those values can change during a session.
     - **Operator corrections are a durable overlay.** `consolidate(results, corrections)`
       applies edits keyed by `pef:<practice number>` (legacy records use the normalized NDG) after the frame merge (the operator wins and a later
-      frame cannot undo it; `pick_best()` stays the only frame-merge rule). `LocalExtractionClient`
+      frame cannot undo it; `pick_best()` stays the frame-merge rule, applied per subject for the subject rows). `LocalExtractionClient`
       owns them, the shared column labels and `export_workbook()`, the single export path of both
       tabs. The NDG and records without one are not correctable. The GUI commits accepted captures, results, edits, drafts and navigation decisions to an encrypted local recovery store with a transactional replica. Successful extraction replaces the saved pixels. Resume pending slots with their original sequence numbers. See [ADR 0039](docs/adr/0039-recupero-sessioni.md).
     - **`normalize_ndg()` is not `norm_number_str()`.** The latter is a *quantity* normalizer: it
@@ -454,6 +458,7 @@ stay at the repository root:
 |---|---|
 | `main.py` | Adds `src/` to `sys.path`. `python main.py --gui` enters the desktop bootstrap before importing extraction. Batch and Python import paths load `.env` and re-export the extraction API. |
 | `gui_app.py` | Tkinter GUI: adds `src/` to `sys.path`, loads `.env` before importing `extraction`, initializes matching provider/model menus, uploads screenshots, processes, displays and exports CSV/JSON via the shared batch runner. |
+| `src/gui_run.py` | Tk-free half of the Tkinter GUI: the immutable run snapshot taken on the Tk thread before the worker starts, and the per-run output directory written with temporary files and `os.replace`. |
 | `src/edge-agent/edge_agent.py` | PyQt6 entry point: loads `.env`, creates `AgentConfig`, launches `MainWindow`. `--debug` adds the Debug LLM tab (`ui/debug_tab.py`), but the router traffic only reaches it when `config.ini` also has `[debug] show_llm_tab = true`, which gates the `llm_debug` signal. Both are required. |
 | `run_edge_agent.bat` | Windows launcher: bootstraps/self-heals `.venv` (Python 3.13, then 3.12), installs `requirements.txt`, starts `src\edge-agent\edge_agent.py`. |
 | `src/prompt_store.py` | Prompt catalog loader shared by `src/extraction/` and the edge-agent router. Stdlib-only and deliberately outside `src/extraction/`, so reading a prompt does not import LangChain. `CATALOG`, `get_text()`, `get_part()`, `catalog_source()`. |
@@ -492,7 +497,7 @@ The capture chain, in order: `bper_capture_worker.py` grabs → `frame_normalize
 `image_ops.py` preprocesses → `llm_router.py` / `page_classifier.py` identify the page →
 `stability.py` gates it → `page_registry.py` names it → `local_extraction_client.py` queues it onto
 `extraction_pool.py`. Results reach `ui/data_table_tab.py`, where `practice_consolidation.py` groups
-frames by selected PEF number (legacy frames by normalized NDG), merging with `pick_best()`, and `excel_export.py` writes the workbook
+frames by selected PEF number (legacy frames by normalized NDG), merging with `pick_best()` (subject rows per subject, ADR 0053), and `excel_export.py` writes the workbook
 (two-level header, one row per practice).
 
 Called out individually, because the filename alone does not tell you:
