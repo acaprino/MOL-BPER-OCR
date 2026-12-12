@@ -86,3 +86,104 @@ def test_exclude_reading_records_the_reason_from_the_confirmation(
     assert client.export_status(job).unresolved == 0
     assert model.index(queue.table.currentIndex().row(), 3).data() == "Esclusa dall’operatore"
     assert reason in queue.next_action.text()
+
+
+# ============================================================
+# A failed reading is excluded, an incomplete one accepted, each with a reason (12/12/2026)
+# ============================================================
+
+import local_extraction_client as lec  # noqa: E402
+from test_practice_export import OPERATOR, PracticeReader, failed_reading, incomplete_reading  # noqa: E402
+
+
+@pytest.fixture
+def practice_queue(qapp: QtWidgets.QApplication, tmp_path: Path,
+                   isolated_edge_backup: Path) -> Iterator[tuple[lec.LocalExtractionClient, PracticeReader, QueueTab]]:
+    reader = PracticeReader()
+    client = lec.LocalExtractionClient(pipeline=reader, recovery_dir=tmp_path / "recovery", operator=OPERATOR)
+    window = QtWidgets.QWidget()
+    queue = QueueTab(client, window)
+    QtWidgets.QVBoxLayout(window).addWidget(queue)
+    window.show()
+    try:
+        yield client, reader, queue
+    finally:
+        window.hide()
+        reader.release.set()
+        client.shutdown()
+        window.deleteLater()
+
+
+def _select(queue: QueueTab, job: str, sequence: int) -> None:
+    queue._refresh()
+    model = queue.table.model()
+    [position] = [index for index, row in enumerate(model.rows) if (row.job_id, row.sequence) == (job, sequence)]
+    queue.table.setCurrentIndex(model.index(position, 0))
+
+
+def _buttons(queue: QueueTab) -> list[str]:
+    return [button.text() for button in queue.findChildren(QtWidgets.QPushButton) if button.isVisible()]
+
+
+def _state(queue: QueueTab) -> str:
+    return queue.table.model().index(queue.table.currentIndex().row(), 3).data()
+
+
+def test_failed_reading_offers_only_the_exclusion(
+        practice_queue: tuple[lec.LocalExtractionClient, PracticeReader, QueueTab]) -> None:
+    client, reader, queue = practice_queue
+    job = client.start_job()
+    _select(queue, job, failed_reading(client, reader, job))
+
+    assert _buttons(queue) == ["Escludi questa lettura"]
+
+
+def test_failed_reading_is_excluded_with_the_reason_given(
+        practice_queue: tuple[lec.LocalExtractionClient, PracticeReader, QueueTab],
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    client, reader, queue = practice_queue
+    job = client.start_job()
+    _select(queue, job, failed_reading(client, reader, job))
+    monkeypatch.setattr(QtWidgets.QInputDialog, "getText", staticmethod(lambda *args: ("Schermata illeggibile", True)))
+
+    queue.exclude_button.click()
+
+    assert (_state(queue), client.practice_export_status("31").complete) == ("Esclusa dall’operatore", True)
+
+
+def test_incomplete_reading_offers_only_the_acceptance(
+        practice_queue: tuple[lec.LocalExtractionClient, PracticeReader, QueueTab]) -> None:
+    client, reader, queue = practice_queue
+    job = client.start_job()
+    _select(queue, job, incomplete_reading(client, reader, job))
+
+    assert _buttons(queue) == ["Accetta così"]
+
+
+def test_incomplete_reading_is_accepted_with_the_reason_given(
+        practice_queue: tuple[lec.LocalExtractionClient, PracticeReader, QueueTab],
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    client, reader, queue = practice_queue
+    job = client.start_job()
+    _select(queue, job, incomplete_reading(client, reader, job))
+    monkeypatch.setattr(QtWidgets.QInputDialog, "getText",
+                        staticmethod(lambda *args: ("Importo vuoto anche in banca", True)))
+
+    queue.accept_button.click()
+
+    assert (_state(queue), "Importo vuoto anche in banca" in queue.next_action.text(),
+            client.practice_export_status("31").complete) == ("Accettata incompleta dall’operatore", True, True)
+
+
+def test_acceptance_without_a_reason_changes_nothing(
+        practice_queue: tuple[lec.LocalExtractionClient, PracticeReader, QueueTab],
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    client, reader, queue = practice_queue
+    job = client.start_job()
+    _select(queue, job, incomplete_reading(client, reader, job))
+    monkeypatch.setattr(QtWidgets.QInputDialog, "getText", staticmethod(lambda *args: ("   ", True)))
+    monkeypatch.setattr(QtWidgets.QMessageBox, "warning", staticmethod(lambda *args: None))
+
+    queue.accept_button.click()
+
+    assert client.practice_export_status("31").unresolved == 1

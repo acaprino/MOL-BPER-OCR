@@ -938,7 +938,7 @@ _GRAB_OUTCOMES = {
     "done": "inclusa", "uncertain": "inclusa",
     "incomplete": "da rivedere", "unassigned": "da rivedere", "conflict": "da rivedere",
     "failed": "non riuscita", "timed_out": "non riuscita",
-    "excluded": "esclusa dall'operatore", "replaced": "sostituita",
+    "excluded": "esclusa dall'operatore", "replaced": "sostituita", "accepted": "inclusa, accettata incompleta",
 }
 _VIEW_DECISIONS = {"skip": "Vista non disponibile", "restore": "Vista ripristinata", "reopen": "Vista da riacquisire"}
 
@@ -975,6 +975,8 @@ class ReadingExclusion:
     sequence: int
     reason: str
     operator: str | None
+    # True for an incomplete reading accepted as it is, False for an excluded one.
+    accepted: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1112,7 +1114,8 @@ def build_history(
         decisions.append(DecisionEntry(
             at=exclusion.at, session=label(exclusion.job),
             subject=f"Acquisizione g{g}" if g is not None else f"Cattura {exclusion.sequence + 1}",
-            decision="Lettura esclusa", reason=exclusion.reason, operator=exclusion.operator, scope="lettura"))
+            decision="Lettura incompleta accettata" if exclusion.accepted else "Lettura esclusa",
+            reason=exclusion.reason, operator=exclusion.operator, scope="lettura"))
     for event in ledger.events:
         if isinstance(event, (SessionExcludedEvent, SessionReadmittedEvent)):
             excluded = isinstance(event, SessionExcludedEvent)

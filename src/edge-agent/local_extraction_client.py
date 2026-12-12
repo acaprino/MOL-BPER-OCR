@@ -13,7 +13,7 @@ import sys
 import threading
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
@@ -66,7 +66,7 @@ from session_frames import (
     unpack_pending,
 )
 from text_views import FIDI_SCREENS
-from work_queue import REVIEW_STATES, QueueSnapshot, WorkQueue
+from work_queue import EXCLUDABLE_STATES, REVIEW_STATES, QueueSnapshot, WorkQueue
 
 PARALLEL_WORKERS = int(os.getenv("PARALLEL_WORKERS", "4"))
 MAX_IN_MEMORY_FRAMES = 4
@@ -415,6 +415,8 @@ class LocalExtractionClient(QtCore.QObject):
         self._review_exclusions: dict[str, dict[int, str]] = defaultdict(dict)
         # (UTC time, operator) of each review exclusion; None for exclusions saved before they were recorded.
         self._exclusion_records: dict[str, dict[int, tuple[str | None, str | None]]] = defaultdict(dict)
+        # Incomplete readings the operator accepted as they are: reason, time and operator per slot.
+        self._acceptances: dict[str, dict[int, tuple[str, str | None, str | None]]] = defaultdict(dict)
 
         # Practices across sessions (ADR 0056, 0057). Each practice's ledger of grabs,
         # corrections, session decisions and export versions; the readings each session's
@@ -563,6 +565,16 @@ class LocalExtractionClient(QtCore.QObject):
                     raise ValueError("Operatore dell'esclusione non valido.")
                 self._review_exclusions[job][int(tail[0])] = reason
                 self._exclusion_records[job][int(tail[0])] = at, operator
+            elif kind == "review_acceptance":
+                acceptance = json.loads(data)
+                reason, at, operator = acceptance["reason"], acceptance.get("at"), acceptance.get("operator")
+                if not isinstance(reason, str) or not reason.strip():
+                    raise ValueError("Motivo dell'accettazione non valido.")
+                if operator is not None and not isinstance(operator, str):
+                    raise ValueError("Operatore dell'accettazione non valido.")
+                if at is not None:
+                    self._clock.observe(at)
+                self._acceptances[job][int(tail[0])] = reason, at, operator
             elif kind == "frame":
                 sequence = int(tail[0])
                 slots[job].add(sequence)
@@ -600,6 +612,11 @@ class LocalExtractionClient(QtCore.QObject):
                 if sequence not in recovered[job]:
                     raise ValueError("Esclusione senza una lettura archiviata.")
                 recovered[job][sequence]["_operator_excluded"] = True
+        for job, acceptances in self._acceptances.items():
+            for sequence in acceptances:
+                if sequence not in recovered[job]:
+                    raise ValueError("Accettazione senza una lettura archiviata.")
+                recovered[job][sequence]["_operator_accepted"] = True
         for number, entries in ledgers.items():
             ledger = PracticeLedger.load(number, entries, jobs=self._sessions)
             for event in ledger.events:
@@ -1089,7 +1106,9 @@ class LocalExtractionClient(QtCore.QObject):
                     if not practice and captured_for:
                         self._attribute_locked(job, captured_for, i)
                         touched.add(captured_for)
-                self._queue.update(job, i, state, practice)
+                acceptance = self._acceptances.get(job, {}).get(i) if state == "accepted" else None
+                self._queue.update(job, i, state, practice,
+                                   exclusion_reason=acceptance[0] if acceptance is not None else None)
                 if state in {"done", "uncertain"} and practice:
                     self._resolve_replaced_readings_locked(job, i, result, practice)
             self._queue.update_attachability(job, awaiting)
@@ -1106,7 +1125,7 @@ class LocalExtractionClient(QtCore.QObject):
     @staticmethod
     def _assigned_state(result: dict[str, Any]) -> str:
         if result.get("_missing_required_fields") or result.get("_unresolved_view"):
-            return "incomplete"
+            return "accepted" if result.get("_operator_accepted") else "incomplete"
         return "uncertain" if result.get("_status") == "ANCHOR_UNCERTAIN" else "done"
 
     def _resolve_replaced_readings_locked(self, job: str, sequence: int, result: dict[str, Any], practice: str) -> None:
@@ -1140,19 +1159,27 @@ class LocalExtractionClient(QtCore.QObject):
             return QueueSnapshot(self._queue.revision, self._worker_limit, pid, self._queue.rows())
 
     def exclude_reading(self, job: str, sequence: int, reason: str) -> None:
-        """Acknowledge one permanently unattributed capture without changing its saved result."""
+        """Close a reading to review that gives nothing: unattributed, in conflict, failed or timed out.
+
+        The reason and the operator are recorded. A failed reading keeps no pixels to read
+        again: its error result is saved with the exclusion, so a restart does not retry it.
+        """
         reason = reason.strip()
         if not reason:
             raise ValueError("Indica il motivo dell’esclusione.")
         with self._writer:
             with self._lock:
                 row = self._queue.finished(job, sequence)
-                if (row is None or row.state not in {"unassigned", "conflict"} or row.attachable
+                if (row is None or row.state not in EXCLUDABLE_STATES or row.attachable
                         or sequence not in self._unresolved.get(job, ())):
                     raise ValueError("La lettura selezionata non può più essere esclusa.")
+                failed = self._results[job][sequence]
             at = self._clock.stamp()
-            self._write(f"review_exclusion/{job}/{sequence}",
-                        json_bytes({"reason": reason, "at": at, "operator": self._operator}))
+            changes = {f"review_exclusion/{job}/{sequence}":
+                       json_bytes({"reason": reason, "at": at, "operator": self._operator})}
+            if row.state in {"failed", "timed_out"}:
+                changes[f"frame/{job}/{sequence}"] = b"R1\n" + json_bytes(failed)
+            self._write_many(changes)
             with self._lock:
                 self._review_exclusions[job][sequence] = reason
                 self._exclusion_records[job][sequence] = at, self._operator
@@ -1161,6 +1188,36 @@ class LocalExtractionClient(QtCore.QObject):
                 self._queue.mark_excluded(row, reason)
                 others = {session for number in self._reading_owners_locked(job, sequence)
                           for session in self._holders_locked(number)} - {job}
+        self.practices_updated.emit(job)
+        for session in others:
+            self.practices_updated.emit(session)
+
+    def accept_reading(self, job: str, sequence: int, reason: str) -> None:
+        """Accept an incomplete reading as it is: its fields count, the empty ones are corrected by hand.
+
+        The reason and the operator are recorded; the reading no longer blocks the export.
+        """
+        reason = reason.strip()
+        if not reason:
+            raise ValueError("Indica il motivo per accettare la lettura.")
+        with self._writer:
+            with self._lock:
+                row = self._queue.finished(job, sequence)
+                if row is None or row.state != "incomplete" or sequence not in self._unresolved.get(job, ()):
+                    raise ValueError("La lettura selezionata non può più essere accettata.")
+            at = self._clock.stamp()
+            self._write(f"review_acceptance/{job}/{sequence}",
+                        json_bytes({"reason": reason, "at": at, "operator": self._operator}))
+            with self._lock:
+                self._acceptances[job][sequence] = reason, at, self._operator
+                # The engine holds this very row: the flag makes it count as the capture of its view.
+                self._results[job][sequence]["_operator_accepted"] = True
+                del self._unresolved[job][sequence]
+                self._queue.mark_accepted(row, reason)
+                owners = self._reading_owners_locked(job, sequence)
+                for number in owners:
+                    self._refresh_practice_locked(number)
+                others = {session for number in owners for session in self._holders_locked(number)} - {job}
         self.practices_updated.emit(job)
         for session in others:
             self.practices_updated.emit(session)
@@ -1712,15 +1769,14 @@ class LocalExtractionClient(QtCore.QObject):
 
     def _unresolved_for_locked(self, number: str, contributing: Sequence[str], excluded: Mapping[str, str]) -> int:
         """Readings to review owned by the practice, or by no known practice in a session holding it."""
-        count = 0
-        for job, slots in self._unresolved.items():
-            if job in excluded:
-                continue
-            for sequence in slots:
-                owners = self._reading_owners_locked(job, sequence)
-                if number in owners or (not owners and job in contributing):
-                    count += 1
-        return count
+        return sum(1 for job, slots in self._unresolved.items() if job not in excluded
+                   for sequence in slots if self._reading_concerns_locked(number, job, sequence, contributing))
+
+    def _reading_concerns_locked(self, number: str, job: str, sequence: int, sessions: Collection[str]) -> bool:
+        """Whether a reading counts for the practice: it owns it, or it has no known practice and its
+        session holds the practice. A reading to review blocks those practices; closing it is their history."""
+        owners = self._reading_owners_locked(job, sequence)
+        return number in owners or (not owners and job in sessions)
 
     def _views_locked(self, number: str, contributing: Sequence[str]) -> tuple[tuple[str, ...], tuple[str, ...], bool]:
         """(missing mandatory views, views declared unavailable, catalog missing) folded across sessions."""
@@ -1833,7 +1889,12 @@ class LocalExtractionClient(QtCore.QObject):
                              sequence=sequence, reason=reason,
                              operator=self._exclusion_records[job].get(sequence, (None, None))[1])
             for job, readings in self._review_exclusions.items() for sequence, reason in readings.items()
-            if number in self._reading_owners_locked(job, sequence)
+            if self._reading_concerns_locked(number, job, sequence, jobs)
+        ]
+        exclusions += [
+            ReadingExclusion(at=at, job=job, sequence=sequence, reason=reason, operator=operator, accepted=True)
+            for job, readings in self._acceptances.items() for sequence, (reason, at, operator) in readings.items()
+            if self._reading_concerns_locked(number, job, sequence, jobs)
         ]
         return build_history(ledger, sessions, grab_outcomes=outcomes, view_decisions=decisions,
                              reading_exclusions=exclusions)

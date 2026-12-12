@@ -110,7 +110,8 @@ Apri **Coda** nella barra laterale per seguire le catture di tutte le sessioni, 
 | Salvataggio | L'agent sta registrando l'esito nell'archivio e nella replica. |
 | In attesa delle precedenti | La lettura è finita. Il motore aspetta una cattura precedente della stessa sessione per attribuire i dati alla pratica corretta. |
 | Elaborata / Elaborata · identificazione incerta | Il risultato è stato integrato. L'identificazione incerta indica che il lettore non ha confermato entrambi i campi di intestazione. |
-| Lettura fallita / Tempo di lettura scaduto | La schermata salvata resta disponibile per un nuovo tentativo alla riapertura. |
+| Lettura fallita / Tempo di lettura scaduto | La schermata salvata resta disponibile per un nuovo tentativo alla riapertura. «Escludi questa lettura», con un motivo, la chiude senza rileggerla. |
+| Lettura incompleta · da riacquisire | Mancano campi obbligatori della vista. Una nuova acquisizione la sostituisce; «Accetta così», con un motivo, tiene i campi letti e lascia correggere a mano quelli vuoti ([ADR 0059](adr/0059-chiusura-letture-da-verificare.md)). |
 | Archivio non disponibile | La lettura o il salvataggio locale si sono interrotti. Segui l'avviso mostrato nella finestra prima di riprendere. |
 
 L’agent salva catture, esiti e correzioni durante il lavoro. La riapertura riprende le sessioni dal disco. Per bozze e backup vedi [Recupero delle sessioni](recupero-sessioni.md).

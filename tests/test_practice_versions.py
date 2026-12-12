@@ -651,7 +651,7 @@ def test_declared_views_are_an_info_line_not_a_blocker() -> None:
     ("done", "inclusa"), ("uncertain", "inclusa"), ("incomplete", "da rivedere"), ("unassigned", "da rivedere"),
     ("conflict", "da rivedere"), ("reading", "in elaborazione"), ("waiting", "in elaborazione"),
     ("failed", "non riuscita"), ("timed_out", "non riuscita"), ("excluded", "esclusa dall'operatore"),
-    ("replaced", "sostituita"), (None, "non registrato"),
+    ("replaced", "sostituita"), ("accepted", "inclusa, accettata incompleta"), (None, "non registrato"),
 ])
 def test_grab_outcome_labels(state: str | None, label: str) -> None:
     assert grab_outcome(state, number="31") == label

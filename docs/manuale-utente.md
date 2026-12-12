@@ -206,7 +206,7 @@ Ogni pratica PEF esce in **un solo file Excel**, con i dati di tutte le sessioni
 
 Una pratica è completa quando:
 - le 5 viste obbligatorie sono acquisite, in qualunque sessione, oppure dichiarate non disponibili;
-- non ci sono letture in sospeso o da verificare in **Coda**;
+- non ci sono letture in sospeso o da verificare in **Coda** (una lettura da verificare si chiude con una nuova acquisizione, oppure in **Coda** con un motivo: vedi [4.5](#45-scheda-coda-stato-letture-e-gestione-conflitti));
 - non ci sono modifiche di cella non confermate (bozze);
 - tutte le sessioni che la contengono leggono lo stesso NDG;
 - l'archivio di recupero sul PC è scrivibile.
@@ -261,7 +261,7 @@ La scheda **Coda** mostra in tempo reale lo stato di lavorazione di ogni singolo
 
 ![Scheda Coda di elaborazione con filtro verifiche e guida sui conflitti](img/manuale-utente/05-coda-elaborazione.png)
 
-*La scheda **Coda**: selezionando una lettura che richiede attenzione, in basso compaiono l'istruzione operativa e, per le letture non associabili, il pulsante **Escludi questa lettura**.*
+*La scheda **Coda**: selezionando una lettura che richiede attenzione, in basso compaiono l'istruzione operativa e il pulsante che la chiude: **Escludi questa lettura** per le letture non associabili, fallite o scadute, **Accetta così** per quelle incomplete.*
 
 - **Riepilogo in alto:** indica quante schermate sono attualmente `In lettura`, `In coda` o `In attesa delle precedenti` (l'agent pubblica i risultati nell'ordine di cattura, così una nota senza intestazione non finisce mai nella pratica sbagliata).
 - **Filtro `Mostra solo da verificare (N)`:** spuntalo prima di esportare per isolare subito eventuali catture rimaste in sospeso o in conflitto. Una lettura da verificare blocca l'export della sua pratica finché non è risolta.
@@ -275,11 +275,15 @@ La scheda **Coda** mostra in tempo reale lo stato di lavorazione di ogni singolo
 | `In attesa delle precedenti` | La schermata è già stata letta, ma attende che termini uno scatto precedente della stessa sessione. | Attendi il completamento dello scatto precedente. |
 | `Elaborata` | I campi estratti sono stati consolidati nella riga della pratica in *Dati estratti*. | Nessuna. |
 | `Ignorata · schermata non BPER` / `Navigazione` | Pagina di cortesia o ricerca senza una pratica aperta. | Nessuna (non entra nell'Excel). |
-| `Lettura incompleta · da riacquisire` | Nella vista mancavano i campi minimi leggibili (es. tabella coperta o tagliata). | Torna sulla vista in PEF scoprendo tutta la finestra e lasciala riacquisire. |
+| `Lettura incompleta · da riacquisire` | Nella vista mancavano i campi minimi leggibili (es. tabella coperta o tagliata). | Torna sulla vista in PEF scoprendo tutta la finestra e lasciala riacquisire. Se in banca il campo è davvero vuoto, premi **Accetta così** e indica il motivo: i campi letti valgono e quelli vuoti li correggi a mano in *Dati estratti*. |
 | `Letta · pratica da associare` | Hai acquisito una vista priva di numero pratica leggibile prima che la testata del fascicolo fosse confermata. | Mostra una pagina di dettaglio PEF della pratica con la testata blu leggibile. |
 | `Letta · da riacquisire` | Hai cambiato pratica prima che una lettura anonima potesse essere associata. | Riapri il fascicolo corretto in PEF e riacquisisci quella vista (oppure usa **Escludi questa lettura**). |
 | `Conflitto · pratica diversa allo scatto` | La testata letta nello screenshot appartiene a un numero pratica diverso da quello del contesto attivo (o presenta un NDG discordante). | Verifica testata e pratica; riapri la pratica desiderata oppure seleziona la riga e premi **Escludi questa lettura** indicando il motivo. |
-| `Lettura fallita` / `Tempo di lettura scaduto` | Il lettore OCR non è riuscito a completare lo scatto entro la scadenza. | Riapri la schermata in PEF per sostituire automaticamente la lettura fallita. |
+| `Lettura fallita` / `Tempo di lettura scaduto` | Il lettore OCR non è riuscito a completare lo scatto entro la scadenza. | Riapri la schermata in PEF per sostituire automaticamente la lettura fallita. Se la vista è già acquisita o non si riesce a rileggere, premi **Escludi questa lettura** e indica il motivo. |
+| `Accettata incompleta dall’operatore` | Hai accettato una lettura incompleta con **Accetta così**. Selezionandola vedi il motivo. | Nessuna: correggi a mano i campi vuoti, se servono. |
+| `Esclusa dall’operatore` | Hai escluso la lettura con **Escludi questa lettura**. Selezionandola vedi il motivo. | Nessuna. |
+
+> **Chiudere una lettura con un motivo:** **Escludi questa lettura** e **Accetta così** chiedono sempre un motivo e firmano la decisione con il tuo nome. La trovi nello **Storico versioni** della pratica, scheda *Decisioni ed esclusioni*, anche dopo un riavvio. Una lettura incompleta non si esclude, perché perderesti anche i campi letti bene. Quando puoi, preferisci una nuova acquisizione della vista.
 
 ---
 
@@ -499,7 +503,7 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 
 #### 5. Prima dell'export compare «Pratica non completa» o «Letture da verificare»
 - **Causa:** nella sessione è rimasta almeno una cattura con stato `Conflitto · pratica diversa allo scatto`, `Letta · pratica da associare`, `Letta · da riacquisire`, `Lettura incompleta · da riacquisire`, `Lettura fallita` o `Tempo di lettura scaduto`.
-- **Soluzione:** apri la scheda **`Coda`**, spunta **`Mostra solo da verificare`**, seleziona la riga segnalata e segui l'azione indicata in basso: puoi tornare sulla pagina in PEF per riacquisirla (sostituendo in automatico quella fallita) oppure cliccare **`Escludi questa lettura`** motivando l'esclusione (solo per le letture non associabili a una pratica). Finché la lettura resta da verificare, la pratica non si esporta e resta in lavorazione.
+- **Soluzione:** apri la scheda **`Coda`**, spunta **`Mostra solo da verificare`**, seleziona la riga segnalata e segui l'azione indicata in basso: puoi tornare sulla pagina in PEF per riacquisirla (sostituendo in automatico quella fallita) oppure chiuderla con un motivo: **`Escludi questa lettura`** per una lettura non associabile, fallita o scaduta, **`Accetta così`** per una lettura incompleta quando in banca il campo è davvero vuoto (poi correggi a mano il campo in *Dati estratti*). Finché la lettura resta da verificare, la pratica non si esporta e resta in lavorazione.
 - **Viste mancanti:** acquisiscile, anche in un'altra sessione. Se la banca non mostra una vista per quella pratica, nella finestra **Pratica non completa** scegli **`Vista non disponibile: …`** e indica il motivo.
 
 #### 6. Segnalare un'anomalia all'assistenza
