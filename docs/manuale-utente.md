@@ -130,6 +130,7 @@ La scheda **Cattura** governa l'acquisizione dal monitor e ti accompagna scherma
 #### Impostazioni di cattura (modificabili direttamente nella finestra a cattura ferma)
 - **Sessione di cattura:** all'apertura è proposta **Nuova sessione**; per continuare una sessione precedente recuperata dal disco selezionala nell'elenco (il pulsante in alto diventa **Riprendi**). Una pratica si può riprendere anche da una sessione nuova: i dati delle sessioni si uniscono per numero pratica.
 - **Nome dell'operatore a ogni cattura:** la prima cattura dopo l'apertura usa il nome appena scritto. Ogni avvio successivo chiede di nuovo il nome; senza nome la cattura non parte.
+- **Operatore non indicato:** se l'agent viene lanciato di nuovo mentre è aperto e alla domanda sul nome rispondi **Annulla**, l'intestazione mostra «Operatore: non indicato» e le pagine sono disattivate. Premi **Cambia operatore** e scrivi nome e cognome per riprendere: fino ad allora non si cattura, non si corregge, non si decide e non si esporta.
 - **Velocità di acquisizione (`1`–`10 fps`):** numero di fotogrammi controllati ogni secondo (valore predefinito: `3 fps`). Digita il numero o usa le frecce Su/Giù della tastiera; la scelta viene memorizzata automaticamente all'avvio della cattura.
 - **Filtro titolo finestra (opzionale):** lascialo vuoto (impostazione consigliata) per permettere all'agent di inquadrare automaticamente la finestra attiva sul monitor (Chrome, Edge, VDI / desktop remoto). Compilalo solo se vuoi restringere l'osservazione a una finestra il cui titolo contiene una parola specifica.
 
@@ -229,7 +230,7 @@ Una pratica completa si può correggere e riesportare quante volte serve: ogni e
 #### Cosa contiene il file
 
 - Il foglio **Dati Estratti**: una riga con le 45 colonne, la doppia intestazione colorata e il numero pratica come commento sulla cella `NDG`.
-- Il foglio **Versioni**: le versioni fino a quella del file, i campi cambiati rispetto alla versione precedente (valore prima e dopo), le acquisizioni incluse, le viste dichiarate non disponibili e le sessioni. Non elenca le correzioni intermedie.
+- Il foglio **Versioni**: le versioni fino a quella del file, i campi cambiati rispetto alla versione precedente (valore prima e dopo), le acquisizioni incluse, le viste dichiarate non disponibili, le letture accettate incomplete o escluse in Coda (con motivo e operatore) e le sessioni. Non elenca le correzioni intermedie.
 - Le proprietà del documento: identificativo `pef:N:vK`, operatore come ultimo autore, identificativo univoco dell'export.
 
 #### Storico versioni

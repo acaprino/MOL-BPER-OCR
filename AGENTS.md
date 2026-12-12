@@ -380,8 +380,12 @@ downstream effects.
       `practice/<N>/<index>` of an append-only, hash-chained ledger in the encrypted store: `RecoveryStore.commit()`
       inserts these keys with a plain `INSERT` and refuses to delete them. The operator's name is asked at every
       launch (`operator_dialog.ask_operator_name()`, after the `ui.main_window` import and before the store opens),
-      at every capture after the first and on a second launch; it signs every entry. Logs carry operator, practice,
-      versions and field keys, never values, reasons or NDGs.
+      at every capture after the first and on a second launch; it signs every entry. Once a client was given a
+      name, a withdrawn one (`operator_missing`) refuses every signed action with `OperatorRequired` and the window
+      locks its pages until «Cambia operatore» gives a name; a client never given one still signs "non registrato".
+      Each version entry seals the view and reading decisions recorded when it was reserved
+      (`ExportEvent.decisions`), and the Versioni sheet reads them from there (ADR 0060). Logs carry operator,
+      practice, versions and field keys, never values, reasons or NDGs.
     - **`normalize_ndg()` is not `norm_number_str()`.** The latter is a *quantity* normalizer: it
       turns `12.345` into `12.35` (splitting one practice across two rows) and `12345/A` into
       `12345.00` (merging two distinct practices). An NDG is an identifier.

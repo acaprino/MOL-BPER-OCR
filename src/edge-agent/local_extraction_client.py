@@ -217,6 +217,13 @@ class PracticeExportBlocked(ExportPendingError):
                          + " ".join(status.blocker_lines()))
 
 
+class OperatorRequired(ValueError):
+    """The operator who was working left the question unanswered: nothing is signed until a name is given (ADR 0060)."""
+
+    def __init__(self) -> None:
+        super().__init__("Operatore non indicato. Premi «Cambia operatore» e inserisci nome e cognome per continuare.")
+
+
 class PracticeExportReceipt(NamedTuple):
     """One export of a practice: its version (None for an unregistered copy) and file."""
 
@@ -357,6 +364,8 @@ class LocalExtractionClient(QtCore.QObject):
             raise ValueError("L'esportazione di recupero richiede un archivio esistente.")
         # The operator recorded with every capture, edit, decision and export (ADR 0057).
         self._operator = clean_operator_name(operator) if operator is not None else None
+        # Once a name was given, every signed action needs one: a withdrawn name refuses them (ADR 0060).
+        self._operator_declared = self._operator is not None
         self._clock = clock or UtcClock()
         if self._operator is not None:
             print(operator_log_line(self._operator))
@@ -767,7 +776,18 @@ class LocalExtractionClient(QtCore.QObject):
         name = clean_operator_name(operator) if operator is not None else None
         with self._writer:
             self._operator = name
+            self._operator_declared = True
         print(operator_log_line(name) if name is not None else "[OPERATORE] non indicato")
+
+    @property
+    def operator_missing(self) -> bool:
+        """True after the declared operator was withdrawn: corrections, decisions and exports are refused."""
+        return self._operator_declared and self._operator is None
+
+    def _require_operator(self) -> None:
+        """Refuse an action the operator signs while no name is given; a client never given one signs "non registrato"."""
+        if self.operator_missing:
+            raise OperatorRequired()
 
     # ------------------------------------------------------------------ APIClient-compatible interface
 
@@ -1164,6 +1184,7 @@ class LocalExtractionClient(QtCore.QObject):
         The reason and the operator are recorded. A failed reading keeps no pixels to read
         again: its error result is saved with the exclusion, so a restart does not retry it.
         """
+        self._require_operator()
         reason = reason.strip()
         if not reason:
             raise ValueError("Indica il motivo dell’esclusione.")
@@ -1197,6 +1218,7 @@ class LocalExtractionClient(QtCore.QObject):
 
         The reason and the operator are recorded; the reading no longer blocks the export.
         """
+        self._require_operator()
         reason = reason.strip()
         if not reason:
             raise ValueError("Indica il motivo per accettare la lettura.")
@@ -1323,6 +1345,7 @@ class LocalExtractionClient(QtCore.QObject):
         A PEF practice is corrected across sessions: the correction is a ledger event and
         the latest one wins in every session (ADR 0056).
         """
+        self._require_operator()
         key = correction_key(ndg)
         if key is None:
             raise ValueError(f"NDG non leggibile: {ndg!r}")
@@ -1341,6 +1364,7 @@ class LocalExtractionClient(QtCore.QObject):
 
     def clear_correction(self, job_id: str, ndg: str, schema_key: str) -> None:
         """Drop one correction, restoring the extracted value."""
+        self._require_operator()
         key = correction_key(ndg)
         number = _pef_number(key)
         if number is not None and self._correct_practice(job_id, number, schema_key, None, restore=True):
@@ -1409,6 +1433,7 @@ class LocalExtractionClient(QtCore.QObject):
         """
         if action not in {"reopen", "skip", "restore"}:
             raise ValueError("Azione di navigazione non valida.")
+        self._require_operator()
         text = clean_text(reason) if reason is not None else ""
         if action == "skip" and page in self._mandatory_views and not text:
             raise ValueError("Indica il motivo: la vista è obbligatoria per l'export completo della pratica.")
@@ -1480,6 +1505,7 @@ class LocalExtractionClient(QtCore.QObject):
         lands mid-export keeps the session marked as not exported. PEF practices leave
         only through export_practice() (ADR 0056): this workbook holds the legacy NDG rows.
         """
+        self._require_operator()
         with self._lock:
             session_records = self._records.get(job_id, ())
             records = _legacy_records(session_records)
@@ -1588,6 +1614,7 @@ class LocalExtractionClient(QtCore.QObject):
         of a complete practice writes an unregistered copy (version None) when the store
         cannot record its version.
         """
+        self._require_operator()
         directory = Path(directory)
         with self._writer:
             if self._closed:
@@ -1615,13 +1642,16 @@ class LocalExtractionClient(QtCore.QObject):
             grabs = scratch.plan_grabs(slots, at=at)
             scratch.apply(grabs)
             row = row_values(record)
+            with self._lock:
+                # With the grab numbers this export assigns: a reading closed by the operator is named by its own.
+                decisions = self._history_locked(number, scratch).decisions
             reservation = scratch.plan_export(
                 kind=KIND_COMPLETE, file=name, row=row,
                 labels={column.schema_key: column.label for column in columns},
                 fingerprint=practice_fingerprint(columns, row), sessions=sessions,
                 grabs={g for job, sequence in included if (g := scratch.grab_number(job, sequence)) is not None},
                 blockers=(), at=at, operator=self._operator,
-                export_id=uuid.uuid4().hex, archive=self._archive_identity(),
+                export_id=uuid.uuid4().hex, archive=self._archive_identity(), decisions=decisions,
             )
             try:
                 self._write_many({**grabs.changes, **reservation.changes})
@@ -1660,6 +1690,7 @@ class LocalExtractionClient(QtCore.QObject):
 
         Refused (PracticeExportBlocked) when anything but the store keeps the practice incomplete (ADR 0058).
         """
+        self._require_operator()
         with self._lock:
             if not self.recovery_problem:
                 raise ValueError("L'archivio di recupero è scrivibile: esporta la pratica con una versione.")
@@ -1860,8 +1891,10 @@ class LocalExtractionClient(QtCore.QObject):
                                captured[0] if captured else None, captured[-1] if captured else None,
                                excluded_reason)
 
-    def _history_locked(self, number: str) -> PracticeHistory:
-        ledger = self._ledgers.get(number) or PracticeLedger(number)
+    def _history_locked(self, number: str, ledger: PracticeLedger | None = None) -> PracticeHistory:
+        """The practice's history; `ledger` replaces the committed one while an export is being planned."""
+        if ledger is None:
+            ledger = self._ledgers.get(number) or PracticeLedger(number)
         excluded = ledger.excluded_sessions()
         jobs = set(self._holders_locked(number))
         for event in ledger.events:
@@ -1993,6 +2026,7 @@ class LocalExtractionClient(QtCore.QObject):
         """Exclude a session from the practice, or readmit it, as one ledger event."""
         if self._export_only:
             raise RuntimeError("L'archivio è aperto per la sola esportazione.")
+        self._require_operator()
         with self._writer:
             with self._lock:
                 if job not in self._holders_locked(number):

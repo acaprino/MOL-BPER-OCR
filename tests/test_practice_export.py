@@ -1360,3 +1360,213 @@ def test_a_failed_reading_cannot_be_accepted(client: lec.LocalExtractionClient, 
 
     with pytest.raises(ValueError):
         client.accept_reading(job, sequence, "Accetto comunque")
+
+
+# ============================================================
+# A withdrawn operator signs nothing (ADR 0060)
+# ============================================================
+
+
+def test_withdrawn_operator_refuses_a_correction(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    client.set_operator(None)
+
+    with pytest.raises(lec.OperatorRequired):
+        client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+
+def test_withdrawn_operator_refuses_restoring_a_correction(client: lec.LocalExtractionClient,
+                                                           reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+    client.set_operator(None)
+
+    with pytest.raises(lec.OperatorRequired):
+        client.clear_correction(job, "pef:31", "tipo")
+
+
+def test_withdrawn_operator_refuses_a_view_decision(client: lec.LocalExtractionClient,
+                                                    reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequences = capture(client, reader, job, (NOTES, SEARCH, SEARCH_WIDE))
+    client.set_operator(None)
+
+    with pytest.raises(lec.OperatorRequired):
+        client.record_navigation_decision(job, "pef:31", CREDIT, "skip", sequences[-1], reason="Fido non istruito")
+
+
+def test_withdrawn_operator_refuses_excluding_a_reading(client: lec.LocalExtractionClient,
+                                                        reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequence = failed_reading(client, reader, job)
+    client.set_operator(None)
+
+    with pytest.raises(lec.OperatorRequired):
+        client.exclude_reading(job, sequence, "Schermata illeggibile")
+
+
+def test_withdrawn_operator_refuses_accepting_a_reading(client: lec.LocalExtractionClient,
+                                                        reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequence = incomplete_reading(client, reader, job)
+    client.set_operator(None)
+
+    with pytest.raises(lec.OperatorRequired):
+        client.accept_reading(job, sequence, "Importo vuoto anche in banca")
+
+
+def test_withdrawn_operator_refuses_excluding_a_session(client: lec.LocalExtractionClient,
+                                                        reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    client.set_operator(None)
+
+    with pytest.raises(lec.OperatorRequired):
+        client.exclude_practice_session(NUMBER, job, "NDG di un'altra pratica")
+
+
+def test_withdrawn_operator_exports_no_practice(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                out: Path) -> None:
+    capture(client, reader, client.start_job())
+    client.set_operator(None)
+
+    with pytest.raises(lec.OperatorRequired):
+        client.export_practice(NUMBER, out)
+
+    assert list(out.iterdir()) == []
+
+
+def test_withdrawn_operator_exports_no_session_workbook(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                        tmp_path: Path) -> None:
+    legacy = client.start_job()
+    reader.ndg = "555"
+    sequence = client.ingest_frame(legacy, Image.new("L", (4, 4)), page_type=LEGACY_PAGE)
+    wait_published(client, legacy, sequence)
+    client.set_operator(None)
+
+    with pytest.raises(lec.OperatorRequired):
+        client.export_workbook(legacy, str(tmp_path / "sessione.xlsx"))
+
+    assert not (tmp_path / "sessione.xlsx").exists()
+
+
+def test_operator_named_again_signs_the_next_correction(client: lec.LocalExtractionClient,
+                                                        reader: PracticeReader) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    client.set_operator(None)
+    client.set_operator("Anna Bianchi")
+
+    client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    assert client.practice_history(NUMBER).corrections[-1].operator == "Anna Bianchi"
+
+
+def test_client_never_given_an_operator_misses_none(qapp: QApplication, reader: PracticeReader) -> None:
+    opened = lec.LocalExtractionClient(pipeline=reader)
+    try:
+        assert not opened.operator_missing
+    finally:
+        opened.shutdown()
+
+
+# ============================================================
+# A version seals and declares the decisions that made it complete (ADR 0060)
+# ============================================================
+
+
+def versioni_rows_under(path: Path, title: str) -> list[tuple[Any, ...]]:
+    """The rows of one section of the Versioni sheet: below its title and header, up to the first blank row."""
+    book = load_workbook(path)
+    try:
+        rows = [tuple(row) for row in book["Versioni"].iter_rows(values_only=True)]
+    finally:
+        book.close()
+    start = next(index for index, row in enumerate(rows) if row[0] == title)
+    body = []
+    for row in rows[start + 2:]:
+        if all(cell is None for cell in row):
+            break
+        body.append(row)
+    return body
+
+
+def test_version_seals_the_accepted_reading(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                            out: Path) -> None:
+    job = client.start_job()
+    sequence = incomplete_reading(client, reader, job)
+    client.accept_reading(job, sequence, "Importo vuoto anche in banca")
+
+    client.export_practice(NUMBER, out)
+
+    [version] = client.practice_history(NUMBER).exports
+    assert [(entry.decision, entry.reason, entry.operator) for entry in version.decisions] == [
+        ("Lettura incompleta accettata", "Importo vuoto anche in banca", OPERATOR)]
+
+
+def test_version_seals_the_declared_view(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                         out: Path) -> None:
+    job = client.start_job()
+    sequences = capture(client, reader, job, (NOTES, SEARCH, SEARCH_WIDE))
+    client.record_navigation_decision(job, "pef:31", CREDIT, "skip", sequences[-1], reason="Fido non istruito")
+
+    client.export_practice(NUMBER, out)
+
+    [version] = client.practice_history(NUMBER).exports
+    assert [(entry.subject, entry.decision, entry.reason) for entry in version.decisions] == [
+        (CREDIT, "Vista non disponibile", "Fido non istruito")]
+
+
+def test_sealed_decisions_survive_restart(clients: Clients, reader: PracticeReader, out: Path) -> None:
+    job = clients.current.start_job()
+    sequence = incomplete_reading(clients.current, reader, job)
+    clients.current.accept_reading(job, sequence, "Importo vuoto anche in banca")
+    clients.current.export_practice(NUMBER, out)
+
+    reopened = clients.reopen()
+
+    [version] = reopened.practice_history(NUMBER).exports
+    assert [entry.reason for entry in version.decisions] == ["Importo vuoto anche in banca"]
+
+
+def test_decision_taken_after_a_version_stays_out_of_it(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                        out: Path) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+    client.export_practice(NUMBER, out)
+    reader.failing.add(NOTES)
+    try:
+        sequence = ingest(client, job, NOTES)
+    finally:
+        reader.failing.clear()
+    client.exclude_reading(job, sequence, "Schermata illeggibile")
+
+    client.export_practice(NUMBER, out)
+
+    assert [len(version.decisions) for version in client.practice_history(NUMBER).exports] == [0, 1]
+
+
+def test_workbook_declares_the_accepted_reading(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                out: Path) -> None:
+    job = client.start_job()
+    sequence = incomplete_reading(client, reader, job)
+    client.accept_reading(job, sequence, "Importo vuoto anche in banca")
+
+    path = client.export_practice(NUMBER, out).path
+
+    assert [row[3:6] for row in versioni_rows_under(path, "Decisioni sulle letture")] == [
+        ("Lettura incompleta accettata", "Importo vuoto anche in banca", OPERATOR)]
+
+
+def test_workbook_declares_the_excluded_reading(client: lec.LocalExtractionClient, reader: PracticeReader,
+                                                out: Path) -> None:
+    job = client.start_job()
+    sequence = failed_reading(client, reader, job)
+    client.exclude_reading(job, sequence, "Schermata illeggibile")
+
+    path = client.export_practice(NUMBER, out).path
+
+    assert [row[3:6] for row in versioni_rows_under(path, "Decisioni sulle letture")] == [
+        ("Lettura esclusa", "Schermata illeggibile", OPERATOR)]

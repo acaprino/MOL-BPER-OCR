@@ -169,7 +169,12 @@ cambia solo il caso dell'archivio non scrivibile (copia non registrata, `version
 `export_workbook_with_status()` scrive le righe senza numero PEF della sessione e
 solleva `ExportPendingError` con letture in sospeso o da verificare
 ([ADR 0057](adr/0057-versioni-export-acquisizioni-operatore.md),
-[ADR 0058](adr/0058-nessun-export-parziale.md)).
+[ADR 0058](adr/0058-nessun-export-parziale.md)). Dopo `set_operator(None)` su un
+client che aveva un operatore, `operator_missing` è vero e correzioni, decisioni
+ed export sollevano `OperatorRequired` finché `set_operator()` non riceve un nome.
+La voce di ogni versione conserva in `decisions` le decisioni su viste e letture
+registrate in quel momento
+([ADR 0060](adr/0060-operatore-mancante-e-decisioni-sigillate.md)).
 
 ## Contratti da conservare
 

@@ -207,6 +207,12 @@ class CorrectionEvent:
     restore: bool = False
 
 
+# A decision as an export version seals it: (scope, time, session label, subject, decision, reason, operator).
+SealedDecision = tuple[str, str | None, str, str, str, str | None, str | None]
+# The decisions that make a practice complete without a successful reading: on its views and on its readings.
+SEALED_SCOPES = ("vista", "lettura")
+
+
 @dataclass(frozen=True, kw_only=True)
 class ExportEvent:
     """A reserved export version, with the row and labels it writes."""
@@ -229,6 +235,9 @@ class ExportEvent:
     # entries saved before they were recorded.
     export_id: str | None = None
     archive: str | None = None
+    # The view and reading decisions recorded when the version was reserved, sealed in the chain
+    # with it (ADR 0060); None for entries saved before they were sealed.
+    decisions: tuple[SealedDecision, ...] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -408,6 +417,19 @@ def _labels(value: Any) -> dict[str, str]:
     return {_field_key(key): _text(item, "intestazione") for key, item in value.items()}
 
 
+def _sealed_decision(value: Any) -> SealedDecision:
+    if not isinstance(value, list) or len(value) != 7 or value[0] not in SEALED_SCOPES:
+        raise _invalid("decisione della versione")
+    scope, at, session, subject, decision, reason, operator = value
+    return (scope, _optional_stamp(at, "data della decisione"), _text(session, "sessione della decisione"),
+            _text(subject, "oggetto della decisione"), _text(decision, "decisione"),
+            _optional_text(reason, "motivo della decisione"), _optional_text(operator, "operatore della decisione"))
+
+
+def _sealed_decisions(value: Any) -> tuple[SealedDecision, ...] | None:
+    return None if value is None else tuple(_sealed_decision(item) for item in _items(value, "decisioni"))
+
+
 def _body(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
     if kind == "grab":
         return dict(g=_integer(payload["g"], 1, "acquisizione"), job=_text(payload["job"], "sessione"),
@@ -437,7 +459,8 @@ def _body(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
                     grabs=tuple(_integer(item, 1, "acquisizione") for item in _items(payload["grabs"], "acquisizioni")),
                     blockers=tuple(_text(item, "blocco") for item in _items(payload["blockers"], "blocchi")),
                     export_id=_optional_text(payload.get("export_id"), "identificativo dell'export"),
-                    archive=_optional_text(payload.get("archive"), "archivio"))
+                    archive=_optional_text(payload.get("archive"), "archivio"),
+                    decisions=_sealed_decisions(payload.get("decisions")))
     if kind == "restore":
         return dict(snapshot=_text(payload["snapshot"], "copia ripristinata"))
     if kind == "unregistered_export":
@@ -453,7 +476,7 @@ def _body(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 # Keys added after the first stored format: an older entry without them still loads.
-_OPTIONAL_KEYS = frozenset({"export_id", "archive", "sha256"})
+_OPTIONAL_KEYS = frozenset({"export_id", "archive", "sha256", "decisions"})
 
 
 def decode_event(data: bytes) -> Event:
@@ -665,17 +688,25 @@ class PracticeLedger:
     def plan_export(self, *, kind: str, file: str, row: Mapping[str, str | None], labels: Mapping[str, str],
                     fingerprint: str, sessions: Sequence[SessionRef], grabs: Iterable[int], blockers: Sequence[str],
                     at: str, operator: str | None, export_id: str | None = None,
-                    archive: str | None = None) -> Planned:
-        """Reserve the next version: changes compare with the last written version of any kind."""
+                    archive: str | None = None, decisions: Iterable[DecisionEntry] | None = None) -> Planned:
+        """Reserve the next version: changes compare with the last written version of any kind.
+
+        `decisions` are the practice's history decisions at this moment: those on views and readings
+        are sealed in the entry, so the version keeps saying what made it complete (ADR 0060).
+        """
         if kind not in _EXPORT_KINDS:
             raise ValueError("Tipo di export non valido.")
+        sealed = None if decisions is None else tuple(
+            (entry.scope, entry.at, entry.session or NOT_RECORDED, entry.subject or NOT_RECORDED, entry.decision,
+             entry.reason or None, entry.operator or None)
+            for entry in decisions if entry.scope in SEALED_SCOPES)
         previous = self.last_written()
         return self._planned([ExportEvent(
             at=at, operator=operator, version=self.next_version(), export_kind=kind, file=file, fingerprint=fingerprint,
             identical_to=self.identical_version(fingerprint), previous=previous.version if previous else None,
             changes=field_changes(previous.row if previous else None, row), row=dict(row), labels=dict(labels),
             sessions=tuple((ref.job, ref.ordinal, ref.stamp) for ref in sessions), grabs=tuple(sorted(grabs)),
-            blockers=tuple(blockers), export_id=export_id, archive=archive,
+            blockers=tuple(blockers), export_id=export_id, archive=archive, decisions=sealed,
         )])
 
     def plan_outcome(self, version: int, *, status: str, error: str | None, at: str, operator: str | None,
@@ -999,6 +1030,8 @@ class ExportEntry:
     export_id: str | None = None
     archive: str | None = None
     sha256: str | None = None
+    # The decisions sealed with the version; None for a version reserved before they were sealed.
+    decisions: tuple[DecisionEntry, ...] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1094,6 +1127,10 @@ def build_history(
                            for job, ordinal, started in event.sessions),
             grabs=event.grabs, blockers=event.blockers, fingerprint=event.fingerprint, operator=event.operator,
             export_id=event.export_id, archive=event.archive, sha256=outcome.sha256 if outcome is not None else None,
+            decisions=None if event.decisions is None else tuple(
+                DecisionEntry(at=at, session=session, subject=subject, decision=decision, reason=reason,
+                              operator=operator, scope=scope)
+                for scope, at, session, subject, decision, reason, operator in event.decisions),
         ))
     outcomes = grab_outcomes or {}
     grabs = tuple(GrabEntry(
@@ -1183,6 +1220,7 @@ _CHANGES_HEADER = ("Versione", "Campo", "Valore precedente", "Nuovo valore")
 _GRABS_HEADER = ("Acquisizione", "Data acquisizione", "Sessione", "Cattura", "Vista", "Esito", "Operatore")
 _CORRECTIONS_HEADER = ("Data", "Sessione", "Campo", "Valore precedente", "Nuovo valore", "Operatore")
 _VIEW_DECISIONS_HEADER = ("Data", "Sessione", "Vista", "Decisione", "Motivo", "Operatore")
+_READING_DECISIONS_HEADER = ("Data", "Sessione", "Lettura", "Decisione", "Motivo", "Operatore")
 _DECISIONS_HEADER = ("Data", "Sessione", "Oggetto", "Decisione", "Motivo", "Operatore")
 _SESSIONS_HEADER = ("Sessione", "Avvio", "Operatore", "Prima acquisizione", "Ultima acquisizione", "Stato")
 
@@ -1260,6 +1298,9 @@ def version_sheet(history: PracticeHistory, version: int) -> VersionSheet:
     moment = parse_stamp(entry.at)
     exports = [item for item in history.exports if item.version <= version]
     grabs = [grab for grab in history.grabs if grab.g in entry.grabs]
+    # The decisions sealed with the version; a version reserved before the seal reads the history up to it.
+    decisions = entry.decisions if entry.decisions is not None else tuple(
+        item for item in history.decisions if item.scope in SEALED_SCOPES and _moment(item.at) <= moment)
     sections = (
         SheetSection("Versioni export", _EXPORT_HEADER, tuple(
             _export_row(item, OUTCOME_WRITING if item.version == version else _export_outcome(item))
@@ -1267,7 +1308,9 @@ def version_sheet(history: PracticeHistory, version: int) -> VersionSheet:
         SheetSection("Campi modificati", _CHANGES_HEADER, _change_rows(exports)),
         SheetSection("Acquisizioni incluse", _GRABS_HEADER, tuple(_grab_row(grab) for grab in grabs)),
         SheetSection("Decisioni sulle viste", _VIEW_DECISIONS_HEADER, tuple(
-            _decision_row(item) for item in history.decisions if item.scope == "vista" and _moment(item.at) <= moment)),
+            _decision_row(item) for item in decisions if item.scope == "vista")),
+        SheetSection("Decisioni sulle letture", _READING_DECISIONS_HEADER, tuple(
+            _decision_row(item) for item in decisions if item.scope == "lettura")),
         SheetSection("Sessioni", _SESSIONS_HEADER, tuple(_session_row(item) for item in history.sessions)),
     )
     partial = entry.kind != KIND_COMPLETE
