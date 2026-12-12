@@ -24,10 +24,9 @@ VIEW_STATUS_LABELS = {
 }
 
 
-def default_export_name(partial: bool = False) -> str:
-    """File name proposed when exporting: readable, unlike a session id; a partial export says so."""
-    suffix = "-PARZIALE" if partial else ""
-    return f"pratiche_{datetime.now():%Y%m%d_%H%M}{suffix}.xlsx"
+def default_export_name() -> str:
+    """File name proposed when exporting: readable, unlike a session id."""
+    return f"pratiche_{datetime.now():%Y%m%d_%H%M}.xlsx"
 
 
 class Card(QtWidgets.QFrame):

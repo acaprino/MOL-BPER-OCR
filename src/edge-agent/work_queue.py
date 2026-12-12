@@ -8,7 +8,9 @@ from dataclasses import dataclass, replace
 
 RECENT_LIMIT = 100
 REVIEW_STATES = frozenset({"failed", "timed_out", "unassigned", "conflict", "incomplete"})
-_TERMINAL_STATES = REVIEW_STATES | {"done", "uncertain", "ignored", "browsing", "excluded"}
+# Readings to review the operator may close: excluded when they give nothing, accepted when incomplete.
+EXCLUDABLE_STATES = frozenset({"unassigned", "conflict", "failed", "timed_out"})
+_TERMINAL_STATES = REVIEW_STATES | {"done", "uncertain", "ignored", "browsing", "excluded", "accepted"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +91,11 @@ class WorkQueue:
     def mark_excluded(self, row: QueueRow, reason: str) -> None:
         self._states[row.job_id, row.sequence] = "excluded"
         self._store_finished((row.job_id, row.sequence), replace(row, state="excluded", exclusion_reason=reason))
+        self.revision += 1
+
+    def mark_accepted(self, row: QueueRow, reason: str) -> None:
+        self._states[row.job_id, row.sequence] = "accepted"
+        self._store_finished((row.job_id, row.sequence), replace(row, state="accepted", exclusion_reason=reason))
         self.revision += 1
 
     def state_of(self, job: str, sequence: int) -> str | None:

@@ -67,6 +67,7 @@ class PracticeReader:
         self.values: dict[str, str] = {}
         self.unverified = False
         self.failing: set[str] = set()
+        self.timing_out: set[str] = set()
         self.held: set[str] = set()
         self.release = threading.Event()
 
@@ -75,6 +76,8 @@ class PracticeReader:
             raise TimeoutError("lettura trattenuta dal test")
         if screen_id in self.failing:
             raise RuntimeError("lettore non disponibile")
+        if screen_id in self.timing_out:
+            raise TimeoutError("lettura scaduta")
         if screen_id == LEGACY_PAGE:
             return {"_status": "OK", "fields": {"ndg": {"value": self.ndg, "confidence": 1.0},
                                                 "tipo": {"value": "Scheda storica", "confidence": 1.0}}}
@@ -837,8 +840,19 @@ def test_logs_carry_no_field_values(client: lec.LocalExtractionClient, reader: P
                 if secret in log]
 
 
-def test_emergency_export_is_partial_and_versioned(clients: Clients, reader: PracticeReader, out: Path) -> None:
+def test_emergency_export_refuses_an_incomplete_practice(clients: Clients, reader: PracticeReader,
+                                                        out: Path) -> None:
     capture(clients.current, reader, clients.current.start_job(), (NOTES,))
+    offline = clients.reopen(export_only=True)
+
+    with pytest.raises(lec.PracticeExportBlocked):
+        offline.export_practice(NUMBER, out, emergency=True)
+    assert list(out.iterdir()) == []
+
+
+def test_emergency_export_of_a_complete_practice_is_a_complete_version(clients: Clients, reader: PracticeReader,
+                                                                       out: Path) -> None:
+    capture(clients.current, reader, clients.current.start_job())
     offline = clients.reopen(export_only=True)
 
     receipt = offline.export_practice(NUMBER, out, emergency=True)
@@ -846,25 +860,37 @@ def test_emergency_export_is_partial_and_versioned(clients: Clients, reader: Pra
     book = load_workbook(receipt.path)
     try:
         assert (receipt.path.name, book.sheetnames, offline.practice_history(NUMBER).exports[0].kind) == (
-            "pratica-31_v1-PARZIALE.xlsx", ["Dati Estratti", "Stato export", "Versioni"], "parziale-emergenza")
+            "pratica-31_v1.xlsx", ["Dati Estratti", "Versioni"], "completo")
     finally:
         book.close()
+
+
+def _read_only_medium(self: RecoveryStore, changes: Any) -> None:
+    raise OSError("supporto di sola lettura")
 
 
 def test_emergency_export_with_unwritable_store_writes_unregistered_copy(clients: Clients, reader: PracticeReader,
                                                                          out: Path,
                                                                          monkeypatch: pytest.MonkeyPatch) -> None:
-    capture(clients.current, reader, clients.current.start_job(), (NOTES,))
+    capture(clients.current, reader, clients.current.start_job())
     offline = clients.reopen(export_only=True)
 
-    def read_only_medium(self: RecoveryStore, changes: Any) -> None:
-        raise OSError("supporto di sola lettura")
-
-    monkeypatch.setattr(RecoveryStore, "commit", read_only_medium)
+    monkeypatch.setattr(RecoveryStore, "commit", _read_only_medium)
     receipt = offline.export_practice(NUMBER, out, emergency=True)
 
     assert receipt.version is None
-    assert re.fullmatch(r"pratica-31_non-registrata_\d{8}-\d{6}-PARZIALE\.xlsx", receipt.path.name)
+    assert re.fullmatch(r"pratica-31_non-registrata_\d{8}-\d{6}\.xlsx", receipt.path.name)
+
+
+def test_emergency_export_with_unwritable_store_refuses_an_incomplete_practice(
+        clients: Clients, reader: PracticeReader, out: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    capture(clients.current, reader, clients.current.start_job(), (NOTES,))
+    offline = clients.reopen(export_only=True)
+
+    monkeypatch.setattr(RecoveryStore, "commit", _read_only_medium)
+    with pytest.raises(lec.PracticeExportBlocked):
+        offline.export_practice(NUMBER, out, emergency=True)
+    assert list(out.iterdir()) == []
 
 
 def test_unregistered_copy_needs_a_broken_store(client: lec.LocalExtractionClient, reader: PracticeReader,
@@ -894,6 +920,47 @@ def test_unregistered_copy_is_offered_when_the_store_breaks(client: lec.LocalExt
         assert "NON REGISTRATA" in book["Stato export"].cell(1, 1).value
     finally:
         book.close()
+
+
+def test_unregistered_copy_of_a_complete_practice_is_not_marked_partial(
+        client: lec.LocalExtractionClient, reader: PracticeReader, out: Path,
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    job = client.start_job()
+    capture(client, reader, job)
+
+    def full_disk(self: RecoveryStore, changes: Any) -> None:
+        raise OSError("disco pieno")
+
+    monkeypatch.setattr(RecoveryStore, "commit", full_disk)
+    with pytest.raises(OSError):
+        client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    path = client.export_unregistered_copy(NUMBER, out)
+    book = load_workbook(path)
+    try:
+        cells = [str(cell) for row in book["Stato export"].values for cell in row if cell is not None]
+        assert ("PARZIALE" not in path.name, "PARZIALE" in (book.properties.keywords or "")) == (True, False)
+        assert not [cell for cell in cells if "PARZIALE" in cell or "non essere complete" in cell]
+    finally:
+        book.close()
+
+
+def test_unregistered_copy_refuses_an_incomplete_practice(client: lec.LocalExtractionClient,
+                                                          reader: PracticeReader, out: Path,
+                                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    job = client.start_job()
+    capture(client, reader, job, (NOTES,))
+
+    def full_disk(self: RecoveryStore, changes: Any) -> None:
+        raise OSError("disco pieno")
+
+    monkeypatch.setattr(RecoveryStore, "commit", full_disk)
+    with pytest.raises(OSError):
+        client.set_correction(job, "pef:31", "tipo", "Mutuo corretto")
+
+    with pytest.raises(lec.PracticeExportBlocked):
+        client.export_unregistered_copy(NUMBER, out)
+    assert list(out.iterdir()) == []
 
 
 def test_store_problem_blocks_the_complete_export(client: lec.LocalExtractionClient, reader: PracticeReader,
@@ -1143,3 +1210,153 @@ def test_unregistered_copy_is_recorded_once(clients: Clients, reader: PracticeRe
     reopened = clients.reopen()
 
     assert len([item for item in reopened.practice_history(NUMBER).decisions if item.subject == path.name]) == 1
+
+
+# ============================================================
+# A reading that stays to review is closed in Coda with a reason (decision of 12/12/2026)
+# ============================================================
+
+
+def queue_state(client: lec.LocalExtractionClient, job: str, sequence: int) -> str:
+    [row] = [row for row in client.queue_snapshot().rows if (row.job_id, row.sequence) == (job, sequence)]
+    return row.state
+
+
+def failed_reading(client: lec.LocalExtractionClient, reader: PracticeReader, job: str, *,
+                   timed_out: bool = False) -> int:
+    """A complete practice, then one more reading of its notes that the reader cannot read."""
+    capture(client, reader, job)
+    (reader.timing_out if timed_out else reader.failing).add(NOTES)
+    try:
+        return ingest(client, job, NOTES)
+    finally:
+        reader.timing_out.clear()
+        reader.failing.clear()
+
+
+def incomplete_reading(client: lec.LocalExtractionClient, reader: PracticeReader, job: str) -> int:
+    """A practice whose credit view lacks a required field: that reading is incomplete."""
+    capture(client, reader, job, (NOTES, SEARCH, SEARCH_WIDE))
+    reader.values = {"importo_euro": None}
+    return ingest(client, job, CREDIT)
+
+
+def test_failed_reading_blocks_the_practice_until_excluded(client: lec.LocalExtractionClient,
+                                                           reader: PracticeReader) -> None:
+    job = client.start_job()
+    failed_reading(client, reader, job)
+
+    assert client.practice_export_status(NUMBER).unresolved == 1
+
+
+def test_excluding_a_failed_reading_with_a_reason_unblocks_the_export(client: lec.LocalExtractionClient,
+                                                                     reader: PracticeReader, out: Path) -> None:
+    job = client.start_job()
+    sequence = failed_reading(client, reader, job)
+
+    client.exclude_reading(job, sequence, "Schermata illeggibile, già acquisita prima")
+
+    assert client.export_practice(NUMBER, out).path == out / "pratica-31_v1.xlsx"
+
+
+def test_excluding_a_timed_out_reading_unblocks_the_export(client: lec.LocalExtractionClient,
+                                                           reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequence = failed_reading(client, reader, job, timed_out=True)
+    assert queue_state(client, job, sequence) == "timed_out"
+
+    client.exclude_reading(job, sequence, "Lettura scaduta, vista già acquisita")
+
+    assert client.practice_export_status(NUMBER).complete
+
+
+def test_excluded_failed_reading_is_not_read_again_after_restart(clients: Clients, reader: PracticeReader) -> None:
+    job = clients.current.start_job()
+    sequence = failed_reading(clients.current, reader, job)
+    clients.current.exclude_reading(job, sequence, "Schermata illeggibile")
+
+    reopened = clients.reopen()
+
+    assert (queue_state(reopened, job, sequence), reopened.practice_export_status(NUMBER).complete) == (
+        "excluded", True)
+
+
+def test_exclusion_of_a_failed_reading_is_signed_in_the_history(client: lec.LocalExtractionClient,
+                                                                reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequence = failed_reading(client, reader, job)
+
+    client.exclude_reading(job, sequence, "Schermata illeggibile")
+
+    assert [(entry.decision, entry.reason, entry.operator) for entry in client.practice_history(NUMBER).decisions] == [
+        ("Lettura esclusa", "Schermata illeggibile", OPERATOR)]
+
+
+def test_incomplete_reading_cannot_be_excluded(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequence = incomplete_reading(client, reader, job)
+
+    with pytest.raises(ValueError):
+        client.exclude_reading(job, sequence, "Importo vuoto in banca")
+
+
+def test_accepting_an_incomplete_reading_with_a_reason_unblocks_the_export(client: lec.LocalExtractionClient,
+                                                                          reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequence = incomplete_reading(client, reader, job)
+    assert client.practice_export_status(NUMBER).unresolved == 1
+
+    client.accept_reading(job, sequence, "Importo vuoto anche in banca")
+
+    assert client.practice_export_status(NUMBER).complete
+
+
+def test_accepted_reading_keeps_its_fields_and_the_empty_one_is_corrected_by_hand(
+        client: lec.LocalExtractionClient, reader: PracticeReader, out: Path) -> None:
+    job = client.start_job()
+    sequence = incomplete_reading(client, reader, job)
+    client.accept_reading(job, sequence, "Importo vuoto anche in banca")
+
+    client.set_correction(job, "pef:31", "importo_euro", "100000")
+
+    [row] = data_rows(client.export_practice(NUMBER, out).path)
+    assert (row["n_fido"], row["importo_euro"]) == ("1", "100000")
+
+
+def test_accepted_reading_stays_accepted_after_restart(clients: Clients, reader: PracticeReader) -> None:
+    job = clients.current.start_job()
+    sequence = incomplete_reading(clients.current, reader, job)
+    clients.current.accept_reading(job, sequence, "Importo vuoto anche in banca")
+
+    reopened = clients.reopen()
+
+    assert (queue_state(reopened, job, sequence), reopened.practice_export_status(NUMBER).complete) == (
+        "accepted", True)
+
+
+def test_acceptance_is_signed_in_the_history(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequence = incomplete_reading(client, reader, job)
+
+    client.accept_reading(job, sequence, "Importo vuoto anche in banca")
+
+    assert [(entry.decision, entry.reason, entry.operator) for entry in client.practice_history(NUMBER).decisions] == [
+        ("Lettura incompleta accettata", "Importo vuoto anche in banca", OPERATOR)]
+
+
+def test_acceptance_needs_a_reason(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequence = incomplete_reading(client, reader, job)
+
+    with pytest.raises(ValueError):
+        client.accept_reading(job, sequence, "  ")
+
+    assert client.practice_export_status(NUMBER).unresolved == 1
+
+
+def test_a_failed_reading_cannot_be_accepted(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
+    job = client.start_job()
+    sequence = failed_reading(client, reader, job)
+
+    with pytest.raises(ValueError):
+        client.accept_reading(job, sequence, "Accetto comunque")

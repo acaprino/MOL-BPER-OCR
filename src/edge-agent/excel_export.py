@@ -209,18 +209,20 @@ class ExportNotice:
 
     @property
     def partial(self) -> bool:
-        return bool(self.pending or self.unresolved or self.missing_views or self.details or self.unregistered)
+        """The workbook lacks something: readings, views or another blocker."""
+        return bool(self.pending or self.unresolved or self.missing_views or self.details)
 
 
-def _write_status_sheet(wb: Workbook, notice: ExportNotice) -> None:
-    """Mark a partial workbook: a red second sheet with its gaps, and the keyword in its properties."""
+def _write_status_sheet(wb: Workbook, notice: ExportNotice, *, partial: bool) -> None:
+    """Mark a partial or unregistered workbook: a red second sheet with its gaps, and the keyword in its properties."""
     ws = wb.create_sheet(STATUS_SHEET_TITLE)
     ws.sheet_properties.tabColor = "C00000"
-    wb.properties.keywords = PARTIAL_KEYWORD
-    mark = f"{PARTIAL_KEYWORD} / {UNREGISTERED_MARK}" if notice.unregistered else PARTIAL_KEYWORD
-    title = _set_text(ws, 1, 1, f"Excel {mark}")
+    marks = [mark for mark, present in ((PARTIAL_KEYWORD, partial), (UNREGISTERED_MARK, notice.unregistered))
+             if present]
+    wb.properties.keywords = " / ".join(marks)
+    title = _set_text(ws, 1, 1, f"Excel {' / '.join(marks)}")
     title.font = Font(bold=True, color="C00000")
-    intro = ["Le pratiche di questo file possono non essere complete."]
+    intro = ["Le pratiche di questo file possono non essere complete."] if partial else []
     if notice.unregistered:
         intro.append("Copia non registrata: l'archivio di recupero non era scrivibile, quindi il file non ha "
                      "una versione e non compare nello storico della pratica.")
@@ -303,8 +305,8 @@ def write_workbook(
 ) -> None:
     """Write the formatted workbook: page bands, labels, one row per practice.
 
-    The data sheet stays first, active and unchanged. A partial `notice` or a partial
-    `version` (emergency) adds the "Stato export" sheet; a `version` adds the
+    The data sheet stays first, active and unchanged. A partial or unregistered `notice`, or a
+    partial `version` (emergency), adds the "Stato export" sheet; a `version` adds the
     "Versioni" sheet last and its document properties. With `overwrite` False an
     existing file is never replaced: FileExistsError, and the file stays as it was.
     """
@@ -343,8 +345,9 @@ def write_workbook(
     if version is not None:
         _apply_version_properties(wb, version)
     partial_version = version is not None and version.properties.keywords == PARTIAL_KEYWORD
-    if (notice is not None and notice.partial) or partial_version:
-        _write_status_sheet(wb, notice or ExportNotice())
+    if (notice is not None and (notice.partial or notice.unregistered)) or partial_version:
+        notice = notice or ExportNotice()
+        _write_status_sheet(wb, notice, partial=notice.partial or partial_version)
     if version is not None:
         _write_version_sheet(wb, version)
 

@@ -8,7 +8,6 @@ from typing import Optional
 
 from PyQt6 import QtCore, QtWidgets
 
-from capture_navigation import PracticeCoverage
 from local_extraction_client import (
     ExportPendingError, ExportReceipt, ExportStatus, LocalExtractionClient, PracticeExportBlocked,
     PracticeExportReceipt,
@@ -54,9 +53,9 @@ class WorkbookExport(QtCore.QObject):
         self._log: Callable[[str], None] | None = None
         self._pending_edits = False
         self._edit_failed = False
-        self._selected: tuple[str, bool] | None = None
-        # (number, directory, partial reason, unregistered) of the practice export waiting for pending edits.
-        self._practice_request: tuple[str, str, str | None, bool] | None = None
+        self._selected: str | None = None
+        # (number, directory, unregistered) of the practice export waiting for pending edits.
+        self._practice_request: tuple[str, str, bool] | None = None
         self._last_directory = ""
         self._practice_number: str | None = None  # the practice being exported, None for a session export
         self.reason_prompt: ReasonPrompt = ask_reason
@@ -103,40 +102,21 @@ class WorkbookExport(QtCore.QObject):
             result += f" · {status.unresolved} letture da verificare"
         return result
 
-    def _confirm_export(
-        self, owner: QtWidgets.QWidget, scope: str, status: ExportStatus, coverage: tuple[PracticeCoverage, ...],
-    ) -> bool:
-        explanation = []
-        if status.incomplete:
-            title = "Letture da verificare" if status.unresolved else "Letture in corso"
-            icon = QtWidgets.QMessageBox.Icon.Warning
-            explanation.append("L’Excel parziale includerà le pratiche disponibili al momento del salvataggio.")
-            if status.unresolved:
-                explanation.append("Controlla in Coda le letture da verificare.")
-        else:
-            title = "Viste da acquisire"
-            icon = QtWidgets.QMessageBox.Icon.Information
-        box = QtWidgets.QMessageBox(icon, title, scope, parent=owner)
+    def _explain_blocked(self, owner: QtWidgets.QWidget, scope: str, status: ExportStatus) -> None:
+        """Readings still open: nothing is exported until they are done (no partial export, ADR 0058)."""
+        title = "Letture da verificare" if status.unresolved else "Letture in corso"
+        box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Warning, title, scope, parent=owner)
         box.setTextFormat(QtCore.Qt.TextFormat.PlainText)
-        views = [
-            f"Pratica {item.practice_number} · {item.total - len(item.missing)} di {item.total} viste obbligatorie acquisite"
-            f"\nDa acquisire · {', '.join(item.missing)}"
-            for item in coverage
-        ]
-        if len(views) == 1:
-            explanation.append(views[0])
-        elif views:
-            explanation.append(f"{len(views)} pratiche con viste ancora da acquisire. Apri i dettagli per vedere quali.")
-            box.setDetailedText("\n\n".join(views))
-        box.setInformativeText("\n\n".join(explanation))
-        back_label = "Attendi" if status.pending and not status.unresolved else "Torna ai dati"
-        back = box.addButton(back_label, QtWidgets.QMessageBox.ButtonRole.RejectRole)
-        save_label = "Esporta parziale" if status.incomplete else "Continua al salvataggio"
-        proceed = box.addButton(save_label, QtWidgets.QMessageBox.ButtonRole.AcceptRole)
-        box.setDefaultButton(back if status.incomplete else proceed)
+        lines = ["L’Excel si esporta solo quando tutte le letture sono concluse. "
+                 "I dati restano nella sessione e puoi riprenderli in seguito."]
+        if status.unresolved:
+            lines.append("Controlla in Coda le letture da verificare.")
+        box.setInformativeText("\n\n".join(lines))
+        back = box.addButton("Attendi" if not status.unresolved else "Torna ai dati",
+                             QtWidgets.QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(back)
         box.setEscapeButton(back)
         box.exec()
-        return box.clickedButton() is proceed
 
     def start(self, owner: QtWidgets.QWidget, job_id: str | None,
               log: Callable[[str], None] | None = None) -> None:
@@ -158,17 +138,17 @@ class WorkbookExport(QtCore.QObject):
         self.changed.emit("")
         try:
             scope = self._scope(job_id, status)
-            coverage = tuple(item for item in self._client.export_coverage(job_id) if item.missing)
-            if (status.incomplete or coverage) and not self._confirm_export(owner, scope, status, coverage):
+            if status.incomplete:
+                self._explain_blocked(owner, scope, status)
                 self._release(False)
                 return
-            proposed = default_export_name(partial=status.incomplete or bool(coverage))
+            proposed = default_export_name()
             path, _ = QtWidgets.QFileDialog.getSaveFileName(owner, scope, proposed, "File Excel (*.xlsx)")
             if not path:
                 self._release(False)
                 return
             # Choosing a file can move focus and submit the current editor.
-            self._selected = path, status.incomplete
+            self._selected = path
             self._start_selected()
         except Exception as exc:
             self._finish("", None, exc)
@@ -214,10 +194,12 @@ class WorkbookExport(QtCore.QObject):
 
     def start_practice(self, owner: QtWidgets.QWidget, number: str,
                        log: Callable[[str], None] | None = None) -> None:
-        """Export the practice complete; when it is not, explain why and offer what unblocks it."""
+        """Export the practice complete; when it is not, explain why and offer what unblocks it.
+
+        There is no partial export (ADR 0058): an incomplete practice stays in progress.
+        """
         if self.busy or self._pending_edits:
             return
-        reason: str | None = None
         unregistered = False
         while True:
             status = self._client.practice_export_status(number)
@@ -226,15 +208,11 @@ class WorkbookExport(QtCore.QObject):
             choice = self._blocked(owner, number, status)
             if choice is None:
                 return
-            if choice == "retry":
-                continue
             if choice == "unregistered":
                 unregistered = True
                 break
-            reason = choice
-            break
         title = (f"Cartella per la copia non registrata della pratica {number}" if unregistered
-                 else f"Cartella per {self._file_name(status, reason)}")
+                 else f"Cartella per {status.file_name}")
         directory = QtWidgets.QFileDialog.getExistingDirectory(owner, title, self._last_directory)
         if not directory:
             return
@@ -243,21 +221,19 @@ class WorkbookExport(QtCore.QObject):
         self._practice_number = number
         self._edit_failed = False
         self.changed.emit("")
-        self._practice_request = number, directory, reason, unregistered
+        self._practice_request = number, directory, unregistered
         self._start_selected()
 
-    @staticmethod
-    def _file_name(status: PracticeExportStatus, reason: str | None) -> str:
-        if reason is None:
-            return status.file_name
-        return status.file_name.replace(".xlsx", "-PARZIALE.xlsx")
-
     def _blocked(self, owner: QtWidgets.QWidget, number: str, status: PracticeExportStatus) -> str | None:
-        """'retry' after a decision, a partial reason, 'unregistered', or None to go back."""
+        """'retry' after a decision, 'unregistered', or None to go back."""
         box = QtWidgets.QMessageBox(QtWidgets.QMessageBox.Icon.Warning, "Pratica non completa",
-                                    f"La pratica {number} non può essere esportata come completa:", parent=owner)
+                                    f"La pratica {number} non è ancora completa e resta in lavorazione:",
+                                    parent=owner)
         box.setTextFormat(QtCore.Qt.TextFormat.PlainText)
-        box.setInformativeText("\n".join(f"• {line}" for line in (*status.blocker_lines(), *status.info_lines())))
+        lines = [f"• {line}" for line in (*status.blocker_lines(), *status.info_lines())]
+        lines.append("Si esporta solo la pratica completa. I dati restano nell'archivio: completa le viste "
+                     "o le letture mancanti, anche in un'altra sessione, ed esporta di nuovo.")
+        box.setInformativeText("\n".join(lines))
         actions: dict[QtWidgets.QAbstractButton, Callable[[], str | None]] = {}
         for _, refs in status.identity_conflict:
             for ref in refs:
@@ -266,13 +242,9 @@ class WorkbookExport(QtCore.QObject):
         for view in status.missing_views:
             button = box.addButton(f"Vista non disponibile: {view}…", QtWidgets.QMessageBox.ButtonRole.ActionRole)
             actions[button] = lambda view=view: self._declare_unavailable(owner, number, view)
-        if status.store_problem:
+        if status.complete_but_unrecordable:
             button = box.addButton("Salva copia non registrata…", QtWidgets.QMessageBox.ButtonRole.ActionRole)
             actions[button] = lambda: "unregistered"
-        else:
-            button = box.addButton("Esporta parziale…", QtWidgets.QMessageBox.ButtonRole.ActionRole)
-            actions[button] = lambda: self.reason_prompt(owner, "Esporta parziale",
-                                                         f"Perché esporti la pratica {number} incompleta?")
         back = box.addButton("Chiudi", QtWidgets.QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(back)
         box.setEscapeButton(back)
@@ -308,13 +280,13 @@ class WorkbookExport(QtCore.QObject):
             QtWidgets.QMessageBox.warning(owner, "Decisione non registrata", str(exc))
         return "retry"
 
-    def _save_practice(self, number: str, directory: str, reason: str | None, unregistered: bool) -> None:
+    def _save_practice(self, number: str, directory: str, unregistered: bool) -> None:
         try:
             if unregistered:
                 path = self._client.export_unregistered_copy(number, directory)
                 receipt = PracticeExportReceipt(number, None, "non registrata", Path(path), None, False)
             else:
-                receipt = self._client.export_practice(number, directory, partial_reason=reason)
+                receipt = self._client.export_practice(number, directory)
         except Exception as exc:
             self._completed.emit(directory, None, exc)
         else:
@@ -334,7 +306,7 @@ class WorkbookExport(QtCore.QObject):
                 f"Pratica {receipt.number}: copia non registrata salvata in {name}. "
                 "L'archivio non ha registrato una versione.")
         else:
-            title = "Excel parziale salvato" if receipt.kind != "completo" else "Excel salvato"
+            title = "Excel salvato"
             text = f"Pratica {receipt.number} esportata come versione {receipt.version}: {name}."
             if receipt.identical_to is not None:
                 text += f" Il contenuto è identico alla versione {receipt.identical_to}."
@@ -359,20 +331,20 @@ class WorkbookExport(QtCore.QObject):
             return
         if self._selected is None or self._pending_edits or job_id is None:
             return
-        path, allow_pending = self._selected
+        path = self._selected
         self._selected = None
         if self._edit_failed:
             self._finish(path, None, RuntimeError("La modifica della cella non è stata salvata. "
                                                 "Verifica i dati prima di ripetere l'esportazione."))
             return
         try:
-            QtCore.QThreadPool.globalInstance().start(lambda: self._save(job_id, path, allow_pending))
+            QtCore.QThreadPool.globalInstance().start(lambda: self._save(job_id, path))
         except Exception as exc:
             self._finish(path, None, exc)
 
-    def _save(self, job_id: str, path: str, allow_pending: bool) -> None:
+    def _save(self, job_id: str, path: str) -> None:
         try:
-            receipt = self._client.export_workbook_with_status(job_id, path, allow_pending=allow_pending)
+            receipt = self._client.export_workbook_with_status(job_id, path)
         except Exception as exc:
             self._completed.emit(path, None, exc)
         else:
@@ -426,9 +398,7 @@ class WorkbookExport(QtCore.QObject):
                     text += "\n\nControlla in Coda le letture da verificare."
                 if status.outdated:
                     text += "\n\nSono disponibili nuovi dati. Esporta di nuovo per aggiornare l’Excel."
-                QtWidgets.QMessageBox.information(
-                    self._owner, "Excel parziale salvato" if receipt.partial else "Excel salvato", text,
-                )
+                QtWidgets.QMessageBox.information(self._owner, "Excel salvato", text)
         finally:
             self._release(error is None)
 

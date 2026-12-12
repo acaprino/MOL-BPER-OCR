@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,7 @@ from recovery_history import restore_snapshot
 from recovery_store import RecoveryStore
 from session_frames import json_bytes
 from test_practice_export import (
-    CREDIT, NOTES, NUMBER, OPERATOR, SELECTION, Clients, PracticeReader, capture, unverified_note,
+    ALL_VIEWS, CREDIT, NOTES, NUMBER, OPERATOR, SELECTION, Clients, PracticeReader, capture, unverified_note,
 )
 
 pytestmark = pytest.mark.usefixtures("isolated_edge_backup")
@@ -70,10 +71,12 @@ def _reading(sequence: int, number: str, page: str, *, opens: bool, context: int
     }
 
 
-def _old_store(directory: Path, sessions: dict[str, tuple[int, list[str]]]) -> None:
+def _old_store(directory: Path, sessions: dict[str, tuple[int, list[str]]],
+               pages: dict[str, Sequence[str]] | None = None) -> None:
     """Sessions of an older build: [ordinal, local time] records and results without capture time.
 
     Each session lists the practice numbers it read, one reading each; a new number opens its file.
+    `pages` gives, per number, the views its consecutive readings show (default: subjects, then notes).
     """
     store = RecoveryStore(directory, backup_directory=app_paths.backup_dir())
     try:
@@ -83,7 +86,9 @@ def _old_store(directory: Path, sessions: dict[str, tuple[int, list[str]]]) -> N
             for sequence, number in enumerate(numbers):
                 opens = number != previous
                 context = sequence if opens else context
-                reading = _reading(sequence, number, SELECTION if opens else NOTES, opens=opens, context=context)
+                views = (pages or {}).get(number)
+                page = views[sequence - context] if views else SELECTION if opens else NOTES
+                reading = _reading(sequence, number, page, opens=opens, context=context)
                 store.put(f"frame/{job}/{sequence}", b"R1\n" + json_bytes(reading))
                 previous = number
     finally:
@@ -266,7 +271,8 @@ def test_migration_is_logged(qapp: QApplication, recovery: Path, reader: Practic
 
 def test_export_only_numbers_only_the_exported_practice(qapp: QApplication, recovery: Path,
                                                         tmp_path: Path) -> None:
-    _old_store(recovery, {"zeta": (1, [NUMBER, "42"])})
+    # Practice 31 shows every mandatory view: only a finished practice is exported (ADR 0058).
+    _old_store(recovery, {"zeta": (1, [NUMBER] * len(ALL_VIEWS) + ["42"])}, pages={NUMBER: ALL_VIEWS})
 
     offline = lec.LocalExtractionClient(recovery_dir=recovery, export_only=True, operator=OPERATOR)
     try:

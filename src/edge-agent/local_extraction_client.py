@@ -13,7 +13,7 @@ import sys
 import threading
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
@@ -40,7 +40,7 @@ from extraction.fields import FIELD_KEYS
 from extraction.normalization import is_nullish, safe_field
 
 from capture_navigation import (
-    CaptureNavigation, PracticeCoverage, ViewEvent, counts_as_view_capture, declared_mandatory_views,
+    CaptureNavigation, ViewEvent, counts_as_view_capture, declared_mandatory_views,
     missing_mandatory_views,
 )
 from excel_export import ColumnSpec, ExportNotice, build_columns, write_workbook
@@ -52,8 +52,8 @@ from practice_consolidation import (
     CORRECTABLE_KEYS, PracticeEngine, PracticeRecord, consolidate_practice, correction_key, has_content,
 )
 from practice_versions import (
-    KIND_COMPLETE, KIND_EMERGENCY, KIND_PARTIAL, LEDGER_PREFIX, MIGRATION_SNAPSHOT_FAILED, OUTCOME_FAILED,
-    OUTCOME_WRITTEN, PARTIAL_REASON_PREFIX, clean_reason, contradicted_corrections,
+    KIND_COMPLETE, LEDGER_PREFIX, MIGRATION_SNAPSHOT_FAILED, OUTCOME_FAILED,
+    OUTCOME_WRITTEN, contradicted_corrections,
     GrabSlot, Planned, PracticeExportStatus, PracticeHistory, PracticeLedger, PracticeSession, ReadingExclusion,
     SessionRef, UtcClock, ViewDecision, build_history, correction_log_line, effective_corrections,
     exclusion_log_line, grab_log_line, grab_outcome, migration_log_line, operator_log_line, outcome_log_line,
@@ -66,7 +66,7 @@ from session_frames import (
     unpack_pending,
 )
 from text_views import FIDI_SCREENS
-from work_queue import REVIEW_STATES, QueueSnapshot, WorkQueue
+from work_queue import EXCLUDABLE_STATES, REVIEW_STATES, QueueSnapshot, WorkQueue
 
 PARALLEL_WORKERS = int(os.getenv("PARALLEL_WORKERS", "4"))
 MAX_IN_MEMORY_FRAMES = 4
@@ -198,8 +198,6 @@ class ExportReceipt(NamedTuple):
     written: int
     pending: int
     unresolved: int
-    # Numbered practices of the workbook still missing mandatory views (ADR 0052 lets the operator proceed).
-    missing_views: tuple[PracticeCoverage, ...] = ()
 
     @property
     def partial(self) -> bool:
@@ -207,7 +205,7 @@ class ExportReceipt(NamedTuple):
 
 
 class ExportPendingError(RuntimeError):
-    """The operator has not approved an export with missing readings."""
+    """The export is refused while readings are pending or to review: there is no partial export (ADR 0058)."""
 
 
 class PracticeExportBlocked(ExportPendingError):
@@ -215,7 +213,7 @@ class PracticeExportBlocked(ExportPendingError):
 
     def __init__(self, status: PracticeExportStatus) -> None:
         self.status = status
-        super().__init__(f"La pratica {status.number} non può essere esportata come completa: "
+        super().__init__(f"La pratica {status.number} non è completa e resta in lavorazione: "
                          + " ".join(status.blocker_lines()))
 
 
@@ -417,6 +415,8 @@ class LocalExtractionClient(QtCore.QObject):
         self._review_exclusions: dict[str, dict[int, str]] = defaultdict(dict)
         # (UTC time, operator) of each review exclusion; None for exclusions saved before they were recorded.
         self._exclusion_records: dict[str, dict[int, tuple[str | None, str | None]]] = defaultdict(dict)
+        # Incomplete readings the operator accepted as they are: reason, time and operator per slot.
+        self._acceptances: dict[str, dict[int, tuple[str, str | None, str | None]]] = defaultdict(dict)
 
         # Practices across sessions (ADR 0056, 0057). Each practice's ledger of grabs,
         # corrections, session decisions and export versions; the readings each session's
@@ -565,6 +565,16 @@ class LocalExtractionClient(QtCore.QObject):
                     raise ValueError("Operatore dell'esclusione non valido.")
                 self._review_exclusions[job][int(tail[0])] = reason
                 self._exclusion_records[job][int(tail[0])] = at, operator
+            elif kind == "review_acceptance":
+                acceptance = json.loads(data)
+                reason, at, operator = acceptance["reason"], acceptance.get("at"), acceptance.get("operator")
+                if not isinstance(reason, str) or not reason.strip():
+                    raise ValueError("Motivo dell'accettazione non valido.")
+                if operator is not None and not isinstance(operator, str):
+                    raise ValueError("Operatore dell'accettazione non valido.")
+                if at is not None:
+                    self._clock.observe(at)
+                self._acceptances[job][int(tail[0])] = reason, at, operator
             elif kind == "frame":
                 sequence = int(tail[0])
                 slots[job].add(sequence)
@@ -602,6 +612,11 @@ class LocalExtractionClient(QtCore.QObject):
                 if sequence not in recovered[job]:
                     raise ValueError("Esclusione senza una lettura archiviata.")
                 recovered[job][sequence]["_operator_excluded"] = True
+        for job, acceptances in self._acceptances.items():
+            for sequence in acceptances:
+                if sequence not in recovered[job]:
+                    raise ValueError("Accettazione senza una lettura archiviata.")
+                recovered[job][sequence]["_operator_accepted"] = True
         for number, entries in ledgers.items():
             ledger = PracticeLedger.load(number, entries, jobs=self._sessions)
             for event in ledger.events:
@@ -1091,7 +1106,9 @@ class LocalExtractionClient(QtCore.QObject):
                     if not practice and captured_for:
                         self._attribute_locked(job, captured_for, i)
                         touched.add(captured_for)
-                self._queue.update(job, i, state, practice)
+                acceptance = self._acceptances.get(job, {}).get(i) if state == "accepted" else None
+                self._queue.update(job, i, state, practice,
+                                   exclusion_reason=acceptance[0] if acceptance is not None else None)
                 if state in {"done", "uncertain"} and practice:
                     self._resolve_replaced_readings_locked(job, i, result, practice)
             self._queue.update_attachability(job, awaiting)
@@ -1108,7 +1125,7 @@ class LocalExtractionClient(QtCore.QObject):
     @staticmethod
     def _assigned_state(result: dict[str, Any]) -> str:
         if result.get("_missing_required_fields") or result.get("_unresolved_view"):
-            return "incomplete"
+            return "accepted" if result.get("_operator_accepted") else "incomplete"
         return "uncertain" if result.get("_status") == "ANCHOR_UNCERTAIN" else "done"
 
     def _resolve_replaced_readings_locked(self, job: str, sequence: int, result: dict[str, Any], practice: str) -> None:
@@ -1142,19 +1159,27 @@ class LocalExtractionClient(QtCore.QObject):
             return QueueSnapshot(self._queue.revision, self._worker_limit, pid, self._queue.rows())
 
     def exclude_reading(self, job: str, sequence: int, reason: str) -> None:
-        """Acknowledge one permanently unattributed capture without changing its saved result."""
+        """Close a reading to review that gives nothing: unattributed, in conflict, failed or timed out.
+
+        The reason and the operator are recorded. A failed reading keeps no pixels to read
+        again: its error result is saved with the exclusion, so a restart does not retry it.
+        """
         reason = reason.strip()
         if not reason:
             raise ValueError("Indica il motivo dell’esclusione.")
         with self._writer:
             with self._lock:
                 row = self._queue.finished(job, sequence)
-                if (row is None or row.state not in {"unassigned", "conflict"} or row.attachable
+                if (row is None or row.state not in EXCLUDABLE_STATES or row.attachable
                         or sequence not in self._unresolved.get(job, ())):
                     raise ValueError("La lettura selezionata non può più essere esclusa.")
+                failed = self._results[job][sequence]
             at = self._clock.stamp()
-            self._write(f"review_exclusion/{job}/{sequence}",
-                        json_bytes({"reason": reason, "at": at, "operator": self._operator}))
+            changes = {f"review_exclusion/{job}/{sequence}":
+                       json_bytes({"reason": reason, "at": at, "operator": self._operator})}
+            if row.state in {"failed", "timed_out"}:
+                changes[f"frame/{job}/{sequence}"] = b"R1\n" + json_bytes(failed)
+            self._write_many(changes)
             with self._lock:
                 self._review_exclusions[job][sequence] = reason
                 self._exclusion_records[job][sequence] = at, self._operator
@@ -1163,6 +1188,36 @@ class LocalExtractionClient(QtCore.QObject):
                 self._queue.mark_excluded(row, reason)
                 others = {session for number in self._reading_owners_locked(job, sequence)
                           for session in self._holders_locked(number)} - {job}
+        self.practices_updated.emit(job)
+        for session in others:
+            self.practices_updated.emit(session)
+
+    def accept_reading(self, job: str, sequence: int, reason: str) -> None:
+        """Accept an incomplete reading as it is: its fields count, the empty ones are corrected by hand.
+
+        The reason and the operator are recorded; the reading no longer blocks the export.
+        """
+        reason = reason.strip()
+        if not reason:
+            raise ValueError("Indica il motivo per accettare la lettura.")
+        with self._writer:
+            with self._lock:
+                row = self._queue.finished(job, sequence)
+                if row is None or row.state != "incomplete" or sequence not in self._unresolved.get(job, ()):
+                    raise ValueError("La lettura selezionata non può più essere accettata.")
+            at = self._clock.stamp()
+            self._write(f"review_acceptance/{job}/{sequence}",
+                        json_bytes({"reason": reason, "at": at, "operator": self._operator}))
+            with self._lock:
+                self._acceptances[job][sequence] = reason, at, self._operator
+                # The engine holds this very row: the flag makes it count as the capture of its view.
+                self._results[job][sequence]["_operator_accepted"] = True
+                del self._unresolved[job][sequence]
+                self._queue.mark_accepted(row, reason)
+                owners = self._reading_owners_locked(job, sequence)
+                for number in owners:
+                    self._refresh_practice_locked(number)
+                others = {session for number in owners for session in self._holders_locked(number)} - {job}
         self.practices_updated.emit(job)
         for session in others:
             self.practices_updated.emit(session)
@@ -1409,38 +1464,17 @@ class LocalExtractionClient(QtCore.QObject):
         ))
         return ExportStatus(len(records), pending, outdated, unresolved)
 
-    def export_coverage(self, job_id: str) -> tuple[PracticeCoverage, ...]:
-        """Preview required views for the numbered practices included in this session's workbook."""
-        with self._lock:
-            snapshot = self._coverage_snapshot_locked(job_id, self._records.get(job_id, ()))
-        return self._coverage(*snapshot) if snapshot is not None else ()
-
-    def _coverage_snapshot_locked(
-        self, job_id: str, records: Sequence[PracticeRecord],
-    ) -> tuple[tuple[str, ...], tuple[dict, ...], tuple[dict, ...]] | None:
-        """Practice numbers, results and decisions to rebuild the coverage of `records` outside the lock."""
-        if self._pages is None or self._job_processes.get(job_id, self.workflow.id) != self.workflow.id:
-            return None
-        numbers = tuple(record.practice_number for record in records if record.practice_number is not None)
-        if not numbers:
-            return None
-        return numbers, tuple(self._results.get(job_id, ())), tuple(self._navigation.get(job_id, ()))
-
-    def _coverage(
-        self, numbers: tuple[str, ...], results: tuple[dict, ...], decisions: tuple[dict, ...],
-    ) -> tuple[PracticeCoverage, ...]:
-        navigation = CaptureNavigation(self._pages.acquirable("ml"), self.workflow)
-        navigation.update(results, decisions)
-        return navigation.mandatory_coverage(numbers)
-
-    def export_workbook(self, job_id: str, path: str, *, allow_pending: bool = True) -> int:
+    def export_workbook(self, job_id: str, path: str) -> int:
         """Write the session workbook of the rows without a PEF number and return their number."""
-        return self.export_workbook_with_status(job_id, path, allow_pending=allow_pending).written
+        return self.export_workbook_with_status(job_id, path).written
 
     def export_workbook_with_status(
-        self, job_id: str, path: str, *, allow_pending: bool = True,
+        self, job_id: str, path: str,
     ) -> ExportReceipt:
         """Write the session workbook and report missing readings at snapshot time.
+
+        Refused (ExportPendingError) while readings are in flight or to review: there is no
+        partial export, not even in an emergency (ADR 0058).
 
         Exports from one snapshot and remembers *its* fingerprint, so a result that
         lands mid-export keeps the session marked as not exported. PEF practices leave
@@ -1453,23 +1487,15 @@ class LocalExtractionClient(QtCore.QObject):
                 raise ValueError("La sessione contiene solo pratiche PEF: esportale con Esporta pratica.")
             receipt = ExportReceipt(len(records), self._pending_frames_locked(job_id),
                                     len(self._unresolved.get(job_id, ())))
-            if not allow_pending and receipt.partial:
+            if receipt.partial:
                 if receipt.unresolved:
-                    raise ExportPendingError("Ci sono letture da verificare in Coda. Controllale oppure scegli Esporta parziale.")
-                raise ExportPendingError("Ci sono nuove letture in sospeso. Attendi oppure scegli Esporta parziale.")
+                    raise ExportPendingError("Ci sono letture da verificare in Coda. Controllale prima di esportare.")
+                raise ExportPendingError("Ci sono nuove letture in sospeso. Attendi la fine dell'elaborazione.")
             labels = dict(self._column_labels)
-            coverage = self._coverage_snapshot_locked(job_id, records)
-        missing = tuple(item for item in self._coverage(*coverage) if item.missing) if coverage is not None else ()
-        receipt = receipt._replace(missing_views=missing)
-        # The workbook itself says it is partial: the file name alone does not travel with its contents.
-        notice = ExportNotice(receipt.pending, receipt.unresolved,
-                              tuple((item.practice_number, item.missing) for item in missing))
-        write_workbook(records, build_columns(labels), path, notice)
+        write_workbook(records, build_columns(labels), path)
         if self._export_only:
             return receipt
         fingerprint = _fingerprint(records, labels)
-        if fingerprint is not None and receipt.partial:
-            fingerprint = _PARTIAL_EXPORT_PREFIX + fingerprint
         with self._writer:
             try:
                 self._write(f"export/{job_id}", json_bytes(fingerprint))
@@ -1554,22 +1580,15 @@ class LocalExtractionClient(QtCore.QObject):
         """Let an excluded session contribute again (lead decision 2); returns the sessions contributing."""
         return self._decide_session(number, job, reason, readmit=True)
 
-    def export_practice(self, number: str, directory: Path | str, *, emergency: bool = False,
-                        partial_reason: str | None = None) -> PracticeExportReceipt:
+    def export_practice(self, number: str, directory: Path | str, *, emergency: bool = False) -> PracticeExportReceipt:
         """Write the next version of the practice: reserve it, write the file without overwriting, record the outcome.
 
-        The ordinary export is refused (PracticeExportBlocked, nothing written) while the
-        practice is not complete. The emergency export writes a partial version; when the
-        store cannot record it, it writes an unregistered copy instead (version None).
-        `partial_reason` makes a partial version from the GUI: the reason is mandatory and is
-        recorded with the version and written in its Stato export sheet (ADR 0057).
+        Refused (PracticeExportBlocked, nothing written) while the practice is not complete:
+        there is no partial export, not even in an emergency (ADR 0058). The emergency export
+        of a complete practice writes an unregistered copy (version None) when the store
+        cannot record its version.
         """
         directory = Path(directory)
-        try:
-            reason = clean_reason(partial_reason) if partial_reason is not None else None
-        except ValueError:
-            raise ValueError("Indica il motivo dell'export parziale.") from None
-        partial = emergency or reason is not None
         with self._writer:
             if self._closed:
                 raise RuntimeError("Extraction pool has stopped accepting frames")
@@ -1585,15 +1604,10 @@ class LocalExtractionClient(QtCore.QObject):
                 included = [(job, sequence) for job in contributing
                             for sequence, _ in self._absorbed[job].get(number, ())]
                 columns = build_columns(self._column_labels)
-            if not status.complete and not partial:
-                raise PracticeExportBlocked(status)
-            if status.store_problem and not emergency:
+            if not (status.complete or (emergency and status.complete_but_unrecordable)):
                 raise PracticeExportBlocked(status)
             version = ledger.next_version()
-            name = practice_file_name(number, version, partial=partial)
-            kind = KIND_EMERGENCY if emergency else KIND_PARTIAL if reason is not None else KIND_COMPLETE
-            blockers = (*status.blocker_lines(), *((PARTIAL_REASON_PREFIX + reason,) if reason else ())) \
-                if partial else ()
+            name = practice_file_name(number, version)
             if (directory / name).exists():
                 raise FileExistsError(errno.EEXIST, f"Nella cartella esiste già {name}.", str(directory / name))
             at = self._clock.stamp()
@@ -1602,11 +1616,11 @@ class LocalExtractionClient(QtCore.QObject):
             scratch.apply(grabs)
             row = row_values(record)
             reservation = scratch.plan_export(
-                kind=kind, file=name, row=row,
+                kind=KIND_COMPLETE, file=name, row=row,
                 labels={column.schema_key: column.label for column in columns},
                 fingerprint=practice_fingerprint(columns, row), sessions=sessions,
                 grabs={g for job, sequence in included if (g := scratch.grab_number(job, sequence)) is not None},
-                blockers=blockers, at=at, operator=self._operator,
+                blockers=(), at=at, operator=self._operator,
                 export_id=uuid.uuid4().hex, archive=self._archive_identity(),
             )
             try:
@@ -1629,11 +1643,10 @@ class LocalExtractionClient(QtCore.QObject):
                 print(reservation_log_line(number, reservation.events[0]))
         if unregistered:
             path = self._write_unregistered(number, directory, record, columns)
-            return PracticeExportReceipt(number, None, KIND_EMERGENCY, path, None, False)
+            return PracticeExportReceipt(number, None, KIND_COMPLETE, path, None, False)
         path = directory / name
-        notice = self._notice_for(status, unregistered=False, reason=reason) if partial else None
         try:
-            write_workbook([record], columns, str(path), notice, version=sheet, overwrite=False)
+            write_workbook([record], columns, str(path), version=sheet, overwrite=False)
         except Exception as exc:
             self._record_outcome(number, version, OUTCOME_FAILED, type(exc).__name__)
             raise
@@ -1643,14 +1656,20 @@ class LocalExtractionClient(QtCore.QObject):
                                      reservation.events[0].identical_to, recorded)
 
     def export_unregistered_copy(self, number: str, directory: Path | str) -> Path:
-        """A partial copy without a version, only while the recovery store cannot record one."""
+        """A copy of a complete practice without a version, only while the recovery store cannot record one.
+
+        Refused (PracticeExportBlocked) when anything but the store keeps the practice incomplete (ADR 0058).
+        """
         with self._lock:
             if not self.recovery_problem:
                 raise ValueError("L'archivio di recupero è scrivibile: esporta la pratica con una versione.")
             record = self._practice_rows.get(number)
             if record is None:
                 raise ValueError(f"La pratica {number} non ha dati da esportare.")
+            status = self._export_status_locked(number)
             columns = build_columns(self._column_labels)
+        if not status.complete_but_unrecordable:
+            raise PracticeExportBlocked(status)
         return self._write_unregistered(number, Path(directory), record, columns)
 
     # ------------------------------------------------------------------ cross-session state (under _lock)
@@ -1750,15 +1769,14 @@ class LocalExtractionClient(QtCore.QObject):
 
     def _unresolved_for_locked(self, number: str, contributing: Sequence[str], excluded: Mapping[str, str]) -> int:
         """Readings to review owned by the practice, or by no known practice in a session holding it."""
-        count = 0
-        for job, slots in self._unresolved.items():
-            if job in excluded:
-                continue
-            for sequence in slots:
-                owners = self._reading_owners_locked(job, sequence)
-                if number in owners or (not owners and job in contributing):
-                    count += 1
-        return count
+        return sum(1 for job, slots in self._unresolved.items() if job not in excluded
+                   for sequence in slots if self._reading_concerns_locked(number, job, sequence, contributing))
+
+    def _reading_concerns_locked(self, number: str, job: str, sequence: int, sessions: Collection[str]) -> bool:
+        """Whether a reading counts for the practice: it owns it, or it has no known practice and its
+        session holds the practice. A reading to review blocks those practices; closing it is their history."""
+        owners = self._reading_owners_locked(job, sequence)
+        return number in owners or (not owners and job in sessions)
 
     def _views_locked(self, number: str, contributing: Sequence[str]) -> tuple[tuple[str, ...], tuple[str, ...], bool]:
         """(missing mandatory views, views declared unavailable, catalog missing) folded across sessions."""
@@ -1814,7 +1832,7 @@ class LocalExtractionClient(QtCore.QObject):
             store_problem=bool(self.recovery_problem),
             catalog_missing=catalog_missing,
             next_version=next_version,
-            file_name=practice_file_name(number, next_version, partial=False),
+            file_name=practice_file_name(number, next_version),
             identical_to=(ledger.identical_version(fingerprint)
                           if ledger is not None and fingerprint is not None else None),
             exported=last is not None and last.fingerprint == fingerprint,
@@ -1871,7 +1889,12 @@ class LocalExtractionClient(QtCore.QObject):
                              sequence=sequence, reason=reason,
                              operator=self._exclusion_records[job].get(sequence, (None, None))[1])
             for job, readings in self._review_exclusions.items() for sequence, reason in readings.items()
-            if number in self._reading_owners_locked(job, sequence)
+            if self._reading_concerns_locked(number, job, sequence, jobs)
+        ]
+        exclusions += [
+            ReadingExclusion(at=at, job=job, sequence=sequence, reason=reason, operator=operator, accepted=True)
+            for job, readings in self._acceptances.items() for sequence, (reason, at, operator) in readings.items()
+            if self._reading_concerns_locked(number, job, sequence, jobs)
         ]
         return build_history(ledger, sessions, grab_outcomes=outcomes, view_decisions=decisions,
                              reading_exclusions=exclusions)
@@ -2018,22 +2041,11 @@ class LocalExtractionClient(QtCore.QObject):
             self.practices_updated.emit(session)
         return True
 
-    def _notice_for(self, status: PracticeExportStatus, *, unregistered: bool,
-                    reason: str | None = None) -> ExportNotice:
-        """The Stato export sheet of a partial file: counters, missing views, every other blocker and the reason."""
-        others = dataclasses.replace(status, pending=0, unresolved=0, missing_views=())
-        missing = ((status.number, status.missing_views),) if status.missing_views else ()
-        details = (*others.blocker_lines(), *((PARTIAL_REASON_PREFIX + reason,) if reason else ()))
-        return ExportNotice(status.pending, status.unresolved, missing, details=details,
-                            unregistered=unregistered)
-
     def _write_unregistered(self, number: str, directory: Path, record: PracticeRecord,
                             columns: Sequence[ColumnSpec]) -> Path:
-        """A copy the store could not record: no version, marked PARZIALE / NON REGISTRATA."""
-        with self._lock:
-            status = self._export_status_locked(number)
-        path = directory / practice_file_name(number, None, partial=True, at=datetime.now(timezone.utc))
-        write_workbook([record], columns, str(path), self._notice_for(status, unregistered=True), overwrite=False)
+        """A copy of a complete practice the store could not record: no version, marked NON REGISTRATA."""
+        path = directory / practice_file_name(number, None, at=datetime.now(timezone.utc))
+        write_workbook([record], columns, str(path), ExportNotice(unregistered=True), overwrite=False)
         print(f"[VERSIONE] pratica {number} copia non registrata · {path.name}")
         self._remember_unregistered(number, path)
         return path

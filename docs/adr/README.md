@@ -7,7 +7,7 @@
 | Quale motore legge la schermata? | [Desktop offline](0041-edge-agent-solo-offline.md) · [CLI e GUI Tkinter](0004-budget-retry-derivato-dalle-aree.md) |
 | Perché un frame viene ignorato o rimane in attesa? | [Ammissione BPER](0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) · [Visita e stabilità](0014-acquisizione-per-visita-con-esito.md) |
 | A quale fascicolo finiscono le Note se l’operatore cambia pratica? | [Contesto PEF](0043-stato-pratica-e-blocco-cattura.md) · [Ordine delle catture](0013-risultati-nell-ordine-di-acquisizione.md) |
-| Quale Excel di una pratica è quello buono, e chi l’ha prodotto? | [Export per pratica](0056-export-per-pratica-tra-sessioni.md) · [Versioni e operatore](0057-versioni-export-acquisizioni-operatore.md) |
+| Quale Excel di una pratica è quello buono, e chi l’ha prodotto? | [Export per pratica](0056-export-per-pratica-tra-sessioni.md) · [Versioni e operatore](0057-versioni-export-acquisizioni-operatore.md) · [Nessun export parziale](0058-nessun-export-parziale.md) · [Chiudere una lettura da verificare](0059-chiusura-letture-da-verificare.md) |
 | Cosa si recupera dopo un blocco? | [Processo del lettore](0046-processo-locale-di-estrazione.md) · [Sessione e correzioni](0039-recupero-sessioni.md) |
 | Quali immagini si possono usare per misurare un nuovo modello? | [Corpus HD e split per pratica](0044-corpus-emulatore-hd.md) · [Qualsiasi risoluzione e finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) · [Ruoli dell’archivio storico](0027-ogni-pratica-ha-un-ruolo.md) |
 | Cosa serve per aggiungere una vista, uno step o un applicativo al flusso? | [Qualsiasi risoluzione e finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) · [Procedura](../../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo) |
@@ -27,7 +27,7 @@
 - [0038 · Rifiutare una falsa pagina Note quando sono visibili intestazioni tabellari](0038-evidenze-del-router.md)
 - [0050 · Leggere dal testo la vista di Gestione Fidi](0050-vista-gestione-fidi-letta-dal-testo.md)
 - [0051 · Verifica delle catture PEF](0051-verifica-delle-catture-pef.md)
-- [0052 · Verifica prima dell’export Excel](0052-verifica-prima-dell-export.md) · per le pratiche PEF superata in parte dalla [0056](0056-export-per-pratica-tra-sessioni.md)
+- [0052 · Verifica prima dell’export Excel](0052-verifica-prima-dell-export.md) · superata in parte dalla [0056](0056-export-per-pratica-tra-sessioni.md) e dalla [0058](0058-nessun-export-parziale.md)
 
 ## Cattura e navigazione per pratica
 
@@ -43,9 +43,11 @@
 - [0039 · Recupero locale delle sessioni dell’operatore](0039-recupero-sessioni.md)
 - [0033 · Applicare le correzioni dell’operatore alle righe esportate](0033-correzioni-ed-export.md)
 - [0053 · Fondere le righe dei soggetti per soggetto, non per numero di riga](0053-righe-soggetto-come-tuple.md)
-- [0055 · Un Excel parziale lo dichiara al proprio interno](0055-excel-parziale-riconoscibile.md) · per le pratiche PEF superata in parte dalla [0056](0056-export-per-pratica-tra-sessioni.md)
-- [0056 · Un Excel per pratica PEF, completo e unito tra le sessioni](0056-export-per-pratica-tra-sessioni.md)
-- [0057 · Versioni di export e di acquisizione, con l’operatore registrato](0057-versioni-export-acquisizioni-operatore.md)
+- [0055 · Un Excel parziale lo dichiara al proprio interno](0055-excel-parziale-riconoscibile.md) · superata dalla [0056](0056-export-per-pratica-tra-sessioni.md) e dalla [0058](0058-nessun-export-parziale.md)
+- [0056 · Un Excel per pratica PEF, completo e unito tra le sessioni](0056-export-per-pratica-tra-sessioni.md) · export parziale superato dalla [0058](0058-nessun-export-parziale.md)
+- [0057 · Versioni di export e di acquisizione, con l’operatore registrato](0057-versioni-export-acquisizioni-operatore.md) · versioni parziali superate dalla [0058](0058-nessun-export-parziale.md)
+- [0058 · Nessun export parziale: una pratica incompleta resta in lavorazione](0058-nessun-export-parziale.md) · completata dalla [0059](0059-chiusura-letture-da-verificare.md)
+- [0059 · Una lettura da verificare si chiude in Coda con un motivo](0059-chiusura-letture-da-verificare.md)
 - [0020 · Separare la pagina sorgente dal gruppo di esportazione](0020-pagina-sorgente-separata-dal-gruppo-export.md)
 - [0040 · Assistente daemon in system tray, notifiche non invasive e resilienza di cattura](0040-daemon-system-tray-e-notifiche.md)
 - [0045 · Applicare il tema Qt prima del preflight](0045-tema-desktop.md)

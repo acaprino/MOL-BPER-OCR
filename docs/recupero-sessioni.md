@@ -13,7 +13,7 @@ Ogni screenshot accettato ha già una copia cifrata con pagina e progressivo. Il
 1. Apri l’agent con lo stesso account Windows e indica il tuo nome nella finestra **EdgeAgent · Operatore**. In **Dati estratti** seleziona la sessione interrotta e verifica la riga della pratica. La riga di una pratica PEF unisce tutte le sessioni che l’hanno letta.
 2. Se avevi una cella aperta, scegli **Riprendi modifica** e premi **Invio** per confermare il testo. **Scarta bozza** lo elimina. L’Excel contiene i valori confermati. Durante la digitazione **Salvataggio…** indica che la scrittura è in corso. Un arresto forzato in quell’istante può perdere gli ultimi caratteri. Il testo già confermato su disco è recuperabile. Se la scrittura fallisce, controlla l’ultimo testo salvato prima di reinserire la modifica.
 3. In **Cattura** la sessione proposta è **Nuova sessione**: per continuare quella interrotta selezionala nell’elenco, poi avvia la cattura. L’agent chiede di nuovo il nome dell’operatore a ogni avvio di cattura dopo il primo. Apri la pratica nell’applicativo BPER. La guida ritrova le viste acquisite, escluse e riaperte per quel numero pratica. Il riconoscimento della pagina sul monitor riparte dall’immagine attuale.
-4. Controlla le viste mancanti e i dati. Attendi gli ultimi risultati prima dell’export definitivo. **Esporta pratica N** scrive una nuova versione `pratica-N_vK.xlsx` solo se la pratica è completa; altrimenti elenca cosa manca. [Export per pratica](adr/0056-export-per-pratica-tra-sessioni.md) Durante la scrittura dell’Excel puoi continuare a lavorare. I dati arrivati dopo l’inizio del salvataggio restano disponibili per un nuovo export. La chiusura normale attende la fine della scrittura. Se Excel tiene aperto il file precedente, chiudilo e ripeti l’esportazione, oppure scegli un altro nome.
+4. Controlla le viste mancanti e i dati. Attendi gli ultimi risultati prima dell’export definitivo. **Esporta pratica N** scrive una nuova versione `pratica-N_vK.xlsx` solo se la pratica è completa; altrimenti elenca cosa manca e non scrive nulla. La pratica resta in lavorazione nell’archivio e si riprende in seguito, anche in un’altra sessione. [Export per pratica](adr/0056-export-per-pratica-tra-sessioni.md) · [Nessun export parziale](adr/0058-nessun-export-parziale.md) Durante la scrittura dell’Excel puoi continuare a lavorare. I dati arrivati dopo l’inizio del salvataggio restano disponibili per un nuovo export. La chiusura normale attende la fine della scrittura. Se Excel tiene aperto il file precedente, chiudilo e ripeti l’esportazione, oppure scegli un altro nome.
 
 | Interruzione | Cosa recuperi |
 |---|---|
@@ -21,7 +21,7 @@ Ogni screenshot accettato ha già una copia cifrata con pagina e progressivo. Il
 | Un risultato successivo arriva prima di uno precedente | Il risultato completato resta registrato. Appena si risolve la cattura precedente, entrambi tornano disponibili in ordine. |
 | La sessione contiene correzioni o una bozza | I valori confermati prevalgono sulle letture successive. La bozza conserva anche il testo ancora da confermare. |
 | La copia principale è illeggibile | Se la replica supera le verifiche e corrisponde alla revisione confermata, l’agent recupera e avvisa. In presenza di copie incompatibili conserva i file e interrompe l’apertura. |
-| Manca spazio o la replica diventa inaccessibile | La cattura si ferma. Lascia aperta la finestra. Per una pratica PEF **Salva copia non registrata…** scrive un Excel marcato PARZIALE / NON REGISTRATA; accanto all’archivio resta un promemoria senza valori. Ripristina l’accesso al disco e riapri l’agent: la copia entra nello storico della pratica. |
+| Manca spazio o la replica diventa inaccessibile | La cattura si ferma. Lascia aperta la finestra. Per una pratica PEF completa **Salva copia non registrata…** scrive un Excel marcato NON REGISTRATA; accanto all’archivio resta un promemoria senza valori. Una pratica incompleta non esce. Ripristina l’accesso al disco e riapri l’agent: la copia entra nello storico della pratica. |
 | L’agent si ferma durante un export | La versione riservata resta nello storico con **esito non registrato**. Il numero non viene riusato: il prossimo export prende il successivo. |
 | Fallisce soltanto una copia storica | La GUI segnala il problema. Controlla lo spazio nella cartella di backup. La replica in tempo reale continua a proteggere le operazioni che l’agent conferma. |
 
@@ -47,11 +47,12 @@ L’archivio conserva i dati delle sessioni anche dopo l’export. Per impostazi
 
 Con l’agent chiuso, da PowerShell nella cartella del progetto, indica una cartella di destinazione nuova e il nome di chi esegue il comando. Senza `--operatore` il comando si ferma e non crea la cartella.
 
-- Ogni pratica PEF riceve una versione `pratica-N_vK-PARZIALE.xlsx`, unita tra le sessioni e firmata dall’operatore indicato, con i fogli **Stato export** e **Versioni**. Se l’archivio non scrive, una copia non registrata.
-- Le righe senza numero PEF escono per sessione, come prima: `sessione-NNN.xlsx`, con `-PARZIALE` se la sessione ha letture in sospeso, da verificare o una bozza.
-- `riepilogo.txt` riporta l’operatore, le letture di ogni sessione e, per pratica, versione, file e blocchi, senza NDG.
+- Ogni pratica PEF conclusa riceve la versione successiva `pratica-N_vK.xlsx`, unita tra le sessioni e firmata dall’operatore indicato. Se l’archivio non scrive, una copia non registrata.
+- Una pratica non conclusa non produce file: resta nell’archivio e il riepilogo la elenca come **da riprendere**, con quello che manca. Non esiste un export parziale. [Nessun export parziale](adr/0058-nessun-export-parziale.md)
+- Le righe senza numero PEF escono per sessione in `sessione-NNN.xlsx`, solo se la sessione non ha letture in sospeso, da verificare o una bozza su quelle righe; altrimenti sono contate come da riprendere.
+- `riepilogo.txt` riporta l’operatore, le letture di ogni sessione e, per pratica, versione e file oppure i blocchi, senza NDG.
 
-Al rilancio normale si possono completare le letture interrotte.
+Al rilancio normale si completano le letture interrotte e le pratiche da riprendere.
 
 ```powershell
 python src/edge-agent/edge_agent.py --recovery-export "D:\Lavoro\Export-recuperato" --operatore "Nome Cognome"

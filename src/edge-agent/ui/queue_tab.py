@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from local_extraction_client import LocalExtractionClient
-from work_queue import RECENT_LIMIT, QueueRow, QueueSnapshot
+from work_queue import EXCLUDABLE_STATES, RECENT_LIMIT, QueueRow, QueueSnapshot
 
 
 _STATES = {
@@ -29,21 +30,27 @@ _STATES = {
     "timed_out": "Tempo di lettura scaduto",
     "replaced": "Lettura sostituita da una nuova acquisizione",
     "excluded": "Esclusa dall’operatore",
+    "accepted": "Accettata incompleta dall’operatore",
     "storage_error": "Archivio non disponibile",
 }
 _NEXT_ACTIONS = {
     "unassigned": "Mostra la testata PEF del fascicolo per associare la lettura.",
     "conflict": "Verifica numero pratica e NDG sulla stessa testata PEF. Riapri la pratica corretta e riacquisisci la vista.",
     "uncertain": "Verifica numero pratica e NDG sulla testata PEF prima di esportare.",
-    "failed": "Riapri la schermata in PEF e riacquisiscila.",
-    "timed_out": "Riapri la schermata in PEF e riacquisiscila.",
-    "incomplete": "Mostra i campi della vista e acquisiscila di nuovo.",
+    "failed": "Riapri la schermata in PEF e riacquisiscila. Se non serve più, escludila indicando il motivo.",
+    "timed_out": "Riapri la schermata in PEF e riacquisiscila. Se non serve più, escludila indicando il motivo.",
+    "incomplete": ("Mostra i campi della vista e acquisiscila di nuovo. Se in banca i campi sono davvero vuoti, "
+                   "accettala così indicando il motivo e correggi a mano i campi mancanti."),
     "storage_error": "Ripristina l’accesso all’archivio prima di riprendere la cattura.",
 }
 
 
 def _can_exclude(row: QueueRow | None) -> bool:
-    return bool(row and row.needs_review and not row.attachable and row.state in {"unassigned", "conflict"})
+    return bool(row and row.needs_review and not row.attachable and row.state in EXCLUDABLE_STATES)
+
+
+def _can_accept(row: QueueRow | None) -> bool:
+    return bool(row and row.state == "incomplete")
 
 
 class _QueueModel(QtCore.QAbstractTableModel):
@@ -126,9 +133,14 @@ class QueueTab(QtWidgets.QWidget):
         self.exclude_button = QtWidgets.QPushButton("Escludi questa lettura", self)
         self.exclude_button.clicked.connect(self._exclude_selected)
         self.exclude_button.hide()
+        self.accept_button = QtWidgets.QPushButton("Accetta così", self)
+        self.accept_button.setToolTip("Accetta la lettura incompleta: i campi letti valgono, quelli vuoti si correggono a mano")
+        self.accept_button.clicked.connect(self._accept_selected)
+        self.accept_button.hide()
         actions = QtWidgets.QHBoxLayout()
         actions.addWidget(self.next_action, 1)
         actions.addWidget(self.exclude_button)
+        actions.addWidget(self.accept_button)
         layout.addLayout(actions)
         self.table.selectionModel().currentRowChanged.connect(self._show_next_action)
         self._timer = QtCore.QTimer(self)
@@ -196,33 +208,52 @@ class QueueTab(QtWidgets.QWidget):
                 action = "Riapri il fascicolo corretto in PEF e riacquisisci la vista."
             elif row.state == "excluded" and row.exclusion_reason:
                 action = f"Motivo dell’esclusione · {row.exclusion_reason}"
+            elif row.state == "accepted" and row.exclusion_reason:
+                action = f"Motivo dell’accettazione · {row.exclusion_reason}"
         self.next_action.setText(action)
         self.next_action.setVisible(bool(action))
         self.exclude_button.setVisible(_can_exclude(row))
+        self.accept_button.setVisible(_can_accept(row))
 
     @QtCore.pyqtSlot()
     def _exclude_selected(self) -> None:
         row = self._row_at(self.table.currentIndex())
         if row is None or not _can_exclude(row):
             return
-        title = "Escludi questa lettura"
-        reason, accepted = QtWidgets.QInputDialog.getText(
-            self, title, f"{row.session} · Cattura {row.sequence + 1}\n"
-            "Lo scatto resta nell’archivio. Indica il motivo dell’esclusione.",
+        kept = ("La lettura non è riuscita e non conta per la pratica."
+                if row.state in {"failed", "timed_out"} else "Lo scatto resta nell’archivio.")
+        self._close_reading(row, "Escludi questa lettura", f"{kept} Indica il motivo dell’esclusione.",
+                            "Indica un motivo per escludere la lettura.", "Esclusione non riuscita",
+                            self._client.exclude_reading)
+
+    @QtCore.pyqtSlot()
+    def _accept_selected(self) -> None:
+        row = self._row_at(self.table.currentIndex())
+        if row is None or not _can_accept(row):
+            return
+        self._close_reading(row, "Accetta così",
+                            "I campi letti valgono per la pratica; quelli vuoti li correggi a mano in Dati estratti. "
+                            "Indica il motivo, per esempio che in banca il campo è vuoto.",
+                            "Indica un motivo per accettare la lettura.", "Accettazione non riuscita",
+                            self._client.accept_reading)
+
+    def _close_reading(self, row: QueueRow, title: str, prompt: str, missing_reason: str, failure: str,
+                       close: Callable[[str, int, str], None]) -> None:
+        """Ask a reason, then close the reading to review; the operator signs the decision (12/12/2026)."""
+        reason, confirmed = QtWidgets.QInputDialog.getText(
+            self, title, f"{row.session} · Cattura {row.sequence + 1}\n{prompt}",
         )
-        if not accepted:
+        if not confirmed:
             return
         reason = reason.strip()
         if not reason:
-            QtWidgets.QMessageBox.warning(self, title, "Indica un motivo per escludere la lettura.")
+            QtWidgets.QMessageBox.warning(self, title, missing_reason)
             return
         try:
-            self._client.exclude_reading(row.job_id, row.sequence, reason)
+            close(row.job_id, row.sequence, reason)
         except ValueError as exc:
             QtWidgets.QMessageBox.warning(self, title, str(exc))
         except (OSError, RuntimeError):
-            QtWidgets.QMessageBox.warning(
-                self, "Esclusione non riuscita", "Verifica l’accesso all’archivio e riprova.",
-            )
+            QtWidgets.QMessageBox.warning(self, failure, "Verifica l’accesso all’archivio e riprova.")
         finally:
             self._refresh()

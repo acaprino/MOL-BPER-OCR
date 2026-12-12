@@ -18,13 +18,14 @@ Guida operativa all'uso quotidiano del **BPER Edge Agent** (cattura dello scherm
    - [4.1 Barra di stato, navigazione laterale e scorciatoie da tastiera](#41-barra-di-stato-navigazione-laterale-e-scorciatoie-da-tastiera)
    - [4.2 Scheda «Cattura» e «Guida alla pratica»](#42-scheda-cattura-e-guida-alla-pratica)
    - [4.3 Scheda «Dati estratti»: ricerca, correzioni e bozze](#43-scheda-dati-estratti-ricerca-correzioni-e-bozze)
-   - [4.4 Scheda «Coda»: stato letture e gestione conflitti](#44-scheda-coda-stato-letture-e-gestione-conflitti)
-   - [4.5 Scheda «Mappa»: diagramma del processo e cronologia](#45-scheda-mappa-diagramma-del-processo-e-cronologia)
-   - [4.6 Blocco di sicurezza «Cattura in pausa»](#46-blocco-di-sicurezza-cattura-in-pausa)
-   - [4.7 System tray di Windows, notifiche e tema scuro](#47-system-tray-di-windows-notifiche-e-tema-scuro)
+   - [4.4 Esportare una pratica: versioni, pratica non completa e storico](#44-esportare-una-pratica-versioni-pratica-non-completa-e-storico)
+   - [4.5 Scheda «Coda»: stato letture e gestione conflitti](#45-scheda-coda-stato-letture-e-gestione-conflitti)
+   - [4.6 Scheda «Mappa»: diagramma del processo e cronologia](#46-scheda-mappa-diagramma-del-processo-e-cronologia)
+   - [4.7 Blocco di sicurezza «Cattura in pausa»](#47-blocco-di-sicurezza-cattura-in-pausa)
+   - [4.8 System tray di Windows, notifiche e tema scuro](#48-system-tray-di-windows-notifiche-e-tema-scuro)
 5. [Tutorial passo-passo: acquisire una pratica BPER dall'inizio all'Excel](#5-tutorial-passo-passo-acquisire-una-pratica-bper-dallinizio-allexcel)
 6. [Esempi pratici e domande frequenti dell'operatore (FAQ)](#6-esempi-pratici-e-domande-frequenti-delloperatore-faq)
-   - [6.1 Quattro situazioni tipiche di lavoro](#61-quattro-situazioni-tipiche-di-lavoro)
+   - [6.1 Cinque situazioni tipiche di lavoro](#61-cinque-situazioni-tipiche-di-lavoro)
    - [6.2 Risoluzione dei problemi frequenti per l'operatore](#62-risoluzione-dei-problemi-frequenti-per-loperatore)
 
 ### Parte II: appendice per supporto IT, analisti e sviluppatori
@@ -43,7 +44,7 @@ Il sistema estrae automaticamente fino a 45 campi strutturati dalle schermate de
 
 | Strumento | Destinatario e utilizzo | Rete / API Key | Input | Output principale |
 |---|---|---|---|---|
-| **BPER Edge Agent** (`EdgeAgent.exe`) | **Operatore del data entry** nel lavoro quotidiano davanti al browser o al desktop remoto (VDI) BPER. Riconosce da solo le pagine a video, guida sulle viste mancanti e consolida ogni pratica in una riga. Non richiede configurazione di file. | Solo offline (modelli locali su CPU, nessuna API key) | Cattura live del monitor | File Excel `.xlsx` formattato a due livelli + archivio locale cifrato |
+| **BPER Edge Agent** (`EdgeAgent.exe`) | **Operatore del data entry** nel lavoro quotidiano davanti al browser o al desktop remoto (VDI) BPER. Riconosce da solo le pagine a video, guida sulle viste mancanti e consolida ogni pratica in una riga, anche se la lavori in più sessioni. Registra chi lavora e ogni versione esportata. Non richiede configurazione di file. | Solo offline (modelli locali su CPU, nessuna API key) | Cattura live del monitor | Un file Excel versionato per pratica (`pratica-N_vK.xlsx`) + archivio locale cifrato con lo storico |
 | **GUI desktop Tkinter** (`python gui_app.py`) | **Analisti e sviluppatori** per prove su screenshot già salvati come file immagine, con confronto opzionale rispetto a un CSV di verifica. | Richiede rete + `LLM_API_KEY` (OpenAI o Google Gemini) | File `.png`, `.jpg`, `.jpeg` (+ `dati.csv` opzionale) | Albero interattivo a video, `poc_results_gui.csv`, `poc_outputs_gui.json` |
 | **CLI batch** (`python main.py`) | **Analisti e sviluppatori** per valutare intere cartelle, misurare l'accuratezza (`RAW` / `FILTERED`) e controllare token e costi per schermata. | Richiede rete + `LLM_API_KEY` (OpenAI o Google Gemini) | Cartella `INPUT_DIR` + verità (`dati.csv` o `valori.csv`) | Report in console, `poc_outputs_improved.json`, `poc_debug_improved.csv` |
 
@@ -53,11 +54,11 @@ Il sistema estrae automaticamente fino a 45 campi strutturati dalle schermate de
 
 Per acquisire le pratiche dal vivo mentre lavori in BPER PEF bastano cinque passaggi:
 
-1. **Apri l'Edge Agent:** fai doppio clic sull'icona **Edge Agent** predisposta sulla postazione (oppure su `EdgeAgent.exe` nella cartella dell'applicazione).
+1. **Apri l'Edge Agent e scrivi il tuo nome:** fai doppio clic sull'icona **Edge Agent** predisposta sulla postazione (oppure su `EdgeAgent.exe` nella cartella dell'applicazione). Nella finestra **EdgeAgent · Operatore** scrivi nome e cognome e premi **Inizia**.
 2. **Avvia la cattura:** clicca sul pulsante blu **Avvia** in alto a destra (oppure premi il tasto `F9`). Un bordo rosso sottile incornicia il monitor osservato per confermare che l'acquisizione è attiva.
 3. **Naviga la pratica in BPER PEF:** tieni la finestra del browser o della VDI dentro il monitor incorniciato di rosso, cerca la pratica in **Nuova PEF 3.0** e soffermati per circa 2 secondi senza scorrere su ciascuna schermata utile (*Elenco Pratiche*, *Colonne estese*, poi nel dettaglio *Elenco Soggetti*, *Gestione Fidi e Garanzie*, eventuali *Tooltip* e *Note da Richiesta*). Il riquadro **Guida alla pratica** indica sempre la prossima vista da mostrare.
 4. **Controlla o correggi i dati:** apri la scheda **Dati estratti** nella barra a sinistra. Trovi una sola riga per ogni pratica; fai doppio clic su qualunque cella per integrare o correggere un valore a mano.
-5. **Esporta in Excel:** premi **Esporta Excel** (oppure `Ctrl+E`), scegli la cartella aziendale di destinazione e salva il file `.xlsx`.
+5. **Esporta la pratica:** quando la pratica è completa, premi **Esporta pratica N** (oppure `Ctrl+E`) e scegli la cartella aziendale. L'agent salva `pratica-N_v1.xlsx`, poi `_v2`, `_v3` a ogni nuova esportazione. Una pratica non completa non si esporta: resta in lavorazione e la riprendi quando vuoi.
 
 ![Finestra iniziale di BPER Edge Agent pronta all'avvio](img/manuale-utente/01-cattura-avvio.png)
 
@@ -71,15 +72,22 @@ Per acquisire le pratiche dal vivo mentre lavori in BPER PEF bastano cinque pass
 
 L'applicazione viene consegnata già pronta all'uso sulla postazione Windows: funziona senza connessione a Internet e non richiede chiavi né modifiche a file di configurazione.
 
-1. Fai doppio clic sul collegamento **Edge Agent** (o su `EdgeAgent.exe`). All'apertura il programma verifica automaticamente l'integrità dei modelli locali e mostra la finestra principale.
-2. **Protezione istanza singola:** se l'Edge Agent era già aperto e nascosto nell'area di notifica di Windows (accanto all'orologio), un nuovo doppio clic non avvia una seconda copia, ma riporta subito in primo piano la finestra esistente.
+1. Fai doppio clic sul collegamento **Edge Agent** (o su `EdgeAgent.exe`). All'apertura il programma verifica automaticamente l'integrità dei modelli locali.
+2. **Scrivi chi sta lavorando:** compare la finestra **EdgeAgent · Operatore** con la domanda *Chi sta lavorando su questa postazione?*. Scrivi nome e cognome e premi **Inizia**. Il campo è sempre vuoto, anche se ieri hai usato la stessa postazione, e serve almeno una lettera (al massimo 80 caratteri). **Esci** chiude il programma senza aprire l'archivio. La finestra compare anche quando l'agent parte da solo all'accesso di Windows.
+3. **Protezione istanza singola:** se l'Edge Agent era già aperto e nascosto nell'area di notifica di Windows (accanto all'orologio), un nuovo doppio clic non avvia una seconda copia: riporta in primo piano la finestra esistente e chiede di nuovo il nome di chi lavora. Se annulli, l'operatore resta *non registrato* e la cattura si ferma finché non indichi un nome.
+
+![Finestra EdgeAgent · Operatore all'avvio](img/manuale-utente/11-operatore.png)
+
+*La finestra **EdgeAgent · Operatore**: il nome che scrivi firma le acquisizioni, le correzioni e le versioni esportate.*
+
+> **Perché il nome:** la postazione può essere usata da più persone nello stesso giorno. Il nome firma ogni acquisizione, correzione, decisione ed export nello storico della pratica. L'agent registra anche l'utente Windows della sessione, visibile solo nello **Storico versioni**. Nel registro tecnico (`edge-agent.log`) compaiono operatore, pratica e versioni, mai i valori dei campi, i motivi o gli NDG.
 
 ### 3.2 Ridurre a icona o chiudere l'applicazione
 
 - **Continuare in background (`X` o `Riduci in tray`):** cliccare sulla `X` della finestra o sul pulsante **Riduci in tray** nasconde la finestra nell'area di notifica di Windows mantenendo attiva la cattura dello schermo.
 - **Chiudere completamente il programma (`Ctrl+Q` oppure `Esci` dal menu dell'icona nella tray):**
   - se è in corso il salvataggio di una modifica o un'esportazione Excel, la finestra attende automaticamente il completamento della scrittura prima di chiudersi;
-  - se ci sono pratiche acquisite non ancora esportate in Excel (o schermate ancora in elaborazione), compare l'avviso **`Dati non esportati`** con due scelte: **`Torna all'app`** (per esportare subito) oppure **`Esci e conserva le sessioni`** (i dati restano salvati e cifrati sul PC e saranno pronti all'apertura successiva, anche per l'esportazione).
+  - se ci sono pratiche senza una versione aggiornata (elencate come `Pratica N`), righe senza numero PEF non esportate o schermate ancora in elaborazione, compare l'avviso **`Dati non esportati`** con due scelte: **`Torna all'app`** (per esportare subito) oppure **`Esci e conserva le sessioni`** (i dati restano salvati e cifrati sul PC; le pratiche a metà si riprendono all'apertura successiva).
 
 ---
 
@@ -93,6 +101,7 @@ La finestra dell'Edge Agent è divisa in due aree fisse sempre accessibili:
 - **Barra di stato superiore:** mostra sempre:
   - lo stato attuale (`○ Cattura ferma`, `● Cattura in corso`, `Arresto della cattura in corso`);
   - i contatori della sessione attiva (`Sessione 1 · 15:19 · 3 elaborati su 3 · 3 pratiche`);
+  - chi sta lavorando (`Operatore: Mario Rossi`, oppure `Operatore: non registrato`) con il pulsante **Cambia operatore**, da usare al cambio turno: da quel momento acquisizioni, correzioni ed export sono firmati dal nuovo nome;
   - il pulsante **Riduci in tray** per liberare spazio sullo schermo lasciando attivo il lavoro in background;
   - il pulsante principale **Avvia** / **Riprendi** / **Ferma**.
 
@@ -101,7 +110,7 @@ La finestra dell'Edge Agent è divisa in due aree fisse sempre accessibili:
 | Tasto | Dove funziona | Azione |
 |---|---|---|
 | `F9` | Ovunque nella finestra dell'agent | **Avvia**, **Riprendi** o **Ferma** la cattura dello schermo |
-| `Ctrl+E` | Schede *Cattura* e *Dati estratti* | Avvia **Esporta Excel** per la sessione visualizzata |
+| `Ctrl+E` | Schede *Cattura* e *Dati estratti* | **Esporta pratica N** per la pratica selezionata (in *Cattura*, l'ultima pratica della sessione); **Esporta Excel** per le righe senza numero PEF |
 | `Ctrl+F` | Scheda *Dati estratti* | Porta il cursore nella casella di ricerca rapida |
 | Doppio clic o `F2` | Cella in *Dati estratti* | Apre la modifica manuale della cella con salvataggio bozza |
 | `Invio` o `Tab` | Cella in modifica | Conferma la correzione manuale |
@@ -119,7 +128,8 @@ La scheda **Cattura** governa l'acquisizione dal monitor e ti accompagna scherma
 *La scheda **Cattura** durante una sessione attiva: le impostazioni si chiudono automaticamente per lasciare spazio alla **Guida alla pratica**.*
 
 #### Impostazioni di cattura (modificabili direttamente nella finestra a cattura ferma)
-- **Sessione di cattura:** scegli **Nuova sessione** per iniziare un nuovo lotto di lavoro, oppure seleziona una sessione precedente recuperata dal disco per riprendere da dove avevi interrotto (il pulsante in alto diventa **Riprendi**).
+- **Sessione di cattura:** all'apertura è proposta **Nuova sessione**; per continuare una sessione precedente recuperata dal disco selezionala nell'elenco (il pulsante in alto diventa **Riprendi**). Una pratica si può riprendere anche da una sessione nuova: i dati delle sessioni si uniscono per numero pratica.
+- **Nome dell'operatore a ogni cattura:** la prima cattura dopo l'apertura usa il nome appena scritto. Ogni avvio successivo chiede di nuovo il nome; senza nome la cattura non parte.
 - **Velocità di acquisizione (`1`–`10 fps`):** numero di fotogrammi controllati ogni secondo (valore predefinito: `3 fps`). Digita il numero o usa le frecce Su/Giù della tastiera; la scelta viene memorizzata automaticamente all'avvio della cattura.
 - **Filtro titolo finestra (opzionale):** lascialo vuoto (impostazione consigliata) per permettere all'agent di inquadrare automaticamente la finestra attiva sul monitor (Chrome, Edge, VDI / desktop remoto). Compilalo solo se vuoi restringere l'osservazione a una finestra il cui titolo contiene una parola specifica.
 
@@ -133,6 +143,7 @@ Appena la cattura parte, compare il riquadro **Guida alla pratica**, che si aggi
    - **`Non applicabile`** *(sui 4 tooltip facoltativi)*: indica all'agent che in questa pratica quella descrizione non è troncata o non presenta tooltip, così la guida passa oltre senza chiedertelo di nuovo per quel fascicolo.
    - **`Ripristina`**: rimette tra le viste disponibili un tooltip precedentemente segnato come *Non applicabile*.
    - **`Da riacquisire`** *(su una vista già acquisita)*: riapre quella vista nella checklist del fascicolo se ti accorgi di averla catturata mentre la pagina non era nella posizione desiderata.
+4. **Pratica in più sessioni:** sotto la riga di stato la guida ricorda dove altro compare la pratica (`Pratica 99000001 presente anche in Sessione 2 · 10/12 09:14`) e cosa manca ancora per l'export completo (`Per l'export completo mancano: Note da Richiesta`), contando le viste acquisite in tutte le sessioni.
 
 #### Acquisizione manuale (`Acquisisci ora`)
 L'acquisizione automatica scatta dopo 2 secondi di immagine stabile. Se una pagina contiene animazioni continue, oppure se lavori su una finestra VDI con proporzioni insolite in cui una variante di tooltip non scatta da sola:
@@ -154,7 +165,9 @@ La scheda **Dati estratti** presenta i valori raccolti come un foglio elettronic
 *La scheda **Dati estratti**: tre colonne bloccate a sinistra (`NDG`, `DENOMINAZIONE`, `Numero pratica`), fasce colorate per pagina di origine e cella corretta evidenziata con l'icona della matita.*
 
 #### Una riga = una pratica consolidata
-Anche se per completare una pratica visiti 5 o 9 schermate diverse, l'Edge Agent raccoglie automaticamente tutti i valori in un'unica riga identificata dal numero pratica PEF (e dall'NDG per gli archivi storici). Per ciascun campo viene conservata la lettura valida con confidenza migliore.
+Anche se per completare una pratica visiti 5 o 9 schermate diverse, l'Edge Agent raccoglie automaticamente tutti i valori in un'unica riga identificata dal numero pratica PEF (e dall'NDG per gli archivi storici). Dentro una sessione, per ciascun campo vale la lettura valida con confidenza migliore. Se la stessa pratica è stata letta in più sessioni (per esempio ieri e oggi), la riga le unisce e per ogni campo vale la lettura più recente, perché in banca un valore può essere cambiato nel frattempo.
+
+Se stai guardando una sessione diversa da quella in cui la cattura sta scrivendo, sopra la tabella compare l'avviso *Stai consultando la Sessione 1. La cattura in corso scrive nella Sessione 3.* con il pulsante **Mostra la sessione di cattura**.
 
 #### Strumenti di consultazione rapida
 - **Colonne bloccate a sinistra:** scorrendo verso destra lungo i 45 campi, `NDG`, `DENOMINAZIONE` e `Numero pratica` restano sempre fissi e visibili.
@@ -169,8 +182,11 @@ Tutte le celle dei dati (eccetto gli identificativi strutturali `NDG` e `Numero 
 1. Fai doppio clic sulla cella (oppure premi `F2` o inizia a digitare).
 2. Mentre digiti, ogni modifica viene salvata come bozza cifrata su disco (`Salvataggio…` → `Bozza salvata.`). Se cambi scheda o l'app si chiude prima che tu prema Invio, non perdi ciò che stavi scrivendo.
 3. Premi `Invio` o `Tab` per confermare il valore (oppure `Esc` per scartarlo).
-4. Una cella confermata a mano mostra uno sfondo ambrato chiaro, l'icona della matita e un tooltip `Valore originale: ...`. Nessuna cattura automatica successiva può sovrascrivere una tua correzione manuale.
+4. Una cella confermata a mano mostra uno sfondo ambrato chiaro, l'icona della matita e un tooltip `Valore originale: ...`. Nessuna cattura automatica successiva può sovrascrivere una tua correzione manuale. La correzione vale per la pratica in tutte le sessioni e resta nello storico con il valore prima e dopo, la data e il tuo nome.
 5. Per ripristinare il valore estratto automaticamente, fai clic con il tasto destro sulla cella corretta e scegli **`Ripristina originale`**.
+6. Le righe di una sessione esclusa dalla pratica (vedi [4.4](#44-esportare-una-pratica-versioni-pratica-non-completa-e-storico)) restano visibili ma non sono modificabili: il tooltip indica il motivo dell'esclusione.
+
+> **Letture diverse dalla tua correzione:** se dopo una correzione una nuova cattura legge un valore diverso per lo stesso campo, la tua correzione resta valida, ma il riepilogo dell'export segnala *letture diverse dalle correzioni* con il nome del campo. Controlla il valore in banca prima di esportare.
 
 ![Barra di recupero di una bozza aperta in Dati estratti](img/manuale-utente/04-dati-estratti-bozza.png)
 
@@ -178,16 +194,77 @@ Tutte le celle dei dati (eccetto gli identificativi strutturali `NDG` e `Numero 
 
 ---
 
-### 4.4 Scheda «Coda»: stato letture e gestione conflitti
+### 4.4 Esportare una pratica: versioni, pratica non completa e storico
+
+Ogni pratica PEF esce in **un solo file Excel**, con i dati di tutte le sessioni che l'hanno letta. Seleziona una riga della pratica in **Dati estratti** (oppure lavora la pratica in **Cattura**): il pulsante diventa **Esporta pratica N** e accanto compare il riepilogo, per esempio:
+
+- `Pratica 99000001 · pronta per la v1`
+- `Pratica 99000001 · ultima versione v2 (11/12/2026 16:02 (UTC+01:00)) · modificata dopo l'export · pronta per la v3`
+- `Pratica 99000001 · manca 1 vista obbligatoria · presente anche in Sessione 2 · 10/12 09:14`
+
+#### Si esporta solo una pratica completa
+
+Una pratica è completa quando:
+- le 5 viste obbligatorie sono acquisite, in qualunque sessione, oppure dichiarate non disponibili;
+- non ci sono letture in sospeso o da verificare in **Coda** (una lettura da verificare si chiude con una nuova acquisizione, oppure in **Coda** con un motivo: vedi [4.5](#45-scheda-coda-stato-letture-e-gestione-conflitti));
+- non ci sono modifiche di cella non confermate (bozze);
+- tutte le sessioni che la contengono leggono lo stesso NDG;
+- l'archivio di recupero sul PC è scrivibile.
+
+Premi **Esporta pratica N**, scegli la cartella aziendale e l'agent salva `pratica-N_vK.xlsx`, dove `K` è il numero di versione. Non sostituisce mai un file esistente: se nella cartella c'è già un file con quel nome, scegli un'altra cartella. Un numero di versione non viene mai riusato.
+
+**Non esiste un export parziale.** Se la pratica non è completa, la finestra **Pratica non completa** elenca cosa manca e non salva nulla. Da lì puoi chiudere i blocchi che dipendono da te, sempre indicando un motivo:
+- **`Vista non disponibile: <vista>…`**: la banca non mostra quella vista per questa pratica. La vista non conta più come mancante e la decisione resta nello storico con il motivo.
+- **`Escludi Sessione N…`**: compare quando due sessioni leggono NDG diversi per la stessa pratica. Escludi la sessione che appartiene a un'altra pratica: i suoi dati smettono di contare per questa pratica.
+- **`Chiudi`**: torni ai dati. La pratica resta in lavorazione nell'archivio cifrato e la riprendi quando vuoi, anche in un'altra sessione o un altro giorno.
+
+![Finestra Pratica non completa con le azioni disponibili](img/manuale-utente/12-pratica-non-completa.png)
+
+*La finestra **Pratica non completa**: elenca i blocchi e offre solo le azioni che li chiudono.*
+
+#### Riesportare dopo una correzione
+
+Una pratica completa si può correggere e riesportare quante volte serve: ogni export è una nuova versione (`_v2`, `_v3`…). Se il contenuto è identico a una versione già scritta, il messaggio finale lo dice (*Il contenuto è identico alla versione 1*). Se dopo l'export arrivano nuove letture in sospeso o una vista da riacquisire, la pratica torna in lavorazione finché non sono chiuse.
+
+#### Cosa contiene il file
+
+- Il foglio **Dati Estratti**: una riga con le 45 colonne, la doppia intestazione colorata e il numero pratica come commento sulla cella `NDG`.
+- Il foglio **Versioni**: le versioni fino a quella del file, i campi cambiati rispetto alla versione precedente (valore prima e dopo), le acquisizioni incluse, le viste dichiarate non disponibili e le sessioni. Non elenca le correzioni intermedie.
+- Le proprietà del documento: identificativo `pef:N:vK`, operatore come ultimo autore, identificativo univoco dell'export.
+
+#### Storico versioni
+
+Con una riga di pratica selezionata, **Storico versioni** apre in sola lettura la storia della pratica, in cinque schede:
+- **Export**: ogni versione con data, operatore, file, esito (`scritta`, `non riuscita`, `esito non registrato`) e impronta SHA-256 del file;
+- **Acquisizioni**: le letture numerate `g1, g2…` con sessione, vista, ora, operatore e le versioni che le includono;
+- **Correzioni**: valore prima e dopo, data e operatore;
+- **Decisioni ed esclusioni**: viste dichiarate non disponibili, sessioni escluse e riammesse, ripristini e copie non registrate, con il motivo;
+- **Sessioni**: le sessioni che contengono la pratica, con operatore e utente Windows.
+
+![Storico versioni di una pratica](img/manuale-utente/13-storico-versioni.png)
+
+*La finestra **Storico versioni · Pratica 99000001**: le schede si consultano e non si modificano.*
+
+#### Righe senza numero PEF
+
+Le righe senza numero PEF (archivi storici) si esportano per sessione con **Esporta Excel**. Con letture in sospeso o da verificare l'export non parte: la finestra offre solo **Attendi** o **Torna ai dati**.
+
+#### Se l'archivio sul PC non è scrivibile
+
+Con il disco pieno o la replica inaccessibile la cattura si ferma e la versione non può essere registrata. Se la pratica è altrimenti completa, la finestra **Pratica non completa** offre **`Salva copia non registrata…`**: salva `pratica-N_non-registrata_<data>.xlsx`, marcato NON REGISTRATA, senza numero di versione. Quando il disco torna disponibile, alla riapertura dell'agent la copia entra nello storico della pratica.
+
+---
+
+### 4.5 Scheda «Coda»: stato letture e gestione conflitti
 
 La scheda **Coda** mostra in tempo reale lo stato di lavorazione di ogni singolo screenshot acquisito in tutte le sessioni.
 
 ![Scheda Coda di elaborazione con filtro verifiche e guida sui conflitti](img/manuale-utente/05-coda-elaborazione.png)
 
-*La scheda **Coda**: selezionando una lettura che richiede attenzione, in basso compaiono l'istruzione operativa e, per le letture non associabili, il pulsante **Escludi questa lettura**.*
+*La scheda **Coda**: selezionando una lettura che richiede attenzione, in basso compaiono l'istruzione operativa e il pulsante che la chiude: **Escludi questa lettura** per le letture non associabili, fallite o scadute, **Accetta così** per quelle incomplete.*
 
 - **Riepilogo in alto:** indica quante schermate sono attualmente `In lettura`, `In coda` o `In attesa delle precedenti` (l'agent pubblica i risultati nell'ordine di cattura, così una nota senza intestazione non finisce mai nella pratica sbagliata).
-- **Filtro `Mostra solo da verificare (N)`:** spuntalo prima di esportare in Excel per isolare subito eventuali catture rimaste in sospeso o in conflitto.
+- **Filtro `Mostra solo da verificare (N)`:** spuntalo prima di esportare per isolare subito eventuali catture rimaste in sospeso o in conflitto. Una lettura da verificare blocca l'export della sua pratica finché non è risolta.
 
 #### Cosa significano gli stati in Coda e cosa fare
 
@@ -198,15 +275,19 @@ La scheda **Coda** mostra in tempo reale lo stato di lavorazione di ogni singolo
 | `In attesa delle precedenti` | La schermata è già stata letta, ma attende che termini uno scatto precedente della stessa sessione. | Attendi il completamento dello scatto precedente. |
 | `Elaborata` | I campi estratti sono stati consolidati nella riga della pratica in *Dati estratti*. | Nessuna. |
 | `Ignorata · schermata non BPER` / `Navigazione` | Pagina di cortesia o ricerca senza una pratica aperta. | Nessuna (non entra nell'Excel). |
-| `Lettura incompleta · da riacquisire` | Nella vista mancavano i campi minimi leggibili (es. tabella coperta o tagliata). | Torna sulla vista in PEF scoprendo tutta la finestra e lasciala riacquisire. |
+| `Lettura incompleta · da riacquisire` | Nella vista mancavano i campi minimi leggibili (es. tabella coperta o tagliata). | Torna sulla vista in PEF scoprendo tutta la finestra e lasciala riacquisire. Se in banca il campo è davvero vuoto, premi **Accetta così** e indica il motivo: i campi letti valgono e quelli vuoti li correggi a mano in *Dati estratti*. |
 | `Letta · pratica da associare` | Hai acquisito una vista priva di numero pratica leggibile prima che la testata del fascicolo fosse confermata. | Mostra una pagina di dettaglio PEF della pratica con la testata blu leggibile. |
 | `Letta · da riacquisire` | Hai cambiato pratica prima che una lettura anonima potesse essere associata. | Riapri il fascicolo corretto in PEF e riacquisisci quella vista (oppure usa **Escludi questa lettura**). |
 | `Conflitto · pratica diversa allo scatto` | La testata letta nello screenshot appartiene a un numero pratica diverso da quello del contesto attivo (o presenta un NDG discordante). | Verifica testata e pratica; riapri la pratica desiderata oppure seleziona la riga e premi **Escludi questa lettura** indicando il motivo. |
-| `Lettura fallita` / `Tempo di lettura scaduto` | Il lettore OCR non è riuscito a completare lo scatto entro la scadenza. | Riapri la schermata in PEF per sostituire automaticamente la lettura fallita. |
+| `Lettura fallita` / `Tempo di lettura scaduto` | Il lettore OCR non è riuscito a completare lo scatto entro la scadenza. | Riapri la schermata in PEF per sostituire automaticamente la lettura fallita. Se la vista è già acquisita o non si riesce a rileggere, premi **Escludi questa lettura** e indica il motivo. |
+| `Accettata incompleta dall’operatore` | Hai accettato una lettura incompleta con **Accetta così**. Selezionandola vedi il motivo. | Nessuna: correggi a mano i campi vuoti, se servono. |
+| `Esclusa dall’operatore` | Hai escluso la lettura con **Escludi questa lettura**. Selezionandola vedi il motivo. | Nessuna. |
+
+> **Chiudere una lettura con un motivo:** **Escludi questa lettura** e **Accetta così** chiedono sempre un motivo e firmano la decisione con il tuo nome. La trovi nello **Storico versioni** della pratica, scheda *Decisioni ed esclusioni*, anche dopo un riavvio. Una lettura incompleta non si esclude, perché perderesti anche i campi letti bene. Quando puoi, preferisci una nuova acquisizione della vista.
 
 ---
 
-### 4.5 Scheda «Mappa»: diagramma del processo e cronologia
+### 4.6 Scheda «Mappa»: diagramma del processo e cronologia
 
 La scheda **Mappa** rappresenta graficamente il percorso BPER PEF e la sequenza di pagine visitate.
 
@@ -220,7 +301,7 @@ La scheda **Mappa** rappresenta graficamente il percorso BPER PEF e la sequenza 
 
 ---
 
-### 4.6 Blocco di sicurezza «Cattura in pausa»
+### 4.7 Blocco di sicurezza «Cattura in pausa»
 
 Se mentre stai lavorando una pratica aperta passa in primo piano un altro applicativo (es. Outlook, Teams, Excel, Q-Task), oppure si verifica un salto anomalo con conflitto di identità, l'Edge Agent protegge il fascicolo da contaminazioni aprendo a schermo intero l'avviso **`Cattura in pausa`**.
 
@@ -236,7 +317,7 @@ Come procedere in 2 secondi:
 
 ---
 
-### 4.7 System tray di Windows, notifiche e tema scuro
+### 4.8 System tray di Windows, notifiche e tema scuro
 
 Cliccare sulla `X` della finestra o sul pulsante **`Riduci in tray`** non chiude il programma, ma lo sposta nell'area di notifica di Windows (accanto all'orologio), lasciando attiva la cattura mentre lavori a tutto schermo sul browser.
 
@@ -254,7 +335,7 @@ Con un clic destro sull'icona nella system tray accedi direttamente a queste opz
 - **Apri Edge Agent** / **Nascondi nella barra**
 - **Avvia cattura** / **Riprendi cattura** / **Ferma cattura**
 - Riga informativa con conteggio pratiche e letture in coda
-- **Esporta Excel della sessione di cattura**
+- **Esporta Excel della sessione di cattura** (per una sessione di pratiche PEF esporta l'ultima pratica lavorata, come **Esporta pratica N**)
 - **Silenzia notifiche (30 min)** (sospende gli avvisi informativi e di attenzione, mantenendo attivi solo gli errori critici di salvataggio)
 - **Avvia all'accesso di Windows** (attiva o disattiva con un clic l'avvio automatico al login di Windows)
 - **Esci** (chiude definitivamente l'applicazione, equivalente a `Ctrl+Q`)
@@ -275,9 +356,10 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 > **Regola base:** assicurati che la finestra del browser o della VDI con PEF si trovi nel monitor incorniciato dal bordo rosso, sia interamente visibile (non tagliata dai bordi dello schermo e non coperta da altre finestre) e resti ferma per 2 secondi a ogni tappa.
 
 ### Passo 1: avvia l'Edge Agent e accendi la cattura
-1. Apri **BPER Edge Agent** e verifica nella scheda **Cattura** che `Sessione di cattura` sia su **Nuova sessione** (o sulla sessione del giorno che vuoi proseguire).
-2. Premi **`Avvia`** (`F9`) e, se lavori su un solo schermo, clicca **`Riduci in tray`** così il browser ha tutto il monitor libero dentro la cornice rossa.
-3. Da **BSpace → Le mie procedure**, apri `PEF 3.0 - Pratica Elettronica di Fido`.
+1. Apri **BPER Edge Agent**, scrivi nome e cognome nella finestra **EdgeAgent · Operatore** e premi **Inizia**. Controlla in alto che compaia `Operatore: <il tuo nome>`.
+2. Verifica nella scheda **Cattura** che `Sessione di cattura` sia su **Nuova sessione** (o sulla sessione del giorno che vuoi proseguire).
+3. Premi **`Avvia`** (`F9`) e, se lavori su un solo schermo, clicca **`Riduci in tray`** così il browser ha tutto il monitor libero dentro la cornice rossa.
+4. Da **BSpace → Le mie procedure**, apri `PEF 3.0 - Pratica Elettronica di Fido`.
 
 ![Accesso a PEF 3.0 e Scheda Privati da BSpace](img/guida-pef/bspace-procedure.png)
 
@@ -353,22 +435,22 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 
 ### Passo 6: revisione finale ed esportazione Excel (`.xlsx`)
 1. Riapri la finestra dell'Edge Agent, premi **`Ferma`** (`F9`) se hai concluso le pratiche della sessione, e controlla in alto che il contatore indichi tutti i fotogrammi elaborati (es. `6 elaborati su 6`).
-2. Passa alla scheda **`Dati estratti`**: verifica i valori della pratica ed eventualmente correggi qualsiasi cella con un doppio clic + `Invio`.
-3. Premi **`Esporta Excel`** (`Ctrl+E`):
-   - Se tutte le 5 viste obbligatorie sono state acquisite e non ci sono letture in sospeso, si apre subito la finestra di salvataggio Windows con il nome file precompilato `pratiche_AAAAMMGG_HHMM.xlsx`.
-   - Se mancano viste obbligatorie o ci sono letture in coda/da verificare, una finestra di riepilogo ti elenca esattamente quali viste mancano per ciascuna pratica e ti permette di scegliere **`Torna ai dati`** (per completarle) oppure **`Continua al salvataggio` / `Esporta parziale`**.
-4. Il file `.xlsx` generato (foglio **`Dati Estratti`**) contiene:
-   - doppia riga di intestazione colorata (gruppo pagina in riga 1 + nome campo in riga 2, con filtro automatico attivo sulla riga 2);
-   - una riga per pratica sulle 45 colonne canoniche, con le prime due colonne (`NDG` e `DENOMINAZIONE`) e le due righe di intestazione bloccate per lo scorrimento in Excel, e il numero pratica annotato come commento sulla cella `NDG`;
+2. Passa alla scheda **`Dati estratti`**, seleziona la riga della pratica, verifica i valori ed eventualmente correggi qualsiasi cella con un doppio clic + `Invio`. Il riepilogo accanto al pulsante dice se la pratica è `pronta per la v1` o cosa manca.
+3. Premi **`Esporta pratica N`** (`Ctrl+E`; per le righe senza numero PEF il pulsante è **`Esporta Excel`**):
+   - Se la pratica è completa (viste obbligatorie acquisite o dichiarate non disponibili, nessuna lettura in sospeso o da verificare), scegli la cartella e l'agent salva `pratica-N_vK.xlsx`, con il messaggio *Pratica N esportata come versione K*.
+   - Se la pratica non è completa, la finestra **`Pratica non completa`** elenca cosa manca e non salva nulla. Puoi dichiarare una vista non disponibile o escludere una sessione, con un motivo. Non esiste un export parziale: la pratica resta in lavorazione e la riprendi quando vuoi, anche in un'altra sessione. Vedi [4.4](#44-esportare-una-pratica-versioni-pratica-non-completa-e-storico).
+4. Il file `.xlsx` generato contiene:
+   - il foglio **`Dati Estratti`** con doppia riga di intestazione colorata (gruppo pagina in riga 1 + nome campo in riga 2, con filtro automatico attivo sulla riga 2), una riga sulle 45 colonne canoniche con `NDG` e `DENOMINAZIONE` e le due righe di intestazione bloccate per lo scorrimento in Excel, e il numero pratica annotato come commento sulla cella `NDG`;
+   - il foglio **`Versioni`** con le versioni fino a questa, i campi cambiati, le acquisizioni incluse e le sessioni;
    - protezione automatica delle formule (i valori che iniziano con `-`, `+` o `=` vengono salvati come testo puro senza apostrofi visibili e senza alterare gli importi negativi).
 
-> **Nuove catture e riservatezza del file Excel:** se acquisisci altre schermate dopo aver già esportato, accanto al pulsante *Esporta Excel* compare l'indicazione **`Excel da aggiornare`** finché non salvi una versione aggiornata. A differenza dell'archivio interno dell'agent (cifrato sul PC), il file `.xlsx` esportato contiene dati leggibili in chiaro: salvalo solo nella cartella aziendale autorizzata per le pratiche, evitando percorsi personali o supporti rimovibili non protetti.
+> **Nuove catture e riservatezza del file Excel:** se correggi o acquisisci altre schermate dopo aver già esportato, il riepilogo mostra **`modificata dopo l'export`** finché non salvi la versione successiva. A differenza dell'archivio interno dell'agent (cifrato sul PC), il file `.xlsx` esportato contiene dati leggibili in chiaro: salvalo solo nella cartella aziendale autorizzata per le pratiche, evitando percorsi personali o supporti rimovibili non protetti.
 
 ---
 
 ## 6. Esempi pratici e domande frequenti dell'operatore (FAQ)
 
-### 6.1 Quattro situazioni tipiche di lavoro
+### 6.1 Cinque situazioni tipiche di lavoro
 
 #### Esempio 1: due pratiche diverse per lo stesso cliente (stesso NDG)
 **Scenario:** lo stesso cliente (`NDG 90000001`) ha due pratiche distinte in elenco: la `99000001` (mutuo in istruttoria) e la `99000055` (fido deliberato).
@@ -378,6 +460,7 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 #### Esempio 2: passare a un'altra pratica e tornare alla precedente
 **Scenario:** mentre lavori la pratica `99000001` ti mancano ancora le *Note da Richiesta*, ma passi subito ad aprire la pratica `99000002`; dieci minuti dopo riapri la `99000001`.
 - **Come si comporta l'agent:** non appena mostri il dettaglio della `99000001`, la *Guida alla pratica* mostra **`Pratica 99000001 ripresa`**, recupera tutte le viste già acquisite prima (senza chiederti di rifare *Soggetti* o *Fidi*) e ti propone subito **`Prossima vista · Note da Richiesta`**.
+- **Anche il giorno dopo:** se riprendi la `99000001` in una sessione nuova, la guida conta le viste acquisite ieri e indica `Pratica 99000001 presente anche in Sessione 1 · …`. In **Dati estratti** la pratica resta una riga sola, e l'export usa i dati di entrambe le sessioni.
 
 #### Esempio 3: lavorare su monitor singolo (o VDI) con lo scatto manuale
 **Scenario:** hai un solo monitor su cui girano sia la sessione VDI BPER sia l'Edge Agent, e vuoi forzare l'acquisizione di un tooltip particolare.
@@ -391,7 +474,13 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 1. Riapri l'Edge Agent accedendo a Windows con lo stesso account utente: le sessioni sono salvate e cifrate automaticamente nel tuo profilo Windows.
 2. Lo screenshot che era rimasto a metà viene riletto automaticamente mantenendo il suo numero progressivo originale.
 3. Vai in **Dati estratti**: trovi la barra **`Bozza per ...`**; clicca **`Riprendi modifica`** e premi `Invio` per confermare la correzione rimasta aperta.
-4. Vai in **Cattura**, verifica che nel menu **`Sessione di cattura`** sia selezionata la sessione interrotta e clicca **`Riprendi`** (`F9`) per continuare ad aggiungere pratiche allo stesso Excel della mattina.
+4. Vai in **Cattura**, seleziona nel menu **`Sessione di cattura`** la sessione interrotta e clicca **`Riprendi`** (`F9`) per continuarla. In alternativa avvia una **Nuova sessione**: le pratiche già lavorate si uniscono per numero pratica e si esportano con tutti i dati.
+5. Se l'agent si era fermato durante un export, lo **Storico versioni** mostra quella versione con `esito non registrato`: esporta di nuovo, la pratica prende il numero di versione successivo.
+
+#### Esempio 5: cambio turno sulla stessa postazione
+**Scenario:** Mario Rossi lavora fino alle 14 con l'agent aperto; poi alla stessa postazione si siede Lucia Bianchi.
+1. Lucia clicca **Cambia operatore** nella barra in alto e scrive il proprio nome (in alternativa, al prossimo **Avvia** l'agent lo chiede comunque).
+2. Da quel momento acquisizioni, correzioni ed export sono firmati *Lucia Bianchi*; quelli della mattina restano firmati *Mario Rossi* nello **Storico versioni**.
 
 ---
 
@@ -408,13 +497,14 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 - **Causa:** un elemento animato sullo schermo impedisce il raggiungimento dei 2 secondi di pixel stabili, oppure stai lavorando su un tooltip sottile o una finestra VDI ridimensionata con margine sotto soglia.
 - **Soluzione:** nella scheda **Cattura**, scegli il nome della vista nel menu **Acquisizione manuale** e premi **`Acquisisci ora`**.
 
-#### 4. Durante l'esportazione Excel compare «Salvataggio non riuscito» (`PermissionError`)
-- **Causa:** stai cercando di sovrascrivere un file `.xlsx` che è aperto in Microsoft Excel, che ne blocca la scrittura su Windows.
-- **Soluzione:** chiudi il file in Excel e premi di nuovo **`Esporta Excel`** (`Ctrl+E`), oppure salva con un nuovo nome file.
+#### 4. Durante l'esportazione compare «File già presente» o «Salvataggio non riuscito»
+- **«File già presente»:** nella cartella scelta c'è già un file con il nome della nuova versione (per esempio copiato da un'altra postazione). L'agent non sostituisce mai un file: premi di nuovo **`Esporta pratica N`** e scegli un'altra cartella.
+- **«Salvataggio non riuscito»** (`PermissionError`): la cartella non è scrivibile, oppure per le righe senza numero PEF stai sovrascrivendo un file aperto in Microsoft Excel. Chiudi il file o scegli un'altra cartella e ripeti. Per una pratica PEF la versione fallita resta nello storico come `non riuscita` e il prossimo export prende il numero successivo.
 
-#### 5. Prima dell'export compare l'avviso «Letture da verificare»
+#### 5. Prima dell'export compare «Pratica non completa» o «Letture da verificare»
 - **Causa:** nella sessione è rimasta almeno una cattura con stato `Conflitto · pratica diversa allo scatto`, `Letta · pratica da associare`, `Letta · da riacquisire`, `Lettura incompleta · da riacquisire`, `Lettura fallita` o `Tempo di lettura scaduto`.
-- **Soluzione:** apri la scheda **`Coda`**, spunta **`Mostra solo da verificare`**, seleziona la riga segnalata e segui l'azione indicata in basso: puoi tornare sulla pagina in PEF per riacquisirla (sostituendo in automatico quella fallita) oppure cliccare **`Escludi questa lettura`** motivando l'esclusione. In alternativa puoi salvare subito i dati già validi cliccando **`Esporta parziale`**.
+- **Soluzione:** apri la scheda **`Coda`**, spunta **`Mostra solo da verificare`**, seleziona la riga segnalata e segui l'azione indicata in basso: puoi tornare sulla pagina in PEF per riacquisirla (sostituendo in automatico quella fallita) oppure chiuderla con un motivo: **`Escludi questa lettura`** per una lettura non associabile, fallita o scaduta, **`Accetta così`** per una lettura incompleta quando in banca il campo è davvero vuoto (poi correggi a mano il campo in *Dati estratti*). Finché la lettura resta da verificare, la pratica non si esporta e resta in lavorazione.
+- **Viste mancanti:** acquisiscile, anche in un'altra sessione. Se la banca non mostra una vista per quella pratica, nella finestra **Pratica non completa** scegli **`Vista non disponibile: …`** e indica il motivo.
 
 #### 6. Segnalare un'anomalia all'assistenza
 - Apri il pannello **Registro attività** in fondo alla scheda *Cattura* per leggere gli ultimi messaggi da riferire all'assistenza (se il supporto IT richiede il registro completo, nella cartella dell'applicazione si trova il file `edge-agent.log`).
@@ -473,6 +563,8 @@ L'Edge Agent ignora qualsiasi chiave cloud (`LLM_API_KEY`), ma legge dal file `.
 
 > **Vincolo DPAPI e conservazione dati per il supporto IT:** l'archivio di recupero e le repliche sono cifrati con le chiavi DPAPI dell'account Windows dell'operatore e non hanno scadenza automatica neanche dopo l'export Excel. La postazione deve disporre di spazio disco adeguato e rispettare i tempi aziendali di conservazione delle pratiche; la riapertura ordinaria e l'export d'emergenza richiedono lo stesso account e profilo Windows (o il recupero aziendale delle chiavi DPAPI del profilo in caso di guasto del disco di sistema).
 
+> **Registro delle pratiche e build precedenti:** dalla versione che introduce operatore e versioni, ogni pratica ha nell'archivio cifrato un registro in sola aggiunta, con le voci concatenate da un'impronta. Al primo avvio su un archivio precedente l'agent fa una copia storica, poi numera le letture già presenti. Da quel momento le build precedenti rifiutano l'archivio (*Versione dell'archivio delle sessioni non riconosciuta*): per tornare a una build precedente serve la copia storica fatta prima dell'aggiornamento. Un registro alterato impedisce l'apertura dell'archivio. La conservazione del registro e l'informativa agli operatori sul tracciamento vanno concordate con la banca.
+
 ### 7.4 Opzioni da riga di comando, avvio da sorgente e recupero d'emergenza
 
 Su una postazione di sviluppo con Python 3.13 o 3.12 e la cartella `models\`, il launcher `.\run_edge_agent.bat` crea o ripara automaticamente `.venv`, installa `requirements.txt` e avvia `src\edge-agent\edge_agent.py` (avviabile anche con `python main.py --gui`; al primo lancio è preferibile usare `run_edge_agent.bat` o `edge_agent.py`).
@@ -481,12 +573,12 @@ Opzioni CLI accettate da `EdgeAgent.exe` e `src/edge-agent/edge_agent.py`:
 
 | Opzione | Effetto |
 |---|---|
-| `--tray` oppure `--minimized` | Avvia l'applicazione direttamente nascosta nella system tray. |
-| `--autostart` | Avvia la cattura subito dopo l'apertura. |
+| `--tray` oppure `--minimized` | Avvia l'applicazione direttamente nascosta nella system tray (la finestra **EdgeAgent · Operatore** compare comunque). |
+| `--autostart` | Avvia la cattura subito dopo l'apertura, con il nome dato all'avvio. |
 | `--debug` | Mostra il pannello `Diagnostica` del router nella scheda **Mappa** (e la scheda **Debug** se `show_llm_tab = true` in `config.ini`). |
-| `--recovery-export "D:\Out"` | *(Ad app chiusa)* Crea la nuova cartella indicata (che non deve già esistere) e vi salva `riepilogo.txt` più un file Excel per ogni sessione con le letture consecutive già completate (aggiungendo `-PARZIALE` alle sessioni incomplete). |
+| `--recovery-export "D:\Out" --operatore "Nome Cognome"` | *(Ad app chiusa)* Crea la nuova cartella indicata (che non deve già esistere) e vi salva `riepilogo.txt` più la versione successiva `pratica-N_vK.xlsx` di ogni pratica conclusa, firmata dall'operatore indicato, e `sessione-NNN.xlsx` per ogni sessione conclusa di righe senza numero PEF. Le pratiche non concluse non producono file: il riepilogo le elenca come da riprendere, con i blocchi. Senza `--operatore` (o con un nome vuoto) il comando esce con codice 2 e non crea la cartella. L'ordine delle due opzioni è libero. |
 | `--recovery-snapshot` | *(Ad app chiusa)* Crea subito una copia storica verificata in `backup\history\`. |
-| `--recovery-restore "COPIA" "NUOVA_DIR"` | *(Ad app chiusa)* Ripristina una copia storica in una cartella nuova ancora inesistente; per aprirla senza sovrascrivere la replica attiva, impostare in PowerShell sia `EDGE_AGENT_RECOVERY_DIR` sia una nuova `EDGE_AGENT_BACKUP_DIR` prima del lancio. |
+| `--recovery-restore "COPIA" "NUOVA_DIR"` | *(Ad app chiusa)* Ripristina una copia storica in una cartella nuova ancora inesistente; per aprirla senza sovrascrivere la replica attiva, impostare in PowerShell sia `EDGE_AGENT_RECOVERY_DIR` sia una nuova `EDGE_AGENT_BACKUP_DIR` prima del lancio. Al primo avvio sulla cartella ripristinata l'agent scrive una voce «ripristino» nello storico di ogni pratica, firmata dall'operatore di quell'avvio. |
 
 ---
 

@@ -20,7 +20,7 @@ import sys
 import threading
 from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, Protocol, Union
 
@@ -41,10 +41,10 @@ from practice_consolidation import CORRECTABLE_KEYS, PracticeRecord
 
 LEDGER_PREFIX = "practice/"
 KIND_COMPLETE = "completo"
+# Partial versions (emergency CLI, GUI with a reason), written only between ADR 0057 and ADR 0058:
+# a ledger keeps them, so they are still read, never written again.
 KIND_EMERGENCY = "parziale-emergenza"
-# A partial version from the GUI, only with the operator's reason (final specification, ADR 0057).
 KIND_PARTIAL = "parziale"
-PARTIAL_REASON_PREFIX = "Motivo dell'export parziale: "
 OUTCOME_WRITTEN = "scritta"
 OUTCOME_FAILED = "non riuscita"
 OUTCOME_UNRECORDED = "esito non registrato"
@@ -849,16 +849,13 @@ def field_changes(
     return tuple((key, previous_row.get(key), value) for key, value in row.items() if previous_row.get(key) != value)
 
 
-def practice_file_name(number: str, version: int | None, *, partial: bool, at: datetime | None = None) -> str:
-    """pratica-31_v3.xlsx, pratica-31_v3-PARZIALE.xlsx, or pratica-31_non-registrata_<local time>-PARZIALE.xlsx."""
+def practice_file_name(number: str, version: int | None, *, at: datetime | None = None) -> str:
+    """pratica-31_v3.xlsx, or pratica-31_non-registrata_<local time>.xlsx for an unregistered copy."""
     _checked_number(number)
     if version is None:
-        if not partial:
-            raise ValueError("Una copia non registrata è sempre parziale.")
         moment = (at or datetime.now(timezone.utc)).astimezone()
-        return f"pratica-{number}_non-registrata_{moment:%Y%m%d-%H%M%S}-{PARTIAL_KEYWORD}.xlsx"
-    suffix = f"-{PARTIAL_KEYWORD}" if partial else ""
-    return f"pratica-{number}_v{_integer(version, 1, 'versione')}{suffix}.xlsx"
+        return f"pratica-{number}_non-registrata_{moment:%Y%m%d-%H%M%S}.xlsx"
+    return f"pratica-{number}_v{_integer(version, 1, 'versione')}.xlsx"
 
 
 # ============================================================
@@ -890,6 +887,11 @@ class PracticeExportStatus:
     @property
     def complete(self) -> bool:
         return not self.blocker_lines()
+
+    @property
+    def complete_but_unrecordable(self) -> bool:
+        """Complete except that the store cannot record a version: only an unregistered copy can leave."""
+        return self.store_problem and replace(self, store_problem=False).complete
 
     def blocker_lines(self, *, identifiers: bool = True) -> tuple[str, ...]:
         """Italian reasons the complete export is refused; without identifiers no NDG is named."""
@@ -936,7 +938,7 @@ _GRAB_OUTCOMES = {
     "done": "inclusa", "uncertain": "inclusa",
     "incomplete": "da rivedere", "unassigned": "da rivedere", "conflict": "da rivedere",
     "failed": "non riuscita", "timed_out": "non riuscita",
-    "excluded": "esclusa dall'operatore", "replaced": "sostituita",
+    "excluded": "esclusa dall'operatore", "replaced": "sostituita", "accepted": "inclusa, accettata incompleta",
 }
 _VIEW_DECISIONS = {"skip": "Vista non disponibile", "restore": "Vista ripristinata", "reopen": "Vista da riacquisire"}
 
@@ -973,6 +975,8 @@ class ReadingExclusion:
     sequence: int
     reason: str
     operator: str | None
+    # True for an incomplete reading accepted as it is, False for an excluded one.
+    accepted: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -1110,7 +1114,8 @@ def build_history(
         decisions.append(DecisionEntry(
             at=exclusion.at, session=label(exclusion.job),
             subject=f"Acquisizione g{g}" if g is not None else f"Cattura {exclusion.sequence + 1}",
-            decision="Lettura esclusa", reason=exclusion.reason, operator=exclusion.operator, scope="lettura"))
+            decision="Lettura incompleta accettata" if exclusion.accepted else "Lettura esclusa",
+            reason=exclusion.reason, operator=exclusion.operator, scope="lettura"))
     for event in ledger.events:
         if isinstance(event, (SessionExcludedEvent, SessionReadmittedEvent)):
             excluded = isinstance(event, SessionExcludedEvent)

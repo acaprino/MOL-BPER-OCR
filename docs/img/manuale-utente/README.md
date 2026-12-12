@@ -14,3 +14,6 @@ Schermate generate in modalità offscreen con soli dati sintetici per [`manuale-
 | `08-tema-scuro.png` | Scheda **Dati estratti** in tema scuro | Render Qt offscreen (`MainWindow`, tema scuro) |
 | `09-pef-elenco-sintetico.png` | Nuova PEF 3.0: *Elenco Pratiche* (pratica sintetica `99000001`) | Emulatore `bper-emulator` (`demo__1600x900-native__s1.png`) |
 | `10-pef-fidi-sintetico.png` | PEF 2.0: *Gestione Fidi e Garanzie* (pratica sintetica `99000001`) | Emulatore `bper-emulator` (`demo__1600x900-native__s5.png`) |
+| `11-operatore.png` | Finestra **EdgeAgent · Operatore** con un nome sintetico (`Mario Rossi`) | Render Qt offscreen (`OperatorDialog`) |
+| `12-pratica-non-completa.png` | Finestra **Pratica non completa** della pratica sintetica `99000001` con due viste mancanti | Render Qt offscreen (`WorkbookExport`, archivio sintetico) |
+| `13-storico-versioni.png` | **Storico versioni** della pratica sintetica `99000001` con due versioni esportate | Render Qt offscreen (`VersionHistoryDialog`, archivio sintetico) |
