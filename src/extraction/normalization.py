@@ -3,6 +3,7 @@ import re
 from difflib import SequenceMatcher
 from typing import Dict, Any, Optional, Tuple, List
 from extraction.fields import CSV_TO_SCHEMA
+from training.evaluation import normalize_value as _strict_value
 
 # ============================================================
 # Post-processing (categorical mapping)
@@ -147,6 +148,11 @@ def merge_field_sources(
 # ============================================================
 # Classification (Accuracy)
 # ============================================================
+# Compared as quantities ("36.177,00" == "36177.00").
+QUANTITY_FIELDS = frozenset({"importo_euro"})
+# Compared as codes: an "F1" read as "1" or "G1" is a different fido (ADR 0054).
+IDENTIFIER_CODE_FIELDS = frozenset({"n_fido", "rapporto"})
+
 def classify_field(gt_val: Any, pred_val: Any, field_key: Optional[str] = None) -> Tuple[str, str]:
     """Returns (status, reason). Status: OK, WRONG, MISSING, HALLUCINATED, OK_NULL."""
     gt_null = is_nullish(gt_val) or (str(gt_val).strip().lower() == "nan")
@@ -167,9 +173,15 @@ def classify_field(gt_val: Any, pred_val: Any, field_key: Optional[str] = None) 
             return "OK", ""
         return "WRONG", f"Mismatch NDG: GT='{gt_ndg}' vs PRED='{pr_ndg}'"
 
+    # Fido and rapporto codes are identifiers, not quantities or prose: compared
+    # like the training evaluator does, ignoring only spacing and case (ADR 0054).
+    if field_key in IDENTIFIER_CODE_FIELDS:
+        if _strict_value(field_key, gt_val) == _strict_value(field_key, pred_val):
+            return "OK", ""
+        return "WRONG", f"Mismatch codice: GT='{gt_val}' vs PRED='{pred_val}'"
+
     # Check if it's a numeric field
-    numeric_fields = ["importo_euro", "n_fido"]
-    if field_key and any(nf in field_key.lower() for nf in numeric_fields):
+    if field_key and field_key.lower() in QUANTITY_FIELDS:
         gt_n = norm_number_str(gt_val)
         pr_n = norm_number_str(pred_val)
         if gt_n == pr_n:

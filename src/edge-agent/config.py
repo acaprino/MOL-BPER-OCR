@@ -43,6 +43,10 @@ class AgentConfig:
     # Cattura monitor e overlay
     DEFAULT_MONITOR_INDEX = 1  # mss usa 1..N
     DEFAULT_SHOW_CAPTURE_BORDER = True
+    # Daemon / system tray
+    DEFAULT_CLOSE_TO_TRAY = True
+    DEFAULT_START_IN_TRAY = False
+    DEFAULT_AUTO_START_CAPTURE = False
     # Debug tab
     DEFAULT_SHOW_LLM_DEBUG_TAB = False
     # Preprocessing / upload
@@ -74,6 +78,9 @@ class AgentConfig:
         self.window_title_contains: str = self.DEFAULT_WINDOW_FILTER
         self.monitor_index: int = self.DEFAULT_MONITOR_INDEX
         self.show_capture_border: bool = self.DEFAULT_SHOW_CAPTURE_BORDER
+        self.close_to_tray: bool = self.DEFAULT_CLOSE_TO_TRAY
+        self.start_in_tray: bool = self.DEFAULT_START_IN_TRAY
+        self.auto_start_capture: bool = self.DEFAULT_AUTO_START_CAPTURE
         self.show_llm_debug_tab: bool = self.DEFAULT_SHOW_LLM_DEBUG_TAB
         # Preprocess / upload
         self.image_scale: float | None = self.DEFAULT_IMAGE_SCALE
@@ -91,8 +98,9 @@ class AgentConfig:
         self.minio_access_key: str = self.DEFAULT_MINIO_ACCESS_KEY
         self.minio_secret_key: str = self.DEFAULT_MINIO_SECRET_KEY
 
-        # Router / LLM
+        # Router locale-only: la modalità remota è disabilitata.
         self.router_mode: str = self.DEFAULT_ROUTER_MODE
+        self.ignored_remote_router: Optional[str] = None
 
         # Margine minimo perche' la risposta locale sia accettata senza interrogare
         # l'LLM, in modalita' local-first. Il margine e non il punteggio: misurato su
@@ -128,7 +136,7 @@ class AgentConfig:
 
             [agent]
             fps = 1
-            window_title_contains = BPER
+            window_title_contains =
 
             [api]
             base_url = http://localhost:8000
@@ -157,10 +165,13 @@ class AgentConfig:
             except ValueError:
                 self.fps = self.DEFAULT_FPS
 
-            self.window_title_contains = agent_section.get(
-                "window_title_contains",
-                self.DEFAULT_WINDOW_FILTER,
-            )
+            self.window_title_contains = (
+                agent_section.get(
+                    "window_title_contains",
+                    self.DEFAULT_WINDOW_FILTER,
+                )
+                or ""
+            ).strip()
 
         # --- Sezione [api] ---
         api_section = parser["api"] if "api" in parser else {}
@@ -171,7 +182,10 @@ class AgentConfig:
 
         # --- Sezione [agent] estesa per router ---
         if agent_section:
-            self.router_mode = agent_section.get("router", self.DEFAULT_ROUTER_MODE).lower()
+            requested_router = agent_section.get("router", self.DEFAULT_ROUTER_MODE).strip().lower()
+            if requested_router and requested_router != self.DEFAULT_ROUTER_MODE:
+                self.ignored_remote_router = requested_router
+            self.router_mode = self.DEFAULT_ROUTER_MODE
             self.local_margin_min = agent_section.getfloat(
                 "local_margin_min", self.local_margin_min
             )
@@ -185,6 +199,13 @@ class AgentConfig:
             # overlay border flag
             show_border_val = agent_section.get("show_capture_border", str(self.DEFAULT_SHOW_CAPTURE_BORDER))
             self.show_capture_border = str(show_border_val).strip().lower() in {"1", "true", "yes", "on"}
+            # daemon / system tray flags
+            close_tray_val = agent_section.get("close_to_tray", str(self.DEFAULT_CLOSE_TO_TRAY))
+            self.close_to_tray = str(close_tray_val).strip().lower() in {"1", "true", "yes", "on"}
+            start_tray_val = agent_section.get("start_in_tray", str(self.DEFAULT_START_IN_TRAY))
+            self.start_in_tray = str(start_tray_val).strip().lower() in {"1", "true", "yes", "on"}
+            auto_start_val = agent_section.get("auto_start_capture", str(self.DEFAULT_AUTO_START_CAPTURE))
+            self.auto_start_capture = str(auto_start_val).strip().lower() in {"1", "true", "yes", "on"}
 
             # Preprocessing / upload
             try:
@@ -290,33 +311,8 @@ class AgentConfig:
     # ------------------------------------------------------------------ risoluzione LLM
 
     def resolve_llm_settings(self) -> Tuple[str, str, str]:
-        """
-        Risolve (api_key, base_url, model) per il router LLM in base al provider.
-
-        I valori espliciti in config.ini sono autoritativi; i default per
-        provider si applicano solo alle voci assenti o vuote. Catena chiavi:
-        api_key INI se non vuota, poi env (gemini: GEMINI_API_KEY →
-        GOOGLE_API_KEY → LLM_API_KEY; openai: OPENAI_API_KEY → LLM_API_KEY).
-        """
-        provider = (self.llm_provider or "openai").lower()
-        if provider == "gemini":
-            api_key = (
-                self.llm_api_key
-                or os.getenv("GEMINI_API_KEY")
-                or os.getenv("GOOGLE_API_KEY")
-                or os.getenv("LLM_API_KEY", "")
-            )
-            base_url = self.llm_base_url if self._ini_has_llm_base_url else self.GEMINI_OPENAI_COMPAT_BASE_URL
-            model = self.llm_model if self._ini_has_llm_model else self.DEFAULT_GEMINI_MODEL
-        else:
-            api_key = (
-                self.llm_api_key
-                or os.getenv("OPENAI_API_KEY")
-                or os.getenv("LLM_API_KEY", "")
-            )
-            base_url = self.llm_base_url if self._ini_has_llm_base_url else "https://api.openai.com/v1"
-            model = self.llm_model if self._ini_has_llm_model else self.DEFAULT_LLM_MODEL
-        return api_key, base_url, model
+        """Modalità remota disabilitata: non espone chiavi o endpoint esterni."""
+        return "", "", ""
 
     # ------------------------------------------------------------------ aggiornamento da UI
 
@@ -328,11 +324,11 @@ class AgentConfig:
             fps:
                 Frame per secondo per la cattura. Valori < 1 vengono forzati a 1.
             window_filter:
-                Filtro per il titolo della finestra (substring case-sensitive
-                utilizzata, se implementato, per limitare la cattura a una finestra).
+                Filtro opzionale per il titolo della finestra (substring
+                case-insensitive; vuoto = qualsiasi finestra attiva sul monitor).
         """
         self.fps = max(1, int(fps))
-        self.window_title_contains = window_filter or ""
+        self.window_title_contains = (window_filter or "").strip()
 
     # ------------------------------------------------------------------ salvataggio opzionale
 
@@ -348,10 +344,13 @@ class AgentConfig:
         parser["agent"] = {
             "fps": str(self.fps),
             "window_title_contains": self.window_title_contains,
-            "router": self.router_mode,
+            "router": self.DEFAULT_ROUTER_MODE,
             "local_margin_min": str(self.local_margin_min),
             "monitor_index": str(self.monitor_index),
             "show_capture_border": "true" if self.show_capture_border else "false",
+            "close_to_tray": "true" if self.close_to_tray else "false",
+            "start_in_tray": "true" if self.start_in_tray else "false",
+            "auto_start_capture": "true" if self.auto_start_capture else "false",
             "image_scale": str(self.image_scale) if self.image_scale is not None else "auto",
             "unsharp_amount": str(self.unsharp_amount),
             "unsharp_radius": str(self.unsharp_radius),
@@ -359,32 +358,6 @@ class AgentConfig:
             "upload_format": self.upload_format,
             "dedup_threshold": str(self.dedup_threshold),
             "route_retry_seconds": str(self.route_retry_seconds),
-        }
-
-        parser["api"] = {
-            "base_url": self.api_base.rstrip("/"),
-        }
-
-        parser["minio"] = {
-            "endpoint": self.minio_endpoint.rstrip("/"),
-            "bucket": self.minio_bucket,
-            "access_key": self.minio_access_key,
-            "secret_key": self.minio_secret_key,
-        }
-
-        parser["llm"] = {
-            "provider": self.llm_provider,
-            "base_url": self.llm_base_url,
-            "model": self.llm_model,
-            "timeout": str(self.llm_timeout),
-            "api_key": self.llm_api_key,
-        }
-
-        parser["dataset"] = {
-            "enabled": "true" if self.dataset_enabled else "false",
-            "bucket": self.dataset_bucket,
-            "confidence_threshold": str(self.dataset_confidence_threshold),
-            "max_per_page": str(self.dataset_max_per_page),
         }
 
         parser["debug"] = {

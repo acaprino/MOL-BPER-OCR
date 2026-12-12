@@ -1,7 +1,7 @@
-# 0018 - Appiattire i soggetti con merge e provenienza del vincitore
+# 0018 — Appiattire i soggetti con merge e provenienza del vincitore
 
 - **Stato:** Accettato
-- **Data:** 2026-10-16
+- **Data della decisione:** 2026-10-16
 - **Interessa:** `extraction/pipeline.py`
 - **Test:** `tests/test_pipeline_postprocessing.py`, `tests/test_content_crop.py`
 - **Correlati:** [0010](0010-ritaglio-autorizzato-dal-percorso-e-dalla-famiglia.md)

@@ -1,7 +1,7 @@
-# 0019 - Filtrare i soggetti del retry che riempie una tabella vuota
+# 0019 — Filtrare i soggetti del retry che riempie una tabella vuota
 
 - **Stato:** Accettato
-- **Data:** 2026-10-16
+- **Data della decisione:** 2026-10-16
 - **Interessa:** `extraction/pipeline.py`
 - **Test:** `tests/test_pipeline_retry_subjects.py`, `tests/test_content_crop.py`
 - **Correlati:** [0004](0004-budget-retry-derivato-dalle-aree.md), [0010](0010-ritaglio-autorizzato-dal-percorso-e-dalla-famiglia.md), [0018](0018-appiattimento-soggetti-con-merge-e-provenienza.md)

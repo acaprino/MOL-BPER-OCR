@@ -1,1 +1,1 @@
-{"run": "g-x1.5-w1-s0", "stretch": 1.5, "seed": 0, "epochs": 25, "lr": 3e-05, "best_epoch": 25, "max_width": 4096, "extra": "emu1", "real_weight": 1, "extra_crops": 10403}
+{"run": "h-x1.5-w1-s0", "stretch": 1.5, "seed": 0, "epochs": 25, "lr": 3e-05, "best_epoch": 25, "max_width": 4096, "extra": "emu2", "real_weight": 1, "extra_crops": 14774, "real_crops": 2797, "sha256": "b3945f42182935bcf98f05ef910c6130eebb4bc3c3a4e64882221e4e9e010c47"}

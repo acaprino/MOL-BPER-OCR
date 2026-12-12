@@ -7,7 +7,6 @@ point build_exe.bat calls and read the result the way the app does at startup
 """
 
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -16,7 +15,7 @@ from dotenv import dotenv_values
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ENV_KEY_SCRIPT = REPO_ROOT / "src" / "edge-agent" / "env_key.py"
-ENV_TEMPLATE = REPO_ROOT / "src" / "edge-agent" / "defaults" / "env.template"
+SYNTHETIC_ENV_TEMPLATE = "LLM_PROVIDER=gemini\nLLM_MODEL=gemini-2.5-flash\nLLM_API_KEY=\n"
 
 
 def _bake(env_path: Path, key: str) -> subprocess.CompletedProcess:
@@ -32,7 +31,7 @@ def _bake(env_path: Path, key: str) -> subprocess.CompletedProcess:
 
 def _packaged_env(tmp_path: Path) -> Path:
     env_path = tmp_path / ".env"
-    shutil.copyfile(ENV_TEMPLATE, env_path)
+    env_path.write_text(SYNTHETIC_ENV_TEMPLATE, encoding="utf-8")
     return env_path
 
 

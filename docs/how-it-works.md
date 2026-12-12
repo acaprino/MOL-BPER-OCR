@@ -49,7 +49,9 @@ Each screenshot is processed in three stages by `ExtractionPipeline` in `src/ext
 
 The call budget counts logical passes, not HTTP requests. `call_vlm_with_retry()` can
 attempt each pass up to three times. It immediately re-raises `ValueError`, `KeyError`
-and `IndexError`; other exceptions enter backoff. Anchor and main still run when the
+and `IndexError`, and a provider refusal (an HTTP 4xx other than 408 and 429, recognized
+by the family adapter's `is_permanent_error()`); other exceptions enter backoff, with no
+wait after the final attempt. Anchor and main still run when the
 configured budget is below two, unless the early anchor exit applies.
 <!-- Source: src/extraction/vlm_client.py:63; src/extraction/pipeline.py:151; src/extraction/pipeline.py:317 -->
 
@@ -69,7 +71,10 @@ Evaluation compares `ndg` and `ndg_1..4` with the same `normalize_ndg()` used by
 mismatch guard and live practice consolidation. It lives in `src/extraction/normalization.py`,
 preserves alphanumeric suffixes and removes leading zeros only for entirely numeric
 identifiers ([ADR 0017](adr/0017-identita-ndg-condivisa-tra-valutazione-e-consolidamento.md)).
-Quantity comparison for `importo_euro` and `n_fido` continues to use `norm_number_str()`.
+Quantity comparison for `importo_euro` continues to use `norm_number_str()`. `n_fido` and
+`rapporto` are codes, compared like the training evaluator does (only spacing and case ignored,
+no fuzzy match), and only `valori.csv` rows with a scored outcome enter the score
+([ADR 0054](adr/0054-valutazione-vlm-identificativi-ed-esiti.md)).
 <!-- Source: src/extraction/normalization.py:40; src/extraction/normalization.py:150; src/extraction/normalization.py:218; src/edge-agent/practice_consolidation.py:22; tests/test_normalization.py:22 -->
 
 Two entry methods exist by design:
@@ -92,8 +97,7 @@ Two entry methods exist by design:
   `run_extraction_batch()` from the `extraction` package.
 - **Edge-agent** (`python src/edge-agent/edge_agent.py`, or `python main.py --gui`): PyQt6 app that
   captures BPER screens in real time, detects the page type, and runs extraction locally via
-  `LocalExtractionClient`. The direct entry runs preflight before importing the UI and engine;
-  `main.py --gui` has already imported `extraction` and requires the environment to be ready.
+  `LocalExtractionClient`. Both entry points run desktop preflight before importing the main window.
 
 Canonical metadata names five source pages; the thirteen private-sheet fields belong to
 `scheda_privati`. A separate export-group override preserves the four existing UI/Excel bands
@@ -106,23 +110,25 @@ CLI and the Tkinter GUI share `run_extraction_batch()` in `src/extraction/cli.py
 ## Edge-agent capture flow
 
 The edge-agent coordinates live extraction locally, without a separate application backend.
-The extraction models still call external providers.
+A local child process runs the OCR detector, OCRia-nano recognizer and LiLT.
 
 ```
 BPERCaptureWorker (QThread)
   ├── Drains queued manual requests and extraction acknowledgements
   ├── Captures screenshot via mss (whole monitor)
   ├── Normalizes framing to the app window via frame_normalize.normalize_frame()
+  ├── Skips a frame left UNCHANGED (no window rectangle, no uniform border, no BPER window found by the router's
+  │   locator): capture pauses and nothing is routed; the visit shown before goes on when the window returns (ADR 0050)
   ├── Compares pixel identity: changed frame starts a new visit and stability interval
   ├── Skips unchanged visits whose extraction is pending or completed
   ├── Uses pHash to confirm an existing candidate without another router call
   ├── Preprocesses (scale, unsharp, autocontrast) when routing or extraction needs the image
-  ├── Detects page type via router (LLM or ML)
+  ├── Detects page type via the local DINOv3 router
   ├── Stability check (StabilityTracker: >= 2 concordant matches AND >= 2.0s presence, 1 miss tolerated)
   └── _upload_page() → LocalExtractionClient.ingest_frame() -- returns accepted capture sequence
                            Save pixels and page metadata in the recovery archive and replica.
                            Dispatch up to EDGE_AGENT_MAX_JOBS stored slots to one local child process.
-                           Its workers share ExtractionPipeline (anchor, main, conditional retry).
+                           Its workers share one OfflineExtractionPipeline.
                            Store successful results with their capture sequence.
                            Release the contiguous prefix to PracticeEngine.
                            Notify the table that consolidated rows are ready via practices_updated.
@@ -135,8 +141,7 @@ BPERCaptureWorker (QThread)
   `RuntimeError`; it emits no `frame_queued` event and does not consume a capture sequence.
 - **Capture order:** accepted frames get a zero-based sequence per job. Results carry
   `_capture_sequence`, including errors. `result_ready` reports each completion as it happens;
-  `get_results()` exposes only the contiguous completed prefix in capture order. The engine incrementally merges that prefix and publishes the same rows to the table and Excel so a late anonymous frame stays with the preceding captured
-  practice. A slow earlier result can delay later rows even when the completion counter has advanced.
+  `get_results()` exposes only the contiguous completed prefix in capture order. The engine incrementally merges that prefix and publishes the same rows to the table and Excel in capture order. A numbered list row waits for selection. Detail frames without a practice number wait for confirmation within that visit. A slow earlier result can delay later rows even when the completion counter has advanced.
   An error occupies its sequence and releases following results; jobs progress independently.
   See [ADR 0013](adr/0013-risultati-nell-ordine-di-acquisizione.md).
 - **Visits and acknowledgements:** the worker compares size, color mode and a BLAKE2b digest of
@@ -145,9 +150,9 @@ BPERCaptureWorker (QThread)
   while the image stays unchanged. Only the matching job/sequence acknowledgement can complete or
   release the current pending capture. `ERROR` restarts the stability interval before retry;
   non-error results, including `ANCHOR_UNCERTAIN`, complete the visit because headerless pages can
-  still contain useful fields. The [navigation guide](navigazione-edge.md) tracks processed views per normalized NDG. The operator may revisit any view. Pixel identity detects small identifier changes that pHash
+  still contain useful fields. The [navigation guide](navigazione-edge.md) tracks processed views by the number of the selected PEF. Older archives retain NDG-based coverage. The operator may revisit any view. Pixel identity detects small identifier changes that pHash
   can miss, but animation can keep restarting stability and cause further routing calls.
-  See [ADR 0014](adr/0014-acquisizione-per-visita-con-esito.md), which integrates ADR 0007.
+  See [ADR 0014](adr/0014-acquisizione-per-visita-con-esito.md).
 - **Manual capture and stop:** `force_capture()` only enqueues a command. The capture loop performs
   the screenshot, preprocessing and submission, bypassing routing and stability. A request for the
   same page already pending in the current visit is coalesced; a request after success may capture
@@ -155,43 +160,12 @@ BPERCaptureWorker (QThread)
   router call can delay a manual shot. Stop checks prevent later submission once control returns;
   the worker closes mss in `run()`'s `finally`, on the capture thread. Already running extraction
   calls continue in the daemon pool. See [ADR 0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md).
-- **Frame framing is load-bearing** -- `_grab_raw()` grabs the whole monitor, then
-  `frame_normalize.normalize_frame()` crops back to the application window: first the OS window rect
-  (`find_window_rect()`, ctypes/user32, driven by `config.ini` `window_title_contains`), else the
-  rectangle inferred from a uniform desktop background, else the frame unchanged. Both consumers
-  downstream use *relative* coordinates calibrated on window-sized screenshots (the classifier's
-  `DEFAULT_CROP_ROI` and the pipeline's `RETRY_AREAS` bands; `CONTENT_CROP` no longer applies on the live path, ADR 0010), so on a full-monitor frame those coordinates
-  land on different content. See `docs/adr/0001-normalizzazione-inquadratura-frame.md`.
-- **Page routing modes** (set in `src/edge-agent/config.ini` `router=`). The shipped `config.ini` is
-  `llm`; the code default `DEFAULT_ROUTER_MODE` stays `ml` **on purpose**, as the safe behaviour when
-  `config.ini` is missing: starting up with network calls under a key that may not be configured is
-  worse than starting up with a local recognizer. See
-  `docs/adr/0006-router-llm-come-predefinito.md`:
-  - `ml` (**fallback since 2026-08-18**) -- `MLPageRouter` wraps `BPERPagePrototypeClassifier`
-    (DINOv2 ViT-S/14, 384-dim, prototype
-    matching via **centered** cosine similarity: the prototype centroid is subtracted from both
-    prototypes and query, because pages of the same application share almost every pixel and the raw
-    cosine put all 9 between 0.91 and 1.00 with margins of 0.003). ROI is
-    `DEFAULT_CROP_ROI = (0.0, 0.20, 1.0, 0.98)` on the application area, squashed to 224x224 with no
-    CenterCrop. Threshold `DEFAULT_SIMILARITY_THRESHOLD = 0.35` on the centered score. Degrades
-    gracefully to disabled if torch is unavailable. First run downloads the DINOv2 weights (~84MB)
-    via torch.hub (needs internet once). See
-    `docs/adr/0002-riconoscimento-pagina-roi-e-coseno-centrato.md`.
-  - `llm` (**shipped default**) -- recognizes the page from the *text* on screen, so it is invariant
-    to window size, position and nesting depth. The prototype comparison can never be: a global
-    embedding is by construction a function of the whole frame, hence of the framing, and the
-    production framing varies per operator (local Chrome, or a remote session at any size and
-    position, possibly both within one job). Measured 8/9 against the prototype classifier's 4/9 on
-    frames nested inside a desktop, at the cost of one VLM call per routed frame and 4-5 s of
-    latency. Via the OpenAI client, provider-aware:
-    `AgentConfig.resolve_llm_settings()` (`src/edge-agent/config.py`) picks key/endpoint/model from
-    `[llm] provider`; explicit INI values are authoritative, provider defaults fill only blank
-    entries (config.ini ships `gemini` + `gemini-3.8-flash` through Google's OpenAI-compatible
-    endpoint); reads page definitions from `assets/templates/bper/prompts.json`. Router failures
-    are logged in the capture feed (deduped per distinct error).
-  - `hybrid` tries the provider first. It honors an explicit abstention and falls back to ML when the provider fails.
-  - `local-first` accepts a clear local decision and consults the configured provider on ambiguous frames. An inconclusive result leaves the view unidentified.
+- **Frame and page recognition.** The worker normalizes the capture to the application window. DINOv3 ViT-S/16 uses patch tokens to find and align the window and a linear head at 448 px, trained on many window sizes, to recognize the visible page; the offline reader names the Gestione Fidi view from the tooltip text (ADR 0050). A blank frame is never routed: capture pauses and the visit keeps its status. Inside an OS window the page is read whole only when it fills the window below the toolbar; a window nested in a remote desktop is located and read on its own, page or not. The preflight verifies the local checkpoint and routing references. OCR preprocessing runs when the worker acquires the stable image. [Window selection](adr/0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) · [Router benchmark](adr/0044-corpus-emulatore-hd.md)
 
 ### Recovery of desktop sessions
 
 The GUI commits incoming pixels and sequence numbers before acknowledging a capture. A successful extraction replaces those pixels with the result. On restart the client replays unfinished frames and orders the durable results before consolidation. Corrections, uncommitted cell drafts and navigation decisions retain their session identity. [Operator recovery guide](recupero-sessioni.md)
+
+### Operator, practice export and versions
+
+At every launch, after the preflight and before the recovery store opens, `operator_dialog.ask_operator_name()` asks who is working; «Esci» quits. Each capture after the first asks again, and so does a second launch while the app is open. The client signs grabs, corrections, decisions and exports with that name. A PEF practice is consolidated across every session that read it: within a session `pick_best()` chooses each field, across sessions the most recent reading wins. «Esporta pratica N» writes `pratica-N_vK.xlsx` only when the practice is complete; otherwise nothing is written, the operator may declare a view unavailable or exclude a session, each with a reason, and the practice stays in progress. A reading to review is closed in Coda with a reason signed by the operator: «Escludi questa lettura» for an unattributed, conflicting, failed or timed-out reading, «Accetta così» for an incomplete one, whose read fields count and whose empty ones are corrected by hand (ADR 0059). There is no partial export anywhere (ADR 0058): the session workbook of rows without a PEF number is refused too while readings are pending or to review, and `--recovery-export` writes only finished practices and sessions, listing the others in `riepilogo.txt` as to resume. Every version, grab and decision is an entry of the practice's append-only, hash-chained ledger in the encrypted store. Rows without a PEF number keep the per-session workbook. [ADR 0056](adr/0056-export-per-pratica-tra-sessioni.md) · [ADR 0057](adr/0057-versioni-export-acquisizioni-operatore.md) · [ADR 0058](adr/0058-nessun-export-parziale.md)

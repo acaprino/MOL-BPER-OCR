@@ -15,7 +15,7 @@
   // this limit from list_font_metrics.json: measure_list_font.cjs takes it from BperList.nameLimit).
   // shortcut: 127 px chosen inside the 123-217 px the video allows (pixels or characters unknown), replace when a frame shows a name of 19-32 characters in the list
   const nameLimit = 127;
-  const nameFont = '12px "Segoe UI", Arial, sans-serif'; // the row font of list.css
+  const nameFont = '11.5px "Lato", Arial, sans-serif'; // the row font of list.css
   // Once scrolled, the identity columns stick a little left of where they start: NDG 4.75 and Denom. 12.4 CSS px at
   // 100%, ABI not at all (spec 19.4: 5 and 13 video px in each of MOL 04 00:46, MOL 06 37:45, MOL 10 00:56, MOL 11 01:09
   // against 18:10; reference screens 1-2, scrolled at 110%, put the two labels as close together). How the real table
@@ -23,17 +23,121 @@
   // in reference px.
   // shortcut: NDG 4.75 / Denom. 12.4 CSS px measured on 4 frames, mechanism unknown, replace when a frame shows how the real page sticks them
   const settled = [0, 0, 3.4, 9.0];
-  // An APP or ABB row has a checkbox in the first cell; with it NDG and every later column move 30 CSS px right while
-  // ABI keeps its place (MOL 05 51:25, MOL 06 11:23). The calibration fold disagrees (APP 4 of 4 rows, ABB 0 of 6, LAV
-  // 1 of 2), but APP-only does not fit it either: it frees 52126316's row and makes 52130861's too narrow. Not state-driven.
-  // shortcut: APP and ABB as the video frames read them, cause unknown, replace when a frame shows what decides the checkbox
-  const selectable = new Set(["APP", "ABB"]);
+  // A row has a checkbox in the first cell, which selects the practice for RICHIEDI STAMPE (the lead's answer of
+  // 27/11/2026); with it NDG and every later column move 30 CSS px right while ABI keeps its place (MOL 05 51:25,
+  // MOL 06 11:23). In the 18 training and control practices it is on the approved rows (7 of 7) and on the worked ones in
+  // Proposta or Delibera (2 of 2), never on those abandoned in Istruttoria (0 of 8) nor in Verifica Preliminare (0 of 1)
+  // (docs/guida-pef.md 3.3).
+  // shortcut: "past Istruttoria" fits those 18 rows; the recordings show ABB rows with a checkbox whose phase is unknown,
+  // replace when a frame shows an ABB row past Istruttoria, or a checkbox the rule misses
+  const selectableRule = { states: ["APP"], worked: ["PRO", "DEL"] };
+  const selectable = p => selectableRule.states.includes(p.state)
+    || (p.state === "LAV" && selectableRule.worked.includes(p.phase));
   // The Evidenze cell's other marks, in the real cell's order around the codes: clip, note bubble, (B, BC or BM),
-  // diamond, (V), loop arrow, pink P. Their meaning is unknown, so only an invented (sintetica) practice gets them, each
-  // picked from its key with the share of the 12 calibration rows showing it; archive practices and the reference show
-  // their codes alone. bper_simulator_truth.evidence_slots counts them the same way for the end-of-scroll geometry.
-  // shortcut: marks drawn from the shares of 12 rows (clip 11, note 4, diamond 3, loop 6, P 6), replace when a practice's data says which it has
-  const markShare = { clip: 11 / 12, note: 4 / 12, diamond: 3 / 12, loop: 6 / 12, p: 6 / 12 };
+  // diamond, (V), loop arrow, pink P. The 18 training and control rows tie them to the practice (docs/guida-pef.md
+  // 2.5): the clip (Allegati) on every row past Verifica Preliminare (17 of 18), the note bubble on approved rows (6 of
+  // 7, none elsewhere), the pink P (Segmento Rischio Privati) where the checkbox is, or on a returned practice (10 of 10,
+  // none elsewhere), the loop arrow (Restituita da Bstore) on BStore rows, B or BC, past Verifica Preliminare (6 of 6
+  // worked or approved, 3 of 5 abandoned). Only an invented (sintetica) practice gets them; archive practices and the
+  // reference show their codes alone. bper_simulator_truth.evidence_slots counts them the same way.
+  // shortcut: the diamond (Pratica restituita, 4 of 18 whatever the state) and an abandoned row's loop are drawn from
+  // the key, replace when a practice's data says it was returned
+  const markRule = { diamond: 4 / 18, abandonedLoop: 3 / 5 };
+  // Each code is a mark with a tooltip of its own (the lead's screens of 27/11/2026, docs/guida-pef.md 2.5): the texts
+  // of «Legenda Icone». B's is the practice's own (the extracted tooltip_evidenze_b, real or invented); only it is that
+  // field and only it is capture state 3.
+  const codeTooltips = { V: "Prodotto Voucher", BM: "Origination BSTORE Mediatori", BC: "Origination BSTORE Comparatori" };
+  // ---- Legenda Icone and Applicazione Filtro (the lead's screens of 27/11/2026, docs/guida-pef.md 2.2-2.5) ----
+  // A legend row: [kind, text, colour, description]. kind "code" is coloured text, "mark" one of the cell's marks,
+  // "glyph" a character standing in for an icon the list never draws.
+  const G = "#16a07a", R = "#e0286e", Y = "#f2b705", K = "#3a3a3a", B = "#1d6fd1";
+  const LEGEND = [
+    ["code", "DS", G, "Delibera Semplificata"], ["code", "DA", G, "Delibera Automatica Positiva"],
+    ["code", "DA", R, "Delibera Automatica Negativa"], ["code", "F", Y, "Forzato esame manuale dopo Delibera Automatica Negativa"],
+    ["mark", "clip", "", "Allegati generici"], ["mark", "clip", G, "Allegati per Fideiussioni o Finanziamenti"],
+    ["code", "W", R, "Creato Waiver sulla pratica"], ["code", "D", R, "Delibera con modifiche"],
+    ["code", "P", G, "Modello di Servizio Cesare Ponti"], ["mark", "note", "", "Nota Commerciale in delibera"],
+    ["mark", "note", "", "Note in Delibera"], ["code", "B", G, "Origination BSTORE"], ["code", "C", G, "Pratica in Convenzione"],
+    ["code", "FC", R, "Pratica fuori Convenzione"], ["code", "G", Y, "Presenza soggetti con rischio alto GIANOS"],
+    ["mark", "diamond", "", "Pratica restituita"], ["mark", "loop", "", "Restituita da Bstore"],
+    ["glyph", "◷", K, "Pratiche con Erogazione Fast"], ["glyph", "◷", G, "Pratiche in linea con le tempistiche (Small Business)"],
+    ["glyph", "◷", Y, "Pratiche in giacenza da meno di 2 giorni (Small Business)"],
+    ["glyph", "◷", R, "Pratiche in giacenza da più di 2 giorni (Small Business)"], ["glyph", "▣", Y, "Pratica in scadenza"],
+    ["glyph", "▣", R, "Pratica in abbandono"], ["glyph", "▲", Y, "Pratica proveniente da Ente incorporato"],
+    ["code", "T", K, "Cliente oggetto di prevalutazione Credito Intenzionale"],
+    ["code", "T", G, "Richiesta coerente con prevalutazione Credito Intenzionale"],
+    ["code", "T", Y, "Richiesta parzialmente coerente con prevalutazione Credito Intenzionale"],
+    ["code", "T", R, "Richiesta non coerente con prevalutazione Credito Intenzionale"], ["mark", "p", "", "Segmento Rischio Privati"],
+    ["glyph", "Ⓢ", R, "Segmento Rischio Small"], ["glyph", "Ⓡ", R, "Segmento Rischio PMIRE"], ["glyph", "Ⓒ", R, "Segmento Rischio PMICO"],
+    ["glyph", "Ⓘ", R, "Segmento Rischio PMIIM"], ["glyph", "Ⓛ", R, "Segmento Rischio Large"], ["glyph", "Ⓗ", R, "Segmento Rischio Holding"],
+    ["glyph", "Ⓕ", R, "Segmento Rischio Finanziarie"], ["code", "R", R, "Processo unificato con sola revisione"],
+    ["code", "LT", K, "Leveraged Transactions"], ["glyph", "▤", K, "Pratica Digital Imprese Anticipo Transato Pos"],
+    ["glyph", "▤", K, "Pratica Digital Imprese Anticipo Fattura"], ["code", "S", B, "Canale Chiamante Self"],
+    ["code", "B", G, "Canale Chiamante BStore"], ["code", "V", G, "Prodotto Voucher"], ["code", "BM", G, "Origination BSTORE Mediatori"],
+    ["code", "BC", G, "Origination BSTORE Comparatori"], ["code", "BFOL", G, "Origination BStore canale Filiali On Line"],
+    ["glyph", "»", B, "Fast Track Corporate"], ["glyph", "»", R, "Fast Track Retail"], ["glyph", "»", K, "Fast Track"],
+    ["code", "OMR", B, "Possibile Operazione di Maggiore Rilevanza"], ["code", "LE", Y, "Large Exposures"],
+    ["code", "OAD", K, "Offerta A Distanza"], ["code", "OFS", K, "Offerta Fuori Sede"],
+  ];
+  const MCP = "(Mutui Casa Privati)";
+  // Column: [title, [label, code or null] in the filter's order, what a row offers]. Tipo matches the long name,
+  // Stato and Fase their codes, Evidenze the description of each of the row's codes.
+  const FILTERS = {
+    Tipo: ["Tipo Pratica", ["Nuova/Modifica", "PEF Fuori Filiale", "BPI Mutui Standard", "BPI Mutui Origination Bstore",
+      "BPI Mutui Mediatori Creditizi", "PEF Leasing", "Credito Strutturato (PECS)", "Credit Lombard", "Rinnovo Rating/Override",
+      "Rating Review", "PEF a Banche", "Carte di Credito Privati", "Digital Imprese", "Digital Business"].map(l => [l, l]),
+      p => [p.typeName]],
+    Stato: ["Stato di lavorazione della Pratica", [["In Lavorazione", "LAV"], ["In Attesa", "ATT"], ["Sospesa", "SOSP"],
+      ["Respinta", null], ["Approvata", "APP"], ["Abbandonata", "ABB"]], p => [p.state]],
+    Fase: ["Fase in cui è la Pratica", [["Verifica Preliminare", "VEP"], ["Richiesta", "RIC"], ["Preistruttoria", null],
+      ["Istruttoria", "IST"], ["Proposta", "PRO"], ["Valutazione", null], ["Parere", "PAR"], ["Delibera", "DEL"],
+      ["Completamento", null]], p => [p.phase]],
+    Evidenze: ["Evidenze Pratica", [
+      "Allegati per Fideiussioni o Finanziamenti", "Large Exposures", "Possibile Operazione di Maggiore Rilevanza",
+      "Allegati generici", "Modello di Servizio Cesare Ponti", `Pratiche in giacenza da meno di 2 giorni ${MCP}`,
+      `Pratiche in linea con le tempistiche ${MCP}`, `Pratiche in giacenza da più di 2 giorni ${MCP}`,
+      "Pratiche in giacenza da meno di 2 giorni (Small Business)", "Pratiche in giacenza da più di 2 giorni (Small Business)",
+      "Pratiche in linea con le tempistiche (Small Business)",
+      "Delibera Semplificata", "Delibera con modifiche", "Pratica in Convenzione", "Pratica fuori Convenzione",
+      "Note in Delibera", "Nota Commerciale in delibera", "Origination BSTORE", "Pratica in abbandono", "Pratica in scadenza",
+      "Pratica proveniente da Ente incorporato", "Pratica restituita", "Processo unificato con sola revisione",
+      "Restituita da Bstore", "Pratiche con Erogazione Fast", "Presenza soggetti con rischio alto GIANOS",
+      "Segmento Rischio Finanziarie", "Segmento Rischio Holding", "Segmento Rischio PMIIM", "Segmento Rischio Large",
+      "Segmento Rischio Privati", "Segmento Rischio PMIRE", "Segmento Rischio Small", "Segmento Rischio PMICO",
+      "Richiesta non coerente con prevalutazione Credito Intenzionale",
+      "Richiesta parzialmente coerente con prevalutazione Credito Intenzionale",
+      "Cliente oggetto di prevalutazione Credito Intenzionale", "Richiesta coerente con prevalutazione Credito Intenzionale",
+      "Creato Waiver sulla pratica", "Leveraged Transactions", "Pratica Digital Imprese Anticipo Transato Pos",
+      "Canale Chiamante BStore", "Canale Chiamante Self", "Pratica Digital Imprese Anticipo Fattura", "Prodotto Voucher",
+      "Origination BSTORE Mediatori", "Origination BSTORE Comparatori", "Origination BStore canale Filiali On Line",
+      "Fast Track Corporate", "Fast Track Retail", "Fast Track", "Delibera Automatica Positiva", "Delibera Automatica Negativa",
+      "Forzato esame manuale dopo Delibera Automatica Negativa", "Offerta A Distanza", "Offerta Fuori Sede",
+    ].map(l => [l, l]), p => String(p.evidence ?? "").split(/\s+/).filter(Boolean)
+      .map(code => code === "B" ? "Origination BSTORE" : codeTooltips[code])],
+  };
+
+  function modal(content, title, onClose) {
+    const back = document.createElement("div");
+    back.className = "bl-modal-back";
+    back.innerHTML = `<div class="bl-modal" role="dialog" aria-modal="true" aria-label="${title}">
+      <div class="bl-modal-head"><h2>${title}</h2><button type="button" class="bl-modal-close" aria-label="Chiudi">✕</button></div>
+      <div class="bl-modal-body"></div></div>`;
+    back.querySelector(".bl-modal-body").append(content);
+    const close = () => { back.remove(); onClose?.(); };
+    back.querySelector(".bl-modal-close").addEventListener("click", close);
+    back.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
+    return [back, close];
+  }
+
+  function legendTable() {
+    const table = document.createElement("table");
+    table.className = "bl-legend-table";
+    table.innerHTML = `<thead><tr><th>Icona</th><th>Descrizione</th></tr></thead><tbody>${LEGEND.map(([kind, text, color, label]) =>
+      `<tr><td>${kind === "mark" ? `<span class="bl-mark" data-mark="${text}"${color ? ' data-tint="green"' : ""}></span>`
+        : `<span class="bl-legend-${kind}" style="color:${color}">${text}</span>`}</td><td>${label}</td></tr>`).join("")}</tbody>`;
+    return table;
+  }
+
   // FNV-1a of "<key>|<mark>" as a fraction of 2^32.
   function draw(text) {
     let hash = 0x811c9dc5;
@@ -44,8 +148,18 @@
   const maxMarks = 6;
   function otherMarks(p, codes) {
     if (p.role !== "sintetica") return new Set();
-    const drawn = Object.keys(markShare).filter((mark) => draw(p.key + "|" + mark) < markShare[mark]);
-    return new Set(drawn.sort((a, b) => markShare[b] - markShare[a]).slice(0, Math.max(0, maxMarks - codes)));
+    const started = p.phase !== "VEP";
+    const returned = draw(p.key + "|diamond") < markRule.diamond;
+    const bstore = codes.some((code) => code === "B" || code === "BC");
+    // In the order they give way when the row is full: the rarest last.
+    const kept = [
+      started && "clip",
+      (selectable(p) || returned) && "p",
+      started && bstore && (p.state !== "ABB" || draw(p.key + "|loop") < markRule.abandonedLoop) && "loop",
+      p.state === "APP" && "note",
+      returned && "diamond",
+    ].filter(Boolean);
+    return new Set(kept.slice(0, Math.max(0, maxMarks - codes.length)));
   }
   // The empty BStore table has no "N°" column. Its actions column is not pinned, so right of the
   // pinned Evidenze header the scrolling header row shows through: the tail of "Data Ass./Del.".
@@ -60,7 +174,9 @@
   // The scroll of screens 1 and 2: the Stato and the Data Ass./Del. labels where the reference screenshots have them.
   const startingOffset = 181;
   const extendedOffset = 418;
-  const menuItems = ["Avvia Lavorazione", "Visualizza Pratica", "Monitoraggio Pratica", "Sospendi", "Abbandona"];
+  // The six items of the lead's screen of 27/11/2026 (Assegna is for authorised users only, docs/guida-pef.md 3.3).
+  const menuItems = ["Avvia Lavorazione", "Visualizza Pratica", "Monitoraggio Pratica", "Sospendi", "Assegna", "Abbandona"];
+  const abandonedMenuItems = new Set(["Visualizza Pratica", "Monitoraggio Pratica"]);
   const opening = new Set(menuItems.slice(0, 2));
   // Hover boxes follow the pointer: reference 3 has the evidence box 11 px right of and 6 px below the
   // arrow tip (about 15 and 9 video px at 100% zoom).
@@ -69,6 +185,7 @@
   // the same layout unit as before).
   const restOffset = 10.83;
   let showCurrent = () => {};
+  let dismissCurrentHints = () => {};
   // The scroll bars of the panel shown now; a new panel stops watching the old ones.
   let resizing = [];
 
@@ -85,7 +202,18 @@
       th.scope = "col";
       th.textContent = name;
       if (name && name !== "Evidenze") th.append(icon("sort"));
-      if (filters.has(name)) th.append(icon("filter"));
+      if (filters.has(name)) {
+        const funnel = icon("filter");
+        // Tipo, Stato, Fase and Evidenze open their Applicazione Filtro; the others were never seen open.
+        if (FILTERS[name]) {
+          funnel.removeAttribute("aria-hidden");
+          funnel.setAttribute("role", "button");
+          funnel.tabIndex = 0;
+          funnel.setAttribute("aria-label", "Filtra " + name);
+          funnel.dataset.filter = name;
+        }
+        th.append(funnel);
+      }
       row.append(th);
     });
     table.prepend(group);
@@ -343,7 +471,7 @@
           <div>NDG <span class="bl-filter-value" data-field="ndg"></span></div>
         </details>
         <div class="bl-result-count"></div>
-        <details class="bl-legend"><summary>Legenda Icone</summary><div><b></b> <span></span></div></details>
+        <button type="button" class="bl-legend">Legenda Icone</button>
         <div class="bl-scroll" id="bl-results-scroll"><table class="bl-results" aria-label="Elenco pratiche"></table></div>
         <div class="bl-bar bl-results-bar" role="scrollbar" tabindex="0" aria-orientation="horizontal"
           aria-controls="bl-results-scroll" aria-label="Scorri le colonne dell’elenco pratiche"><div class="bl-thumb"></div></div>
@@ -379,6 +507,10 @@
     const content = get(".bl-content");
     const tooltip = get("#bper-evidence-tooltip");
     const hint = get(".bl-hint");
+    let nextDescription = 0;
+    let hoveredHint = null;
+    let focusedHint = null;
+    let dismissedTrigger = null;
     const menu = get(".bl-menu");
     const items = [...menu.querySelectorAll("button")];
     const table = get(".bl-results");
@@ -392,14 +524,61 @@
       none.colSpan = definitions.length;
       none.textContent = "Nessun risultato";
     }
-    table.classList.toggle("bl-selectable", listed.some((p) => selectable.has(p.state)));
+    table.classList.toggle("bl-selectable", listed.some(selectable));
     let menuFor = null;
     const rows = listed.map(addRow);
     const legend = rows.find((row) => row.hasTooltip);
     // Every calibration screen with a row shows the link, with or without an evidence code.
     get(".bl-legend").hidden = !rows.length;
-    get(".bl-legend b").textContent = legend?.code ?? "";
-    get(".bl-legend span").textContent = legend?.description ?? "";
+    const counter = get(".bl-result-count");
+    // Values ticked per column; none ticked shows every row, as the dialog opens with none ticked.
+    const chosen = {};
+    function applyFilters() {
+      let shown = 0;
+      rows.forEach(({ row, practice: p }) => {
+        row.hidden = Object.entries(chosen).some(([column, picked]) =>
+          picked.size && !FILTERS[column][2](p).some(value => picked.has(value)));
+        shown += !row.hidden;
+      });
+      counter.textContent = shown + " risultati";
+    }
+    function openDialog(body, title) {
+      const [back, close] = modal(body, title);
+      body.querySelector(".bl-apply")?.addEventListener("click", () => { close(); applyFilters(); });
+      body.querySelectorAll("[data-all]").forEach(link => link.addEventListener("click", () =>
+        body.querySelectorAll("input").forEach(box => { box.checked = link.dataset.all === "1"; })));
+      content.append(back);
+      back.querySelector(".bl-modal-close").focus();
+    }
+    get(".bl-legend").addEventListener("click", () => openDialog(legendTable(), "Legenda Icone"));
+    // Enter or Space opens a focused funnel from the keyboard.
+    table.addEventListener("keydown", event => {
+      if ((event.key === "Enter" || event.key === " ") && event.target.dataset.filter) {
+        event.preventDefault();
+        event.target.click();
+      }
+    });
+    table.addEventListener("click", event => {
+      const funnel = event.target.closest("[data-filter]");
+      if (!funnel) return;
+      const [title, options] = FILTERS[funnel.dataset.filter];
+      const offered = new Set(options.map(([, value]) => value));
+      const form = document.createElement("div");
+      form.className = "bl-filter-form";
+      form.innerHTML = `<h3>${title}</h3><ul>${options.map(([label], i) =>
+        `<li><label><input type="checkbox" data-i="${i}"> ${label}</label></li>`).join("")}</ul>
+        <div class="bl-filter-actions"><button type="button" class="bl-link" data-all="1">Seleziona Tutti</button>
+        <button type="button" class="bl-link" data-all="0">Deseleziona Tutti</button>
+        <button type="button" class="bl-apply">APPLICA FILTRO</button></div>`;
+      const column = funnel.dataset.filter;
+      const picked = chosen[column] ?? new Set();
+      form.querySelectorAll("input").forEach(box => { box.checked = picked.has(options[box.dataset.i][1]); });
+      form.querySelector(".bl-apply").addEventListener("click", () => {
+        chosen[column] = new Set([...form.querySelectorAll("input:checked")].map(box => options[box.dataset.i][1])
+          .filter(value => value !== null && offered.has(value)));
+      });
+      openDialog(form, "Applicazione Filtro");
+    });
     tooltip.textContent = legend?.description ?? "";
     // Each further row moves what follows the table 36 px down, and the page scrolls (spec section 5).
     const extra = Math.max(listed.length - 1, 0) * 36;
@@ -412,7 +591,8 @@
       const date = p.date;
       const code = p.evidence ?? "";
       const description = p.evidenceTooltip ?? "";
-      const hasTooltip = Boolean(code && description);
+      const hasTooltip = Boolean(code.split(/\s+/).includes("B") && description);
+      const tipOf = (mark) => (mark === "B" ? description : codeTooltips[mark] ?? "");
       const values = [
         "", p.abi, p.ndg, p.name, p.number, p.typeCode ?? p.type,
         synthetic ? p.creditTotal : "", p.state, p.phase, date, p.assigned ?? date,
@@ -437,12 +617,30 @@
         delete cells[3].dataset.field;
         cells[3].replaceChildren(cut);
       }
-      if (selectable.has(p.state)) {
+      if (selectable(p)) {
         const box = document.createElement("input");
         box.type = "checkbox";
         box.className = "bl-select";
         box.setAttribute("aria-label", "Seleziona pratica " + p.number);
+        // A ticked row makes RICHIEDI STAMPE a filled button (the lead's screen of 27/11/2026).
+        box.addEventListener("change", () => get(".bl-prints").classList.toggle("bl-active",
+          Boolean(table.querySelector(".bl-select:checked"))));
         cells[0].append(box);
+      }
+      const stateCode = document.createElement("span");
+      stateCode.textContent = p.state ?? "";
+      cells[7].replaceChildren(stateCode);
+      // The status code and its bubble have separate tooltips (26 November recording, 07:12–07:20).
+      if (p.state === "ABB") {
+        const reason = p.role === "sintetica" ? "Pratica di prova abbandonata: verificare la finalità della richiesta." : "";
+        const bubble = document.createElement(reason ? "button" : "span");
+        bubble.className = "bl-state-note";
+        if (reason) {
+          bubble.type = "button";
+          bubble.setAttribute("aria-label", "Motivo abbandono");
+          addHint(bubble, reason);
+        } else bubble.setAttribute("aria-hidden", "true");
+        cells[7].append(bubble);
       }
       // Each code is a mark of its own in the cell's row of marks (B, BC, BM and V in the calibration screens), among
       // the other marks of an invented practice; the text reads as the truth writes it ("B V"). B's description belongs
@@ -451,7 +649,7 @@
       evidence.className = "bl-codes";
       evidence.dataset.field = "evidenze";
       const codes = code.split(/\s+/).filter(Boolean);
-      const others = otherMarks(p, codes.length);
+      const others = otherMarks(p, codes);
       const marks = [];
       const place = (kind, text = "") => {
         const mark = document.createElement("span");
@@ -462,6 +660,7 @@
           mark.textContent = text;
         } else {
           mark.setAttribute("aria-hidden", "true");
+          if (kind === "clip") addHint(mark, "Allegati generici");
         }
         evidence.append(mark);
         marks.push(mark);
@@ -472,9 +671,11 @@
       for (const part of codes) if (part === "V") place(part, part);
       for (const kind of ["loop", "p"]) if (others.has(kind)) place(kind);
       const anchor = marks.find((mark) => mark.textContent === "B") ?? marks.find((mark) => mark.textContent);
-      const badge = document.createElement("span");
+      const badge = document.createElement("button");
+      badge.type = "button";
       badge.className = "bl-version";
       badge.textContent = "2.0";
+      addHint(badge, "Questa pratica è stata creata in PEF 2.0");
       cells[17].append(evidence, badge);
       const kebab = document.createElement("button");
       kebab.type = "button";
@@ -485,20 +686,28 @@
       kebab.setAttribute("aria-expanded", "false");
       cells[18].append(kebab);
       kebab.addEventListener("click", () => (menu.hidden || menuFor?.kebab !== kebab ? openMenu(kebab, p) : closeMenu(true)));
-      if (hasTooltip) {
-        const show = () => {
-          tooltip.textContent = description;
+      if (codes.some(tipOf)) {
+        // The code under the pointer (or, from the keyboard, B, else the first code with a tooltip) shows its own text.
+        const first = codes.includes("B") && description ? "B" : codes.find(tipOf);
+        const show = (mark = first) => {
+          tooltip.textContent = tipOf(mark);
+          if (mark === "B") tooltip.dataset.field = "tooltip_evidenze_b";
+          else delete tooltip.dataset.field;
           displayTooltip(true);
         };
+        const pointed = (event) => event.target.closest?.(".bl-mark")?.textContent || "";
         evidence.type = "button";
         evidence.classList.add("bl-evidence");
         evidence.setAttribute("aria-label", "Evidenze " + code);
-        evidence.setAttribute("aria-describedby", "bper-evidence-tooltip");
-        evidence.addEventListener("pointerenter", (event) => {
+        describeHint(evidence, tipOf(first));
+        const hover = (event) => {
+          const mark = pointed(event);
+          if (!tipOf(mark)) return displayTooltip(false);
           follow(tooltip, event);
-          show();
-        });
-        evidence.addEventListener("pointermove", (event) => follow(tooltip, event));
+          if (tooltip.hidden || tooltip.textContent !== tipOf(mark)) show(mark);
+        };
+        evidence.addEventListener("pointerenter", hover);
+        evidence.addEventListener("pointermove", hover);
         evidence.addEventListener("pointerleave", () => displayTooltip(false));
         // Without a pointer the box takes the place reference 3 shows beside the B mark.
         evidence.addEventListener("focus", () => {
@@ -506,24 +715,13 @@
           show();
         });
         evidence.addEventListener("blur", () => displayTooltip(false));
-        evidence.addEventListener("click", show);
-        evidence.addEventListener("keydown", (event) => {
-          if (event.key === "Escape") displayTooltip(false);
-        });
+        evidence.addEventListener("click", (event) => show(tipOf(pointed(event)) ? pointed(event) : first));
       }
-      // Denom., Tipo and Assegnata show their full value beside the pointer, at once.
-      const hints = [[cells[3], p.name], [cells[5], p.typeName ?? p.type], [cells[11], p.assigneeName]];
-      for (const [cell, text] of hints) {
-        if (!text) continue;
-        cell.classList.add("bl-has-hint");
-        cell.addEventListener("pointermove", (event) => {
-          hint.textContent = text;
-          follow(hint, event);
-          hint.hidden = false;
-        });
-        cell.addEventListener("pointerleave", () => { hint.hidden = true; });
-      }
-      return { code, description, hasTooltip, anchor };
+      const codeLabel = (column, code) => FILTERS[column][1].find(([, value]) => value && value === code)?.[0];
+      const hints = [[cells[3], p.name], [cells[5], p.typeName ?? p.type], [cells[11], p.assigneeName],
+        [stateCode, codeLabel("Stato", p.state)], [cells[8], codeLabel("Fase", p.phase)], [cells[16], p.branchName]];
+      for (const [target, text] of hints) addHint(target, text);
+      return { code, description, hasTooltip, anchor, row, practice: p };
     }
 
     const empty = get(".bl-empty-wrap .bl-empty");
@@ -549,13 +747,15 @@
     const upper = scroller(get(".bl-scroll"), resultsBar, table, listed.length ? settled : still, () => {
       offset = upper.offset();
       tooltip.hidden = true;
+      clearHints();
       closeMenu();
       publish();
     }, () => { if (resting && !tooltip.hidden) rest(resting); });
     const queue = scroller(get(".bl-empty-wrap"), get(".bl-empty-bar"), empty, still, () => {});
 
     function publish() {
-      const next = !tooltip.hidden ? 3 : offset >= (start + extendedOffset) / 2 ? 2 : 1;
+      // Only the B code's tooltip is capture state 3; another code's leaves the list in its scroll state.
+      const next = !tooltip.hidden && tooltip.dataset.field ? 3 : offset >= (start + extendedOffset) / 2 ? 2 : 1;
       if (next !== currentState) {
         currentState = next;
         onState(next);
@@ -571,6 +771,62 @@
       const box = content.getBoundingClientRect();
       const zoom = content.currentCSSZoom || box.width / content.offsetWidth;
       return [(clientX - box.left) / zoom, (clientY - box.top) / zoom];
+    }
+    // Keep accessible descriptions attached to their own controls while the visible hints follow the pointer.
+    function describeHint(target, text) {
+      const description = document.createElement("span");
+      description.id = "bper-list-description-" + ++nextDescription;
+      description.hidden = true;
+      description.textContent = text;
+      content.append(description);
+      target.setAttribute("aria-describedby", description.id);
+    }
+    function paintHint() {
+      const activeHint = hoveredHint ?? focusedHint;
+      hint.hidden = !activeHint;
+      if (!activeHint) return;
+      const bounds = activeHint.target.getBoundingClientRect();
+      const [x, y] = local(activeHint.clientX ?? bounds.left + bounds.width / 2,
+        activeHint.clientY ?? bounds.top + bounds.height / 2);
+      hint.textContent = activeHint.text;
+      const right = content.clientWidth - hint.offsetWidth - 8;
+      hint.style.left = Math.max(8, Math.min(x + pointerOffset[0], right)) + "px";
+      hint.style.top = y + pointerOffset[1] + "px";
+    }
+    function clearHints() {
+      hoveredHint = focusedHint = null;
+      hint.hidden = true;
+    }
+    function addHint(target, text) {
+      if (!text) return;
+      const point = event => {
+        if (dismissedTrigger === target) return;
+        hoveredHint = { target, text, clientX: event.clientX, clientY: event.clientY };
+        paintHint();
+      };
+      target.addEventListener("pointerenter", event => {
+        dismissedTrigger = null;
+        point(event);
+      });
+      target.addEventListener("pointermove", point);
+      target.addEventListener("pointerleave", () => {
+        if (hoveredHint?.target !== target) return;
+        hoveredHint = null;
+        paintHint();
+      });
+      if (!(target instanceof HTMLButtonElement)) return;
+      describeHint(target, text);
+      const showAtButton = () => {
+        focusedHint = { target, text };
+        paintHint();
+      };
+      target.addEventListener("focus", showAtButton);
+      target.addEventListener("click", showAtButton);
+      target.addEventListener("blur", () => {
+        if (focusedHint?.target !== target) return;
+        focusedHint = null;
+        paintHint();
+      });
     }
     function follow(box, event) {
       const [x, y] = local(event.clientX, event.clientY);
@@ -640,13 +896,15 @@
     }
     function showMenu(kebab, p) {
       menuFor = { kebab, practice: p };
+      // The abandoned row in the 26 November recording (08:27) only offers viewing and monitoring.
+      for (const item of items) item.hidden = p.state === "ABB" && !abandonedMenuItems.has(item.textContent);
       const dots = kebab.getBoundingClientRect();
       const [x, y] = local(dots.left + dots.width / 2, dots.top + dots.height / 2);
       menu.style.left = x - 117 + "px";
       menu.style.top = y + 9 + "px";
       menu.hidden = false;
       kebab.setAttribute("aria-expanded", "true");
-      items[0].focus();
+      items.find(item => !item.hidden).focus();
     }
     menu.addEventListener("click", (event) => {
       const item = event.target.closest("button");
@@ -654,21 +912,29 @@
       const opens = opening.has(item.textContent);
       if (opens) ghost();
       closeMenu();
-      if (opens) openPractice(menuFor.practice);
+      // The item decides the mode: Avvia Lavorazione works the practice, Visualizza Pratica only shows it.
+      if (opens) openPractice(menuFor.practice, item.textContent === "Visualizza Pratica" ? "visualizzazione" : "lavorazione");
     });
     menu.addEventListener("keydown", (event) => {
-      const index = items.indexOf(document.activeElement);
       if (event.key === "Escape" || event.key === "Tab") {
         if (event.key === "Escape") event.preventDefault();
         closeMenu(event.key === "Escape");
       } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
-        items[(index + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+        const choices = items.filter(item => !item.hidden);
+        const index = choices.indexOf(document.activeElement);
+        choices[(index + (event.key === "ArrowDown" ? 1 : choices.length - 1)) % choices.length].focus();
       }
     });
     root.addEventListener("pointerdown", (event) => {
       if (!menu.contains(event.target) && !event.target.closest(".bl-kebab")) closeMenu();
     });
+
+    dismissCurrentHints = () => {
+      dismissedTrigger = hoveredHint?.target ?? dismissedTrigger;
+      clearHints();
+      if (!tooltip.hidden) displayTooltip(false);
+    };
 
     // Placing a state never publishes one back: the caller already knows which state it shows.
     showCurrent = (step) => {
@@ -680,8 +946,13 @@
       tooltip.hidden = step !== 3 || !rows[0]?.hasTooltip;
       resting = null;
       tooltip.style.left = tooltip.style.top = "";
-      if (!tooltip.hidden) rest(rows[0].anchor);
-      hint.hidden = true;
+      if (!tooltip.hidden) {
+        // State 3 is the B code's tooltip, whatever another code's hover left in the box.
+        tooltip.textContent = rows[0].description;
+        tooltip.dataset.field = "tooltip_evidenze_b";
+        rest(rows[0].anchor);
+      }
+      clearHints();
       closeMenu();
       // Reference states 1 and 2 were captured while the bar was being dragged, so there it shows its held look.
       if (step === 3 || !capture) delete resultsBar.dataset.held;
@@ -696,8 +967,8 @@
     }
   }
 
-  // nameLimit, settled, selectable, markShare, maxMarks and startingOffset are read by measure_list_font.cjs for the truth
+  // nameLimit, settled, selectable, markRule, maxMarks and startingOffset are read by measure_list_font.cjs for the truth
   // (bper_simulator_truth.py).
-  window.BperList = { render, directory, show: (step) => showCurrent(step), nameLimit, settled,
-    selectable: [...selectable], markShare, maxMarks, startingOffset };
+  window.BperList = { render, directory, show: (step) => showCurrent(step), dismissHints: () => dismissCurrentHints(), nameLimit, settled,
+    selectable: selectableRule, markRule, maxMarks, startingOffset };
 })();

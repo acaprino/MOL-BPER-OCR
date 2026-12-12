@@ -1,88 +1,189 @@
-# Addestramento LiLT da `data/dataset`
+# Dataset e modelli su screenshot HD dell'emulatore
 
-LiLT assegna ruoli alle parole lette nelle schermate BPER. Il valutatore ricostruisce i campi dalle parole originali, compresi gli eventuali errori OCR. Manteniamo un LiLT per la lettura RapidOCR e un LiLT per quella del rilevatore RapidOCR con riconoscitore OCRia-nano riaddestrato. L'archivio comune contiene schermate, valori revisionati e ruoli delle pratiche. [Confronto, provenienza e manutenzione dei due percorsi](../../docs/ocr-lilt.md) · [Archivio](../../data/README.md)
+Ogni dataset di modello nasce dal browser che esegue l'emulatore BPER a scala nativa.
+Il corpus `emulator-hd-v1` contiene PNG da **1912 × 1012** per il PEF e da
+**1920 × 945** per la Scheda Privati, con etichette derivate dallo stato e dal DOM
+dell'emulatore. Ogni pratica sintetica appartiene a un solo gruppo. Le registrazioni
+sono fonti per lo sviluppo e la verifica di fedeltà dell'emulatore.
 
-Eseguire i blocchi PowerShell dalla **radice del repository**, nella stessa sessione. Gli esempi usano `.venv` con le dipendenze di `requirements.txt` e `.venv-ocr` per RapidOCR.
+## Qualsiasi risoluzione e dimensione di finestra
 
-```powershell
-$env:PYTHONUTF8 = '1'
-$env:PYTHONPATH = (Resolve-Path src).Path
-$archive = (Resolve-Path data/dataset).Path
-$projectPython = (Resolve-Path .venv/Scripts/python.exe).Path
-$runRoot = Join-Path (Get-Location).Path ('outputs/ocr-lilt-' + (Get-Date -Format yyyyMMdd-HHmmss))
-```
+L'edge-agent deve funzionare a qualsiasi risoluzione del monitor e con qualsiasi
+dimensione della finestra del browser, massimizzata o no
+([ADR 0049](../../docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md)).
+`emulator-hd-v1` ha una sola dimensione PEF: nessun modello addestrato su questo corpus
+è verificato per il requisito, e il router non lo soddisfa. Il 4 dicembre 2026 ha rifiutato
+Gestione Fidi e scambiato la variante dell'Elenco in Chrome massimizzato su un
+monitor 1920 × 1200.
 
-## 1. OCR
+Un nuovo dataset contiene ogni vista e ogni negativo a più dimensioni, impaginate dal
+browser e mai ridimensionate. Le misure si leggono per forma e per fascia di larghezza
+e di proporzione, partendo dalla colonna di controllo 1912 × 1012.
 
-`training.ocr_runner` esegue RapidOCR con profilo CPU `pc4` (4 thread intra-op) o `vdi2` (2 thread intra-op), entrambi con 1 thread inter-op. A1 usa i modelli PP-OCRv6 small per le righe e medium per il testo, A0 usa small per entrambi. Per le configurazioni A2–A4 e le varianti di A1 e A2 consultare `run --help`. Preparare l'ambiente e avviare A1 con:
+### Etichette 7 e 8 dei corpus catturati prima del 4 dicembre 2026
 
-```powershell
-if (-not (Test-Path .venv-ocr/Scripts/python.exe)) { uv venv .venv-ocr --python 3.13 }
-uv pip install --python .venv-ocr/Scripts/python.exe -r requirements-ocr.txt
-$rapidRun = Join-Path $runRoot 'A1-pc4'
-& ./.venv-ocr/Scripts/python.exe -m training.ocr_runner run --config A1 --profile pc4 --archive $archive --out $rapidRun
-& $projectPython -m training.ocr_runner report --run $rapidRun --archive $archive
-```
+Fino al 4 dicembre 2026 l'emulatore dava le viste 7 e 8 alle prime due righe delle
+Garanzie. La [guida](../../docs/guida-pef.md#27-fidi-e-garanzie) le definisce dal testo:
+7 è il tooltip di CONSAP DR BIS, 8 quello di IPOTECA, in qualunque riga. `emulator-hd-v1`,
+`emulator-shapes-v1`, `emulator-shapes-v2` ed `emulator-shapes-train-v1` sono stati catturati
+con la regola vecchia. I valori dei campi sono giusti, ma i nomi delle viste 7 e 8 sono
+sbagliati quando la prima garanzia non è CONSAP DR BIS. Nel catalogo predefinito
+dell'emulatore succede in 69 pratiche inventate su 78. Lo stesso vale per la testa del
+router distribuita e per ogni misura per vista fatta su questi corpus. Una nuova cattura va
+in una nuova radice versionata, mai in una di queste.
 
-Le schermate lette sono quelle delle pratiche di addestramento e di controllo con almeno un valore da misurare. Le pratiche di test si aggiungono con `--include-test` (la lettura OCR è permessa, ADR 0035); i loro valori non servono a scegliere o regolare un modello, e si misurano una volta, quando il candidato è congelato.
+Fotogrammi con etichetta 7 o 8, per corpus. Nessun fotogramma passa da 8 a 7. Le
+etichette corrette sono nella radice `labels-7-8-v1` del volume: un manifest per corpus,
+ricavato dai valori del DOM di quel corpus. I lettori le applicano solo se le ricevono
+(`read_shape_corpus(root, labels=...)`, `routing_examples(screens, labels=...)`). Senza
+manifest leggono le etichette per riga.
 
-Ogni schermata viene salvata appena letta: una prova interrotta riprende dalle schermate mancanti, e una schermata in errore non ferma le altre. `cache.json` nasce solo quando tutte le schermate hanno un risultato, con l'impronta registrata nel manifest insieme a modelli, versioni, thread e tempi. Una cartella non accetta un'altra configurazione o altri modelli. `report` costruisce il dataset derivato e scrive in `ocr_selection.json` disponibilità OCR, NDG dei soggetti, rapporti e letture 6→8 per pratica, per addestramento e controllo.
+| Corpus | Gruppo | Da 7 a 8 | Tooltip senza campo | Etichetta giusta |
+|---|---|---:|---:|---:|
+| `emulator-hd-v1` | addestramento | 83 | 33 | 55 |
+| `emulator-hd-v1` | controllo | 8 | 1 | 13 |
+| `emulator-hd-v1` | test | 10 | 3 | 7 |
+| `emulator-shapes-v1` | controllo | 88 | 11 | 143 |
+| `emulator-shapes-v1` | test | 110 | 33 | 77 |
+| `emulator-shapes-v2` | controllo | 128 | 16 | 208 |
+| `emulator-shapes-v2` | test | 160 | 48 | 112 |
+| `emulator-shapes-train-v1` | addestramento | 1.586 | 655 | 1.029 |
 
-Le configurazioni lente si possono leggere su Modal, in contenitori solo CPU con 4 core e gli stessi pin e file modello di `.venv-ocr`:
+Il desktop chiede al router solo la pagina Gestione Fidi e legge le viste da 5 a 8 dal
+testo del tooltip ([ADR 0050](../../docs/adr/0050-vista-gestione-fidi-letta-dal-testo.md),
+proposto). Il riconoscimento della pagina non dipende dalle etichette 7 e 8.
 
-```powershell
-$modalOcrRun = Join-Path $runRoot 'rapidocr-modal'
-& $projectPython -m modal run --detach -m training.modal_ocr --out-dir $modalOcrRun --configs 'A1,A2,A3'
-```
+### Set per forma di finestra
 
-Ogni gruppo di schermate (`--shard-size`, 8 per default; intere per le configurazioni in `--whole`) è una normale prova di `run_ocr()`. In locale `merge_runs()` le unisce in `<config>/run` solo se sono tutte complete, con la stessa configurazione e gli stessi modelli, e coprono ogni schermata una sola volta. Il pannello dei costi (`--panel`, vuoto per saltarlo) legge le stesse schermate con tutte le configurazioni in un solo contenitore, così i tempi si confrontano sulla stessa macchina. Su Modal vanno le schermate; i valori restano in locale. Se il processo locale si ferma, l'app staccata continua: `--collect` con la stessa cartella scarica quello che è finito.
+Due radici del volume `ocria-nano-train` contengono le pratiche di `emulator-hd-v1`
+catturate a più dimensioni, con i valori attesi dei campi. Ogni radice ha il suo marcatore
+e la cattura rifiuta di sovrascriverla.
 
-Per ricreare la **cache ibrida** sulla macchina di misura servono la cartella sperimentale `outputs/ocria-nano-bench/scripts/`, i modelli RapidOCR nella `.venv-ocr`, le chiavi della cache A1 delle 149 schermate e l'accesso al lettore addestrato sul volume `ocria-nano-train`. Il comando seguente invia quelle schermate a Modal. Gli script storici incorporano il percorso del repository usato per la prova. [Dettagli per riprendere l'esperimento in un altro ambiente](../../docs/ocr-lilt.md#aggiornare-e-consegnare-i-due-percorsi)
+| Radice | Pratiche | Contenuto |
+|---|---|---|
+| `emulator-shapes-v2` | controllo e test | 13 forme nominate, 3 dimensioni casuali per pratica (90), la Home in ogni dimensione |
+| `emulator-shapes-train-v1` | addestramento | le stesse forme, 3 dimensioni casuali per pratica (360), anche scorse fino in fondo, 377 Home |
+| `emulator-shapes-control-random-v1` | controllo | 6 dimensioni casuali per pratica (90, 18 per fascia di larghezza e 30 per fascia di proporzione), la colonna 1912 × 1012, la Home in ogni forma, viste 7 e 8 dal testo |
+| `emulator-shapes-control-small-v1` | controllo | 3 dimensioni casuali per pratica sotto i 1400 px di larghezza (45, da 1029 a 1397 px), la colonna 1912 × 1012, la Home in ogni forma, viste 7 e 8 dal testo. Serve alla fascia sotto i 1400 px, che nel gruppo di test di `emulator-shapes-v2` ha solo 17 viste |
+| `emulator-shapes-test-random-v1` | test, letto una volta | come il controllo, con altre 90 dimensioni; il lettore lo apre solo con `unseal=True`. Misura unica del candidato congelato il 5 dicembre 2026 (ADR 0050): 724 viste su 733, la cella più bassa al 98,34 %. Non va più usato per scegliere o tarare |
 
-```powershell
-$nanoRun = Join-Path $runRoot 'nano-s0'
-& $projectPython -m modal run outputs/ocria-nano-bench/scripts/pair_modal.py::caches --runs f-x1.5-s0 --out-dir $nanoRun
-```
+Le dimensioni casuali vanno da 1024 a 3840 px di larghezza e da 600 a 2100 di altezza,
+con proporzioni tra 1,2 e 2,6. Le estrae un seme ricavato dalla pratica. Il lettore
+`tools/window_shape_corpus.py` conta come vista 1 l'Elenco che entra intero, uguale
+alle colonne estese, e scarta i tooltip identici alla pagina sotto, elencandoli.
 
-## 2. Dataset per ciascuna lettura
+Ogni comando parte con `.\.venv\Scripts\python.exe -m modal run` dalla radice del progetto.
+Ogni cattura ha una prova breve (`shapes-smoke`, `shapes-train-smoke`) da lanciare prima.
 
-Il comando `report` ha già costruito e sigillato il dataset A1 in `$rapidRun/dataset`. Per la cache ibrida usare lo stesso allineatore. Se si riparte dalla cache già conservata, impostare `$nanoCache` sul suo percorso.
+| Passo | Comando |
+|---|---|
+| Cattura controllo e test | `tools/modal_synth_retrain.py --stage shapes-capture` |
+| Cattura addestramento | `tools/modal_synth_retrain.py --stage shapes-train-capture` |
+| Router distribuito, per forma | `tools/modal_shape_routing.py` |
+| Lettura dei campi distribuita, per forma | `tools/modal_shape_extraction.py` |
+| Testa del router: scelta sul controllo | `tools/modal_train_shape_router.py::main` |
+| Curva per numero di dimensioni casuali | `tools/modal_train_shape_router.py::curve` |
+| Candidato nel router del desktop, sul controllo | `tools/modal_train_shape_router.py::check --candidate <nome> --rule split` |
+| Tempo per fotogramma | `tools/modal_train_shape_router.py::timing` |
+| Misura unica sul test del candidato congelato | `tools/modal_train_shape_router.py::freeze --candidate <nome> --rule split` |
+| Cattura del lotto di controllo sotto i 1400 px | `tools/modal_synth_retrain.py --stage lot-control-small-capture` (prova: `lot-control-small-smoke`) |
+| Testa misurata nell'artefatto del desktop | `tools/modal_train_shape_router.py::promote` |
+| Localizzatore della finestra, sul controllo | `tools/modal_train_shape_router.py::locate_rerun` e `::desktop_shipped` |
+| Guardia delle schermate vuote, sul controllo | `tools/modal_train_shape_router.py::blank_guard_run` |
 
-```powershell
-$rapidDataset = Join-Path $rapidRun 'dataset'
-$nanoCache = Join-Path $nanoRun 'cache-f-x1.5-s0.json'
-$nanoDataset = Join-Path $runRoot 'dataset-nano-s0'
-& $projectPython -m training.dataset --archive $archive --ocr $nanoCache --output $nanoDataset
-```
+`freeze` scrive in `shape-router-v1/frozen/` e rifiuta ogni altra misura sul test finché
+quella cartella contiene un candidato.
+`promote` scrive in `src/edge-agent/assets/templates/bper/dinov3-router.json` la testa misurata sul
+lotto di test. Rifiuta una testa con un hash diverso da quello registrato prima della misura, o che il
+desktop non sa eseguire, e lascia invariati backbone, riferimenti spaziali e rilevatore.
+I test per forma girano con `tools/modal_tests.py --args "tests/test_window_shape_corpus.py tests/test_dinov3_router.py"`.
 
-Il ruolo di ogni pratica in `pratiche.csv` è il suo split: `addestramento` è `train`, `controllo` è `val`, `test` è `test` (ADR 0027). Ogni schermata ha un esempio solo se ha un valore da misurare (`TRASCRITTO`, `VUOTO`, `NON VISIBILE`) e una lettura OCR; `PARZIALE` e `DERIVATO` etichettano le parole che trovano senza essere un bersaglio, e i valori fuori dai 45 campi (`Chiave` vuota) non lo sono mai. Il tipo di pagina per l'allineamento si ricostruisce da pagina e variante di `schermate.csv`.
+## Preparare i dataset
 
-Il dataset rifiuta: un'immagine diversa dall'impronta registrata, un ruolo, una schermata o un campo sconosciuti, un esito che non va d'accordo col valore, un campo ripetuto, una lettura OCR di una schermata di test senza `--include-test`, una schermata da misurare senza lettura, e una pratica, un'immagine o un NDG di cliente che attraversano due split. L'NDG di un'istituzione (il Fondo di garanzia per la prima casa, `11153238`) non è un'identità (ADR 0024).
+Esegui i comandi dalla radice del progetto. Ogni elaborazione gira su Modal.
 
-Escono `examples.json` (parole, riquadri, etichette, valori attesi), `roles.json` (ordine delle classi), `alignment_report.csv` (quali osservazioni si possono usare come supervisione), `coverage.json` e `manifest.json`, sigillato con l'impronta del contenuto.
+1. Acquisisci gli screenshot quando pubblichi una nuova versione del corpus.
 
-## 3. Addestramento e modello locale
+   ```powershell
+   .\.venv\Scripts\python.exe -m modal run --detach tools/modal_synth_retrain.py --stage capture
+   ```
 
-L'addestramento parte dal modello pubblico `nielsr/lilt-xlm-roberta-base`, con una nuova testa di classificazione. Non riutilizza pesi BPER precedenti. Le varianti si applicano solo a copie dell'insieme di addestramento: con `--variants 3` una copia con piccoli spostamenti e cifre cambiate, e due con la pagina inquadrata diversamente (tagliata o più alta, `_reframe()`), perché LiLT legge le posizioni rispetto all'immagine intera e le schermate di addestramento hanno quasi tutte la stessa inquadratura.
+2. Genera i set di righe OCRia-nano e i bundle LiLT. LiLT usa la versione del lettore
+   scelta con `--rec-run`. Il suo bundle di test contiene solo le pratiche di test.
 
-Con Modal configurato sull'account che possiede il volume `bper-lilt-spike`:
+   ```powershell
+   .\.venv\Scripts\python.exe -m modal run --detach tools/modal_synth_retrain.py --stage ocr-lines
+   .\.venv\Scripts\python.exe -m modal run --detach tools/modal_synth_retrain.py --stage ocr-dataset
+   ```
 
-```powershell
-& $projectPython -m modal run -m training.modal_train --data-dir $rapidDataset --out-dir (Join-Path $runRoot 'lilt-A1') --epochs 8 --variants 2 --seed 7 --patience 2
-& $projectPython -m modal run -m training.modal_train --data-dir $nanoDataset --out-dir (Join-Path $runRoot 'lilt-nano-s0') --epochs 8 --variants 2 --seed 7 --patience 2
-```
+Gli screenshot e i dataset stanno nel volume Modal `ocria-nano-train`, sotto
+`emulator-hd-v1/`. I riepiloghi e i manifest sono in `outputs/emulator-hd-v1/`.
+Il corpus pubblicato contiene 2.050 screenshot e 143.962 ritagli di righe OCR.
 
-L'addestramento richiede una cartella di uscita nuova. Una stessa combinazione di esempi, ruoli, modello base e impostazioni identifica una corsa immutabile sul volume. Il servizio riceve parole OCR, coordinate, etichette e manifest. Ogni corsa usa un container L4, al massimo 45 minuti e 16 epoche (8 per default), con arresto dopo `--patience` epoche senza miglioramento (2 per default, al massimo 4).
+| Split | Pratiche | Screenshot | Ritagli di righe |
+|---|---:|---:|---:|
+| Addestramento | 120 | 1.633 | 114.866 |
+| Controllo | 15 | 212 | 14.870 |
+| Test | 15 | 205 | 14.226 |
 
-Per recuperare la coppia Nano corrente da un clone, eseguire `git lfs install` e `git lfs pull`. Il lettore si trova in `models/ocria-nano-rec/` e il LiLT abbinato in `models/lilt/`. Per riprendere le due corse di riferimento complete, scaricare le directory del volume Modal dagli ID indicati nei rispettivi `download_manifest.json`. Ogni download LiLT include i pesi da circa 1,1 GB. [Inventario e impronta del lettore](../../models/README.md)
+Il riepilogo della cattura si trova in `archive-meta/capture_summary.json`, quello
+dei ritagli in `ocr-lines.json` e quello dei bundle LiLT in `ocr-datasets-<rec-run>.json`.
+Il bundle di test LiLT contiene le sole 205 schermate riservate. Il benchmark DINO
+usa le viste PEF etichettate per il router. [Risultati e criteri](../../docs/adr/0044-corpus-emulatore-hd.md)
 
-```powershell
-& $projectPython -m modal volume get bper-lilt-spike model_b47465bd4a400d65 (Join-Path $runRoot 'recupero-lilt-A1')
-& $projectPython -m modal volume get bper-lilt-spike model_9042c85d680c6e41 (Join-Path $runRoot 'recupero-lilt-nano-s0')
-```
+## Addestrare e misurare
 
-La selezione dell'epoca usa l'accuratezza sul valore completo dei campi di controllo (con spareggio sulla F1 delle parole non-nota e poi sulla F1 micro complessiva). **Il test si esegue solo con `--final-test`, su un candidato congelato**, e solo su un dataset costruito con `--include-test`: senza, il run rifiuta.
+- **Router.** Il runner DINOv3 usa il gruppo di controllo per le soglie. Il confronto
+  con DINOv2 usa il gruppo di test. `--sides` indica la dimensione dell'ingresso
+  del modello, applicata dopo la lettura del PNG nativo.
 
-La suddivisione in finestre di 512 sottotoken preserva intero il blocco della tabella `FIDI` insieme alla sua intestazione. La cartella `cpu_model` scaricata (`--no-download-weights` lascia i pesi sul volume) contiene pesi e tokenizer caricabili con Transformers su CPU, insieme a etichette, split e manifest. Le predizioni riportano un ruolo per ogni parola OCR. `training.evaluation` ricostruisce i 45 campi e misura corretto, errato, mancante, allucinato e assenza corretta. I campi della tabella `FIDI` vengono dalla sola riga più in alto, quella del primo numero di fido predetto (ADR 0023), letta per colonna sotto la testata della tabella (ADR 0026). Anche i Soggetti si leggono per colonna, e nell'Elenco una parola resta nella colonna del suo ruolo (ADR 0028). Il confronto conserva cifre e punteggiatura, tollerando solo differenze di rappresentazione documentate nei test. Per un estrattore che produce direttamente i valori dei campi, `evaluate_field_values()` applica gli stessi confronti e riepiloghi a `{"fields": {campo: testo o None}, "abstained": [campi]}` per schermata, conta le astensioni e segnala con `complete` una prova priva dell'esito di qualche schermata; la F1 delle parole non si applica.
+  ```powershell
+  .\.venv\Scripts\python.exe -m modal run --detach tools/modal_train_dino_router.py --sides 224,448
+  ```
 
-Questo percorso è un esperimento offline. L'adozione nel flusso di cattura dell'edge-agent richiede una modifica successiva e una verifica su acquisizioni reali.
+- **OCRia-nano.** Avvia `--stage train-rec --rec-run emulator-hd-rec-v1` dopo la
+  generazione dei set di righe. Le epoche sono valutate sul gruppo di controllo.
+- **LiLT.** Avvia `--stage train-lilt` dopo la preparazione dei bundle. Usa
+  `--stage eval-test --lilt-dir <checkpoint>` per misurare il candidato congelato.
+
+Per riprodurre le metriche e la provenienza delle versioni già distribuite,
+consulta [la cronologia dei modelli](../../docs/ocr-lilt.md) e
+[l'inventario dei pesi](../../models/README.md).
+
+## Aggiungere una vista, uno step o un applicativo
+
+Questi passi evitano gli errori che hanno lasciato il router valido a una sola
+dimensione di finestra.
+
+1. **Emulatore.** Riproduci la vista e i suoi stati (tooltip, schede interne,
+   scorrimenti) con un URL o un gesto ripetibile. Le etichette vengono dal DOM.
+   Una vista si identifica dal suo contenuto, come la definisce la
+   [guida](../../docs/guida-pef.md), mai dalla posizione: riga, ordine o indice. Aggiungi
+   un test che sposta il contenuto in un'altra riga e controlla che l'etichetta resti la
+   stessa. L'emulatore ha numerato i tooltip delle garanzie per riga fino al 4 dicembre
+   2026, e la vista 7 mostrava l'ipoteca in 57 pratiche inventate su 78.
+2. **Negativi.** Cattura anche le pagine dell'applicativo raggiungibili ma fuori
+   catalogo: home, ricerca, schede vicine. La Home PEF mancava, e nessuna misura
+   diceva come la trattava il router.
+3. **Dimensioni.** Cattura ogni stato con le forme nominate e con le dimensioni
+   casuali, nelle pratiche di addestramento, controllo e test. Lascia impaginare la
+   pagina al browser: uno screenshot ridimensionato o ritagliato non equivale a
+   un'altra finestra. Tre forme con PNG da 1920 × 945 (finestra massimizzata, zoom
+   90 % e 110 %) hanno dato errori diversi. Quando una finestra bassa fa scorrere la
+   pagina, cattura anche le posizioni scorse.
+4. **Stato della pagina.** Usa la procedura di cattura del corpus: caricamento
+   concluso, clic che aprono il contenuto, mouse lontano dai tooltip. Una prova a mano
+   senza questi passi dà numeri diversi.
+5. **Catalogo ed etichette.** Aggiorna il [catalogo dei processi](../../processes/README.md),
+   il catalogo delle viste `src/edge-agent/assets/templates/bper/prompts.json` e le
+   etichette del router in `tools/dino_router_benchmark.py`.
+6. **Addestramento e soglie.** Addestra con tutte le dimensioni. Scegli soglie e
+   checkpoint sul gruppo di controllo e misura il test una volta sul candidato congelato.
+7. **Misura.** Leggi prima la colonna di controllo: deve riprodurre il risultato
+   pubblicato. Poi controlla ogni forma e ogni fascia con la soglia dell'ADR 0049. Un
+   totale alto non basta.
+8. **Percorso reale.** Prova anche la finestra con schede e barra degli indirizzi,
+   inquadrata da `normalize_frame()`, massimizzata e ridotta.
+9. **Test e documenti.** Aggiungi i casi ai test per forma e aggiorna questa pagina e
+   [l'inventario dei modelli](../../models/README.md). Se cambia una regola, scrivi un
+   nuovo ADR.

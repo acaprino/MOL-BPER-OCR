@@ -15,6 +15,7 @@ CSV_LABELS = {key: label.strip() for label, key in run_path(str(_schema))["vocab
 FINANCIAL_TOOLTIPS = (
     "tooltip_descrizione_m_consap", "tooltip_descrizione_consap_dr_bis", "tooltip_descrizione_ipoteca",
 )
+GUARANTEE_STEP = {"tooltip_descrizione_consap_dr_bis": 7, "tooltip_descrizione_ipoteca": 8}
 CREDIT_FIELDS = {
     "n_fido": "id", "rapporto": "account", "descrizione": "description",
     "scadenza": "due", "importo_euro": "amount", "tipo_op": "operation",
@@ -31,6 +32,13 @@ SCHEDA_BOTTOM_FIELDS = (
     "di_cui_percepiscono_reddito", "importo_totale_annuo_nucleo",
 )
 SCHEDA_PAGE_SCROLL = 662  # page scroll of the real screenshots 02-05 (measure_scheda.SHOTS)
+# A USCITE CONTINUATIVE row of scheda.css (.sp-outgoing): each one lengthens the page by this height.
+OUTGOING_ROW_PX = 90
+# Top of each employer field's value box below the top of the viewport, at SCHEDA_PAGE_SCROLL on a page without
+# outgoing rows; each row moves it OUTGOING_ROW_PX higher, and a box no longer wholly in the viewport leaves the truth.
+# Measured in headless Chrome (1920 x 945 viewport) on sim-002 at ?scroll=662: the input's top minus the top of
+# .sp-main, rounded; the heights in scheda.css give the same 18, 150 and 147.
+EMPLOYER_TOP_PX = {"datore_di_lavoro_anagrafica": 18, "rating_ufficiale": 150, "score_cgs": 147}
 # The note textarea of scheda.css: border-box height with a 1 px bottom border, top padding, line box.
 NOTE_BOX_PX, NOTE_PADDING_PX, NOTE_LINE_PX = 95, 3, 21
 # shortcut: assumes each note line renders as one line box; at ~1590 px of text 170 characters fit with a
@@ -43,12 +51,11 @@ NOTE_LINE_CHARS = 170
 REQUEST_NOTE_LINES, REQUEST_NOTE_LINE_CHARS = 26, 135
 
 
-# The list shows a name of up to 127 px (12 px Segoe UI) whole and cuts a wider one with an ellipsis (list.js
+# The list shows a name of up to 127 px (11.5 px Lato, embedded in site/fonts.css) whole and cuts a wider one with an ellipsis (list.js
 # nameLimit, kept in list_font_metrics.json as innerWidth). A name's width is the sum of Chrome's glyph advances plus
 # its pair kerning, measured by measure_list_font.cjs into list_font_metrics.json; calibrated against the audit
-# (audit_truth.cjs): on the 64 synthetic practices it cuts exactly the 11 names Chrome cuts (126.18 px fits,
-# 127.25 px is cut), and the archive's nearest name is 2.9 px from the edge.
-# shortcut: Windows' Segoe UI as Chrome draws it, unknown characters taken at the mean advance; re-measure when
+# (audit_truth.cjs). The font is embedded, so the container that measures it draws the same glyphs as Windows.
+# shortcut: unknown characters taken at the mean advance; re-measure (modal_browser_tests.py --measure) when
 # list.css or list.js change the list's columns or font, or when audit_truth.cjs flags a list name.
 LIST_FONT = json.loads(Path(__file__).with_name("list_font_metrics.json").read_text(encoding="utf-8"))
 _MEAN_ADVANCE = sum(LIST_FONT["advance"].values()) / len(LIST_FONT["advance"])
@@ -69,9 +76,15 @@ def list_name_fits(name: str) -> bool:
 # the width of Denom. This replays that geometry with what measure_list_font.cjs measured on the demo practice at
 # 842 x 617 (LIST_FONT["end"], reference px): the container, the columns right of Denom., the identity columns besides
 # the name, the label's width, where the NDG and the name start, and how far they stick left once scrolled.
-# Two things widen a row besides its name: the checkbox of a row whose state is in end["selectable"] (NDG and what
+# Two things widen a row besides its name: the checkbox of a row that end["selectable"] admits (NDG and what
 # follows move right) and an Evidenze cell whose marks need more than the column's label (end["evidenceLabel"]).
 # shortcut: end-of-scroll geometry measured on the demo practice (other columns label-sized, 8-digit NDG), re-measure when audit_truth.cjs flags screen 3
+def has_checkbox(practice: dict) -> bool:
+    """Whether the practice's list row has the selection checkbox: approved, or worked past Istruttoria (list.js)."""
+    rule = LIST_FONT["end"]["selectable"]
+    return practice["state"] in rule["states"] or (practice["state"] == "LAV" and practice["phase"] in rule["worked"])
+
+
 def list_end_shows(name: str, checkbox: bool = False, slots: int = 1) -> tuple[bool, bool]:
     """Whether the list scrolled to its end (screen 3) still shows the NDG whole, and the name whole."""
     end = LIST_FONT["end"]
@@ -113,13 +126,18 @@ def _draw(text: str) -> float:
 
 
 def evidence_slots(practice: dict) -> int:
-    """How many marks the list's Evidenze cell draws: one per code, plus the other marks list.js picks from an
-    invented practice's key (end["markShare"]), at most end["maxMarks"] in all; a real practice's other marks are
-    unknown and not drawn."""
-    count = len(practice.get("evidence", "").split())
+    """How many marks the list's Evidenze cell draws: one per code, plus the other marks list.js gives an invented
+    practice by its state, phase and codes (end["markRule"] for the two drawn from its key), at most end["maxMarks"] in
+    all; a real practice's other marks are not drawn."""
+    codes = practice.get("evidence", "").split()
+    count = len(codes)
     if practice.get("role") == "sintetica":
-        share = LIST_FONT["end"]["markShare"]
-        drawn = sum(1 for mark in share if _draw(f"{practice['key']}|{mark}") < share[mark])
+        rule, key = LIST_FONT["end"]["markRule"], practice["key"]
+        started = practice["phase"] != "VEP"
+        returned = _draw(f"{key}|diamond") < rule["diamond"]
+        loop = started and any(code in ("B", "BC") for code in codes) and (
+            practice["state"] != "ABB" or _draw(f"{key}|loop") < rule["abandonedLoop"])
+        drawn = sum((started, has_checkbox(practice) or returned, loop, practice["state"] == "APP", returned))
         count += min(drawn, max(0, LIST_FONT["end"]["maxMarks"] - count))
     return count
 
@@ -137,11 +155,15 @@ def _tooltip_targets(practice: dict) -> dict[int, tuple[str | None, str]]:
     if evidence and text and text.strip():
         # Codes stand side by side ("B V"); the tooltip shown is the B code's.
         targets[3] = ("tooltip_evidenze_b" if "B" in evidence.split() else None, text)
-    for start, rows in ((6, practice["fidi"][:1]), (7, practice["guarantees"][:2])):
-        for step, row in enumerate(rows, start):
-            text = row.get("tooltip")
-            if row.get("description") and text and text.strip():
-                targets[step] = (row.get("tooltipField"), text)
+    # State 6 is the first credit line's tooltip. States 7 and 8 are the CONSAP DR BIS and the IPOTECA guarantee
+    # tooltips, in whatever row (docs/guida-pef.md 2.7); the first such row opens, as in detail.js GUARANTEE_STEP.
+    rows = [(6, row) for row in practice["fidi"][:1]]
+    rows += [(GUARANTEE_STEP[row.get("tooltipField")], row) for row in practice["guarantees"]
+             if row.get("tooltipField") in GUARANTEE_STEP]
+    for step, row in rows:
+        text = row.get("tooltip")
+        if step not in targets and row.get("description") and text and text.strip():
+            targets[step] = (row.get("tooltipField"), text)
     return targets
 
 
@@ -185,9 +207,13 @@ def _note_views(note: str) -> list[tuple[int, str]]:
 def _scheda_captures(scheda: dict) -> list[tuple[dict, dict[str, str]]]:
     values = {"ndg": scheda["ndg"], "denominazione": scheda["name"], **scheda["fields"]}
     positions = [((0, 0), {key: values[key] for key in SCHEDA_TOP_FIELDS})]
-    bottom = {key: values[key] for key in SCHEDA_BOTTOM_FIELDS}
+    # The outgoing rows lengthen the page: the bottom states scroll past them, and the employer value boxes they push
+    # above the viewport leave the truth.
+    shift = len(scheda["details"]["outgoings"]) * OUTGOING_ROW_PX
+    bottom = {key: values[key] for key in SCHEDA_BOTTOM_FIELDS
+              if key not in EMPLOYER_TOP_PX or EMPLOYER_TOP_PX[key] >= shift}
     for note_scroll, text in _note_views(values["note_scheda_privati"]):
-        positions.append(((SCHEDA_PAGE_SCROLL, note_scroll), {**bottom, "note_scheda_privati": text}))
+        positions.append(((SCHEDA_PAGE_SCROLL + shift, note_scroll), {**bottom, "note_scheda_privati": text}))
     return [({"name": f"scheda-privati-{n:02d}", "scroll": page, "noteScroll": note}, shown)
             for n, ((page, note), shown) in enumerate(positions, 1)]
 
@@ -195,9 +221,11 @@ def _scheda_captures(scheda: dict) -> list[tuple[dict, dict[str, str]]]:
 def scheda_states(scheda: dict) -> list[dict]:
     """Capture states of a Scheda Privati page, named like the screenshots of the real archive.
 
-    scheda-privati-01 is the top of the page. Every later state is the page at SCHEDA_PAGE_SCROLL with the
-    note box scrolled by one paragraph (see _note_views), so a note of n one-line paragraphs gives
-    max(1, n - 1) of them. The page's ?scroll= and ?noteScroll= reproduce each state.
+    scheda-privati-01 is the top of the page. Every later state is the page at its end, SCHEDA_PAGE_SCROLL plus
+    OUTGOING_ROW_PX per outgoing row (so the family block and the note box stay where they are), with the note box
+    scrolled by one paragraph (see _note_views), so a note of n one-line paragraphs gives max(1, n - 1) of them.
+    An employer field stays in their truth only while its value box is wholly in the viewport: EMPLOYER_TOP_PX minus
+    the rows' height is not negative. The page's ?scroll= and ?noteScroll= reproduce each state.
     """
     return [state for state, _ in _scheda_captures(scheda)]
 
@@ -271,7 +299,7 @@ def practice_truth_csv(practice: dict) -> str:
     first = next(iter(practice["fidi"]), {})
     credit = {field: first.get(prop, "") for field, prop in CREDIT_FIELDS.items()}
     financial = {**detail, **credit, **dict.fromkeys(FINANCIAL_TOOLTIPS, "")}
-    checkbox, slots = practice["state"] in LIST_FONT["end"]["selectable"], evidence_slots(practice)
+    checkbox, slots = has_checkbox(practice), evidence_slots(practice)
     started = list_start_shows(practice["name"], checkbox, slots)
     screens = {
         1: {**list_fields, **{field: value for field, value in (

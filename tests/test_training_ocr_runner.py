@@ -432,3 +432,48 @@ def test_an_enlarged_configuration_also_raises_the_size_limit_that_would_shrink_
     assert scaled, "no enlarged configuration is defined"
     for name, params in scaled.items():
         assert params["Global.max_side_len"] >= 2000 * params["Input.scale"], name
+
+
+# ============================================================
+# Reporting a run against the archive it was read from
+# ============================================================
+
+
+def _recapture(archive: Path, practice: str) -> None:
+    """A new revision of the archive: the same screen and values, new pixels and digest."""
+    import csv
+
+    from PIL import Image
+
+    path = archive / "pratiche" / practice / "elenco-01.png"
+    Image.new("RGB", (20, 10), (200, 10, 10)).save(path)
+    table = archive / "schermate.csv"
+    with table.open(encoding="utf-8-sig", newline="") as stream:
+        rows = list(csv.reader(stream, delimiter=";"))
+    for row in rows[1:]:
+        if row[1] == practice:
+            row[6] = hashlib.sha256(path.read_bytes()).hexdigest()
+    with table.open("w", encoding="utf-8-sig", newline="") as stream:
+        csv.writer(stream, delimiter=";").writerows(rows)
+
+
+def test_report_refuses_a_run_read_from_another_image_revision(tmp_path: Path) -> None:
+    archive = _archive(tmp_path)
+    _run(tmp_path / "run", load_screens(archive), FakeEngine())
+    _recapture(archive, "111")
+    with pytest.raises(ValueError, match="another image revision or screen set: 111__elenco-01"):
+        report(tmp_path / "run", archive)
+
+
+def test_report_refuses_a_run_that_read_another_screen_set(tmp_path: Path) -> None:
+    archive = _archive(tmp_path)
+    _run(tmp_path / "run", load_screens(archive, practices=["111"]), FakeEngine())
+    with pytest.raises(ValueError, match="another image revision or screen set: 222__elenco-01"):
+        report(tmp_path / "run", archive)
+
+
+def test_report_of_a_run_of_the_same_archive_writes_its_dataset(tmp_path: Path) -> None:
+    archive = _archive(tmp_path)
+    _run(tmp_path / "run", load_screens(archive), FakeEngine())
+    report(tmp_path / "run", archive)
+    assert (tmp_path / "run" / "dataset" / "examples.json").exists()

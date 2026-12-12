@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from contextlib import ExitStack, closing
 import ctypes
+import errno
 import hashlib
 import os
 from pathlib import Path
+import shutil
 import sqlite3
 import stat
 import tempfile
@@ -23,7 +26,15 @@ _FORMAT = 1
 _DATABASE_ID = 0x42504552  # BPER
 _WITNESS_ID = 0x42505754  # BPWT
 _UPSERT = "INSERT OR REPLACE INTO {}.records (key, payload, checksum) VALUES (?, ?, ?)"
+# The practice ledger is append-only (ADR 0057): an entry is inserted once and never replaced
+# or deleted. Same prefix as practice_versions.LEDGER_PREFIX, which this module cannot import.
+APPEND_ONLY_PREFIX = "practice/"
+_INSERT = "INSERT INTO {}.records (key, payload, checksum) VALUES (?, ?, ?)"
 _CONNECTION_TIMEOUT = 1.0
+_MOVEFILE_REPLACE_EXISTING = 0x1
+_MOVEFILE_WRITE_THROUGH = 0x8
+_WINDOWS_FILE_EXISTS = (80, 183)  # ERROR_FILE_EXISTS, ERROR_ALREADY_EXISTS
+_LINKS_UNSUPPORTED = frozenset({errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP, errno.EXDEV})
 
 
 def _private_directory(path: Path) -> Path:
@@ -54,20 +65,59 @@ def _lock_directory(path: Path) -> BinaryIO:
     return handle
 
 
+def _move_on_windows(temporary: Path, destination: Path, flags: int) -> None:
+    move = ctypes.WinDLL("kernel32", use_last_error=True).MoveFileExW
+    move.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
+    move.restype = ctypes.c_int
+    if not move(str(temporary), str(destination), flags):
+        error = ctypes.get_last_error()
+        if error in _WINDOWS_FILE_EXISTS:
+            raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(destination))
+        raise ctypes.WinError(error)
+
+
+def _sync_directory(path: Path) -> None:
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
 def _replace_durably(temporary: Path, destination: Path) -> None:
     if os.name == "nt":
-        move = ctypes.WinDLL("kernel32", use_last_error=True).MoveFileExW
-        move.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
-        move.restype = ctypes.c_int
-        if not move(str(temporary), str(destination), 0x1 | 0x8):
-            raise ctypes.WinError(ctypes.get_last_error())
+        _move_on_windows(temporary, destination, _MOVEFILE_REPLACE_EXISTING | _MOVEFILE_WRITE_THROUGH)
     else:
         os.replace(temporary, destination)
-        fd = os.open(destination.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
+        _sync_directory(destination.parent)
+
+
+def _copy_to_new_file(temporary: Path, destination: Path) -> None:
+    """Exclusive create and flushed copy, for file systems without hard links."""
+    fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL, stat.S_IMODE(temporary.stat().st_mode))
+    try:
+        with os.fdopen(fd, "wb") as output, temporary.open("rb") as source:
+            shutil.copyfileobj(source, output)
+            output.flush()
+            os.fsync(output.fileno())
+    except BaseException:
+        destination.unlink(missing_ok=True)  # Created exclusively above, so it is this call's own file.
+        raise
+
+
+def publish_new_file(temporary: Path, destination: Path) -> None:
+    """Durably give a flushed temporary file a new name; an existing destination raises FileExistsError."""
+    if os.name == "nt":
+        _move_on_windows(temporary, destination, _MOVEFILE_WRITE_THROUGH)
+        return
+    try:
+        os.link(temporary, destination)
+    except OSError as exc:
+        if exc.errno not in _LINKS_UNSUPPORTED:
+            raise
+        _copy_to_new_file(temporary, destination)
+    temporary.unlink()
+    _sync_directory(destination.parent)
 
 
 class _Blob(ctypes.Structure):
@@ -313,30 +363,50 @@ class RecoveryStore:
             raise RecoveryError("The recovery store is closed.")
         return self._db
 
-    def _write(self, key: str, payload: bytes | None) -> None:
+    def commit(self, changes: Mapping[str, bytes | None]) -> None:
+        """Store every payload and delete every None key as one generation of both copies."""
+        if not changes:
+            return
+        if any(payload is None and key.startswith(APPEND_ONLY_PREFIX) for key, payload in changes.items()):
+            raise RecoveryError("Le voci del registro della pratica non si cancellano.")
         with self._mutex:
             db = self._connection()
             try:
-                sealed = self._protection.seal(key, payload) if payload is not None else None
-                checksum = hashlib.sha256(sealed).digest() if sealed is not None else None
+                sealed = {key: self._protection.seal(key, payload) if payload is not None else None
+                          for key, payload in changes.items()}
                 revision = uuid.uuid4().hex
                 with db:
                     db.execute("BEGIN IMMEDIATE")
-                    for schema in ("main", "replica"):
-                        if sealed is None:
-                            db.execute(f"DELETE FROM {schema}.records WHERE key=?", (key,))
-                        else:
-                            db.execute(_UPSERT.format(schema), (key, sealed, checksum))
+                    for key, value in sealed.items():
+                        for schema in ("main", "replica"):
+                            if value is None:
+                                db.execute(f"DELETE FROM {schema}.records WHERE key=?", (key,))
+                            else:
+                                # A plain INSERT fails on an existing ledger key: nothing is replaced.
+                                statement = _INSERT if key.startswith(APPEND_ONLY_PREFIX) else _UPSERT
+                                db.execute(statement.format(schema), (key, value, hashlib.sha256(value).digest()))
                     for schema in ("main", "replica", "witness"):
                         db.execute(f"UPDATE {schema}.state SET revision=?, number=number+1", (revision,))
             except Exception as exc:
                 raise RecoveryError(f"Could not commit local recovery: {exc}") from exc
 
+    @property
+    def identity(self) -> str:
+        """The archive's identity: fixed at creation, shared by its copies, written with each export (ADR 0057)."""
+        with self._mutex:
+            try:
+                row = self._connection().execute("SELECT identity FROM main.state").fetchone()
+            except sqlite3.Error as exc:
+                raise RecoveryError(f"Could not read the recovery identity: {exc}") from exc
+        if row is None:
+            raise RecoveryError("The recovery store has no identity.")
+        return str(row[0])
+
     def put(self, key: str, payload: bytes) -> None:
-        self._write(key, payload)
+        self.commit({key: payload})
 
     def delete(self, key: str) -> None:
-        self._write(key, None)
+        self.commit({key: None})
 
     def keys(self) -> list[str]:
         with self._mutex:

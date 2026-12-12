@@ -7,6 +7,7 @@ from typing import List
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 import theme
+from operator_identity import display_operator
 
 from . import icons
 
@@ -67,6 +68,8 @@ class StatusHeader(QtWidgets.QFrame):
     """What the capture is doing, always visible, with the one primary action."""
 
     toggle_requested = QtCore.pyqtSignal()
+    tray_requested = QtCore.pyqtSignal()
+    operator_change_requested = QtCore.pyqtSignal()
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
@@ -80,6 +83,17 @@ class StatusHeader(QtWidgets.QFrame):
         self.state_label.setObjectName("headerState")
         self.counters_label = QtWidgets.QLabel(self)
         self.counters_label.setProperty("muted", True)
+        # Who signs captures, corrections and exports: always visible (ADR 0057).
+        self.operator_label = QtWidgets.QLabel(self)
+        self.operator_label.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+        self.operator_button = QtWidgets.QPushButton("Cambia operatore", self)
+        self.operator_button.setToolTip("Indica chi lavora ora su questa postazione")
+        self.operator_button.clicked.connect(self.operator_change_requested)
+        self.tray_button = QtWidgets.QPushButton("Riduci in tray", self)
+        self.tray_button.setAccessibleName("Riduci nell'area di notifica")
+        self.tray_button.setToolTip("Riduci nell'area di notifica mantenendo attiva la cattura")
+        self.tray_button.clicked.connect(self.tray_requested)
+        self.tray_button.hide()
         self.toggle_button = QtWidgets.QPushButton(self)
         self.toggle_button.setProperty("primary", True)
         self.toggle_button.setAccessibleName("Avvia o ferma la cattura")
@@ -91,6 +105,9 @@ class StatusHeader(QtWidgets.QFrame):
         layout.addWidget(self.state_label)
         layout.addWidget(self.counters_label)
         layout.addStretch(1)
+        layout.addWidget(self.operator_label)
+        layout.addWidget(self.operator_button)
+        layout.addWidget(self.tray_button)
         layout.addWidget(self.toggle_button)
 
         self._running = False
@@ -98,6 +115,7 @@ class StatusHeader(QtWidgets.QFrame):
         theme.notifier().changed.connect(self._retint)
         self.set_running(False)
         self.set_counters(0, 0, 0)
+        self.set_operator(None)
 
     def _retint(self) -> None:
         self.toggle_button.setIcon(
@@ -124,5 +142,13 @@ class StatusHeader(QtWidgets.QFrame):
         if not self._running:
             self.toggle_button.setText("Riprendi" if selected else "Avvia")
 
-    def set_counters(self, queued: int, done: int, practices: int) -> None:
-        self.counters_label.setText(f"{done} elaborati su {queued} · {practices} pratiche")
+    def set_counters(self, queued: int, done: int, practices: int, session: str = "") -> None:
+        counts = f"{done} elaborati su {queued} · {practices} pratiche"
+        self.counters_label.setText(f"{session} · {counts}" if session else counts)
+
+    def set_operator(self, name: str | None, *, missing: bool = False) -> None:
+        """The name that signs; "non indicato" while a declared operator is missing (ADR 0060)."""
+        self.operator_label.setText("Operatore: non indicato" if missing else f"Operatore: {display_operator(name)}")
+
+    def set_tray_available(self, available: bool) -> None:
+        self.tray_button.setVisible(available)

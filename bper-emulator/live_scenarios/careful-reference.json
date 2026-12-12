@@ -42,7 +42,7 @@
   },
   {
    "do": "hover",
-   "target": "guarantee-1"
+   "target": "guarantee-ipoteca"
   },
   {
    "do": "unhover",
@@ -81,7 +81,7 @@
   },
   {
    "do": "hover",
-   "target": "guarantee-1"
+   "target": "guarantee-ipoteca"
   },
   {
    "do": "unhover",

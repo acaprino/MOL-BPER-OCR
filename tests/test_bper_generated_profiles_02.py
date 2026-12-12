@@ -21,6 +21,7 @@ from bper_profiles import PAGES, load_profiles
 from bper_simulator_catalog import ensure_database, read_catalog
 from bper_simulator_truth import LIST_FONT, REQUEST_NOTE_LINES, request_note_fits
 from bper_synthetic_db import FUND_NAME, FUND_NDG, SCHEDA_TODAY, _money, synthetic_practices
+from test_bper_typologies import NOTE_MODEL
 
 REPO = Path(__file__).resolve().parents[1]
 ARCHIVE = REPO / "data" / "dataset"
@@ -43,10 +44,10 @@ REAL_ROUND_AMOUNTS = 7 / 13  # whole thousands
 ROLE_UP, ROLE_LOW = "Nuovo Garante/nuovo Datore Di Pegno", "Nuovo Garante/nuovo Datore di Pegno"
 JOINT_ROLES = ("Cointestazione", "Cointestato")
 BROKER_TYPE = "BPI Mutui / Med. Creditizi"
-# (code, practice type, long name of the Tipo cell): only BMB's long name is transcribed; BMS's is the recording's
-# (bper_synthetic_db); BMM's was never seen, so its cell has no long name.
+# (code, practice type, long name of the Tipo cell): BMB's long name is transcribed, BMS's is the recording's
+# (bper_synthetic_db) and BMM's the data-entry lead's screen of 27/11/2026 (docs/guida-pef.md 2.2).
 TYPES = {("BMB", "BPI Mutui", "BPI Mutui Origination Bstore"), ("BMB", BROKER_TYPE, "BPI Mutui Origination Bstore"),
-         ("BMS", "BPI Mutui", "BPI Mutui Standard"), ("BMM", BROKER_TYPE, "")}
+         ("BMS", "BPI Mutui", "BPI Mutui Standard"), ("BMM", BROKER_TYPE, "BPI Mutui Mediatori Creditizi")}
 # A credit or guarantee text (description, tooltip, operation) is the seed's own, or copied from the calibration fold
 # only when at least 2 of its practices show it and it holds no name, NDG, amount or date; any other is a generic
 # invention in the seed's style. COPIED_TEXTS records the count-only check (calibration practices showing each text,
@@ -69,9 +70,10 @@ GUARANTEES = {
 }
 # The fund's guarantee, per product that carries it.
 FUND_GUARANTEE = {"M.CONSAP >=80%": "CONSAP DR BIS", "M.F. PF FONDO": "GAR. FONDO P.C."}
-HEADER = re.compile(r"- Numero proposta DESK: (\d{7})\n- Valore immobile presunto: ([\d.]+,\d\d)\n"
-                    r"- Dettaglio importi mutuo:\n {7}IMPORTO RICHIESTO : ([\d.]+,\d\d) €\n")
-PARTIAL_HEADER = re.compile(r"- Dettaglio importi mutuo:\n {7}IMPORTO RICHIESTO : ([\d.]+,\d\d) €\n")
+# The BStore template of the request note: a practice with a B evidence opens with it, the others never
+# (test_bper_typologies). The calibration counted 7 of 11 notes with four header lines and 1 with the amount lines only:
+# transcriptions cut by the note box; the whole notes of the archive carry all ten lines whenever the practice is BStore.
+HEADER = NOTE_MODEL
 MONTHS_DUE = re.compile(r"(\d{3}) mesi")
 
 
@@ -402,12 +404,13 @@ def test_the_guarantee_operation_follows_the_state(profiles: list[dict]) -> None
 
 @pytest.mark.parametrize("field", ["tooltip_descrizione_m_consap", "tooltip_descrizione_consap_dr_bis"])
 def test_each_public_guarantee_tooltip_is_reachable_in_at_least_two_practices(profiles: list[dict], field: str) -> None:
-    # The truth reads tooltips from the first credit line and the first two guarantees (capture states 6-8).
-    assert sum(any(r["tooltipField"] == field for r in (*p["fidi"][:1], *p["guarantees"][:2])) for p in profiles) >= 2
+    # The truth reads the first credit line's tooltip (capture state 6) and the CONSAP DR BIS and IPOTECA guarantee
+    # tooltips in any row (states 7 and 8, docs/guida-pef.md 2.7).
+    assert sum(any(r["tooltipField"] == field for r in (*p["fidi"][:1], *p["guarantees"])) for p in profiles) >= 2
 
 
 def test_the_mortgage_tooltip_is_reachable_in_every_practice(profiles: list[dict]) -> None:
-    assert [p["key"] for p in profiles if not any(g["tooltipField"] == "tooltip_descrizione_ipoteca" for g in p["guarantees"][:2])] == []
+    assert [p["key"] for p in profiles if not any(g["tooltipField"] == "tooltip_descrizione_ipoteca" for g in p["guarantees"])] == []
 
 
 # ============================================================
@@ -537,23 +540,9 @@ def test_written_notes_span_the_real_range_of_lengths(profiles: list[dict]) -> N
     assert min(lengths) <= 400 and max(lengths) >= 2500
 
 
-# 7 of 11 real notes carry the four header lines, 1 only the amount lines, 3 none.
-def test_most_written_notes_open_with_the_desk_header(profiles: list[dict]) -> None:
-    written = _written(profiles)
-    assert 0.5 <= _share(sum(bool(HEADER.match(p["notes"])) for p in written), len(written)) <= 0.75
-
-
-def test_some_written_notes_open_with_the_amount_lines_only(profiles: list[dict]) -> None:
-    assert sum(bool(PARTIAL_HEADER.match(p["notes"])) for p in _written(profiles)) >= 2
-
-
-def test_some_written_notes_have_no_header(profiles: list[dict]) -> None:
-    assert sum(not (HEADER.match(p["notes"]) or PARTIAL_HEADER.match(p["notes"])) for p in _written(profiles)) >= 5
-
-
 def test_the_header_quotes_the_requested_amount(profiles: list[dict]) -> None:
     def quoted(p: dict) -> str | None:
-        match = HEADER.match(p["notes"]) or PARTIAL_HEADER.match(p["notes"])
+        match = HEADER.match(p["notes"])
         return match and match[match.lastindex]
 
     assert [p["key"] for p in profiles if p["notes"] and quoted(p) not in (None, _money(_cents(p["creditTotal"]), decimals=True))] == []

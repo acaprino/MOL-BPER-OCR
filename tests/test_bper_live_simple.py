@@ -86,10 +86,18 @@ def test_note_lines_read_on_different_scrolled_frames_add_up(tmp_path) -> None:
     assert note["lines"] == "3/3"
 
 
-def test_each_practice_shows_the_tipo_tooltip_and_the_note_to_its_end() -> None:
+def test_each_practice_shows_the_tipo_tooltip() -> None:
     steps = [(s["do"], s.get("target") or s.get("to")) for s in live_simple.walk(["k"])["steps"]]
 
-    assert ("hover", "tipo") in steps and steps[-2:] == [("tab", "note"), ("scroll-page", None)]
+    assert ("hover", "tipo") in steps
+
+
+def test_each_practice_expands_the_note_before_the_first_ocr_dwell() -> None:
+    assert live_simple.walk(["k"])["steps"][-3:] == [
+        {"do": "tab", "to": "note", "dwell_ms": 0},
+        {"do": "expand-note"},
+        {"do": "scroll-page"},
+    ]
 
 
 def test_percentages_are_per_practice_and_overall() -> None:

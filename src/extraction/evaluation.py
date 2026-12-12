@@ -1,10 +1,11 @@
 """Ground truth loading, accuracy evaluation, debug reporting, and cost summary."""
 import csv
 import os
-from typing import Dict, Any, List
+from typing import Dict, Any, Iterable, List, Optional, Tuple
 import pandas as pd
 from openpyxl import load_workbook
 from extraction.fields import FIELD_KEYS, CSV_TO_SCHEMA
+from training.dataset import SCORED_OUTCOMES
 from extraction.normalization import (
     classify_field,
     dataset_mismatch_guard,
@@ -106,15 +107,34 @@ def load_practice_truth(workbook_path: str, practice: str) -> Dict[str, Dict[str
         workbook.close()
 
 
-def load_dataset_truth(valori_path: str, practice: str) -> Dict[str, Dict[str, Any]]:
-    """Truth of one practice from the clean archive's valori.csv, keyed by screenshot file stem (ADR 0032)."""
-    gt: Dict[str, Dict[str, Any]] = {}
+class GroundTruth(Dict[str, Dict[str, Any]]):
+    """Scored truth by screen and field, with the archive values that cannot be measured set aside.
+
+    `unscored` maps screen -> field -> outcome for the rows whose Esito is not a scored outcome (PARZIALE,
+    DERIVATO, NON LEGGIBILE): they stay out of every score and are only counted (ADR 0054).
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.unscored: Dict[str, Dict[str, str]] = {}
+
+
+def load_dataset_truth(valori_path: str, practice: str) -> GroundTruth:
+    """Truth of one practice from the clean archive's valori.csv, keyed by screenshot file stem (ADR 0032).
+
+    Only the rows with a scored outcome become truth; the others go to `unscored` (ADR 0054).
+    """
+    gt = GroundTruth()
     with open(valori_path, encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle, delimiter=";"):
             owner, screen = row["Schermata"].split("/", 1)
             if owner == practice and row["Campo"].strip():
-                gt.setdefault(screen, {})[row["Campo"].strip()] = row["Valore"].strip()
-    if not gt:
+                outcome = row["Esito"].strip()
+                if outcome in SCORED_OUTCOMES:
+                    gt.setdefault(screen, {})[row["Campo"].strip()] = row["Valore"].strip()
+                else:
+                    gt.unscored.setdefault(screen, {})[row["Campo"].strip()] = outcome
+    if not gt and not gt.unscored:
         raise ValueError(f"No values for practice {practice} in {valori_path}")
     return gt
 
@@ -137,17 +157,44 @@ def resolve_ground_truth(input_dir: str) -> Dict[str, Dict[str, Any]]:
 # ============================================================
 # Evaluation
 # ============================================================
-def eval_outputs(outputs: Dict[str, Dict[str, Any]], gt: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+def _attempted_truth(
+    gt: Dict[str, Dict[str, Any]], attempted: Optional[Iterable[str]],
+) -> List[Tuple[str, Dict[str, Any]]]:
+    """The truth screens the run tried to extract: all of them, or only those in `attempted`."""
+    if attempted is None:
+        return list(gt.items())
+    tried = set(attempted)
+    return [(scr, kv) for scr, kv in gt.items() if scr in tried]
+
+
+def _not_measurable(gt: Dict[str, Dict[str, Any]], attempted: Optional[Iterable[str]]) -> int:
+    """How many mapped archive values were left out of the score for their outcome (ADR 0054)."""
+    unscored = gt.unscored if isinstance(gt, GroundTruth) else {}
+    tried = None if attempted is None else set(attempted)
+    return sum(1 for scr, fields in unscored.items() if tried is None or scr in tried
+               for key in fields if CSV_TO_SCHEMA.get(str(key).strip()))
+
+
+def eval_outputs(
+    outputs: Dict[str, Dict[str, Any]],
+    gt: Dict[str, Dict[str, Any]],
+    attempted: Optional[Iterable[str]] = None,
+) -> Dict[str, Any]:
+    """Score the outputs against the truth of the attempted screens (every truth screen when None).
+
+    An attempted truth screen with no output counts every field as missing; a truth
+    screen that was never submitted stays out of the score.
+    """
     total_raw = correct_raw = 0
     total_filt = correct_filt = 0
     per_field_filt: Dict[str, List[int]] = {}
+    failed_screens: List[str] = []
 
-    for scr, kv in gt.items():
+    for scr, kv in _attempted_truth(gt, attempted):
         pred = outputs.get(scr)
         if not pred:
-            continue
-
-        mismatch = dataset_mismatch_guard(kv, pred)
+            failed_screens.append(scr)
+        mismatch = dataset_mismatch_guard(kv, pred) if pred else False
 
         for csv_key, gt_val in kv.items():
             csv_key_norm = str(csv_key).strip()
@@ -155,9 +202,12 @@ def eval_outputs(outputs: Dict[str, Dict[str, Any]], gt: Dict[str, Dict[str, Any
             if not schema_key:
                 continue
 
-            pred_val = (pred.get("fields", {}).get(schema_key) or {}).get("value")
-            status, _ = classify_field(gt_val, pred_val, field_key=schema_key)
-            ok = status in ("OK", "OK_NULL")
+            if pred:
+                pred_val = (pred.get("fields", {}).get(schema_key) or {}).get("value")
+                status, _ = classify_field(gt_val, pred_val, field_key=schema_key)
+                ok = status in ("OK", "OK_NULL")
+            else:
+                ok = False
 
             total_raw += 1
             correct_raw += int(ok)
@@ -172,8 +222,13 @@ def eval_outputs(outputs: Dict[str, Dict[str, Any]], gt: Dict[str, Dict[str, Any
     acc_raw = (correct_raw / total_raw) if total_raw else 0.0
     acc_filt = (correct_filt / total_filt) if total_filt else 0.0
 
+    not_measurable = _not_measurable(gt, attempted)
+
     print(f"\nOVERALL (RAW):      {correct_raw}/{total_raw} = {acc_raw:.2%}")
-    print(f"OVERALL (FILTERED): {correct_filt}/{total_filt} = {acc_filt:.2%}\n")
+    print(f"OVERALL (FILTERED): {correct_filt}/{total_filt} = {acc_filt:.2%}")
+    print(f"Screens without output: {len(failed_screens)}"
+          + (f" ({', '.join(failed_screens)})" if failed_screens else ""))
+    print(f"Not measurable (outcome not scored): {not_measurable}\n")
 
     print("Per-field (FILTERED):")
     for k, (c, t) in sorted(per_field_filt.items()):
@@ -183,21 +238,37 @@ def eval_outputs(outputs: Dict[str, Dict[str, Any]], gt: Dict[str, Dict[str, Any
         "acc_raw": acc_raw,
         "acc_filt": acc_filt,
         "per_field_filt": per_field_filt,
+        "screens_failed": len(failed_screens),
+        "not_measurable": not_measurable,
     }
 
 # ============================================================
 # Debug report
 # ============================================================
+def _missing_output_rows(screen: str, gt_kv: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Debug rows of a truth screen the batch produced nothing for."""
+    rows: List[Dict[str, Any]] = []
+    for gt_key, gt_val in gt_kv.items():
+        gt_key_norm = str(gt_key).strip()
+        source_key = CSV_TO_SCHEMA.get(gt_key_norm)
+        if source_key:
+            rows.append({"screen": screen, "field": source_key, "gt_key": gt_key_norm, "gt_value": gt_val,
+                         "status": "MISSING_OUTPUT", "reason": "Nessun output per la schermata."})
+    return rows
+
+
 def build_debug_report(
     outputs: Dict[str, Dict[str, Any]],
     gt: Dict[str, Dict[str, Any]],
     out_csv_path: str,
+    attempted: Optional[Iterable[str]] = None,
 ) -> None:
-    """Debug report with per-(screen, GT-key) rows."""
+    """Debug report with per-(screen, GT-key) rows for the attempted screens (every truth screen when None)."""
     rows: List[Dict[str, Any]] = []
-    for scr, gt_kv in gt.items():
+    for scr, gt_kv in _attempted_truth(gt, attempted):
         pred = outputs.get(scr)
         if not pred:
+            rows.extend(_missing_output_rows(scr, gt_kv))
             continue
 
         mismatch = dataset_mismatch_guard(gt_kv, pred)
@@ -324,13 +395,17 @@ class Evaluator:
     def __init__(self, gt: Dict[str, Dict[str, Any]]) -> None:
         self._gt = gt
 
-    def eval(self, outputs: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    def eval(
+        self, outputs: Dict[str, Dict[str, Any]], attempted: Optional[Iterable[str]] = None,
+    ) -> Dict[str, Any]:
         """Run accuracy evaluation against ground truth."""
-        return eval_outputs(outputs, self._gt)
+        return eval_outputs(outputs, self._gt, attempted)
 
-    def build_debug_report(self, outputs: Dict[str, Dict[str, Any]], out_csv_path: str) -> None:
+    def build_debug_report(
+        self, outputs: Dict[str, Dict[str, Any]], out_csv_path: str, attempted: Optional[Iterable[str]] = None,
+    ) -> None:
         """Write per-(screen, field) debug CSV."""
-        build_debug_report(outputs, self._gt, out_csv_path)
+        build_debug_report(outputs, self._gt, out_csv_path, attempted)
 
     @staticmethod
     def print_cost_summary(outputs: Dict[str, Dict[str, Any]]) -> None:

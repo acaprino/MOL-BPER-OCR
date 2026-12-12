@@ -17,9 +17,12 @@ SCHEMA = Path(__file__).with_name("bper_synthetic_schema.sql")
 APPLICATION_ID = 1112556883
 # 2 added the Scheda Privati tables and the practice role; 3 the practice types, operator offices and income
 # kinds; 4 the product table in place of the practice types; 5 the shorter branch names; 6 account numbers with
-# real-looking tails. Any schema or seed change bumps it, so an older file is refused (or, the default one, set
-# aside and rebuilt).
-SCHEMA_VERSION = 6
+# real-looking tails; 7 the autonomous contract and one payment for the self-employed; 8 the outgoing rows of the
+# Scheda; 9 the broker practices in place of the invented personal loans, a product code shared by two practice
+# types and one practice per real typology; 10 the request-note template of the BStore practices only; 11 the real
+# credit descriptions, guarantee and subject roles; 12 a practice In Attesa. Any schema or seed change bumps it, so an older file is refused (or, the
+# default one, set aside and rebuilt).
+SCHEMA_VERSION = 12
 ROLE = "sintetica"
 OFFICE_CODE = "09001"
 # Invented names, none of the archive's: as on the real pages, "<code> - <name>" has at most 19 characters, the
@@ -36,29 +39,30 @@ BRANCHES = (
 )
 # id, name, office. The list shows an operator's id as the practice's Assegnata code, with the office it
 # names as tooltip; a recording shows 901500 = BPI MUTUI, the other offices are stand-ins. Practice i goes to
-# OPERATORS[i % 6] and is a personal loan when i % 8 == 7, so personal loans reach only the odd entries: those
-# are retail offices (PRIVATI), working mortgages too, and the even ones are mortgage offices (MUTUI).
+# OPERATORS[i % 6] and comes through a credit broker when i % 8 == 7, so broker practices reach only the odd entries.
 OPERATORS = (
     ("901500", "Nora Bellariva", "BPI MUTUI"), ("903012", "Irene Vallescura", "BPI PRIVATI"),
     ("903024", "Stefano Montelago", "BPI MUTUI NORD"), ("903036", "Laura Costaferma", "BPI PRIVATI NORD"),
     ("903048", "Davide Roccaluce", "BPI MUTUI SUD"), ("903060", "Marta Fonteluna", "BPI PRIVATI SUD"),
 )
 # Products: the short code of the list's Tipo cell, the practice type of the detail header, whether it is the
-# product of an Origination BSTORE practice (evidence B; None: either) and the long name of the cell's tooltip.
-# From the archive's authored pairs (training and control practices only, ADR 0027): every practice with the B
-# evidence shows BMB, "BPI Mutui Origination Bstore"; BMS goes only with "BPI Mutui", and BMS, "BPI Mutui
-# Standard" is the pair a recording shows (without the B evidence the archive shows BMB as well: ambiguous).
-# The personal-loan type, BPS (initials of its name, as BMS is) and its name are stand-ins.
+# product of an Origination BSTORE practice (an evidence code starting with B) and the long name of the cell's
+# tooltip. From the archive (training and control practices only, ADR 0027) and the data-entry lead's screens of
+# 27/11/2026 (docs/guida-pef.md 2.2): a practice whose evidence starts with B (B, B V, BC, BM) shows BMB, also when
+# it came through a broker (BM, header "BPI Mutui / Med. Creditizi"); without it a practice shows BMS, or BMM when it
+# came through a broker. No other type has ever been seen.
+BROKER = "BPI Mutui / Med. Creditizi"
 PRODUCTS = (
     ("BMB", "BPI Mutui", True, "BPI Mutui Origination Bstore"),
     ("BMS", "BPI Mutui", False, "BPI Mutui Standard"),
-    ("BPS", "BPI Privati", None, "BPI Privati Standard"),
+    ("BMB", BROKER, True, "BPI Mutui Origination Bstore"),
+    ("BMM", BROKER, False, "BPI Mutui Mediatori Creditizi"),
 )
 
 
 def product_for(practice_type: str, evidence: str) -> tuple[str, str] | None:
     """(code, long name) of the product a practice of this type and evidence shows, or None."""
-    bstore = "B" in evidence.split()
+    bstore = any(code.startswith("B") for code in evidence.split())
     return next(((code, name) for code, kind, origination, name in PRODUCTS
                  if kind == practice_type and origination in (None, bstore)), None)
 SURNAMES = (
@@ -92,25 +96,52 @@ class Scenario(NamedTuple):
     memo: str
 
 
+# The credit descriptions of the first line: the archive's most common one (10 training and control practices) for a
+# purchase or a refinancing, and generated-set-02's invented non-fondiario one for a loan on a home already owned (the
+# archive's M.I.PF NO FOND is in one practice only, so it is not copied). The tooltips are invented, as there.
+FONDIARIO, FONDIARIO_TOOLTIP = "M.FOND.PRIVATI", "310910 - MUTUO FONDIARIO ABITAZIONE"
+IPOTECARIO, IPOTECARIO_TOOLTIP = "M. IPOTECARIO", "310920 - MUTUO IPOTECARIO NON FONDIARIO"
+# Subject roles as Elenco Soggetti writes them (docs/guida-pef.md 2.6): a guarantor, the fund included, is a "Nuovo
+# Garante/nuovo Datore Di Pegno"; joint applicants show as one more row, the joint heading, last.
+GUARANTOR = "Nuovo Garante/nuovo Datore Di Pegno"
+JOINT = "Cointestazione"
+# A personal guarantee as two archive practices name it.
+PERSONAL_GUARANTEE = ("FID LIM INATTO", "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO")
 SCENARIOS = (
-    Scenario("Acquisto prima casa", "M. CASA", "310101 - MUTUO ACQUISTO ABITAZIONE", 90_000, 240_000,
+    Scenario("Acquisto prima casa", FONDIARIO, FONDIARIO_TOOLTIP, 90_000, 240_000,
              (20, 25, 30), "Preliminare sottoscritto, caparra già versata con mezzi propri."),
-    Scenario("Surroga", "M. SURROGA", "310202 - MUTUO PER PORTABILITÀ", 65_000, 210_000,
+    Scenario("Surroga", FONDIARIO, FONDIARIO_TOOLTIP, 65_000, 210_000,
              (10, 15, 20), "Portabilità del debito residuo. Acquisito il conteggio della banca originaria."),
-    Scenario("Ristrutturazione", "M. RISTR.", "310303 - MUTUO RISTRUTTURAZIONE", 45_000, 145_000,
+    Scenario("Ristrutturazione", IPOTECARIO, IPOTECARIO_TOOLTIP, 45_000, 145_000,
              (10, 15, 20), "Lavori su immobile di proprietà. Preventivo di impresa allegato, erogazione per SAL."),
-    Scenario("Acquisto seconda casa", "M. II CASA", "310404 - MUTUO SECONDA ABITAZIONE", 85_000, 260_000,
+    Scenario("Acquisto seconda casa", FONDIARIO, FONDIARIO_TOOLTIP, 85_000, 260_000,
              (15, 20, 25), "Acquisto seconda abitazione. Disponibilità liquide a copertura di anticipo e spese."),
     Scenario("Prima casa con garanzia pubblica", CONS_PRODUCT, "340176 - MUTUO FOND PRIV CONSAP >=80%",
              92_000, 215_000, (25, 30), "Richiesta di accesso al Fondo prima casa, acquisita attestazione ISEE."),
-    Scenario("Acquisto con lavori", "M. ACQ. RISTR.", "310606 - ACQUISTO E RISTRUTTURAZIONE", 120_000,
+    Scenario("Acquisto con lavori", FONDIARIO, FONDIARIO_TOOLTIP, 120_000,
              270_000, (20, 25), "Presentata proposta di acquisto con capitolato per il recupero dell'unità."),
-    Scenario("Liquidità ipotecaria", "M. LIQUID.", "310707 - FINANZIAMENTO IPOTECARIO PER LIQUIDITÀ",
+    Scenario("Liquidità ipotecaria", IPOTECARIO, IPOTECARIO_TOOLTIP,
              40_000, 120_000, (10, 15), "Liquidità per esigenze familiari su immobile già di proprietà."),
-    Scenario("Riqualificazione energetica", "P. ENERGIA", "310808 - PRESTITO EFFICIENTAMENTO ABITAZIONE",
-             12_000, 38_000, (5, 7, 10), "Sostituzione degli infissi e della pompa di calore. Allegati i preventivi."),
+    # The broker channel (BMM, or BMB with the BM evidence), with the most common real credit description.
+    Scenario("Mutuo tramite mediatore", FONDIARIO, FONDIARIO_TOOLTIP, 80_000, 230_000,
+             (20, 25, 30), "Richiesta presentata dal mediatore creditizio convenzionato, mandato di mediazione acquisito."),
 )
+BROKER_SCENARIO = SCENARIOS[-1]
 STAGES = (("LAV", "VEP"), ("LAV", "IST"), ("LAV", "PRO"), ("SOSP", "IST"), ("LAV", "DEL"))
+# One practice per typology seen in the real application (tests/test_bper_typologies.py names the archive practices
+# that show each): key, practice type, evidence, state, phase. The code and long name follow from product_for.
+TYPOLOGIES = (
+    ("tip-01", "BPI Mutui", "B", "LAV", "VEP"), ("tip-02", "BPI Mutui", "B", "LAV", "DEL"),
+    ("tip-03", "BPI Mutui", "B", "APP", ""), ("tip-04", "BPI Mutui", "B", "ABB", "IST"),
+    ("tip-05", "BPI Mutui", "B V", "APP", ""), ("tip-06", "BPI Mutui", "B V", "ABB", "IST"),
+    ("tip-07", "BPI Mutui", "BC", "APP", ""), ("tip-08", "BPI Mutui", "BC", "ABB", "IST"),
+    ("tip-09", BROKER, "BM", "ABB", "IST"), ("tip-10", BROKER, "", "APP", ""), ("tip-11", BROKER, "", "ABB", "IST"),
+    ("tip-12", "BPI Mutui", "", "LAV", "PRO"), ("tip-13", "BPI Mutui", "", "APP", ""),
+    # In Attesa, seen in 7 recordings but in no archive row (docs/guida-pef.md 2.3).
+    # shortcut: phase Istruttoria assumed, the recordings do not show it; replace when a frame shows an ATT row's phase
+    ("tip-14", "BPI Mutui", "B", "ATT", "IST"),
+)
+SEED_PRACTICES = 64
 EMPLOYMENTS = (
     "rapporto di lavoro a tempo indeterminato nel settore metalmeccanico",
     "attività professionale in proprio con due dichiarazioni dei redditi acquisite",
@@ -126,7 +157,9 @@ EMPLOYMENTS = (
 # only dossiers whose main loan ends by the applicant's 74th year at 62 qualify (a term of at most 12 years);
 # none is named by the README, the tests or the capture examples, and each income stays a plausible pension.
 PENSION = len(EMPLOYMENTS) - 1
-PENSIONERS = frozenset({"sim-008", "sim-015", "sim-018", "sim-019", "sim-032", "sim-040", "sim-056"})
+# sim-008, 032, 040 and 056 were short personal loans until seed 9; the broker mortgages in their place run 20 years
+# or more, so sim-023, 031, 034 and 050 (10-year terms) took their place.
+PENSIONERS = frozenset({"sim-015", "sim-018", "sim-019", "sim-023", "sim-031", "sim-034", "sim-050"})
 
 # ============================================================
 # Scheda Privati. One real page is known (site/scheda/reference.json): it fixes the display formats and
@@ -134,8 +167,25 @@ PENSIONERS = frozenset({"sim-008", "sim-015", "sim-018", "sim-019", "sim-032", "
 # hand (NDG 0, NON CENSITO), an empty employer box and N/D ratings. The other professions, the fixed-term
 # contract, registered employers with a rating and the housing labels are plausible stand-ins.
 # ============================================================
-# The day the pages are seen from: "(N giorni fa)" counts from it.
+# The day the pages are seen from: the relative suffix of the validation stamp counts from it.
 SCHEDA_TODAY = date(2026, 11, 23)
+
+
+def validation_age(days: int) -> str:
+    """The relative suffix of a validation stamp, as moment.js writes it in Italian: days below 7, then weeks
+    up to 4, then months."""
+    # shortcut: counts calendar days from SCHEDA_TODAY while the real page counts elapsed time, and has no hours or years; extend when a recording shows a stamp under a day or over ten months
+    if days < 1:
+        raise ValueError(f"a validation stamp under a day old is not modelled: {days}")
+    if days < 7:
+        return "un giorno fa" if days == 1 else f"{days} giorni fa"
+    weeks = round(days / 7)
+    if weeks <= 4:
+        return "una settimana fa" if weeks == 1 else f"{weeks} settimane fa"
+    months = round(days / 30.44)
+    if months >= 11:
+        raise ValueError(f"a validation stamp from eleven months or more ago is not modelled: {days}")
+    return "un mese fa" if months == 1 else f"{months} mesi fa"
 BANK = "05387 BPER Banca"
 EMPTY_MONTH = "--------- ----"
 MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto",
@@ -144,19 +194,20 @@ MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio"
 # income entry of any kind; a further kind needs only its row.
 INCOME_KINDS = (("DIPENDENTE", "Lavoro dipendente"), ("AUTONOMO", "Lavoro autonomo"), ("PENSIONE", "Pensione"))
 # Per EMPLOYMENTS entry, in its order: income kind, profession, payments per year, employer kind (None: the
-# employer box stays empty).
+# employer box stays empty, with no NON CENSITO mark: that needs a named employer).
+# shortcut: every self-employed trade has one payment, as the sole owners in the recordings show; revisit when a business-partner trade enters JOBS (a recorded partner shows 12).
 JOBS = (
     ("DIPENDENTE", "OPERAIO IMPRESE PRIVATE (INDUSTRIA)", (13, 14), "industria"),
-    ("AUTONOMO", "LIBERO PROFESSIONISTA", (12,), None),
+    ("AUTONOMO", "LIBERO PROFESSIONISTA", (1,), None),
     ("DIPENDENTE", "IMPIEGATO PUBBLICA AMMINISTRAZIONE", (13,), "comune"),
-    ("AUTONOMO", "ARTIGIANO", (12,), None),
+    ("AUTONOMO", "ARTIGIANO", (1,), None),
     ("DIPENDENTE", "IMPIEGATO IMPRESE PRIVATE (SERVIZI)", (14, 13), "logistica"),
     ("DIPENDENTE", "IMPIEGATO PUBBLICA AMMINISTRAZIONE", (13,), "sanita"),
-    ("AUTONOMO", "COMMERCIANTE", (12,), None),
+    ("AUTONOMO", "COMMERCIANTE", (1,), None),
     ("DIPENDENTE", "IMPIEGATO IMPRESE PRIVATE (SERVIZI)", (13, 14), "informatica"),
     # Assumption: no screenshot shows a pensioner's page. It is taken to fill the same box: the pension
     # category as profession, DAL the start of the pension, the 13 INPS instalments and the annual pension as
-    # net pay, no contract and no employer (empty box, NON CENSITO).
+    # net pay, no contract and no employer (empty box).
     ("PENSIONE", "PENSIONATO", (13,), None),
 )
 # The document a note's update paragraph cites, per kind of income.
@@ -196,7 +247,7 @@ PURPOSES = {
     "Prima casa con garanzia pubblica": "l'acquisto della prima casa con garanzia del Fondo",
     "Acquisto con lavori": "l'acquisto e la ristrutturazione dell'immobile",
     "Liquidità ipotecaria": "esigenze di liquidità con ipoteca sull'abitazione",
-    "Riqualificazione energetica": "l'efficientamento energetico dell'abitazione",
+    "Mutuo tramite mediatore": "l'acquisto dell'abitazione",
 }
 RENTERS = ("Acquisto prima casa", "Prima casa con garanzia pubblica", "Acquisto con lavori")
 
@@ -234,6 +285,32 @@ def _money(cents: int, *, decimals: bool = False) -> str:
     whole, fraction = divmod(cents, 100)
     value = f"{whole:,}".replace(",", ".")
     return f"{value},{fraction:02d}" if decimals or fraction else value
+
+
+def bstore_template(*, fics: str, proposal: str, appraisal: str, property_cents: int, home: str,
+                    requested_cents: int, property_code: str) -> str:
+    """The lines the BStore writes at the top of a practice's request note, as every BStore practice of the archive
+    shows them (training and control, docs/guida-pef.md 4.5): ten labels in this order. A practice that did not come
+    through the BStore (BMS, BMM) has none of them. appraisal: "N.D." or an amount; home: PRIMA or SECONDA."""
+    requested = f"{_money(requested_cents, decimals=True)} €"
+    return (
+        f"- Numero Finanziamento FICS: {fics}\n"
+        f"- Numero proposta DESK: {proposal}\n"
+        f"- Importo perizia: {appraisal}\n"
+        f"- Valore immobile presunto: {_money(property_cents, decimals=True)}\n"
+        "- Immobile da ipotecare è ad uso abitativo: Si\n"
+        "- Dettaglio importi mutuo:\n"
+        f"       IMPORTO INSERIMENTO PRE-VENDITA: {requested}\n"
+        f"       IMPORTO PER {home} CASA : {requested}\n"
+        f"       IMPORTO RICHIESTO : {requested}\n"
+        f"- Codice immobile: {property_code};\n"
+    )
+
+
+def _thousand_cents(euro: int) -> int:
+    """The cents of an amount in euro rounded to the nearest thousand: the USCITE CONTINUATIVE rows show whole
+    thousands."""
+    return (euro + 500) // 1000 * 100_000
 
 
 def _date(iso_date: str) -> str:
@@ -286,17 +363,24 @@ def _seed(con: sqlite3.Connection) -> None:
     con.executemany("INSERT INTO employer VALUES (?, ?, ?, ?, ?)",
                     [(n, name, ndg, rating, score) for n, (_, name, ndg, rating, score) in enumerate(EMPLOYERS, 1)])
     con.execute("INSERT INTO subject VALUES (?, ?)", (FUND_NDG, FUND_NAME))
-    for index in range(64):
+    for index in range(SEED_PRACTICES):
         _seed_case(con, index)
+    for n, typology in enumerate(TYPOLOGIES):
+        _seed_case(con, SEED_PRACTICES + n, typology)
     con.commit()
 
 
-def _seed_case(con: sqlite3.Connection, i: int) -> None:
+def _seed_case(con: sqlite3.Connection, i: int, typology: tuple[str, str, str, str, str] | None = None) -> None:
+    """Practice i of the seed; a typology (key, practice type, evidence, state, phase) fixes what its list row and
+    header show, and a broker typology takes the broker scenario."""
     rng = Random(20261122 + i)
     demo = i == 0
-    key = "demo" if demo else f"sim-{i + 1:03}"
+    key = typology[0] if typology else "demo" if demo else f"sim-{i + 1:03}"
     number = str(99000001 + i)
-    scenario = SCENARIOS[i % len(SCENARIOS)]
+    if typology:
+        scenario = BROKER_SCENARIO if typology[1] == BROKER else SCENARIOS[i % (len(SCENARIOS) - 1)]
+    else:
+        scenario = SCENARIOS[i % len(SCENARIOS)]
     branch, _, city = BRANCHES[0 if demo else 1 + (i - 1) % (len(BRANCHES) - 1)]
     operator_id = OPERATORS[i % len(OPERATORS)][0]
     created = date(2026, 11, 12) if demo else date(2025, 9, 1) + timedelta(days=rng.randrange(428))
@@ -307,18 +391,23 @@ def _seed_case(con: sqlite3.Connection, i: int) -> None:
         assigned += timedelta(days=7 - assigned.weekday())
     state, phase = ("LAV", "IST") if demo else STAGES[i % len(STAGES)]
     evidence = "" if i % 7 == 6 else "B"
+    if scenario is BROKER_SCENARIO:
+        # Half of the broker practices came through Bstore (BM), half straight to the branch (BMM).
+        evidence = "BM" if i % 16 == 15 else ""
+    if typology:
+        _, _, evidence, state, phase = typology
     primary = "90000001" if demo else (f"09{i:06}" if i % 13 == 0 else str(91000000 + i * 10))
     name = "ALBA MARTINA" if demo else _name(i)
     members = [(primary, name, "Richiedente")]
     if demo:
-        members.append(("90000002", "ALBA LUCA", "Garante"))
+        members.append(("90000002", "ALBA LUCA", GUARANTOR))
     else:
-        if i % 3 != 1:
-            members.append((str(92000001 + 10 * i), _name(140 + i), "Cointestatario"))
         if scenario.product == CONS_PRODUCT:
-            members.append((FUND_NDG, FUND_NAME, "Nuovo Garante/nuovo Datore Di Pegno"))
-        if i % 4 == 0 and scenario.product != "P. ENERGIA":
-            members.append((str(93000001 + 10 * i), _name(290 + i), "Garante"))
+            members.append((FUND_NDG, FUND_NAME, GUARANTOR))
+        if i % 4 == 0:
+            members.append((str(93000001 + 10 * i), _name(290 + i), GUARANTOR))
+        if i % 3 != 1:
+            members.append((str(92000001 + 10 * i), f"{name} {_name(140 + i)}", JOINT))
 
     years = 20 if demo else rng.choice(scenario.years)
     due_year = created.year + years
@@ -326,15 +415,13 @@ def _seed_case(con: sqlite3.Connection, i: int) -> None:
     principal = rng.randrange(scenario.min_euro // 1000, scenario.max_euro // 1000 + 1) * 100_000
     if demo:
         principal = 12_000_000
-    elif scenario.product == "M. SURROGA":
+    elif scenario.label == "Surroga":
         principal += rng.randrange(1, 100_000)  # The payoff statement includes accrued cents.
-    ancillary = rng.randrange(45, 116) * 10_000 if scenario.product == "M. ACQ. RISTR." else 0
+    ancillary = rng.randrange(45, 116) * 10_000 if scenario.label == "Acquisto con lavori" else 0
     ltv = 88 if scenario.product == CONS_PRODUCT else rng.randrange(55, 79)
     appraisal = ((principal + ancillary) * 100 // ltv + 99_999) // 100_000 * 100_000
     if demo:
         appraisal = 18_000_000
-    elif scenario.product == "P. ENERGIA":
-        appraisal = rng.randrange(140, 310) * 100_000
     note = f"{scenario.memo} Immobile nel comune di {city}."
     if ancillary:
         note += " Prevista una linea separata per le spese tecniche di avvio cantiere."
@@ -354,7 +441,7 @@ def _seed_case(con: sqlite3.Connection, i: int) -> None:
     # This is fixture generation, not an affordability assessment.
     monthly_band = (principal // (years * 12 * 100) + ancillary // (5 * 12 * 100)) * 4 + 3 * other_installment
     net_income = max(1_550, monthly_band // 50 * 50) + rng.randrange(2, 16) * 50
-    joint = any(role == "Cointestatario" for _, _, role in members)
+    joint = any(role == JOINT for _, _, role in members)
     if joint:
         net_income = max(2_750, net_income)
     note += f"\nRichiedente di {age} anni, {EMPLOYMENTS[job]}. "
@@ -363,7 +450,7 @@ def _seed_case(con: sqlite3.Connection, i: int) -> None:
     note += f"Piano di rimborso della linea principale in {years} anni. "
     note += (f"Altra rata in corso di {other_installment},00 € mensili."
              if other_installment else "Non risultano altre rate in corso.")
-    practice_type = "BPI Privati" if scenario.product == "P. ENERGIA" else "BPI Mutui"
+    practice_type = BROKER if scenario is BROKER_SCENARIO else "BPI Mutui"
     con.execute(
         "INSERT INTO practice VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (key, number, str(9900001 + i), branch, operator_id, scenario.label, practice_type,
@@ -392,12 +479,11 @@ def _seed_case(con: sqlite3.Connection, i: int) -> None:
         if ndg == FUND_NDG:
             guarantees.append((ndg, "CONSAP DR BIS", principal * 80 // 100,
                                "457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS", FUND_KEY))
-        elif role == "Garante":
-            guarantees.append((ndg, "GAR. PERS.", principal // 5,
-                               "901-GARANZIA PERSONALE DI PROVA" if demo else "901-FIDEIUSSIONE PERSONALE SPECIFICA", None))
-    if scenario.product != "P. ENERGIA":
-        mortgage = (None, "IPOTECA I GR.", principal * 150 // 100, "55-IPOTECA DI PRIMO GRADO", MORTGAGE_KEY)
-        guarantees.insert(min(1, len(guarantees)), mortgage)
+        elif role == GUARANTOR:
+            guarantees.append((ndg, PERSONAL_GUARANTEE[0], principal // 5,
+                               "901-GARANZIA PERSONALE DI PROVA" if demo else PERSONAL_GUARANTEE[1], None))
+    mortgage = (None, "IPOTECA I GR.", principal * 150 // 100, "55-IPOTECA DI PRIMO GRADO", MORTGAGE_KEY)
+    guarantees.insert(min(1, len(guarantees)), mortgage)
     for n, (holder, label, amount, tip, field) in enumerate(guarantees, 1):
         con.execute("INSERT INTO guarantee VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (
             key, f"G{n}", "F1", holder, label, amount, "Nuova / In Lavoraz.", tip, field,
@@ -432,6 +518,7 @@ def _seed_scheda(con: sqlite3.Connection, i: int, job: int, *, ndg: str, created
         work = f"Il cliente percepisce {_since(start)} una pensione {pension} erogata dall'INPS."
     elif kind is None:
         sentence, min_years = ACTIVITIES[job]
+        contract = "LAVORATORE AUTONOMO"
         start = now - rng.randrange(min_years * 12 + 1, max(min_years * 12 + 2, now - adult))
         work = sentence.format(year=start // 12, city=city)
     else:
@@ -472,14 +559,14 @@ def _seed_scheda(con: sqlite3.Connection, i: int, job: int, *, ndg: str, created
     renting = scenario.label in RENTERS
     housing_from = max(adult // 12, created.year - rng.randrange(0 if renting else 2, 9 if renting else 16))
     rent = rng.randrange(45, 96) * 10
-    new_customer = scenario.product == "M. SURROGA" or rng.random() < 0.3
+    new_customer = scenario.label == "Surroga" or rng.random() < 0.3
     since = rng.randrange(adult // 12, created.year)
     first = max(assigned, SCHEDA_TODAY - timedelta(days=25))
     validated = rng.choice([day for day in (first + timedelta(days=n) for n in range((SCHEDA_TODAY - first).days - 1))
                             if day.weekday() < 5])
     minute = rng.randrange(8 * 60 + 30, 18 * 60)
 
-    loan = "prestito" if scenario.product == "P. ENERGIA" else "mutuo cointestato" if joint else "mutuo"
+    loan = "mutuo cointestato" if joint else "mutuo"
     request = f"Richiesta di {loan} per {PURPOSES[scenario.label]} di € {_money(principal)}, durata {years} anni"
     request += f", oltre a € {_money(ancillary)} per le spese tecniche." if ancillary else "."
     customer = ("Nuovo cliente della scrivente Filiale, redditi non ancora canalizzati presso la banca."
@@ -514,13 +601,34 @@ def _seed_scheda(con: sqlite3.Connection, i: int, job: int, *, ndg: str, created
     notes = "\n" + "\n\n".join([request, *(optional[n] for n in chosen)]) + "\n"
 
     con.execute(f"INSERT INTO scheda VALUES ({', '.join('?' * 22)})", (
-        ndg, f"{88000001 + i:011d}", income_kind, profession, _iso_month(start), payments, applicant * payments * 100,
+        ndg, f"{88000001 + i:011d}", income_kind, profession, _iso_month(start), payments,
+        # The note quotes the annual income of the self-employed: twelve months of the monthly one.
+        applicant * (12 if income_kind == "AUTONOMO" else payments) * 100,
         contract,
         employer, _iso_month(employer_from), _iso_month(employer_to), "NO" if new_customer else "SI",
         rng.choice(("SI", "NO", "NON SO")), "AFFITTO" if renting else "PROPRIETA'", housing_from,
         others, earners, household * 100, f"{validated.isoformat()} {minute // 60:02d}:{minute % 60:02d}",
         operator_id, branch, notes,
     ))
+
+    # USCITE CONTINUATIVE: a row per fact of the dossier, the rented home and the CRIF instalment of the PEF note,
+    # each shown two times in three (the rows appear in 9 of the about 16 recordings of the page, a lower bound).
+    # AFFITTO comes first, as in a recording (the real order varies).
+    rows = Random(80261122 + i)  # its own stream; always these four draws in this order, facts or not
+    show_rent, show_instalment = rows.random() < 2 / 3, rows.random() < 2 / 3
+    months_left, assignment = rows.randrange(12, 61), rows.random() < 1 / 2
+    outgoings = [("AFFITTO", _thousand_cents(rent * 12), None, None)] if renting and show_rent else []
+    if other_installment and show_instalment:
+        # The PEF note does not name the loan; a salary-backed one (cessione del quinto) exists only for employees
+        # and pensioners.
+        loan = ("CESSIONE DEL QUINTO" if assignment and income_kind in ("DIPENDENTE", "PENSIONE")
+                else "PRESTITO AL CONSUMO")
+        due = _iso_month(_month_index(validated) + months_left)
+        # shortcut: the residual is the instalment times the months left, while a recording (V32) shows about 15% less, the principal; use the remaining principal when a row value becomes an extracted field
+        residual = _thousand_cents(other_installment * months_left)
+        outgoings.append((loan, _thousand_cents(other_installment * 12), due, residual))
+    con.executemany("INSERT INTO scheda_outgoing VALUES (?, ?, ?, ?, ?, ?)",
+                    [(ndg, n, *row) for n, row in enumerate(outgoings, 1)])
 
 
 def _open_readonly(path: Path) -> sqlite3.Connection:
@@ -604,7 +712,7 @@ def synthetic_practices(path: Path | None = None) -> list[dict[str, Any]]:
             SELECT p.*, b.name AS branch_name, o.name AS operator_name, o.office, pr.name AS product_name,
                    s.ndg, s.name
             FROM practice p JOIN branch b ON b.code = p.branch_code
-            JOIN operator o ON o.id = p.operator_id JOIN product pr ON pr.code = p.product
+            JOIN operator o ON o.id = p.operator_id JOIN product pr ON pr.code = p.product AND pr.practice_type = p.practice_type
             JOIN participation m ON m.practice_key = p.key AND m.position = 1
             JOIN subject s ON s.ndg = m.ndg ORDER BY p.number
         """
@@ -623,12 +731,16 @@ def _profile(con: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
         WHERE practice_key=? ORDER BY guarantee_id
     """, (key,)).fetchall()
     total = sum(c["amount_cents"] for c in credits)
-    notes = (
-        f"- Numero proposta DESK: {row['proposal']}\n"
-        f"- Valore immobile presunto: {_money(row['property_cents'], decimals=True)}\n"
-        f"- Dettaglio importi mutuo:\n       IMPORTO RICHIESTO : {_money(total, decimals=True)} €\n"
-        f"{row['name']} — {row['scenario'].upper()}. {row['narrative']}"
-    )
+    notes = f"{row['name']} — {row['scenario'].upper()}. {row['narrative']}"
+    if any(code.startswith("B") for code in row["evidence"].split()):
+        # Invented numbers in the real formats: FICS 3/7 digits, property code 7 digits; the appraisal is still to come
+        # while the practice is in Verifica Preliminare.
+        number = int(row["number"])
+        notes = bstore_template(
+            fics=f"017/{5500000 + number % 100000:07d}", proposal=row["proposal"],
+            appraisal="N.D." if row["phase"] == "VEP" else f"{_money(row['property_cents'], decimals=True)} €",
+            property_cents=row["property_cents"], home="SECONDA" if row["scenario"] == "Acquisto seconda casa" else "PRIMA",
+            requested_cents=total, property_code=f"{4700000 + number % 100000:07d}") + notes
     return {
         "key": key, "ndg": row["ndg"], "name": row["name"], "number": row["number"],
         "scenario": row["scenario"], "branch": row["branch_code"], "branchName": row["branch_name"],
@@ -637,7 +749,9 @@ def _profile(con: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
         "type": row["practice_type"], "typeCode": row["product"], "typeName": row["product_name"],
         "state": row["state"], "phase": row["phase"],
         "date": _date(row["created"]), "created": _date(row["created"]), "assigned": _date(row["assigned"]),
-        "evidence": row["evidence"], "evidenceTooltip": "Origination BSTORE" if row["evidence"] == "B" else "",
+        "evidence": row["evidence"],
+        # The B mark's own tooltip: only a B standing alone (B, B V); BC and BM are other codes.
+        "evidenceTooltip": "Origination BSTORE" if "B" in row["evidence"].split() else "",
         "subjects": members, "notes": notes, "creditTotal": _money(total),
         "guaranteeTotal": _money(sum(g["amount_cents"] for g in guarantees)),
         "fidi": [{"id": c["credit_id"], "account": c["account"], "description": c["product"],
@@ -664,10 +778,14 @@ def _scheda(con: sqlite3.Connection, ndg: str, name: str) -> dict[str, Any] | No
     if s is None:
         return None
     validated = datetime.strptime(s["validated"], "%Y-%m-%d %H:%M")
-    stamp = f"{validated:%d/%m/%Y %H:%M} ({(SCHEDA_TODAY - validated.date()).days} giorni fa)"
+    days = (SCHEDA_TODAY - validated.date()).days
+    stamp = f"{validated:%d/%m/%Y %H:%M} ({validation_age(days)})"
     staff = {"user": f"{s['validator_id'][-5:]} {s['validator_name'].upper()}",
              "branch": f"{s['validator_branch']}-0000-0000 {s['branch_name']}", "bank": BANK}
     employed = s["employer_id"] is not None
+    outgoings = [{"description": r["description"], "annualAmount": _money(r["annual_cents"]), "due": _month(r["due"]),
+                  "residual": "" if r["residual_cents"] is None else _money(r["residual_cents"])}
+                 for r in con.execute("SELECT * FROM scheda_outgoing WHERE ndg = ? ORDER BY n", (ndg,))]
     return {
         "ndg": ndg, "schedaId": s["scheda_id"], "name": name,
         "operator": {"code": f"{OPERATORS[0][0]} - {OFFICE_CODE}", "name": OPERATORS[0][1]},
@@ -688,6 +806,6 @@ def _scheda(con: sqlite3.Connection, ndg: str, name: str) -> dict[str, Any] | No
             "employerFrom": _month(s["employer_from"]), "employerTo": _month(s["employer_to"]),
             "employerRegistered": s["employer_ndg"] is not None,
             "incomeChanneled": s["income_channeled"], "creditCardBalance": s["card_balance"],
-            "housing": s["housing"], "housingFrom": str(s["housing_from"]),
+            "housing": s["housing"], "housingFrom": str(s["housing_from"]), "outgoings": outgoings,
         },
     }

@@ -11,7 +11,7 @@ Leggi questa guida insieme ad [Architettura](04-architecture.md),
 [Workflow](05-workflows.md) e [API Python](12-python-api.md). I comandi seguenti
 partono dalla radice del repository; gli esempi di configurazione sono segnaposto.
 
-Per usare la guida durante la cattura vedi il [percorso del data entrista](flusso-data-entry.md). Per l’addestramento OCR servono gli [ambienti offline](../src/training/README.md).
+Per usare la guida durante la cattura vedi il [percorso del data entrista](guida-pef.md). Per l’addestramento OCR servono gli [ambienti offline](../src/training/README.md).
 
 ## Prerequisiti
 
@@ -245,7 +245,7 @@ La prima baseline con un provider reale (2026-09-29, `gemini-3.8-flash`, tre run
 python gui_app.py
 ```
 
-Il campo della chiave API si pre-compila da `LLM_API_KEY` (o dalla legacy `OPENAI_API_KEY`, `gui_app.py:24`); scegli provider/modello dai menu a tendina, seleziona le immagini, opzionalmente un CSV di GT, ed esegui. Gli output finiscono nella directory corrente: `poc_outputs_gui.json`, `poc_results_gui.csv` e (se è stato indicato un CSV di GT) `poc_debug_gui.csv`.
+Il campo della chiave API si pre-compila con la stessa regola della CLI (`resolve_api_key()` in `src/extraction/llm_factory.py`): `LLM_API_KEY` se non è vuota, altrimenti la variabile legacy del provider (`OPENAI_API_KEY` o `GEMINI_API_KEY`); cambiando provider la chiave pre-compilata segue, una chiave digitata a mano resta. Scegli provider/modello dai menu a tendina, seleziona le immagini, opzionalmente un CSV di GT, ed esegui. Gli output finiscono in una nuova cartella `outputs/gui/<data e ora UTC>/` accanto a `gui_app.py`, una per esecuzione: `poc_results_gui.csv`, (se è stato indicato un CSV di GT) `poc_debug_gui.csv` e per ultimo `poc_outputs_gui.json`.
 <!-- Source: gui_app.py:250-273 -->
 
 ### Smoke test della cattura dal vivo (edge-agent)
@@ -303,33 +303,15 @@ python main.py
 .\build_exe.bat
 ```
 
-Lo script usa `edge_agent.spec` per una build PyInstaller `onedir`, produce
-`dist/EdgeAgent/` e lo ZIP `dist/EdgeAgent_YYYY-MM-DD.zip`. Copia configurazione,
-asset e prompt modificabili, oltre al template dell'ambiente. Il preflight del
-pacchetto prepara i componenti mancanti e, se la chiave manca, la chiede al primo
-avvio. Non basta consegnare il solo `.exe`: va distribuita l'intera cartella.
-<!-- Source: build_exe.bat:85; build_exe.bat:91; build_exe.bat:99; build_exe.bat:113; edge_agent.spec:1; src/edge-agent/bootstrap.py:450 -->
+Lo script usa `edge_agent.spec` per una build PyInstaller `onedir` e scrive lo
+ZIP `dist/EdgeAgent_YYYY-MM-DD_OFFLINE.zip`. Il pacchetto include la configurazione,
+gli asset e i modelli locali DINOv3, OCRia-nano, LiLT e il detector. Funziona offline.
+Per la consegna, distribuisci lo ZIP con l'intera cartella `EdgeAgent`.
 
-Per un tester che non sa cosa sia una chiave API, la build può consegnare il
-pacchetto già configurato. All'avvio lo script chiede la chiave da includere
-(INVIO per nessuna), oppure la legge da `EDGE_AGENT_PACKAGE_KEY`:
-
-```powershell
-$env:EDGE_AGENT_PACKAGE_KEY = "<chiave dedicata alla beta>"
-.\build_exe.bat
-```
-
-`src/edge-agent/env_key.py`, lo stesso modulo che salva la chiave inserita nel dialog
-di primo avvio, la scrive solo nel `.env` del pacchetto e rifiuta valori vuoti,
-multi-riga o con `=`. Lo zip prende il suffisso `_CON-CHIAVE` e il preflight non
-chiede nulla. Chi riceve quello zip può leggere la chiave: usane una dedicata alla
-beta, con limite di spesa, e revocala alla fine.
-<!-- Source: build_exe.bat:10; build_exe.bat:103; src/edge-agent/env_key.py:66; tests/test_env_key.py:39 -->
-
-La build rimuove la precedente `dist/EdgeAgent` e rifiuta un `api_key` non vuoto
-nell'INI. Se Python 3.13/3.12 è assente, lo script tenta anche l'installazione
-automatica: avvialo su una macchina di build predisposta a queste operazioni.
-<!-- Source: build_exe.bat:19; build_exe.bat:68; build_exe.bat:76 -->
+La cartella di build predefinita è `dist/EdgeAgent`. Se la copia precedente ha
+dati in `backup/`, lo script la conserva e usa `dist/EdgeAgent-build-*/EdgeAgent`
+per la nuova build. Il percorso effettivo compare al termine. Lo ZIP contiene
+una cartella `backup/` vuota.
 
 ## Trabocchetti
 

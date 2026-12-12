@@ -109,7 +109,7 @@ def test_dataset_guard_preserves_denominazione_comparison() -> None:
     assert dataset_mismatch_guard({"NDG": "12345", "DENOMINAZIONE": "ROSSI"}, pred) is True
 
 
-@pytest.mark.parametrize("field_key", ["importo_euro", "n_fido"])
+@pytest.mark.parametrize("field_key", ["importo_euro"])
 @pytest.mark.parametrize(
     ("gt_value", "pred_value", "status"),
     [
@@ -122,3 +122,37 @@ def test_quantity_classification_preserves_numeric_comparison(
     field_key: str, gt_value: str, pred_value: str, status: str,
 ) -> None:
     assert classify_field(gt_value, pred_value, field_key)[0] == status
+
+
+IDENTIFIER_CODE_FIELDS = ("n_fido", "rapporto")
+
+
+@pytest.mark.parametrize("field_key", IDENTIFIER_CODE_FIELDS)
+@pytest.mark.parametrize(
+    ("gt_value", "pred_value"),
+    [
+        ("F1", "G1"),
+        ("F1", "1"),
+        ("034 0744 0017 05502254", "034 0744 0017 05502255"),
+        ("034 0744 0017 05502254", "034 0744 0017 0550225"),
+    ],
+)
+def test_identifier_code_classification_rejects_distinct_codes(
+    field_key: str, gt_value: str, pred_value: str,
+) -> None:
+    assert classify_field(gt_value, pred_value, field_key)[0] == "WRONG"
+
+
+@pytest.mark.parametrize("field_key", IDENTIFIER_CODE_FIELDS)
+@pytest.mark.parametrize(
+    ("gt_value", "pred_value"),
+    [
+        ("F1", "F 1"),
+        ("F1", "f1"),
+        ("034 0744 0017 05502254", "03407440017 05502254"),
+    ],
+)
+def test_identifier_code_classification_ignores_spacing_and_case(
+    field_key: str, gt_value: str, pred_value: str,
+) -> None:
+    assert classify_field(gt_value, pred_value, field_key)[0] == "OK"

@@ -45,11 +45,11 @@ note del report dal vivo riportano `GetWindowRect`, i limiti DWM e le dimensioni
 operatore veloce a 1 s per stato, che non deve produrre catture, poi la finestra allargata a metà sessione),
 `generated-wide` (due pratiche del set da 40), `matrix`, `generated-set` e `modes` (solo per `replay`; `modes` apre
 una pratica in visualizzazione e una in lavorazione). Il formato è validato da `load_scenario()`: azioni `start`,
-`search`, `open`, `next`, `tab`, `list`, `scroll-list`, `hover` (`evidence`, `tipo`: la descrizione del Tipo che
-segue il puntatore, `fido`, `guarantee-1`, `guarantee-2`), `unhover`, `scroll-page` (scorre la pagina PEF 2.0 di una
+`search`, `open`, `next`, `tab`, `expand-note` (espande la Nota da Richiesta già aperta), `list`, `scroll-list`, `hover` (`evidence`, `tipo`: la descrizione del Tipo che
+segue il puntatore, `fido`, `guarantee-consap`, `guarantee-ipoteca`), `unhover`, `scroll-page` (scorre la pagina PEF 2.0 di una
 vista alla volta fino in fondo, con una sosta a ogni posizione), `resize`, `wait`, ognuna con `dwell_ms`
 facoltativo. In `practices` ogni pratica è una chiave o un oggetto `{"key": "sim-018", "mode": "visualizzazione"}`
-(predefinito `lavorazione`). Nell'emulatore il modo vale per tutta la pagina (`?visualizzazione=1`), quindi
+(predefinito `lavorazione`, come il data entry, che apre con «Avvia Lavorazione»). Nell'emulatore il modo vale per tutta la pagina (`?visualizzazione=1`), quindi
 l'operatore ricarica la pagina quando la pratica successiva è nell'altro modo. In visualizzazione «Avvia Step Succ.»
 è disattivato e Gestione Fidi si apre dal navigatore. Le posizioni di `scroll-list` (inizio, metà, fine) si leggono
 dalla lista al momento, non da costanti, così reggono ai cambi della lista.
@@ -58,8 +58,9 @@ dalla lista al momento, non da costanti, così reggono ai cambi della lista.
 latenza da pagina pronta a cattura; per segmento: verità, esito, prototipo migliore e punteggio), `report.json` (tutto,
 compreso il registro di ogni fotogramma: strategia di `frame_normalize`, visita, duplicato, instradamento, margine),
 `driver.log`, `scenario.json` e, dal vivo, `frames/` con i soli fotogrammi **già ritagliati sulla finestra
-dell'emulatore**, salvati quando cambiano. "Una riga per pratica" usa di norma un estrattore oracolo (la verità
-dell'emulatore per lo stato a schermo): misura il raggruppamento a NDG perfetto, non la qualità dell'estrazione.
+dell'emulatore**, salvati quando cambiano. L’oracolo usa il numero pratica osservato nel momento dello scatto e
+i valori di riferimento dell’emulatore. Così il report misura il raggruppamento anche per due pratiche con lo
+stesso NDG. L’accuratezza del lettore offline ha un protocollo dedicato. [Misure di OCRia-nano e LiLT](../docs/ocr-lilt.md)
 `python bper-emulator/live_test.py rescore --run CARTELLA` ricalcola il punteggio di una prova già fatta.
 
 Come leggere il report: una sosta è un segmento in cui la pagina mostra lo stesso stato; `right` vuol dire che
@@ -67,7 +68,11 @@ l'agente ha adottato proprio quella schermata, `wrong` un'altra (la colonna "fam
 Fidi e Note). La lista fa eccezione: alla scala nativa le sue colonne non sono quelle degli stati di riferimento
 (lo stato 1 parte dallo scorrimento 0, Creazione può finire sotto Evidenze), quindi conta solo che la pagina sia
 riconosciuta (qualunque schermata 1-3) e non fissa attese sui campi; l'oracolo ne legge solo l'NDG. La verità dei
-campi è quella per pratica (`/api/truth-practice/<chiave>.csv`), dopo il consolidamento. La distinzione fra le
+campi è quella per pratica (`/api/truth-practice/<chiave>.csv`), dopo il consolidamento. Su Gestione Fidi
+l'agente adotta la pagina (schermata 5) e il lettore nomina la vista 5-8 dal testo del tooltip
+([ADR 0050](../docs/adr/0050-vista-gestione-fidi-letta-dal-testo.md)). La sosta si giudica sulla vista che il client
+pubblica per quella cattura (`with_read_views`): se il lettore sbaglia il tooltip, la sosta conta `wrong`. Anche
+l'oracolo nomina la vista, come fa il lettore. La distinzione fra le
 schermate 1 e 2 viene dallo scorrimento della lista rispetto al suo intervallo, letto dal DOM. `missed` che la sosta bastava (2 s di stabilità più un fotogramma di conferma e uno di instradamento)
 ma non è arrivata un'adozione (distinta in "nessuna etichetta accettata", un problema di riconoscimento, e "etichetta
 accettata ma la sosta è finita prima della stabilità", un problema di tempi), `short` che era troppo breve per

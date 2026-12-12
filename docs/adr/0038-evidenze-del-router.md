@@ -1,37 +1,9 @@
-# 0038 - Riscontro visivo nelle decisioni del router di pagina
+# 0038 — Rifiutare una falsa pagina Note quando sono visibili intestazioni tabellari
 
-- Data 2026-11-26
-- Stato accettato
+- **Stato:** Accettato
+- **Data della decisione:** 2026-11-26
 
-## Contesto
-
-Nelle catture verificate in `tests/fixtures/frames/tooltips/manifest.json`, il fotogramma
-`tooltip-3a.png` mostra un'ipoteca come unica garanzia, in prima riga. Il catalogo chiedeva
-al router di usare proprio la posizione per scegliere fra le due varianti. I nomi storici con
-«riga 1» e «riga 2» derivano dalla pratica di riferimento.
-
-Le catture in `tests/fixtures/frames/no-tooltip/manifest.json` mostrano sia il pannello
-«Nota della richiesta» compresso, sia la linguetta inattiva «Note da Richiesta» accanto alla
-«Nota all'istruttoria». Il vecchio prompt ammetteva anche checklist e allegati come prova
-della pagina delle note. Durante l'etichettatura, questa regola aveva attirato schermate
-di Gestione Documentale nella classe 9, come registrato in `processes/bper-p1.json`.
-
-## Decisione
-
-Il router LLM acquisisce le due varianti di garanzia solo se il modello trascrive dal
-tooltip aperto la descrizione compatibile con la classe proposta. Per le Note richiede
-il titolo del riquadro centrale, leggibile anche con la nota compressa. Le trascrizioni
-accettate sono nei campi `evidence_texts` del catalogo pagine. Il confronto ammette
-variazioni di maiuscole, spazi e punteggiatura. Per un'etichetta sconosciuta, una prova
-assente o incompatibile, o una confidenza fuori da 0,60–1,00, il router restituisce
-«Altro / Non riconosciuto». Un errore del client restituisce invece il motivo del guasto.
-Il suggerimento sulla prossima pagina ha solo valore di contesto.
-
-Per le viste dell'elenco il prompt usa le colonne mobili e la barra di scorrimento della
-tabella dei risultati. I fotogrammi di riferimento mostrano ABI, NDG e Denom. anche nella
-vista estesa. A finestra larga entrambe le viste mostrano colonne di assegnazione e di data.
-
-## La proposta Note del classificatore locale
+## Decisione e misure storiche
 
 DINOv2 confondeva pagine finanziarie a finestra larga con le Note anche dopo la normale
 inquadratura e il preprocessing del worker. Nei fotogrammi di riferimento la barra del menu
@@ -46,7 +18,7 @@ verifica la disposizione delle barre. Il menu PEF e la scheda identificativa pro
 due barre scure allineate a destra. Le tabelle di Soggetti e di Fidi aggiungono proprie
 intestazioni scure; il pannello Nota della richiesta ha un'intestazione grigia. Tre barre
 scure larghe, distinte e allineate sono un riscontro contrario alle Note. In questo caso
-il classificatore si astiene e lascia disponibile l'eventuale verifica LLM in `local-first`.
+il classificatore si astiene e la vista resta da identificare.
 Il numero di barre da solo non identifica la variante della pagina finanziaria.
 
 Nella misura sulle schermate di dettaglio dell'archivio, escluse la pratica di riferimento
@@ -66,15 +38,3 @@ compressa con DINOv2.
 
 I rifiuti evitano l'acquisizione con l'etichetta sbagliata. Il titolo della pagina visitata
 richiede una lettura ulteriore o uno scatto manuale.
-
-## Verifica e limiti
-
-`tests/test_llm_page_router.py` riproduce le risposte del provider con le diciture presenti
-nelle catture curate. Verifica la decisione del codice dopo la lettura visiva. L'accuratezza
-della lettura del modello richiede una misura separata su fotogrammi etichettati. Il vincolo
-può far perdere una pagina valida se il tooltip è illeggibile o contiene una descrizione nuova.
-Anche un testo inventato dal modello può coincidere con una dicitura ammessa. La difficoltà
-nel distinguere le due viste di ricerca a elevate risoluzioni resta quella misurata nell'ADR 0012.
-
-Nelle installazioni con personalizzazioni occorre aggiornare insieme il catalogo pagine e
-il prompt di sistema del router affinché il modello produca il nuovo campo `evidence`.

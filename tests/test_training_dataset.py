@@ -107,15 +107,15 @@ def _png(path: Path, shade: int) -> str:
 
 
 def _archive(tmp_path: Path, roles: dict[str, str], values: list[list[str]] | None = None,
-             screens: dict[str, list[tuple[str, str, str]]] | None = None) -> Path:
+             screens: dict[str, list[tuple[str, str, str]]] | None = None, shade_offset: int = 0) -> Path:
     """A miniature data/dataset: one `elenco-01` screen per practice unless `screens` says otherwise."""
     root = tmp_path / "dataset"
-    root.mkdir()
+    root.mkdir(parents=True)
     screens = screens or {practice: [("elenco-01", "elenco", "")] for practice in roles}
     rows = []
     for shade, (practice, entries) in enumerate(screens.items(), 1):
         for name, page, variant in entries:
-            sha = _png(root / "pratiche" / practice / f"{name}.png", 200 + shade)
+            sha = _png(root / "pratiche" / practice / f"{name}.png", 200 + shade_offset + shade)
             rows.append([f"{practice}/{name}", practice, page, name[-2:], variant, f"pratiche/{practice}/{name}.png", sha, "200", "100"])
     if values is None:
         values = [[f"{practice}/elenco-01", "NDG", "ndg", practice, "TRASCRITTO"] for practice in roles]
@@ -311,3 +311,58 @@ def test_the_screens_of_a_practice_without_a_role_are_refused(tmp_path: Path) ->
                                       encoding="utf-8-sig")
     with pytest.raises(ValueError, match="senza ruolo"):
         read_archive(root)
+
+
+def test_extra_synthetic_archive_adds_train_and_val_synth_and_seals(tmp_path: Path) -> None:
+    from training.model import validate_reviewed_dataset
+
+    real_root = _archive(tmp_path / "real", ROLES)
+    synth_root = _archive(tmp_path / "synth", {"sim-001": "addestramento", "sim-002": "controllo"},
+                          values=[["sim-001/elenco-01", "NDG", "ndg", "90000001", "TRASCRITTO"],
+                                  ["sim-002/elenco-01", "NDG", "ndg", "90000002", "TRASCRITTO"]],
+                          shade_offset=20)
+    real_ocr = _ocr(tmp_path / "real", {"111__elenco-01": "111", "222__elenco-01": "222"})
+    synth_ocr = _ocr(tmp_path / "synth", {"sim-001__elenco-01": "90000001", "sim-002__elenco-01": "90000002"})
+    out = tmp_path / "out"
+    manifest = build_dataset(real_root, real_ocr, out, extra_archive=synth_root, extra_ocr=synth_ocr)
+    examples = json.loads((out / "examples.json").read_text(encoding="utf-8"))
+    roles = json.loads((out / "roles.json").read_text(encoding="utf-8"))
+    validate_reviewed_dataset(examples, roles, manifest)
+    by_id = {e["id"]: e for e in examples}
+    assert by_id["111__elenco-01"]["split"] == "train" and by_id["111__elenco-01"]["source"] == "real"
+    assert by_id["222__elenco-01"]["split"] == "val" and by_id["222__elenco-01"]["source"] == "real"
+    assert by_id["sim-001__elenco-01"]["split"] == "train" and by_id["sim-001__elenco-01"]["source"] == "synthetic"
+    assert by_id["sim-002__elenco-01"]["split"] == "val_synth" and by_id["sim-002__elenco-01"]["source"] == "synthetic"
+    assert manifest["practice_splits"]["val"] == ["222"]
+    assert manifest["practice_splits"]["val_synth"] == ["sim-002"]
+    assert sorted(manifest["practice_splits"]["train"]) == ["111", "sim-001"]
+
+
+def test_extra_synthetic_archive_refuses_test_role(tmp_path: Path) -> None:
+    real_root = _archive(tmp_path / "real", ROLES)
+    synth_root = _archive(tmp_path / "synth", {"sim-001": "test"},
+                          values=[["sim-001/elenco-01", "NDG", "ndg", "90000001", "TRASCRITTO"]])
+    real_ocr = _ocr(tmp_path / "real", {"111__elenco-01": "111", "222__elenco-01": "222"})
+    synth_ocr = _ocr(tmp_path / "synth", {"sim-001__elenco-01": "90000001"})
+    with pytest.raises(ValueError, match="test|Ruolo"):
+        build_dataset(real_root, real_ocr, tmp_path / "out", extra_archive=synth_root, extra_ocr=synth_ocr)
+
+
+def test_extra_synthetic_archive_refuses_ndg_overlap_with_real_control(tmp_path: Path) -> None:
+    real_root = _archive(tmp_path / "real", ROLES)
+    synth_root = _archive(tmp_path / "synth", {"sim-001": "addestramento"},
+                          values=[["sim-001/elenco-01", "NDG", "ndg", "222", "TRASCRITTO"]])
+    real_ocr = _ocr(tmp_path / "real", {"111__elenco-01": "111", "222__elenco-01": "222"})
+    synth_ocr = _ocr(tmp_path / "synth", {"sim-001__elenco-01": "222"})
+    with pytest.raises(ValueError, match="Contaminazione"):
+        build_dataset(real_root, real_ocr, tmp_path / "out", extra_archive=synth_root, extra_ocr=synth_ocr)
+
+
+def test_parallel_workers_produce_the_same_sealed_dataset(tmp_path: Path) -> None:
+    root = _archive(tmp_path / "arch", ROLES)
+    ocr = _ocr(tmp_path / "arch", {"111__elenco-01": "111", "222__elenco-01": "222"})
+    serial = build_dataset(root, ocr, tmp_path / "out_serial", workers=1)
+    parallel = build_dataset(root, ocr, tmp_path / "out_parallel", workers=2)
+    assert parallel["dataset_content_sha256"] == serial["dataset_content_sha256"]
+
+

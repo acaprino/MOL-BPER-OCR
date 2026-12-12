@@ -24,7 +24,7 @@ from PyQt6.QtTest import QTest
 import local_extraction_client as lec
 from config import AgentConfig
 import ui.capture_tab as capture_tab_module
-from workers.capture import DefaultCaptureWorker
+from workers.capture import BPERCaptureWorker
 from ui.main_window import MainWindow, leave_message
 from ui.shell import StatusHeader
 
@@ -241,6 +241,27 @@ def test_nav_rail_switches_the_visible_page(window: MainWindow) -> None:
     assert window.stack.currentWidget() is window.capture_tab
 
 
+def test_returning_from_queue_keeps_the_session_under_review(
+    window: MainWindow, qapp: QtWidgets.QApplication,
+) -> None:
+    first = _publish_a_practice(window, qapp)
+    current = _publish_a_practice(window, qapp)
+    window.capture_tab.job_id = current
+    window.capture_tab.refresh_counters()
+    window.nav.set_current(1)
+    window.data_tab.set_job_id(first)
+    window.nav.set_current(2)
+    window.nav.set_current(1)
+
+    assert window.data_tab.job_combo.currentData() == first
+    assert window.extraction_client.session_label(current) in window.header.counters_label.text()
+
+
+def test_export_buttons_are_disabled_without_exportable_practices(window: MainWindow) -> None:
+    assert not window.capture_tab.export_button.isEnabled()
+    assert not window.data_tab.export_button.isEnabled()
+
+
 def test_window_effects_are_applied_once_when_the_window_is_first_shown(window: MainWindow, monkeypatch) -> None:
     from ui import win_effects
 
@@ -264,12 +285,15 @@ class BlockingPipeline:
     def __init__(self) -> None:
         self.started = threading.Event()
         self.release = threading.Event()
+        self.slow_ndg = "123"
 
     def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
+        ndg = "123"
         if screen_id == "slow":
             self.started.set()
             self.release.wait(timeout=5.0)
-        fields = {"ndg": {"value": "123", "confidence": 1.0}, "tipo": {"value": "BPI Mutui", "confidence": 1.0}}
+            ndg = self.slow_ndg
+        fields = {"ndg": {"value": ndg, "confidence": 1.0}, "tipo": {"value": "BPI Mutui", "confidence": 1.0}}
         return {"screen_id": screen_id, "fields": fields, "_status": "OK"}
 
 
@@ -312,6 +336,101 @@ def test_leave_message_without_unexported_data_still_warns_about_frames_in_fligh
     message = leave_message([], 3)
     assert "3 frame ancora in elaborazione" in message
     assert "dati non ancora esportati" not in message
+
+
+def test_export_with_pending_readings_only_offers_waiting(
+    blocking_window: tuple[MainWindow, BlockingPipeline], qapp: QtWidgets.QApplication,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    win, pipeline = blocking_window
+    job = _publish_a_practice(win, qapp)
+    win.data_tab.set_job_id(job)
+    win.extraction_client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="slow")
+    assert pipeline.started.wait(2)
+    prompts = []
+    original_exec = QtWidgets.QMessageBox.exec
+
+    def wait_in_dialog(box: QtWidgets.QMessageBox) -> int:
+        default = box.defaultButton()
+        prompts.append((box.text(), [button.text() for button in box.buttons()]))
+        QtCore.QTimer.singleShot(0, default.click if default else box.reject)
+        return original_exec(box)
+
+    destinations = []
+    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", wait_in_dialog)
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *_: destinations.append(True) or ("", ""))
+    win.data_tab.export_button.click()
+
+    assert len(prompts) == 1
+    assert win.extraction_client.session_label(job) in prompts[0][0]
+    assert prompts[0][1] == ["Attendi"]
+    assert destinations == []
+
+
+def test_timed_out_reading_blocks_the_session_export(
+    qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class TimeoutPipeline(ScriptedPipeline):
+        def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
+            if screen_id == "notes":
+                raise TimeoutError("synthetic timeout")
+            return super().extract_from_image(img, screen_id)
+
+    client = lec.LocalExtractionClient(pipeline=TimeoutPipeline())
+    win = MainWindow(AgentConfig(config_path=tmp_path / "config.ini"), extraction_client=client)
+    try:
+        job = _publish_a_practice(win, qapp)
+        win.data_tab.set_job_id(job)
+        client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="notes")
+        deadline = time.monotonic() + 5
+        while client.frames_in_progress() and time.monotonic() < deadline:
+            QTest.qWait(10)
+        assert any(row.state == "timed_out" for row in client.queue_snapshot().rows)
+
+        prompts, destinations = [], []
+        original_exec = QtWidgets.QMessageBox.exec
+
+        def read_and_close(box: QtWidgets.QMessageBox) -> int:
+            prompts.append((box.text(), [button.text() for button in box.buttons()]))
+            QtCore.QTimer.singleShot(0, box.buttons()[0].click)
+            return original_exec(box)
+
+        monkeypatch.setattr(QtWidgets.QMessageBox, "exec", read_and_close)
+        monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName",
+                            lambda *_: destinations.append(True) or (str(tmp_path / "x.xlsx"), ""))
+        win.data_tab.export_button.click()
+
+        assert prompts and "1 lettura da verificare" in prompts[0][0]
+        assert prompts[0][1] == ["Torna ai dati"]
+        assert destinations == []
+        assert job in client.unexported_jobs()
+    finally:
+        client.shutdown()
+
+
+def test_complete_export_defers_saving_if_a_reading_starts_while_choosing_the_path(
+    blocking_window: tuple[MainWindow, BlockingPipeline], qapp: QtWidgets.QApplication,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    win, pipeline = blocking_window
+    job = _publish_a_practice(win, qapp)
+    win.data_tab.set_job_id(job)
+    output = tmp_path / "complete.xlsx"
+    notice = []
+
+    def choose_path(*_args: object) -> tuple[str, str]:
+        win.extraction_client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="slow")
+        assert pipeline.started.wait(2)
+        return str(output), ""
+
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", choose_path)
+    monkeypatch.setattr(QtWidgets.QMessageBox, "warning", lambda _, title, text: notice.append((title, text)))
+    win.data_tab.export_button.click()
+    deadline = time.monotonic() + 4
+    while not notice and time.monotonic() < deadline:
+        QTest.qWait(10)
+    assert notice and "letture in sospeso" in notice[0][1].lower()
+    assert not output.exists()
 
 
 def test_close_with_frames_in_flight_asks_even_when_nothing_is_modified(blocking_window) -> None:
@@ -385,13 +504,14 @@ def busy_capture(window: MainWindow, monkeypatch: pytest.MonkeyPatch) -> Iterato
     entered = threading.Event()
     release = threading.Event()
 
-    def capture_frame(_worker: DefaultCaptureWorker) -> None:
+    def capture_frame(_worker: BPERCaptureWorker) -> None:
         entered.set()
         release.wait(3)
 
-    monkeypatch.setattr(DefaultCaptureWorker, "_capture_once", capture_frame)
+    monkeypatch.setattr(BPERCaptureWorker, "_init_router", lambda self: None)
+    monkeypatch.setattr(BPERCaptureWorker, "_load_registry", lambda self: None)
+    monkeypatch.setattr(BPERCaptureWorker, "_capture_once", capture_frame)
     window.config.show_capture_border = False
-    window.capture_tab.mode_combo.setCurrentIndex(window.capture_tab.mode_combo.findData("default"))
     window.header.toggle_button.click()
     worker = window.capture_tab.worker
     assert entered.wait(3)
@@ -424,9 +544,10 @@ def test_stop_keeps_the_window_interactive_until_capture_finishes(
 def test_capture_that_stops_itself_enables_restart(
     window: MainWindow, monkeypatch: pytest.MonkeyPatch, qapp: QtCore.QCoreApplication
 ) -> None:
-    monkeypatch.setattr(DefaultCaptureWorker, "_capture_once", DefaultCaptureWorker.stop)
+    monkeypatch.setattr(BPERCaptureWorker, "_init_router", lambda self: None)
+    monkeypatch.setattr(BPERCaptureWorker, "_load_registry", lambda self: None)
+    monkeypatch.setattr(BPERCaptureWorker, "_capture_once", BPERCaptureWorker.stop)
     window.config.show_capture_border = False
-    window.capture_tab.mode_combo.setCurrentIndex(window.capture_tab.mode_combo.findData("default"))
     window.header.toggle_button.click()
     assert window.capture_tab.worker.wait(3000)
     qapp.processEvents()
@@ -553,7 +674,9 @@ def reopened_window(
 def test_reopening_lists_every_session_before_another_capture(reopened_window: tuple[MainWindow, list[str]]) -> None:
     win, jobs = reopened_window
     assert not win.capture_tab.is_running()
-    assert win.capture_tab.get_current_job_id() == jobs[-1]
+    combo = win.capture_tab.session_combo
+    assert (combo.currentText(), win.capture_tab.get_current_job_id()) == ("Nuova sessione", None)
+    combo.setCurrentIndex(combo.findData(jobs[-1]))
     assert "1 elaborati su 1" in win.header.counters_label.text()
     win.nav.set_current(1)
     combo = win.data_tab.job_combo
@@ -686,6 +809,8 @@ def test_pending_only_session_is_selectable_while_its_replay_is_running(
         assert pipeline.started.wait(3)
         win = MainWindow(AgentConfig(config_path=tmp_path / "config.ini"), extraction_client=client)
         assert win.data_tab.job_combo.currentData() == job
+        sessions = win.capture_tab.session_combo
+        sessions.setCurrentIndex(sessions.findData(job))
         assert win.header.toggle_button.text() == "Riprendi"
         assert "0 elaborati su 1" in win.header.counters_label.text()
         pipeline.release.set()

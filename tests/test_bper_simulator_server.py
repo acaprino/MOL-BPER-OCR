@@ -222,10 +222,11 @@ def test_catalog_reads_existing_sqlite_dossiers_on_every_request(tmp_path: Path)
             assert response.status == 200
             data = json.loads(response.read())
         assert data["hasReference"] is False
-        assert len(data["practices"]) == 64
+        assert len(data["practices"]) == 78
         first = next(p for p in data["practices"] if p["key"] == "demo")
         assert first["name"] == "ALBA MARTINA"
-        assert first["availableSteps"] == list(range(1, 10))
+        # demo lists FID LIM INATTO and IPOTECA, no CONSAP DR BIS: no state 7 (docs/guida-pef.md 2.7).
+        assert first["availableSteps"] == [1, 2, 3, 4, 5, 6, 8, 9]
         with sqlite3.connect(db) as conn:
             conn.execute("UPDATE subject SET name = ? WHERE ndg = ?", ("PROVA EMILIA", first["ndg"]))
         with get(instance, "/api/practices.json") as response:
@@ -292,7 +293,8 @@ def test_practice_truth_download_matches_selected_dossier(server: ThreadingHTTPS
 
 
 # 1: before the Scheda Privati. 2: without practice types, offices and income kinds. 3: without the product table.
-OLDER_VERSIONS = (1, 2, 3)
+# 6: without the autonomous contract and the one-payment self-employed. 7: without the outgoing rows.
+OLDER_VERSIONS = (1, 2, 3, 6, 7)
 
 
 def served_text(server: ThreadingHTTPServer) -> str:
@@ -421,7 +423,7 @@ def test_cli_rebuilds_the_default_database_of_an_older_version_and_keeps_the_old
     serve_bper_simulator.main()
     backup = default.with_name(f"bper-synthetic.v{version}.bak.sqlite3")
     assert backup.read_bytes() == contents
-    assert len(synthetic_practices(default)) == 64
+    assert len(synthetic_practices(default)) == 78
     with closing(sqlite3.connect(default)) as con:
         assert con.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     lines = [line for line in capsys.readouterr().out.splitlines() if backup.name in line]

@@ -6,8 +6,11 @@ from frame_normalize import (
     CONTENT_RECT,
     UNCHANGED,
     WINDOW_RECT,
+    CaptureWindow,
+    covers_monitor,
     crop_to_rect,
     detect_app_rect,
+    is_shell_window,
     normalize_frame,
     select_window_rect,
 )
@@ -180,3 +183,75 @@ def test_window_selection_ignores_degenerate_rectangles():
     ]
 
     assert select_window_rect("BPER", windows, own_pid=OWN_PID) == (10, 10, 800, 600)
+
+
+def test_is_shell_window_identifies_desktop_and_taskbar_classes():
+    for cls in ("Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd"):
+        assert is_shell_window(cls) is True
+    for cls in ("Chrome_WidgetWin_1", "TscShellContainerClass", "ApplicationFrameWindow", ""):
+        assert is_shell_window(cls) is False
+
+
+def test_a_maximized_window_on_the_neighbouring_monitor_does_not_cover_this_one():
+    # GetWindowRect of a maximized window includes its invisible 8 px border, past its own monitor's edge.
+    assert covers_monitor((-8, -8, 1928, 1048), MONITOR_SECOND) is False
+
+
+def test_a_window_on_this_monitor_covers_it():
+    assert covers_monitor((1930, 10, 2600, 590), MONITOR_SECOND) is True
+
+
+def test_capture_window_is_shell_reflects_window_class():
+    desktop = CaptureWindow(1, 100, "", (0, 0, 1920, 1080), "WorkerW")
+    chrome = CaptureWindow(2, 200, "Nuova PEF - Google Chrome", (0, 0, 1920, 1040), "Chrome_WidgetWin_1")
+
+    assert desktop.is_shell is True
+    assert chrome.is_shell is False
+
+
+def test_normalize_frame_uses_content_locator_for_nested_window_inside_os_session():
+    frame = Image.new("RGB", (800, 600), DESKTOP)
+    calls: list[tuple[tuple[int, int], bool]] = []
+
+    def locator(img: Image.Image, within_os_window: bool):
+        calls.append((img.size, within_os_window))
+        return (50, 40, 450, 340)
+
+    normalized, strategy = normalize_frame(
+        frame, MONITOR, window_rect_provider=lambda: (100, 50, 700, 550), content_locator=locator
+    )
+
+    assert calls == [((600, 500), True)]
+    assert normalized.size == (400, 300)
+    assert strategy == CONTENT_RECT
+
+
+def test_normalize_frame_falls_back_to_content_locator_on_non_uniform_desktop():
+    frame = _maximized_app()
+    calls: list[bool] = []
+
+    def locator(_img: Image.Image, within_os_window: bool):
+        calls.append(within_os_window)
+        return (100, 80, 620, 480)
+
+    normalized, strategy = normalize_frame(
+        frame, MONITOR, window_rect_provider=lambda: None, content_locator=locator
+    )
+
+    assert calls == [False]
+    assert normalized.size == (520, 400)
+    assert strategy == CONTENT_RECT
+
+
+def test_normalize_frame_survives_a_content_locator_that_raises():
+    frame = _maximized_app()
+
+    def boom(_img: Image.Image, _within_os_window: bool):
+        raise RuntimeError("locator failed")
+
+    normalized, strategy = normalize_frame(
+        frame, MONITOR, window_rect_provider=lambda: None, content_locator=boom
+    )
+
+    assert normalized.size == frame.size
+    assert strategy == UNCHANGED

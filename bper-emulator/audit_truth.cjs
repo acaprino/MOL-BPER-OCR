@@ -324,4 +324,4 @@ if (require.main === module) {
         process.exitCode = 1;
     });
 }
-module.exports = { compare, parseCsv, truthByState };
+module.exports = { compare, parseCsv, readFields, SCHEDA_BINDS_SOURCE, truthByState };

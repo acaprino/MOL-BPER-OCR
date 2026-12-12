@@ -22,11 +22,12 @@ const now = () => Date.now() / 1000;
 const emit = (event, data = {}) => process.stdout.write(JSON.stringify({ event, t: now(), ...data }) + '\n');
 
 const HOVER = {
-    evidence: '#list-view .bl-evidence',
+    // The B mark, as the operator points at it: each code of the cell has its own tooltip (list.js codeTooltips).
+    evidence: '#list-view .bl-evidence .bl-mark[data-mark="B"]',
     tipo: '#list-view .bl-results tbody [data-field="tipo"]',
     fido: '#detail-view [data-tooltip-step="6"]',
-    'guarantee-1': '#detail-view [data-tooltip-step="7"]',
-    'guarantee-2': '#detail-view [data-tooltip-step="8"]',
+    'guarantee-consap': '#detail-view [data-tooltip-step="7"]',
+    'guarantee-ipoteca': '#detail-view [data-tooltip-step="8"]',
 };
 const TAB_STEP = { fidi: '5', note: '9' };
 
@@ -48,17 +49,25 @@ const PROBE = `(() => {
     s.tooltip = shown(q('#bper-evidence-tooltip'));
     s.menu = shown(q('#list-view .bl-menu'));
     s.hint = shown(q('#list-view .bl-hint'));
-    s.rows = [...document.querySelectorAll('#list-view .bl-results tbody [data-field="ndg"]')].map(td => td.textContent.trim());
+    const ndgCells = [...document.querySelectorAll('#list-view .bl-results tbody [data-field="ndg"]')];
+    s.rows = ndgCells.map(td => td.textContent.trim());
+    s.practice_number = ndgCells.length === 1 ? ndgCells[0].closest('tr')?.cells[4]?.textContent.trim() || null : null;
   }
   if (s.view === 'detail') {
     const w = q('#detail-view .pd-window');
     s.page = w ? (w.dataset.page || null) : null;
+    if (s.page === 'notes') {
+      s.noteExpanded = q('#frame')?.dataset.scale === 'capture'
+        || q('#detail-view .pd-note-toggle')?.getAttribute('aria-expanded') === 'true';
+    }
     s.tooltip = shown(q('#pd-tip'));
     const d = q('#detail-view [aria-describedby="pd-tip"]');
     s.tooltipStep = d ? Number(d.dataset.tooltipStep) : null;
     const id = q('#detail-view .pd-identity');
     const m = id ? id.textContent.match(/NDG:\\s*([^\\s-]+)/) : null;
     s.ndg = m ? m[1] : null;
+    const header = q('#detail-view .pd-context');
+    s.practice_number = header?.textContent.match(/N° Pratica:\\s*(\\d+)\\s*$/)?.[1] || null;
     s.notice = !!q('#detail-view .nd-notice');
     s.viewOnly = !!q('#detail-view [data-action="next"][aria-disabled="true"]');
     s.alert = !!q('#detail-view .pd-alert');
@@ -110,6 +119,9 @@ async function evaluate(page, expression) {
     return result.value;
 }
 
+// A practice without a stated mode opens as the data entry does, with Avvia Lavorazione (live_test.py DEFAULT_MODE).
+const DEFAULT_MODE = 'lavorazione';
+
 // The page as an operator opens it: native waits unless the scenario turns them off, the practice's mode.
 function pageUrl(base, scenario, mode) {
     const url = new URL(base);
@@ -120,7 +132,7 @@ function pageUrl(base, scenario, mode) {
 
 function firstMode(scenario) {
     const first = scenario.steps.find(step => step.practice);
-    return first ? (scenario.modes || {})[first.practice] || 'lavorazione' : 'lavorazione';
+    return first ? (scenario.modes || {})[first.practice] || DEFAULT_MODE : DEFAULT_MODE;
 }
 
 // ------------------------------------------------------------------ Chrome
@@ -294,7 +306,7 @@ class Operator {
     // The mode is page-wide in the emulator (?visualizzazione=1), as the real application sets it per practice
     // before the page opens: a practice in the other mode needs the page loaded again.
     async ensureMode(key) {
-        const mode = (this.scenario.modes || {})[key] || 'lavorazione';
+        const mode = (this.scenario.modes || {})[key] || DEFAULT_MODE;
         if (mode === this.mode) return;
         this.mode = mode;
         emit('action', { do: 'mode-reload', practice: key, mode });
@@ -349,6 +361,13 @@ class Operator {
         await this.clickOn(`#detail-view .pd-worktabs button[data-step="${TAB_STEP[to]}"]`);
         await this.park();
         await this.settle(s => s.view === 'detail' && s.page === (to === 'note' ? 'notes' : 'credit'), 15000, to);
+    }
+
+    async expandNote() {
+        if (this.state?.view !== 'detail' || this.state.page !== 'notes') throw new Error('request note is not open');
+        if (!this.state.noteExpanded) await this.clickOn('#detail-view .pd-note-toggle[aria-expanded="false"]');
+        await this.park();
+        await this.settle(s => s.view === 'detail' && s.page === 'notes' && s.noteExpanded, 5000, 'expanded request note');
     }
 
     async list() {
@@ -433,6 +452,7 @@ class Operator {
                 else if (step.do === 'open') await this.open(step.practice);
                 else if (step.do === 'next') await this.next();
                 else if (step.do === 'tab') await this.tab(step.to);
+                else if (step.do === 'expand-note') await this.expandNote();
                 else if (step.do === 'list') await this.list();
                 else if (step.do === 'scroll-list') await this.scrollList(step.to);
                 else if (step.do === 'hover') shown = await this.hover(step.target);

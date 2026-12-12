@@ -10,6 +10,8 @@ Se sei nuovo del progetto, leggi prima la [Sintesi per tutti](00-executive-summa
 |---|---|
 | **Vista** | La pagina insieme a ciò che si vede al momento, ad esempio la descrizione di una garanzia aperta. Una visita può tornare a una vista già acquisita. |
 | **Router di pagina** | Identifica la vista sul monitor. La conferma dei campi avviene dopo l’estrazione. |
+| **Mappa del processo** | Mostra la vista osservata, la copertura confermata e la cronologia dei passaggi. |
+| **Blocco di cattura** | Interrompe le nuove acquisizioni durante un cambio incompatibile. **Verifica e riprendi** richiede una testata PEF valida per riagganciare la pratica. |
 | **Rilevatore e lettore OCR** | Il rilevatore localizza il testo nei pixel. Il lettore trascrive i caratteri dentro ciascun riquadro. |
 | **LiLT** | Assegna un ruolo alle parole OCR usando testo e posizione, così il decodificatore può ricomporre i campi bancari. |
 
@@ -83,7 +85,13 @@ Se sei nuovo del progetto, leggi prima la [Sintesi per tutti](00-executive-summa
 | **thread pool** | Gruppo di thread che esegue più estrazioni in parallelo. Il batch e il client live condividono ciascuno una pipeline fra i propri worker; il client live usa thread daemon. |
 | **visita** | Permanenza su un frame normalizzato identico. Ha uno stato in attesa o completato; `ERROR` consente un nuovo tentativo, un cambiamento dei pixel avvia una visita nuova. |
 | **sequenza di acquisizione** | Numero progressivo `_capture_sequence` assegnato al frame accettato per un job. Impedisce che l’ordine di completamento alteri l’associazione dei frame senza NDG alla pratica precedente. |
-| **consolidamento** | Unione dei campi di più frame per NDG normalizzato, con la stessa scelta `pick_best()` del motore. Produce una riga per pratica nella UI e nel workbook. |
+| **consolidamento** | Unione dei campi di più frame per numero pratica PEF (le righe storiche senza numero per NDG normalizzato), con la stessa scelta `pick_best()` del motore; le righe soggetto si fondono per soggetto, non per numero di riga (ADR 0053). Tra sessioni diverse della stessa pratica vince la lettura più recente di ogni campo (ADR 0056). Produce una riga per pratica nella UI e nel workbook. |
+| **operatore** | La persona che lavora alla postazione, indicata nella finestra **EdgeAgent · Operatore** a ogni avvio e a ogni cattura dopo la prima. Il nome firma acquisizioni, correzioni, decisioni ed export (ADR 0057). |
+| **pratica completa / in lavorazione** | Completa: viste obbligatorie acquisite o dichiarate non disponibili, nessuna lettura in sospeso o da verificare, nessuna bozza, stesso NDG in ogni sessione, archivio scrivibile. Solo allora si esporta. Altrimenti resta in lavorazione e non produce file (ADR 0058). |
+| **versione di export** (`vK`) | Ogni export di una pratica completa: `pratica-N_vK.xlsx`, con numero mai riusato e un file esistente mai sostituito. |
+| **acquisizione** (`gN`) | Una lettura di una vista attribuita a una pratica, numerata nello storico della pratica. |
+| **registro della pratica** | Le voci append-only `practice/<N>/<indice>`, con catena di hash, che registrano acquisizioni, correzioni, decisioni ed export nell'archivio cifrato. **Storico versioni** le mostra in sola lettura. |
+| **copia non registrata** | Excel di una pratica completa salvato quando l'archivio non può registrare la versione: senza numero di versione, marcato NON REGISTRATA, entra nello storico alla riapertura. |
 | **env var / `.env`** | Configurazione tramite variabili d'ambiente, caricate da un file `.env` locale (mai committato). |
 | **OCR** | "Optical Character Recognition", la tecnologia classica di lettura del testo dalle immagini. Qui il lavoro lo fa il VLM in cloud; il nome sopravvive solo in `preprocess_for_ocr()`, che è un ritocco dell'immagine, non un lettore. |
 | **POC** (proof of concept) | Software costruito per dimostrare e misurare un approccio, non per essere consegnato a utenti finali. |

@@ -1,7 +1,8 @@
 """Formatted Excel export of consolidated practices.
 
 openpyxl directly rather than pandas: the two-level header needs merged cells
-and per-cell styling that df.to_excel() cannot express.
+and per-cell styling that df.to_excel() cannot express. A versioned practice
+export (ADR 0057) adds the "Versioni" sheet and the version's document properties.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from tempfile import NamedTemporaryFile
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 from openpyxl import Workbook
+from openpyxl.comments import Comment
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
@@ -32,12 +34,21 @@ from extraction.field_definitions import (
 from extraction.page_definitions import CANONICAL_PAGE_NAMES, PAGE_SHEET_ORDER
 
 from practice_consolidation import Corrections, PracticeRecord, consolidate, has_content
+from practice_versions import VersionSheet
+from recovery_store import publish_new_file
 
 # ============================================================
 # Layout constants
 # ============================================================
 
 SHEET_TITLE = "Dati Estratti"
+# Second sheet of a partial workbook only: what it lacks, readable once the file leaves the app.
+STATUS_SHEET_TITLE = "Stato export"
+PARTIAL_KEYWORD = "PARZIALE"
+# A copy written while the recovery store could not record its version: it has no number and no history.
+UNREGISTERED_MARK = "NON REGISTRATA"
+# Last sheet of a versioned practice export: the history up to its version.
+VERSION_SHEET_TITLE = "Versioni"
 
 # NDG and DENOMINAZIONE must anchor the reading, but the canonical sort orders
 # display names by codepoint, which puts "Creazione" first and NDG sixth.
@@ -183,12 +194,122 @@ def _apply_widths(ws: Worksheet, columns: Sequence[ColumnSpec], widths: Sequence
         ws.column_dimensions[get_column_letter(index)].width = capped
 
 
+@dataclass(frozen=True)
+class ExportNotice:
+    """What a workbook lacks at export time: readings still open, mandatory views per practice, other blockers.
+
+    `unregistered` marks a copy the recovery store could not record (it has no version).
+    """
+
+    pending: int = 0
+    unresolved: int = 0
+    missing_views: tuple[tuple[str, tuple[str, ...]], ...] = ()  # (practice number, views to acquire)
+    details: tuple[str, ...] = ()  # further Italian blocker lines, printed under the counters
+    unregistered: bool = False
+
+    @property
+    def partial(self) -> bool:
+        """The workbook lacks something: readings, views or another blocker."""
+        return bool(self.pending or self.unresolved or self.missing_views or self.details)
+
+
+def _write_status_sheet(wb: Workbook, notice: ExportNotice, *, partial: bool) -> None:
+    """Mark a partial or unregistered workbook: a red second sheet with its gaps, and the keyword in its properties."""
+    ws = wb.create_sheet(STATUS_SHEET_TITLE)
+    ws.sheet_properties.tabColor = "C00000"
+    marks = [mark for mark, present in ((PARTIAL_KEYWORD, partial), (UNREGISTERED_MARK, notice.unregistered))
+             if present]
+    wb.properties.keywords = " / ".join(marks)
+    title = _set_text(ws, 1, 1, f"Excel {' / '.join(marks)}")
+    title.font = Font(bold=True, color="C00000")
+    intro = ["Le pratiche di questo file possono non essere complete."] if partial else []
+    if notice.unregistered:
+        intro.append("Copia non registrata: l'archivio di recupero non era scrivibile, quindi il file non ha "
+                     "una versione e non compare nello storico della pratica.")
+    for offset, line in enumerate(intro, start=2):
+        _set_text(ws, offset, 1, line)
+    rows: list[tuple[str, Any]] = [
+        ("Letture in sospeso", notice.pending),
+        ("Letture da verificare", notice.unresolved),
+    ]
+    first_counter = 2 + len(intro) + 1
+    for offset, (label, count) in enumerate(rows, start=first_counter):
+        _set_text(ws, offset, 1, label).font = Font(bold=True)
+        ws.cell(row=offset, column=2, value=count)
+    header_row = first_counter + len(rows) + 1
+    if notice.details:
+        for offset, line in enumerate(notice.details, start=header_row):
+            _set_text(ws, offset, 1, line)
+        header_row += len(notice.details) + 1
+    for col, label in enumerate(("Numero pratica", "Viste obbligatorie da acquisire"), start=1):
+        cell = _set_text(ws, header_row, col, label)
+        cell.font = Font(bold=True)
+        cell.fill = PatternFill("solid", start_color=LABEL_FILL)
+    if not notice.missing_views:
+        _set_text(ws, header_row + 1, 1, "Nessuna")
+    for offset, (number, views) in enumerate(notice.missing_views, start=header_row + 1):
+        _set_text(ws, offset, 1, number)
+        _set_text(ws, offset, 2, ", ".join(views))
+    ws.column_dimensions["A"].width = 30
+    ws.column_dimensions["B"].width = MAX_WIDTH * 2
+
+
+def _write_version_sheet(wb: Workbook, version: VersionSheet) -> None:
+    """The history up to this version: per section a bold title, a filled header and its rows, then a blank row."""
+    ws = wb.create_sheet(VERSION_SHEET_TITLE)
+    fill = PatternFill("solid", start_color=LABEL_FILL)
+    widths: Dict[int, int] = {}
+    row = 1
+    for section in version.sections:
+        _set_text(ws, row, 1, section.title).font = Font(bold=True)
+        for col, label in enumerate(section.header, start=1):
+            cell = _set_text(ws, row + 1, col, label)
+            cell.font = Font(bold=True)
+            cell.fill = fill
+            cell.border = _BORDER
+            widths[col] = max(widths.get(col, 0), len(label))
+        for offset, values in enumerate(section.rows, start=row + 2):
+            for col, value in enumerate(values, start=1):
+                cell = _set_text(ws, offset, col, value)
+                cell.border = _BORDER
+                cell.alignment = Alignment(vertical="top", wrap_text=True)
+                widths[col] = max(widths.get(col, 0), len(value))
+        row += 2 + len(section.rows) + 1
+    for col, width in widths.items():
+        ws.column_dimensions[get_column_letter(col)].width = max(MIN_WIDTH, min(MAX_WIDTH, width + 2))
+
+
+def _apply_version_properties(wb: Workbook, version: VersionSheet) -> None:
+    """Name the version in the document properties, which travel with the file whatever its name."""
+    properties = version.properties
+    wb.properties.title = properties.title
+    wb.properties.identifier = properties.identifier
+    wb.properties.version = properties.version
+    wb.properties.revision = properties.revision
+    wb.properties.subject = properties.subject
+    wb.properties.creator = properties.creator
+    wb.properties.lastModifiedBy = properties.last_modified_by
+    wb.properties.description = properties.description
+    wb.properties.keywords = properties.keywords
+    wb.properties.category = properties.category
+
+
 def write_workbook(
     records: Sequence[PracticeRecord],
     columns: Sequence[ColumnSpec],
     path: str,
+    notice: Optional[ExportNotice] = None,
+    *,
+    version: Optional[VersionSheet] = None,
+    overwrite: bool = True,
 ) -> None:
-    """Write the formatted workbook: page bands, labels, one row per practice."""
+    """Write the formatted workbook: page bands, labels, one row per practice.
+
+    The data sheet stays first, active and unchanged. A partial or unregistered `notice`, or a
+    partial `version` (emergency), adds the "Stato export" sheet; a `version` adds the
+    "Versioni" sheet last and its document properties. With `overwrite` False an
+    existing file is never replaced: FileExistsError, and the file stays as it was.
+    """
     wb = Workbook()
     ws = wb.active
     ws.title = SHEET_TITLE
@@ -204,6 +325,8 @@ def write_workbook(
         for col_index, column in enumerate(columns, start=1):
             value = (record.fields.get(column.schema_key) or {}).get("value")
             cell = _set_text(ws, row, col_index, value)
+            if column.schema_key == "ndg" and record.practice_number:
+                cell.comment = Comment(f"Numero pratica {record.practice_number}", "Edge Agent")
             cell.border = _BORDER
             cell.alignment = Alignment(
                 vertical="top", wrap_text=column.schema_key in WRAP_KEYS
@@ -219,6 +342,14 @@ def write_workbook(
     last_row = HEADER_ROWS + max(1, len(records))
     ws.auto_filter.ref = f"A2:{last_column}{last_row}"
     ws.freeze_panes = "C3"
+    if version is not None:
+        _apply_version_properties(wb, version)
+    partial_version = version is not None and version.properties.keywords == PARTIAL_KEYWORD
+    if (notice is not None and (notice.partial or notice.unregistered)) or partial_version:
+        notice = notice or ExportNotice()
+        _write_status_sheet(wb, notice, partial=notice.partial or partial_version)
+    if version is not None:
+        _write_version_sheet(wb, version)
 
     # Stage on the destination volume for atomic replace. Windows requires
     # the temporary handle to be closed before the rename.
@@ -229,7 +360,10 @@ def write_workbook(
             wb.save(staged)
             staged.flush()
             os.fsync(staged.fileno())
-        os.replace(staged.name, destination)
+        if overwrite:
+            os.replace(staged.name, destination)
+        else:
+            publish_new_file(Path(staged.name), destination)
     except BaseException:
         Path(staged.name).unlink(missing_ok=True)
         raise

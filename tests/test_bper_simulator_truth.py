@@ -13,8 +13,8 @@ from extraction.fields import CSV_TO_SCHEMA
 from extraction.imaging import screen_id_from_path
 from bper_profiles import SCHEDA_FIELDS
 from bper_simulator_truth import (
-    CSV_LABELS, NOTE_BOX_PX, NOTE_LINE_PX, NOTE_PADDING_PX, available_steps, evidence_slots, practice_truth_csv,
-    practice_truth_record_csv, scheda_states,
+    CSV_LABELS, NOTE_BOX_PX, NOTE_LINE_PX, NOTE_PADDING_PX, OUTGOING_ROW_PX, available_steps, evidence_slots,
+    practice_truth_csv, practice_truth_record_csv, scheda_states,
 )
 from bper_synthetic_db import PENSIONERS, synthetic_practices
 
@@ -25,7 +25,8 @@ STYLESHEET = Path(__file__).resolve().parents[1] / "bper-emulator" / "site" / "s
 # practices whose name the list cuts with an ellipsis; screen 3 gains the NDG or DENOMINAZIONE that the
 # content-sized list still shows at the end of its scroll, in 39 practices; in 30 practices whose Evidenze marks
 # widen the list, screen 3 loses them again and one screen 1 its Creazione; the shorter branch names change the
-# Filiale relazione row and the real-looking account tails the Rapporto row of all 64 (see the fixture's _comment).
+# Filiale relazione row and the real-looking account tails the Rapporto row of all 64 (see the fixture's _comment);
+# seed 9 turned the personal loans into broker mortgages and added one practice per real typology (77 in all).
 SNAPSHOT = Path(__file__).resolve().parent / "fixtures" / "bper_truth_snapshot.json"
 NOTE_ROW = ("screen 9", "Note della richiesta")
 APPLICANT = re.compile(r"Richiedente di \d+ anni, [^.]+\. ")
@@ -39,7 +40,7 @@ BOTTOM_FIELDS = {
 }
 
 
-def scheda_with(note: str) -> dict:
+def scheda_with(note: str, outgoings: tuple[dict, ...] = ()) -> dict:
     return {
         "ndg": "09000001", "schedaId": "00000000001", "name": "D'ARCO MARTINA",
         "fields": {
@@ -50,6 +51,7 @@ def scheda_with(note: str) -> dict:
             "importo_totale_annuo_nucleo": "18.000", "note_scheda_privati": note,
             "ultima_validazione_scheda": "12/02/2025 10:15 (6 giorni fa)",
         },
+        "details": {"outgoings": list(outgoings)},
     }
 
 
@@ -115,15 +117,37 @@ def test_absent_subject_slots_are_explicitly_empty(practice: dict, tmp_path: Pat
 
 def test_financial_fields_use_the_first_credit_line(practice: dict, tmp_path: Path) -> None:
     truth = loaded(practice, tmp_path)
-    assert all(truth[f"screen {step}"]["importo_euro"] == "81.250,50" for step in range(5, 9))
-    assert truth["screen 7"]["rapporto"] == "001 00000001"
+    # The fixture has no CONSAP DR BIS guarantee, so no screen 7 (docs/guida-pef.md 2.7).
+    assert all(truth[f"screen {step}"]["importo_euro"] == "81.250,50" for step in (5, 6, 8))
+    assert truth["screen 8"]["rapporto"] == "001 00000001"
 
 
-def test_tooltip_follows_product_even_when_guarantees_change_position(practice: dict, tmp_path: Path) -> None:
+# Screens 7 and 8 are the CONSAP DR BIS and the IPOTECA guarantee tooltips, known by their text and not by their row
+# (docs/guida-pef.md 2.7: "la garanzia si riconosce dal testo, non dalla riga").
+CONSAP_ROW = {"description": "CONSAP DR BIS", "tooltip": "457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS",
+              "tooltipField": "tooltip_descrizione_consap_dr_bis"}
+
+
+def test_the_ipoteca_tooltip_is_screen_8_in_the_first_guarantee_row(practice: dict, tmp_path: Path) -> None:
     truth = loaded(practice, tmp_path)
-    assert truth["screen 7"]["tooltip_descrizione_ipoteca"] == "55-IPOTECA DI PRIMO GRADO"
+    assert truth["screen 8"].get("tooltip_descrizione_ipoteca") == "55-IPOTECA DI PRIMO GRADO"
+
+
+def test_a_guarantee_tooltip_that_fills_no_field_is_not_screen_7(practice: dict) -> None:
+    practice["guarantees"].reverse()  # the personal guarantee first, as invented practices with a guarantor have it
+    assert 7 not in available_steps(practice)
+
+
+def test_the_consap_dr_bis_tooltip_is_screen_7_below_the_second_guarantee_row(practice: dict, tmp_path: Path) -> None:
+    practice["guarantees"].append(CONSAP_ROW)
+    truth = loaded(practice, tmp_path)
+    assert truth["screen 7"].get("tooltip_descrizione_consap_dr_bis") == CONSAP_ROW["tooltip"]
+
+
+def test_the_credit_tooltip_screen_carries_no_guarantee_tooltip(practice: dict, tmp_path: Path) -> None:
+    truth = loaded(practice, tmp_path)
     assert not truth["screen 6"].get("tooltip_descrizione_m_consap")
-    assert not truth["screen 8"].get("tooltip_descrizione_ipoteca")
+    assert not truth["screen 6"].get("tooltip_descrizione_ipoteca")
 
 
 def test_missing_tooltips_remove_only_their_capture_steps(practice: dict, tmp_path: Path) -> None:
@@ -151,19 +175,19 @@ def list_name_profile(key: str) -> dict:
 
 
 def test_a_list_name_just_narrower_than_its_cell_is_asserted_on_the_list(tmp_path: Path) -> None:
-    # 126.06 px of the cell's 127 px (Chrome): it shows whole.
+    # 125.87 px of the cell's 127 px (11.5 px Lato in Chrome): it shows whole.
     profile = list_name_profile("fittizia-sotto")
     truth = loaded(profile, tmp_path)
-    assert truth["screen 1"]["denominazione"] == truth["screen 2"]["denominazione"] == "ROCCAFORTE ROSALBA"
+    assert truth["screen 1"]["denominazione"] == truth["screen 2"]["denominazione"] == "ROCCAFORTE ROSALIA"
 
 
 def test_a_list_name_just_wider_than_its_cell_is_left_out_of_the_list(tmp_path: Path) -> None:
-    # 127.24 px: Chrome cuts it with an ellipsis, so the list states do not assert it; the detail header shows it whole.
+    # 127.41 px: Chrome cuts it with an ellipsis, so the list states do not assert it; the detail header shows it whole.
     profile = list_name_profile("fittizia-sopra")
     truth = loaded(profile, tmp_path)
     assert "denominazione" not in truth["screen 1"] and "denominazione" not in truth["screen 2"]
     assert truth["screen 1"]["ndg"] == profile["ndg"]
-    assert truth["screen 4"]["denominazione"] == "BELLAVISTA BENEDETTA"
+    assert truth["screen 4"]["denominazione"] == "BELLAVISTA GIOVANNA"
 
 
 # The list's columns follow their content (spec 19.3), so how far the identity columns have left at the end of the
@@ -191,37 +215,46 @@ def test_a_name_nearly_as_wide_as_the_cell_leaves_screen_3_with_its_ndg(tmp_path
 
 
 def test_a_checkbox_takes_a_name_off_screen_3_sooner(practice: dict, tmp_path: Path) -> None:
-    # 100 px: a LAV row still shows it at the end of the scroll; an APP or ABB row's checkbox widens NDG by 21.7 px
-    # (list.js), and the name leaves with the identity columns.
-    practice["name"] = "FERRARI ANTONIO"
-    assert loaded({**practice, "state": "LAV"}, tmp_path)["screen 3"]["denominazione"] == "FERRARI ANTONIO"
-    assert "denominazione" not in loaded({**practice, "state": "APP"}, tmp_path)["screen 3"]
-    assert "denominazione" not in loaded({**practice, "state": "ABB"}, tmp_path)["screen 3"]
+    # 95 px: a row in Istruttoria, worked or abandoned, still shows it at the end of the scroll; an approved row's
+    # checkbox, or that of a worked row in Proposta or Delibera, widens NDG by 21.7 px (list.js), and the name leaves
+    # with the identity columns.
+    practice["name"] = "FERRARI ANGELO"
+    for state in ("LAV", "ABB"):
+        assert loaded({**practice, "state": state, "phase": "IST"}, tmp_path)["screen 3"]["denominazione"] == "FERRARI ANGELO"
+    for state, phase in (("APP", ""), ("LAV", "PRO"), ("LAV", "DEL")):
+        assert "denominazione" not in loaded({**practice, "state": state, "phase": phase}, tmp_path)["screen 3"]
 
 
 def test_an_invented_practice_counts_the_marks_its_list_cell_draws() -> None:
-    # list.js draws sim-029's cell as clip, note bubble, B, diamond, loop arrow, pink P (bper_directory.cjs pins the
-    # same); an archive practice shows its codes alone.
-    assert evidence_slots({"key": "sim-029", "role": "sintetica", "evidence": "B"}) == 6
-    assert evidence_slots({"key": "sim-029", "role": "addestramento", "evidence": "B V"}) == 2
-    assert evidence_slots({"key": "sim-029", "evidence": ""}) == 0
-    # At most six, the most a calibration row shows: gen2-024 would draw seven.
-    assert evidence_slots({"key": "gen2-024", "role": "sintetica", "evidence": "B V"}) == 6
+    # list.js draws sim-029 approved with B as clip, note bubble, B, diamond, loop arrow, pink P (bper_directory.cjs pins
+    # the same); an archive practice shows its codes alone.
+    approved = {"key": "sim-029", "role": "sintetica", "state": "APP", "phase": ""}
+    assert evidence_slots({**approved, "evidence": "B"}) == 6
+    assert evidence_slots({**approved, "role": "addestramento", "evidence": "B V"}) == 2
+    assert evidence_slots({"key": "sim-029", "state": "APP", "phase": "", "evidence": ""}) == 0
+    # At most six, the most a calibration row shows: approved with B V it would draw seven.
+    assert evidence_slots({**approved, "evidence": "B V"}) == 6
+    # sim-001 draws neither diamond nor, abandoned, the loop: in Verifica Preliminare only the code, abandoned the clip too.
+    assert evidence_slots({"key": "sim-001", "role": "sintetica", "state": "LAV", "phase": "VEP", "evidence": "B"}) == 1
+    assert evidence_slots({"key": "sim-001", "role": "sintetica", "state": "ABB", "phase": "IST", "evidence": "B"}) == 2
 
 
 def test_marks_that_widen_evidenze_take_a_name_off_screen_3_sooner(practice: dict, tmp_path: Path) -> None:
-    # Six marks need more than the Evidenze label's width: the table grows and the name leaves at the end of the scroll.
-    practice["name"] = "FERRARI ANTONIO"
-    assert loaded(practice, tmp_path)["screen 3"]["denominazione"] == "FERRARI ANTONIO"
-    assert "denominazione" not in loaded({**practice, "key": "sim-029", "role": "sintetica"}, tmp_path)["screen 3"]
+    # Six marks (sim-029 approved with B) need more than the Evidenze label's width: the table grows and the name leaves
+    # at the end of the scroll.
+    practice["name"] = "FERRARI ANGELO"
+    assert loaded(practice, tmp_path)["screen 3"]["denominazione"] == "FERRARI ANGELO"
+    invented = {**practice, "key": "sim-029", "role": "sintetica", "state": "APP", "phase": ""}
+    assert "denominazione" not in loaded(invented, tmp_path)["screen 3"]
 
 
 def test_marks_that_widen_evidenze_cover_creazione_on_screen_1(practice: dict, tmp_path: Path) -> None:
     # At the capture window's start offset Creazione ends close to the pinned Evidenze: beside a 110 px name, a cell of
-    # six marks covers it.
+    # six marks (sim-029 approved with B) covers it.
     practice["name"] = "CONTI ALESSANDRA"
     assert loaded(practice, tmp_path)["screen 1"]["creazione"] == "10/02/2025"
-    assert "creazione" not in loaded({**practice, "key": "sim-029", "role": "sintetica"}, tmp_path)["screen 1"]
+    invented = {**practice, "key": "sim-029", "role": "sintetica", "state": "APP", "phase": ""}
+    assert "creazione" not in loaded(invented, tmp_path)["screen 1"]
 
 
 def test_a_request_note_too_long_for_the_page_is_not_asserted_on_screen_9(practice: dict, tmp_path: Path) -> None:
@@ -271,6 +304,29 @@ def test_the_note_box_scrolls_past_leading_blank_lines(practice: dict, tmp_path:
     truth = loaded(practice, tmp_path)
     assert truth["scheda-privati-02"]["note_scheda_privati"] == "Primo.\n\nSecondo."
     assert truth["scheda-privati-03"]["note_scheda_privati"] == "Secondo.\n\nTerzo."
+
+
+# Only the number of rows moves the states; the values of a row never do.
+OUTGOING = {"description": "PRESTITO AL CONSUMO", "annualAmount": "2.000", "due": "MARZO 2028", "residual": "5.000"}
+
+
+@pytest.mark.parametrize(("rows", "scroll", "employer"), [
+    (0, 662, {"datore_di_lavoro_anagrafica", "rating_ufficiale", "score_cgs"}),
+    (1, 752, {"rating_ufficiale", "score_cgs"}),
+    (2, 842, set()),
+])
+def test_bottom_states_drop_the_employer_fields_the_rows_push_out(practice: dict, tmp_path: Path, rows: int,
+                                                                   scroll: int, employer: set[str]) -> None:
+    # Each row lengthens the page by 90 px and the bottom states scroll as much further, so the family block and the
+    # note box stay where they were; an employer value box pushed above the viewport leaves the truth. No rows: the
+    # states and truth of before the rows existed.
+    practice["scheda"] = scheda_with("Primo.\n\nSecondo.\n\nTerzo.\n", (OUTGOING,) * rows)
+    assert [(s["name"], s["scroll"], s["noteScroll"]) for s in scheda_states(practice["scheda"])] == [
+        ("scheda-privati-01", 0, 0), ("scheda-privati-02", scroll, 0), ("scheda-privati-03", scroll, 35)]
+    truth = loaded(practice, tmp_path)
+    household_and_note = {"nr_altri_componenti_nucleo", "di_cui_percepiscono_reddito", "importo_totale_annuo_nucleo",
+                          "note_scheda_privati"}
+    assert set(truth["scheda-privati-02"]) == set(truth["scheda-privati-03"]) == employer | household_and_note
 
 
 def test_adding_a_scheda_leaves_the_screen_rows_unchanged(practice: dict) -> None:
@@ -370,3 +426,16 @@ def test_note_box_geometry_matches_the_frozen_stylesheet() -> None:
     assert f"padding: {NOTE_PADDING_PX}px 0 0 5px;" in rule
     assert "border-bottom: 1px solid" in rule
     assert re.search(rf"font: [\d.]+px/{NOTE_LINE_PX}px", rule)
+
+
+def test_outgoing_row_geometry_matches_the_frozen_stylesheet() -> None:
+    css = STYLESHEET.read_text(encoding="utf-8")
+    row, rows = re.search(r"\.sp-outgoing \{([^}]*)\}", css), re.search(r"\.sp-outgoings \{([^}]*)\}", css)
+    assert row and rows, "the .sp-outgoing and .sp-outgoings rules"
+    assert f"height: {OUTGOING_ROW_PX}px;" in row.group(1)
+    # A margin or padding would lengthen the page by more than OUTGOING_ROW_PX a row.
+    for rule in (row.group(1), rows.group(1)):
+        for declaration in filter(str.strip, rule.split(";")):
+            name, _, value = declaration.partition(":")
+            if name.strip().startswith(("margin", "padding")):
+                assert re.fullmatch(r"0(px)?( 0(px)?)*", value.strip()), declaration

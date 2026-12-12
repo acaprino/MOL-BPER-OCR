@@ -62,25 +62,33 @@
   // whether Istruttoria starts with Note alla Restituzione, the deliberating body under Delibera, whether the practice
   // passed through Richiesta (that group, Modulistica and the extra buttons of Gestione Fidi e Garanzie come together),
   // whether every step is done, and the Istruttoria item the list stops at. Worked, the navigator of the reference
-  // screenshots. Only an invented practice passes through Richiesta, drawn from its key.
-  // shortcut: a real practice never shows the Richiesta group, the archive does not record it (3 calibration practices
-  // of 13 have it); give the profile a field for it once the archive records it.
+  // screenshots. A practice passed through Richiesta when it was not born in the BStore: the list codes BMS and BMM have
+  // the group and its extras, BMB has none (archive: 5 practices of 5 against 0 of 11; recordings: 10 against 8, the
+  // credit line "In Lavoraz." in both; docs/guida-pef.md 2.8).
+  // shortcut: any other code (a list never captured) counts as BStore, and one archive practice of
+  // the five has the extras without the group; give the profile a field once a practice shows another combination.
+  // A worked practice has them too, with the buttons enabled (the recordings show them on worked practices): the
+  // reference navigator plus the Richiesta group. A worked BStore practice, like the reference one, is unchanged.
+  const viaRequest = practice => ["BMS", "BMM"].includes(practice.typeCode);
+
   function navigatorOf(practice, viewOnly) {
     const plain = { groups: ["VEP", "IST", "PRO", "PAR", "DEL"], phase: null, returned: false, body: "", request: false,
       done: false, until: null };
-    if (!viewOnly) return plain;
+    const request = viaRequest(practice);
+    const withRequest = groups => request ? [groups[0], "RIC", ...groups.slice(1)] : groups;
+    if (!viewOnly) return request ? { ...plain, groups: withRequest(plain.groups), request } : plain;
     const phase = ["VEP", "IST", "PRO", "DEL"].includes(practice.phase) ? practice.phase : "IST";
     if (!invented(practice)) {
       // Approved: every step ticked. Istruttoria (or unknown): the steps up to Gestione Fidi e Garanzie, ticked, and no
       // later group. Proposta: Istruttoria complete and no Parere (4, 7 and 1 practices of the calibration fold).
-      if (practice.state === "APP") return { ...plain, done: true };
-      if (phase === "IST") return { ...plain, groups: ["VEP", "IST"], done: true, until: "fidi" };
-      return { ...plain, groups: phase === "PRO" ? ["VEP", "IST", "PRO", "DEL"] : plain.groups, phase };
+      if (practice.state === "APP") return { ...plain, groups: withRequest(plain.groups), request, done: true };
+      if (phase === "IST") return { ...plain, groups: withRequest(["VEP", "IST"]), request, done: true, until: "fidi" };
+      return { ...plain, groups: withRequest(phase === "PRO" ? ["VEP", "IST", "PRO", "DEL"] : plain.groups), request, phase };
     }
     const next = random(practice.key + "|navigatore");
-    const [request, parere, returned, region] = [next() < 0.5, next() < 0.6, next() < 0.3,
+    // The first draw once decided Richiesta: it is still taken, so the other three stay what they were.
+    const [, parere, returned, region] = [next(), next() < 0.6, next() < 0.3,
       REGIONS[Math.floor(next() * REGIONS.length)]];
-    const withRequest = groups => request ? [groups[0], "RIC", ...groups.slice(1)] : groups;
     const body = `UFF.AN.E<br>CONC.CR.${region}-...`;
     const groups = withRequest(["VEP", "IST", "PRO", ...(parere ? ["PAR"] : []), "DEL"]);
     // Approved or abandoned like the archive's practices (generated-set-02): every step done, or Istruttoria up to
@@ -108,11 +116,28 @@
   const SEGMENTS = ["FARES ENTITA' RESIDUALE FAMILY", "FAIMP FAMILY A VALORE FOCUS IMPIEGHI", "FACOR FAMILY CORE"];
   const JOINT = "CO COINTESTAZIONE FRA PERSONE FISICHE (PF)";
 
+  // The rest of the identity box varies from practice to practice (docs/guida-pef.md 4.1): Gruppo is empty, the privacy
+  // mailing or a UNIPOL offer; Cross Selling ABI is "N su 16" or "Non Disponibile" (16 practices of 33); a few
+  // practices show "Evidenze:" with a yellow stopwatch under Filiale relazione (2 of 16, the lead's 51185037).
+  // shortcut: drawn from an invented practice's key with those shares, the cause of each unknown; replace when the
+  // archive records them per practice. A real practice keeps the reference's box.
+  const GROUPS = [["", 0.55], ["DEST. NUOVA PRIVACY 02/2024", 0.3], ["UNIPOL: OFFERTA COMMERCIALE LIMITATA PROMOZIONATO ASSURBANCA", 0.15]];
+
+  function boxOf(practice) {
+    if (!invented(practice)) return { group: "DE ST. NUOVA PRIVACY 02/2024", crossSelling: "5 su 16", stopwatch: false };
+    const next = random(practice.key + "|testata");
+    let roll = next();
+    const group = GROUPS.find(([, share]) => (roll -= share) < 0)?.[0] ?? "";
+    const crossSelling = next() < 0.5 ? "Non Disponibile" : `${1 + Math.floor(next() * 6)} su 16`;
+    return { group, crossSelling, stopwatch: next() < 0.12 };
+  }
+
   function headerOf(practice, viewOnly) {
     const legalForm = viewOnly && String(practice.name).includes(",") ? JOINT : "";
+    const box = boxOf(practice);
     // shortcut: a real practice shows no names nor segment, valori.csv has none and the profile format no field for
     // them; add them to both once the archive records them.
-    if (!viewOnly || !invented(practice)) return { instructor: "", proposer: "", legalForm, segment: "" };
+    if (!viewOnly || !invented(practice)) return { instructor: "", proposer: "", legalForm, segment: "", ...box };
     const next = random(practice.key + "|intestazione");
     const pick = list => list[Math.floor(next() * list.length)];
     const [proposed, numbered, proposer, instructor, id, segment] = [next() < 0.86, next() < 0.6, pick(STAFF), pick(STAFF),
@@ -121,7 +146,7 @@
     return {
       instructor: past ? (numbered ? id : instructor) : "",
       proposer: past || (practice.phase === "IST" && proposed) ? proposer : "",
-      legalForm, segment,
+      legalForm, segment, ...box,
     };
   }
 

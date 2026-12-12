@@ -8,7 +8,7 @@ ones that do not. Building a model makes no network call.
 
 import pytest
 
-from extraction.llm_factory import create_chat_model
+from extraction.llm_factory import create_chat_model, resolve_api_key
 
 
 def test_thinking_level_reaches_gemini_3_models() -> None:
@@ -41,3 +41,48 @@ def test_model_outside_every_family_is_refused() -> None:
 def test_model_of_another_provider_is_refused() -> None:
     with pytest.raises(ValueError, match="gemini-3.8-flash"):
         create_chat_model("openai", model="gemini-3.8-flash", api_key="test-key")
+
+
+# ============================================================
+# API key resolution: one rule for the CLI and the Tkinter GUI
+# ============================================================
+
+@pytest.fixture
+def key_env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
+    """Start from no key variable at all; each test sets the ones it needs."""
+    for name in ("LLM_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    return monkeypatch
+
+
+def test_gemini_provider_resolves_the_gemini_key(key_env: pytest.MonkeyPatch) -> None:
+    key_env.setenv("OPENAI_API_KEY", "oa-key")
+    key_env.setenv("GEMINI_API_KEY", "gem-key")
+
+    assert resolve_api_key("gemini") == "gem-key"
+
+
+def test_empty_llm_api_key_falls_through_to_the_provider_key(key_env: pytest.MonkeyPatch) -> None:
+    key_env.setenv("LLM_API_KEY", "")
+    key_env.setenv("OPENAI_API_KEY", "oa-key")
+
+    assert resolve_api_key("openai") == "oa-key"
+
+
+def test_llm_api_key_wins_over_the_provider_key(key_env: pytest.MonkeyPatch) -> None:
+    key_env.setenv("LLM_API_KEY", "llm-key")
+    key_env.setenv("GEMINI_API_KEY", "gem-key")
+
+    assert resolve_api_key("gemini") == "llm-key"
+
+
+def test_explicit_key_wins_over_the_environment(key_env: pytest.MonkeyPatch) -> None:
+    key_env.setenv("LLM_API_KEY", "llm-key")
+
+    assert resolve_api_key("openai", "typed-key") == "typed-key"
+
+
+def test_no_key_resolves_to_an_empty_string(key_env: pytest.MonkeyPatch) -> None:
+    key_env.setenv("OPENAI_API_KEY", "oa-key")
+
+    assert resolve_api_key("gemini") == ""

@@ -1,10 +1,9 @@
-# 0014 - Acquisire per visita e confermare l'esito dell'estrazione
+# 0014 — Acquisire per visita e confermare l'esito dell'estrazione
 
 - **Stato:** Accettato
-- **Data:** 2026-09-11
+- **Data della decisione:** 2026-09-11
 - **Interessa:** `edge-agent/workers/capture/bper_capture_worker.py`
 - **Test:** `tests/test_bper_capture_lifecycle.py`, `tests/test_bper_capture_framing.py`
-- **Integra:** [0007](0007-conferma-stabilita-su-frame-invariato.md)
 - **Correlati:** [0013](0013-risultati-nell-ordine-di-acquisizione.md), [0015](0015-scatto-manuale-nel-thread-di-cattura.md)
 
 ## Contesto
@@ -14,11 +13,6 @@ pagina su una seconda pratica poteva quindi essere ignorato. Inoltre il nome ven
 aggiunto a `captured_page_types` dopo il tentativo di invio, prima di sapere se il
 frame fosse stato accettato o se l'estrazione fosse riuscita. Un errore consumava
 l'acquisizione automatica e richiedeva il recupero manuale.
-
-La conferma senza una seconda risposta del router, introdotta da [0007], resta
-utile. Cambiano il criterio che distingue una nuova visita e il momento in cui
-l'acquisizione viene dichiarata completata. Il ramo globale «già acquisita» descritto
-nelle conseguenze di quell'ADR non è più il blocco di deduplicazione corrente.
 
 ## Decisione
 
@@ -32,7 +26,7 @@ visibile dell'NDG può riarmare la cattura.
 Il pHash resta nel percorso di conferma del routing. Un duplicato può confermare
 il candidato solo se il suo nome coincide con l'ultima pagina riconosciuta; la
 permanenza minima di 2 secondi continua ad applicarsi. L'etichetta resta sostenuta
-da una sola risposta del router, con il compromesso già esplicitato da [0007].
+da una sola risposta del router, perché il duplicato conferma la permanenza dei pixel e lascia invariata l’etichetta.
 
 L'ingest accettato porta la visita in attesa. Il worker registra
 `(job_id, _capture_sequence) → (visita, pagina)` e attende l'esito. Finché i pixel
@@ -43,9 +37,9 @@ pagine elaborate senza errore e serve alla guida dell'operatore, non alla dedup 
 - Il rifiuto dell'ingest non consuma la visita e riavvia l'intervallo di stabilità.
 - `_status=ERROR` libera l'attesa solo se sequenza e visita corrispondono ancora
   alla cattura corrente. Prima del retry deve maturare un nuovo intervallo stabile.
-- Gli altri esiti completano la visita. Anche `ANCHOR_UNCERTAIN` può contenere
+- Un esito `NOT_BPER` fa ignorare la visita e sospende nuovi tentativi sugli stessi pixel (ADR 0042). Gli altri esiti completano la visita. Anche `ANCHOR_UNCERTAIN` può contenere
   campi utili di una schermata senza header: ripeterla automaticamente senza limite
-  produrrebbe nuove chiamate a pagamento senza una nuova immagine.
+  ripeterebbe la lettura locale degli stessi pixel.
 - L'esito di una vecchia visita può aggiornare il riepilogo delle pagine elaborate,
   ma non libera né completa la cattura pendente di una visita successiva.
 
@@ -79,8 +73,7 @@ I test `test_small_identity_change_on_the_same_page_can_be_acquired` e
 una sola route. Gli altri test del lifecycle coprono accodamento senza conferma,
 errore e rifiuto recuperabili, ack vecchio e `ANCHOR_UNCERTAIN` senza ricatture
 infinite. `test_an_unchanged_screen_is_acquired_without_a_second_route` mantiene
-la garanzia di [0007]. I test usano camera, router e client controllati; non
+la conferma su frame invariato. I test usano camera, router e client controllati; non
 misurano latenza, costo o stabilità visiva in una sessione bancaria reale.
 
-[0007]: 0007-conferma-stabilita-su-frame-invariato.md
 [0015]: 0015-scatto-manuale-nel-thread-di-cattura.md

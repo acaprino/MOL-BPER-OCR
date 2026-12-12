@@ -6,7 +6,8 @@ import sys
 from collections import deque
 from dataclasses import dataclass
 from functools import partial
-from typing import Any, Callable, List, Optional
+from html import escape
+from typing import Any, Callable, Optional
 
 from PyQt6 import QtCore, QtGui
 from PyQt6.QtGui import QBrush, QColor, QFont
@@ -43,7 +44,8 @@ from practice_consolidation import PracticeRecord, is_correctable
 
 from . import icons
 from .frozen_table import FrozenColumnsTable
-from .workbook_export import WorkbookExport
+from .version_history import VersionHistoryDialog
+from .workbook_export import WorkbookExport, practice_of_session
 
 # ============================================================
 # Costanti
@@ -57,6 +59,16 @@ CORRECTED_ROLE = QtCore.Qt.ItemDataRole.UserRole + 1
 # una riga reale con celle unite via setSpan().
 _BAND_ROW = 0
 _FIRST_DATA_ROW = 1
+
+_PRACTICE_NUMBER = "numero_pratica"
+_FROZEN_COLUMNS = 3
+
+
+def _table_columns(labels: dict[str, str]) -> list[ColumnSpec]:
+    columns = build_columns(labels)
+    identity = columns[0]
+    columns.insert(2, ColumnSpec(_PRACTICE_NUMBER, "Numero pratica", identity.page_key, identity.page_name))
+    return columns
 
 
 @dataclass(frozen=True)
@@ -196,8 +208,10 @@ class DataTableTab(QWidget):
         self._client = extraction_client
         self._export = workbook_export or WorkbookExport(extraction_client, self)
         self._current_job_id: Optional[str] = None
+        self._job_selection_is_explicit = False
+        self._capture_job_id: Optional[str] = None
         self._records: tuple[PracticeRecord, ...] = ()
-        self._columns: List[ColumnSpec] = build_columns(self._client.get_column_labels())
+        self._columns = _table_columns(self._client.get_column_labels())
         self._loading = False         # filling the table is not an edit
         self._reload_pending = False
         self._active_write: Optional[_WriteTask] = None
@@ -208,7 +222,8 @@ class DataTableTab(QWidget):
         self._result_timer.timeout.connect(self._flush_results)
 
         self._init_ui()
-        self._export.bind_button(self.export_button)
+        self._export.changed.connect(self._update_export_controls)
+        self._update_export_controls()
         self.writes_pending_changed.connect(self._update_export_after_edit)
         # Corrected cells use theme colours: redraw them when the theme changes.
         theme.notifier().changed.connect(self._reload_current)
@@ -233,13 +248,17 @@ class DataTableTab(QWidget):
         session_label = QLabel("Sessione", self)
         session_label.setProperty("muted", True)
         self.job_combo = QComboBox(self)
-        self.job_combo.setMinimumWidth(210)
+        self.job_combo.setMinimumContentsLength(12)
+        self.job_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.job_combo.setAccessibleName("Sessione da consultare")
         self.job_combo.currentIndexChanged.connect(self._on_job_index_changed)
+        self.job_combo.activated.connect(self._remember_job_selection)
 
         self.search_box = QLineEdit(self)
-        self.search_box.setPlaceholderText("Cerca per NDG o denominazione")
+        self.search_box.setPlaceholderText("Numero pratica, NDG, nome")
+        self.search_box.setAccessibleName("Cerca per numero pratica, NDG o denominazione")
         self.search_box.setClearButtonEnabled(True)
-        self.search_box.setMinimumWidth(300)
+        self.search_box.setMinimumWidth(170)
         self.search_box.setToolTip("Filtra le pratiche (Ctrl+F)")
         search_action = self.search_box.addAction(
             icons.icon("search", theme.current_tokens().text_muted, 16), QLineEdit.ActionPosition.LeadingPosition
@@ -258,16 +277,60 @@ class DataTableTab(QWidget):
         self.export_button.setProperty("primary", True)
         icons.bind_icon(self.export_button, "download", "on_primary", 18)
         self.export_button.setShortcut(QtGui.QKeySequence("Ctrl+E"))
-        self.export_button.setToolTip("Esporta in Excel le pratiche della sessione (Ctrl+E)")
+        self.export_button.setToolTip("Esporta tutte le pratiche della sessione in Excel (Ctrl+E)")
         self.export_button.clicked.connect(self._on_export_excel)
+        self.history_button = QPushButton("Storico versioni", self)
+        self.history_button.setToolTip("Versioni esportate, acquisizioni, correzioni e sessioni della pratica")
+        self.history_button.clicked.connect(self._show_history)
 
         toolbar.addWidget(session_label)
         toolbar.addWidget(self.job_combo)
-        toolbar.addWidget(self.search_box)
+        toolbar.addWidget(self.search_box, 1)
         toolbar.addWidget(refresh_btn)
-        toolbar.addStretch(1)
+        toolbar.addWidget(self.history_button)
         toolbar.addWidget(self.export_button)
         layout.addLayout(toolbar)
+
+        # Shown while the operator reads another session than the one the capture writes to.
+        self.capture_banner = QWidget(self)
+        banner_layout = QHBoxLayout(self.capture_banner)
+        banner_layout.setContentsMargins(0, 0, 0, 0)
+        self.capture_banner_label = QLabel(self.capture_banner)
+        self.capture_banner_label.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+        self.capture_banner_label.setWordWrap(True)
+        banner_layout.addWidget(self.capture_banner_label, stretch=1)
+        self.capture_banner_button = QPushButton("Mostra la sessione di cattura", self.capture_banner)
+        self.capture_banner_button.clicked.connect(self._show_capture_job)
+        banner_layout.addWidget(self.capture_banner_button)
+        self.capture_banner.hide()
+        layout.addWidget(self.capture_banner)
+
+        controls = QHBoxLayout()
+        self.group_combo = QComboBox(self)
+        self.group_combo.setPlaceholderText("Vai a un gruppo di campi")
+        self.group_combo.setAccessibleName("Vai a un gruppo di campi")
+        for index, column in enumerate(self._columns):
+            if index == 0 or self._columns[index - 1].page_key != column.page_key:
+                self.group_combo.addItem(column.page_name, index)
+        self.group_combo.setCurrentIndex(-1)
+        self.group_combo.activated.connect(self._jump_to_group)
+        self.group_combo.setEnabled(False)
+        self.filter_summary = QLabel(self)
+        self.filter_summary.setProperty("muted", True)
+        self.filter_summary.hide()
+        self.export_summary = QLabel(self)
+        self.export_summary.setProperty("muted", True)
+        self.export_summary.setWordWrap(True)
+        self.export_summary.setAlignment(QtCore.Qt.AlignmentFlag.AlignRight | QtCore.Qt.AlignmentFlag.AlignVCenter)
+        controls.addWidget(self.group_combo)
+        controls.addWidget(self.filter_summary)
+        controls.addWidget(self.export_summary, 1)
+        layout.addLayout(controls)
+
+        self.other_drafts = QPushButton(self)
+        self.other_drafts.clicked.connect(self._open_other_draft)
+        self.other_drafts.hide()
+        layout.addWidget(self.other_drafts, alignment=QtCore.Qt.AlignmentFlag.AlignLeft)
 
         self.save_status = QLabel(self)
         self.save_status.setProperty("muted", True)
@@ -295,8 +358,8 @@ class DataTableTab(QWidget):
         self.draft_bar.hide()
         layout.addWidget(self.draft_bar)
 
-        # NDG and denominazione stay in view while the other 43 columns scroll.
-        self.table = FrozenColumnsTable(frozen_count=2, parent=self)
+        self.table = FrozenColumnsTable(frozen_count=_FROZEN_COLUMNS, parent=self)
+        self.table.setAccessibleName("Pratiche estratte")
         # Double click, F2 or typing corrects a cell; the NDG, the page band and rows
         # without an NDG are not editable (per-cell flag, see _set_cell).
         self.table.setEditTriggers(
@@ -306,13 +369,14 @@ class DataTableTab(QWidget):
         )
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setAlternatingRowColors(True)
-        self.table.horizontalHeader().setSectionResizeMode(
-            QHeaderView.ResizeMode.ResizeToContents
-        )
+        header = self.table.horizontalHeader()
+        header.setMaximumSectionSize(340)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.table.horizontalHeader().setStretchLastSection(False)
         self.table.horizontalHeader().setToolTip("Doppio click su un'intestazione per rinominare la colonna")
         self.table.verticalHeader().setVisible(False)
         self.table.itemChanged.connect(self._on_item_changed)
+        self.table.currentCellChanged.connect(lambda *_args: self._update_export_controls())
         # The two views (scrolling and frozen) behave the same way.
         frozen = self.table.frozen_view
         for view in (self.table, frozen):
@@ -331,7 +395,7 @@ class DataTableTab(QWidget):
         title = QLabel("Nessuna pratica ancora", self.empty_state)
         title.setObjectName("cardTitle")
         title.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-        hint = QLabel("Avvia la cattura dalla scheda Cattura: le pratiche compaiono qui.", self.empty_state)
+        hint = QLabel("Premi Avvia per acquisire la prima pratica.", self.empty_state)
         hint.setProperty("muted", True)
         hint.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         empty_layout.addWidget(title)
@@ -341,6 +405,18 @@ class DataTableTab(QWidget):
         self.stack = QStackedLayout()
         self.stack.addWidget(self.empty_state)
         self.stack.addWidget(self.table)
+        self.no_matches = QWidget(self)
+        no_matches_layout = QVBoxLayout(self.no_matches)
+        no_matches_layout.addStretch(1)
+        no_matches_title = QLabel("Nessuna pratica corrisponde al filtro", self.no_matches)
+        no_matches_title.setObjectName("cardTitle")
+        clear_filter = QPushButton("Azzera filtro", self.no_matches)
+        clear_filter.clicked.connect(self.search_box.clear)
+        center = QtCore.Qt.AlignmentFlag.AlignHCenter
+        no_matches_layout.addWidget(no_matches_title, alignment=center)
+        no_matches_layout.addWidget(clear_filter, alignment=center)
+        no_matches_layout.addStretch(2)
+        self.stack.addWidget(self.no_matches)
         self.stack.setCurrentWidget(self.empty_state)
         layout.addLayout(self.stack, stretch=1)
 
@@ -350,13 +426,31 @@ class DataTableTab(QWidget):
         self.search_box.setFocus()
         self.search_box.selectAll()
 
+    @QtCore.pyqtSlot(int)
+    def _jump_to_group(self, index: int) -> None:
+        column = self.group_combo.itemData(index)
+        if column is not None:
+            start = sum(self.table.columnWidth(i) for i in range(column))
+            frozen = sum(self.table.columnWidth(i) for i in range(_FROZEN_COLUMNS))
+            self.table.horizontalScrollBar().setValue(max(0, start - frozen))
+            self.group_combo.setCurrentIndex(-1)
+
     def _ensure_job_item(self, job_id: str) -> None:
-        if self.job_combo.findData(job_id) == -1:
-            self.job_combo.addItem(self._client.session_label(job_id), job_id)
+        index = self.job_combo.findData(job_id)
+        label = self._client.session_label(job_id)
+        if index == -1:
+            self.job_combo.addItem(label, job_id)
+        elif self.job_combo.itemText(index) != label:
+            self.job_combo.setItemText(index, label)
 
     def _select_job(self, job_id: str) -> None:
         self._ensure_job_item(job_id)
         self.job_combo.setCurrentIndex(self.job_combo.findData(job_id))
+
+    @QtCore.pyqtSlot(int)
+    def _remember_job_selection(self, index: int) -> None:
+        if index >= 0:
+            self._job_selection_is_explicit = True
 
     def _on_practices_updated(self, job_id: str) -> None:
         # Adding the first combo item also selects it. Defer that first render
@@ -365,6 +459,7 @@ class DataTableTab(QWidget):
             with QtCore.QSignalBlocker(self.job_combo):
                 self._select_job(job_id)
             self._current_job_id = job_id
+            self._update_export_controls()
         else:
             self._ensure_job_item(job_id)
         if job_id == self._current_job_id:
@@ -388,6 +483,8 @@ class DataTableTab(QWidget):
             if not self.has_pending_writes():
                 self.save_status.hide()
         self._current_job_id = job_id or None
+        self._update_capture_banner()
+        self._update_export_controls()
         if self._current_job_id:
             self._load_table(self._current_job_id)
         else:
@@ -407,6 +504,8 @@ class DataTableTab(QWidget):
             return
 
         column = self._columns[col_idx]
+        if column.schema_key == _PRACTICE_NUMBER:
+            return
 
         new_label, ok = QInputDialog.getText(
             self,
@@ -430,18 +529,29 @@ class DataTableTab(QWidget):
             return
         # L'ordine non dipende dalle label (build_columns ordina sui display_name
         # canonici), quindi rinominare non fa saltare le colonne.
-        self._columns = build_columns(self._client.get_column_labels())
+        self._columns = _table_columns(self._client.get_column_labels())
         self._refresh_headers()
+        self._export.changed.emit("")
 
     def _apply_filter(self, *_args: object) -> None:
         needle = self.search_box.text().strip().casefold()
         for offset, record in enumerate(self._records):
             self._filter_row(_FIRST_DATA_ROW + offset, record, needle)
+        self._show_filter_result(needle)
+
+    def _show_filter_result(self, needle: str) -> None:
+        count = len(self._records)
+        shown = sum(not self.table.isRowHidden(_FIRST_DATA_ROW + row) for row in range(count)) if needle else count
+        self.group_combo.setEnabled(shown > 0)
+        self.filter_summary.setText(f"{shown} di {count} pratiche")
+        self.filter_summary.setVisible(bool(needle and count))
+        page = self.empty_state if not count else self.table if shown else self.no_matches
+        self.stack.setCurrentWidget(page)
 
     def _filter_row(self, row: int, record: PracticeRecord, needle: str) -> None:
         # Search the displayed identifiers and the normalized NDG.
         shown_ndg = record.fields["ndg"]["value"] or ""
-        searchable = f"{shown_ndg} {record.denominazione or ''} {record.ndg or ''}".casefold()
+        searchable = f"{shown_ndg} {record.denominazione or ''} {record.ndg or ''} {record.practice_number or ''}".casefold()
         self.table.setRowHidden(row, bool(needle) and needle not in searchable)
 
     # ------------------------------------------------------------------ Table population
@@ -453,7 +563,7 @@ class DataTableTab(QWidget):
         self.table.setRowCount(0)
         self.table.setColumnCount(0)
         self.table.sync_frozen_columns()
-        self.stack.setCurrentWidget(self.empty_state)
+        self._show_filter_result("")
 
     def _load_table(self, job_id: str, *, results_only: bool = False) -> None:
         # A new result must not pull the open editor away: reload as soon as the
@@ -479,12 +589,16 @@ class DataTableTab(QWidget):
                 self.table.clearSpans()
                 self._refresh_headers()
                 self._paint_band_row()
+                header = self.table.horizontalHeader()
+                for column, width in enumerate((90, 185, 130)):
+                    header.setSectionResizeMode(column, QHeaderView.ResizeMode.Interactive)
+                    self.table.setColumnWidth(column, width)
 
             needle = self.search_box.text().strip().casefold()
             for row_offset, record in enumerate(self._records):
                 if row_offset < len(previous):
                     old = previous[row_offset]
-                    if old is record or (old.ndg == record.ndg and old.fields == record.fields):
+                    if old is record or (old.edit_key == record.edit_key and old.fields == record.fields):
                         continue
                 row = _FIRST_DATA_ROW + row_offset
                 for col_idx, column in enumerate(self._columns):
@@ -495,7 +609,7 @@ class DataTableTab(QWidget):
         finally:
             self._loading = False
 
-        self.stack.setCurrentWidget(self.table)
+        self._show_filter_result(needle)
         self._refresh_draft()
 
     def _reload_current(self) -> None:
@@ -506,7 +620,7 @@ class DataTableTab(QWidget):
         self.table.setHorizontalHeaderLabels([c.label for c in self._columns])
         for col_idx, column in enumerate(self._columns):
             item = self.table.horizontalHeaderItem(col_idx)
-            if item:
+            if item and column.schema_key != _PRACTICE_NUMBER:
                 item.setToolTip(f"{column.page_name} — {column.schema_key}")
 
     def _paint_band_row(self) -> None:
@@ -538,9 +652,19 @@ class DataTableTab(QWidget):
             start = index
 
     def _set_cell(self, row: int, col: int, record: PracticeRecord, column: ColumnSpec) -> None:
+        if column.schema_key == _PRACTICE_NUMBER:
+            item = QTableWidgetItem(record.practice_number or "—")
+            item.setFlags(item.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+            self.table.setItem(row, col, item)
+            return
         field = record.fields.get(column.schema_key) or {}
         value = field.get("value")
         item = QTableWidgetItem("" if value is None else str(value))
+        if record.excluded_reason is not None:
+            item.setFlags(item.flags() & ~QtCore.Qt.ItemFlag.ItemIsEditable)
+            item.setToolTip(f"Sessione esclusa dalla pratica {record.practice_number}: {record.excluded_reason}")
+            self.table.setItem(row, col, item)
+            return
         if is_correctable(record, column.schema_key):
             item.setFlags(item.flags() | QtCore.Qt.ItemFlag.ItemIsEditable)
         else:
@@ -555,6 +679,10 @@ class DataTableTab(QWidget):
             item.setForeground(QBrush(QColor(tokens.text)))
             item.setIcon(icons.icon("pencil", tokens.corrected_icon, 14))
             item.setToolTip(f"Valore originale: {shown}")
+        if column.schema_key == "ndg" and record.practice_number:
+            item.setToolTip(f"Numero pratica {record.practice_number}")
+        elif value is not None and not field.get("corrected") and len(str(value)) > 40:
+            item.setToolTip(f"<qt>{escape(str(value))}</qt>")
         self.table.setItem(row, col, item)
 
     # ------------------------------------------------------------------ Correzioni
@@ -607,7 +735,7 @@ class DataTableTab(QWidget):
             self.save_status.hide()
             self._show_edit_error(error)
         elif request.action == "rename":
-            self._columns = build_columns(self._client.get_column_labels())
+            self._columns = _table_columns(self._client.get_column_labels())
             self._refresh_headers()
         elif request.action == "confirm" and request.job == self._current_job_id:
             self._reload_current()
@@ -624,19 +752,36 @@ class DataTableTab(QWidget):
 
     def _refresh_draft(self) -> None:
         job_id = self._current_job_id
+        others = [job for job in self._client.draft_job_ids() if job != job_id]
+        self.other_drafts.setText("Bozza in un’altra sessione" if len(others) == 1 else f"Bozze in altre sessioni ({len(others)})")
+        self.other_drafts.setVisible(bool(others))
         draft = self._client.get_cell_draft(job_id) if job_id and self._client.has_recovery else None
         if not draft or self.table.is_editing() or self.has_pending_writes():
             self.draft_bar.hide()
             return
         column = next((c for c in self._columns if c.schema_key == draft["key"]), None)
         label = column.label if column else draft["key"]
+        target = draft["ndg"]
+        identity = f"pratica {target[4:]}" if target.startswith("pef:") else f"NDG {target}"
         self.draft_label.setText(
-            f"Bozza per {label} · NDG {draft['ndg']}. Conferma la modifica per includerla nell’esportazione."
+            f"Bozza per {label} · {identity}. Conferma la modifica per includerla nell’esportazione."
         )
         self.resume_draft_button.setEnabled(
-            column is not None and any(record.ndg == draft["ndg"] for record in self._records)
+            column is not None and any(record.edit_key == draft["ndg"] for record in self._records)
         )
         self.draft_bar.show()
+
+    def _open_other_draft(self) -> None:
+        jobs = [job for job in self._client.draft_job_ids() if job != self._current_job_id]
+        if len(jobs) == 1:
+            self.set_job_id(jobs[0])
+        elif jobs:
+            menu = QMenu(self)
+            for job in jobs:
+                action = menu.addAction(self._client.session_label(job))
+                action.triggered.connect(lambda _checked=False, job_id=job: self.set_job_id(job_id))
+            menu.exec(self.other_drafts.mapToGlobal(self.other_drafts.rect().bottomLeft()))
+            menu.deleteLater()
 
     def _resume_draft(self) -> None:
         if not self._current_job_id:
@@ -645,7 +790,7 @@ class DataTableTab(QWidget):
         if draft:
             col = next(i for i, c in enumerate(self._columns) if c.schema_key == draft["key"])
             for row, record in enumerate(self._records, _FIRST_DATA_ROW):
-                if record.ndg == draft["ndg"]:
+                if record.edit_key == draft["ndg"]:
                     if self.table.isRowHidden(row):
                         self.search_box.clear()
                     item = self.table.item(row, col)
@@ -664,11 +809,11 @@ class DataTableTab(QWidget):
         if not job_id or not 0 <= index < len(self._records) or not 0 <= col < len(self._columns):
             return None
         record, key = self._records[index], self._columns[col].schema_key
-        if not record.ndg or not is_correctable(record, key):
+        if not record.ndg or record.excluded_reason is not None or not is_correctable(record, key):
             return None
         field = record.fields[key]
         original = field["original_value"] if field.get("corrected") else field["value"]
-        return job_id, record.ndg, key, None if original is None else str(original)
+        return job_id, record.edit_key, key, None if original is None else str(original)
 
     def _commit_text(self, job_id: str, ndg: str, key: str, original: Optional[str], text: str) -> None:
         typed = clean_correction(text)
@@ -704,7 +849,7 @@ class DataTableTab(QWidget):
         job_id = self._current_job_id
         if not job_id or not 0 <= index < len(self._records) or not 0 <= col < len(self._columns):
             return
-        clear = partial(self._client.clear_correction, job_id, self._records[index].ndg, self._columns[col].schema_key)
+        clear = partial(self._client.clear_correction, job_id, self._records[index].edit_key, self._columns[col].schema_key)
         if self._client.has_recovery:
             self._queue_write(_EditWrite("confirm", job_id, clear))
             return
@@ -736,8 +881,40 @@ class DataTableTab(QWidget):
 
     # ------------------------------------------------------------------ Export
 
+    def selected_practice(self) -> Optional[str]:
+        """The PEF practice of the selected row; without a selection, the practice of a session of PEF rows."""
+        index = self.table.currentRow() - _FIRST_DATA_ROW
+        if 0 <= index < len(self._records):
+            return self._records[index].practice_number or None
+        if not hasattr(self._client, "practice_export_status"):
+            return None
+        return practice_of_session(self._client, self._current_job_id)
+
     def _on_export_excel(self) -> None:
-        self._export.start(self, self._current_job_id)
+        number = self.selected_practice()
+        if number is not None:
+            self._export.start_practice(self, number)
+        else:
+            self._export.start(self, self._current_job_id)
+
+    def _show_history(self) -> None:
+        number = self.selected_practice()
+        if number is not None:
+            VersionHistoryDialog(self._client, number, self).exec()
+
+    @QtCore.pyqtSlot(str)
+    def _update_export_controls(self, changed_job: str = "") -> None:
+        if changed_job and changed_job != self._current_job_id:
+            return
+        number = self.selected_practice()
+        self.history_button.setVisible(number is not None)
+        if number is not None:
+            self._export.update_practice_controls(self.export_button, self.export_summary, number,
+                                                  self._current_job_id)
+            self.export_button.setToolTip(f"Esporta la pratica {number} in un nuovo Excel versionato (Ctrl+E)")
+        else:
+            self._export.update_controls(self.export_button, self.export_summary, self._current_job_id)
+            self.export_button.setToolTip("Esporta tutte le pratiche della sessione in Excel (Ctrl+E)")
 
     @QtCore.pyqtSlot(bool)
     def _update_export_after_edit(self, pending: bool) -> None:
@@ -753,9 +930,39 @@ class DataTableTab(QWidget):
                 delegate.closeEditor.emit(delegate.editor, QAbstractItemDelegate.EndEditHint.NoHint)
 
     def set_job_id(self, job_id: Optional[str]) -> None:
-        """Chiamato da MainWindow quando si passa a questa tab."""
-        if not job_id:
-            return
+        """Select a session explicitly, for example to recover a draft."""
+        if job_id:
+            self._job_selection_is_explicit = True
+            self._display_job(job_id)
+
+    def follow_capture_job(self, job_id: Optional[str]) -> None:
+        if job_id and not self._job_selection_is_explicit:
+            self._display_job(job_id)
+
+    def set_capture_job(self, job_id: Optional[str]) -> None:
+        """The session the capture writes to (None when it stops): it is shown and the explicit choice resets."""
+        self._capture_job_id = job_id or None
+        if job_id:
+            self._job_selection_is_explicit = False
+            self._display_job(job_id)
+        self._update_capture_banner()
+
+    def _show_capture_job(self) -> None:
+        if self._capture_job_id:
+            self._job_selection_is_explicit = False
+            self._display_job(self._capture_job_id)
+
+    def _update_capture_banner(self) -> None:
+        capture, shown = self._capture_job_id, self._current_job_id
+        if capture and shown and capture != shown:
+            self.capture_banner_label.setText(
+                f"Stai consultando la {self._client.session_label(shown)}. "
+                f"La cattura in corso scrive nella {self._client.session_label(capture)}.")
+            self.capture_banner.show()
+        else:
+            self.capture_banner.hide()
+
+    def _display_job(self, job_id: str) -> None:
         self._select_job(job_id)
         if self._reload_pending:
             self._load_table(job_id, results_only=True)

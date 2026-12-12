@@ -97,7 +97,7 @@ test('the application opens on the home page with only the home tab', async t =>
     }
     const chips = home.getByRole('group', { name: 'Filtri rapidi' }).getByRole('button');
     assert.deepEqual(await chips.allInnerTexts(),
-        ['CREDITO INTENZIONALE', 'DELIBERA SEMPLIFICATA', 'RESTITUITE', 'IN ATTESA', 'SOSPESE']);
+        ['CREDITO INTENZIONALE', 'DELIBERA AUTOMATICA', 'DELIBERA SEMPLIFICATA', 'RESTITUITE', 'IN ATTESA', 'SOSPESE']);
     assert.equal(await page.locator('#list-view').isVisible(), false);
 });
 

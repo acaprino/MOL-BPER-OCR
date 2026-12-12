@@ -6,7 +6,7 @@ from typing import Any
 
 from PyQt6 import QtCore, QtWidgets
 
-from .widgets import Card
+from .widgets import Card, VIEW_STATUS_LABELS
 
 
 _VIEW_GROUPS = {
@@ -23,11 +23,18 @@ class NavigationCard(Card):
     def __init__(self, parent: QtWidgets.QWidget) -> None:
         super().__init__("Guida alla pratica", parent)
         self._ndg: str | None = None
+        self._decision_key: str | None = None
         self._choices: list[tuple[str, str]] = []
+        self._skipped: frozenset[str] = frozenset()
+        self._pending_view: str | None = None
         self._live = False
         self.current = QtWidgets.QLabel(self)
         self.next_step = QtWidgets.QLabel(self)
-        for label in (self.current, self.next_step):
+        self.next_step.setObjectName("cardTitle")
+        # The practice across sessions: where else it was read, what its complete export lacks.
+        self.practice_note = QtWidgets.QLabel(self)
+        self.practice_note.setProperty("muted", True)
+        for label in (self.current, self.next_step, self.practice_note):
             label.setTextFormat(QtCore.Qt.TextFormat.PlainText)
             label.setWordWrap(True)
             self.content.addWidget(label)
@@ -50,41 +57,80 @@ class NavigationCard(Card):
     def show_progress(self, progress: dict[str, Any]) -> None:
         ndg = progress.get("practice_ndg")
         page = progress.get("current_page")
+        paused = progress.get("status") == "paused" or progress.get("process_state") == "paused"
         identity = f"NDG {ndg}" if ndg else "NDG da identificare"
-        if progress.get("identity_source") == "preceding":
+        if paused:
+            if progress.get("practice_number"):
+                identity = f"Pratica {progress['practice_number']}"
+            elif progress.get("coverage_ndg") or ndg:
+                identity = f"NDG {progress.get('coverage_ndg') or ndg}"
+            else:
+                identity = "Processo"
+        elif progress.get("context_changed"):
+            identity = "Cambio di contesto · verifica della pratica"
+        elif progress.get("new_selection"):
+            identity = ("Numero pratica da verificare" if progress.get("verifying_previous")
+                        else "Nuova selezione · pratica da identificare")
+        elif progress.get("browsing"):
+            identity = "Elenco Pratiche"
+        elif progress.get("resumed_practice"):
+            identity = f"Pratica {progress['resumed_practice']} ripresa · {identity}"
+        elif progress.get("practice_number"):
+            identity = f"Pratica {progress['practice_number']} · {identity}"
+        if not paused and progress.get("previous_practice"):
+            identity += f" · precedente {progress['previous_practice']}"
+        if not paused and ndg and progress.get("identity_source") == "preceding":
             identity += " (dalla cattura precedente)"
-        status = {
-            "recognizing": "riconoscimento in corso",
-            "observed": "vista rilevata", "pending": "estrazione in corso",
-            "captured": "acquisita", "error": "da riprovare", "review": "da riacquisire",
-            "unrecognized": "vista non riconosciuta",
-        }.get(progress.get("status"), "")
-        self.current.setText(" · ".join(filter(None, (identity, page, status))))
+        status = VIEW_STATUS_LABELS.get(progress.get("status"), "In pausa" if paused else "")
+        self.current.setText(" · ".join(filter(None, (identity, page, status.lower()))))
         target = progress.get("next_page")
         action = progress.get("action") or ""
         self.next_step.setText(f"Prossima vista · {target}\n{action}".rstrip() if target else action)
         self.next_step.setVisible(bool(self.next_step.text()))
+        number = progress.get("screen_practice_number")
+        notes = []
+        if number and progress.get("other_sessions"):
+            notes.append(f"Pratica {number} presente anche in {', '.join(progress['other_sessions'])}")
+        if number and progress.get("practice_missing"):
+            notes.append(f"Per l'export completo mancano: {', '.join(progress['practice_missing'])}")
+        self.practice_note.setText("\n".join(notes))
+        self.practice_note.setVisible(bool(notes))
         coverage_ndg = progress.get("coverage_ndg") or ndg
-        if progress and not coverage_ndg and self._ndg:
+        if progress and not coverage_ndg and self._ndg and not (
+            progress.get("new_selection") or "decision_key" in progress
+        ):
             self.view_count.setText(f"Viste ultimo NDG {self._ndg}")
             return
-        same_practice = coverage_ndg == self._ndg
+        decision_key = progress.get("decision_key", coverage_ndg)
+        same_practice = decision_key == self._decision_key
+        self._decision_key = decision_key
         previous = self.views.currentData() if same_practice else None
         self._ndg = coverage_ndg
         missing = progress.get("missing", [])
-        if coverage_ndg and not ndg:
+        if progress.get("browsing") and progress.get("practice_number"):
+            self.view_count.setText(f"Viste pratica {progress['practice_number']}")
+        elif coverage_ndg and not ndg:
             self.view_count.setText(f"Viste ultimo NDG {coverage_ndg}")
         else:
-            self.view_count.setText(f"Da acquisire ({len(missing)})" if ndg else "Viste")
+            waiting = 1 if progress.get("status") == "pending" and page in missing else 0
+            captured = len(progress.get("captured", ()))
+            self.view_count.setText(f"{captured} acquisite · {len(missing) - waiting} da acquisire"
+                                    if ndg or progress.get("new_selection") else "Viste")
         choices = [(key, name) for key in _VIEW_GROUPS for name in progress.get(key, [])]
-        if not same_practice or choices != self._choices:
+        skipped = frozenset(progress.get("skipped", ()))
+        pending = page if progress.get("status") == "pending" else None
+        if not same_practice or choices != self._choices or skipped != self._skipped or pending != self._pending_view:
             with QtCore.QSignalBlocker(self.views):
                 self.views.clear()
                 for index, (key, name) in enumerate(choices):
-                    self.views.addItem(f"{_VIEW_GROUPS[key]} · {name}", (key, name))
+                    label = (VIEW_STATUS_LABELS["pending"] if name == pending
+                             else "Saltata" if name in skipped else _VIEW_GROUPS[key])
+                    self.views.addItem(f"{label} · {name}", (key, name))
                     if previous and previous[1] == name:
                         self.views.setCurrentIndex(index)
             self._choices = choices
+            self._skipped = skipped
+            self._pending_view = pending
         self.views.setEnabled(bool(self.views.count()))
         self._update_choice()
 
@@ -96,13 +142,13 @@ class NavigationCard(Card):
         self.set_live(False)
         identity = f" · ultimo NDG {self._ndg}" if self._ndg else ""
         self.current.setText(f"Cattura terminata{identity}")
-        self.next_step.setText("Elenco delle viste all’arresto. Consulta Dati estratti per i risultati finali.")
+        self.next_step.setText("Le letture in coda proseguono. Verifica gli esiti in Dati estratti prima di esportare.")
         self.next_step.show()
 
     def _update_choice(self) -> None:
         choice = self.views.currentData()
         action = _ACTIONS.get(choice[0], "") if choice else ""
-        editable = bool(self._live and self._ndg and action)
+        editable = bool(self._live and self._decision_key and action)
         self.availability_button.setVisible(editable)
         self.availability_button.setEnabled(editable)
         self.availability_button.setText(action)
@@ -110,8 +156,8 @@ class NavigationCard(Card):
 
     def _change_availability(self) -> None:
         choice = self.views.currentData()
-        if self.availability_button.isEnabled() and self._ndg and choice:
+        if self.availability_button.isEnabled() and self._decision_key and choice:
             if choice[0] == "captured":
-                self.reopen_requested.emit(self._ndg, choice[1])
+                self.reopen_requested.emit(self._decision_key, choice[1])
             else:
-                self.availability_requested.emit(self._ndg, choice[1], choice[0] == "unavailable")
+                self.availability_requested.emit(self._decision_key, choice[1], choice[0] == "unavailable")

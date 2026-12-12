@@ -1,15 +1,15 @@
 {
  "format": "bper-emulator-profiles/1",
  "_comment": [
-  "Two invented practices around the width of the list's Denom. cell (127 px of 12 px Segoe UI): ROCCAFORTE ROSALBA",
-  "measures 126.06 px in Chrome and fits; BELLAVISTA BENEDETTA measures 127.24 px and is cut with an ellipsis.",
+  "Two invented practices around the width of the list's Denom. cell (127 px of 11.5 px Lato): ROCCAFORTE ROSALIA",
+  "measures 125.87 px in Chrome and fits; BELLAVISTA GIOVANNA measures 127.41 px and is cut with an ellipsis.",
   "Widths from bper-emulator/list_font_metrics.json (measure_list_font.cjs), confirmed by audit_truth.cjs."
  ],
  "profiles": [
   {
    "key": "fittizia-sotto",
    "ndg": "97100001",
-   "name": "ROCCAFORTE ROSALBA",
+   "name": "ROCCAFORTE ROSALIA",
    "number": "97100001",
    "scenario": "Surroga",
    "branch": "9102",
@@ -34,7 +34,7 @@
    "subjects": [
     {
      "ndg": "97100001",
-     "name": "ROCCAFORTE ROSALBA",
+     "name": "ROCCAFORTE ROSALIA",
      "role": "Richiedente"
     }
    ],
@@ -69,13 +69,13 @@
    "scheda": {
     "ndg": "97100001",
     "schedaId": "00088000002",
-    "name": "ROCCAFORTE ROSALBA",
+    "name": "ROCCAFORTE ROSALIA",
     "operator": {
      "code": "901500 - 09001",
      "name": "Nora Bellariva"
     },
     "lastChange": {
-     "when": "05/11/2026 13:07 (18 giorni fa)",
+     "when": "05/11/2026 13:07 (3 settimane fa)",
      "user": "03012 IRENE VALLESCURA",
      "branch": "9102-0000-0000 SARAGOZZA",
      "bank": "05387 BPER Banca"
@@ -88,9 +88,9 @@
     "fields": {
      "professione_principale": "LIBERO PROFESSIONISTA",
      "dal": "MARZO 2004",
-     "numero_mensilita": "12",
+     "numero_mensilita": "1",
      "retribuzione_annua_netta": "54.000",
-     "tipo_contratto": "",
+     "tipo_contratto": "LAVORATORE AUTONOMO",
      "datore_di_lavoro_anagrafica": "",
      "rating_ufficiale": "N/D",
      "score_cgs": "N/D",
@@ -98,7 +98,7 @@
      "di_cui_percepiscono_reddito": "0",
      "importo_totale_annuo_nucleo": "0",
      "note_scheda_privati": "\nRichiesta di mutuo per la surroga del mutuo in essere presso altro istituto di € 109.734,63, durata 10 anni.\n\nNuovo cliente della scrivente Filiale, redditi non ancora canalizzati presso la banca.\n\nAggiornamento del 05/11: acquisita la situazione contabile aggiornata, confermati i dati reddituali indicati in scheda.\n",
-     "ultima_validazione_scheda": "05/11/2026 13:07 (18 giorni fa)"
+     "ultima_validazione_scheda": "05/11/2026 13:07 (3 settimane fa)"
     },
     "details": {
      "employerNdg": "",
@@ -108,7 +108,8 @@
      "incomeChanneled": "NO",
      "creditCardBalance": "SI",
      "housing": "PROPRIETA'",
-     "housingFrom": "2013"
+     "housingFrom": "2013",
+     "outgoings": []
     }
    },
    "pages": [
@@ -126,7 +127,7 @@
   {
    "key": "fittizia-sopra",
    "ndg": "97100002",
-   "name": "BELLAVISTA BENEDETTA",
+   "name": "BELLAVISTA GIOVANNA",
    "number": "97100002",
    "scenario": "Surroga",
    "branch": "9102",
@@ -151,7 +152,7 @@
    "subjects": [
     {
      "ndg": "97100002",
-     "name": "BELLAVISTA BENEDETTA",
+     "name": "BELLAVISTA GIOVANNA",
      "role": "Richiedente"
     }
    ],
@@ -186,13 +187,13 @@
    "scheda": {
     "ndg": "97100002",
     "schedaId": "00088000002",
-    "name": "BELLAVISTA BENEDETTA",
+    "name": "BELLAVISTA GIOVANNA",
     "operator": {
      "code": "901500 - 09001",
      "name": "Nora Bellariva"
     },
     "lastChange": {
-     "when": "05/11/2026 13:07 (18 giorni fa)",
+     "when": "05/11/2026 13:07 (3 settimane fa)",
      "user": "03012 IRENE VALLESCURA",
      "branch": "9102-0000-0000 SARAGOZZA",
      "bank": "05387 BPER Banca"
@@ -205,9 +206,9 @@
     "fields": {
      "professione_principale": "LIBERO PROFESSIONISTA",
      "dal": "MARZO 2004",
-     "numero_mensilita": "12",
+     "numero_mensilita": "1",
      "retribuzione_annua_netta": "54.000",
-     "tipo_contratto": "",
+     "tipo_contratto": "LAVORATORE AUTONOMO",
      "datore_di_lavoro_anagrafica": "",
      "rating_ufficiale": "N/D",
      "score_cgs": "N/D",
@@ -215,7 +216,7 @@
      "di_cui_percepiscono_reddito": "0",
      "importo_totale_annuo_nucleo": "0",
      "note_scheda_privati": "\nRichiesta di mutuo per la surroga del mutuo in essere presso altro istituto di € 109.734,63, durata 10 anni.\n\nNuovo cliente della scrivente Filiale, redditi non ancora canalizzati presso la banca.\n\nAggiornamento del 05/11: acquisita la situazione contabile aggiornata, confermati i dati reddituali indicati in scheda.\n",
-     "ultima_validazione_scheda": "05/11/2026 13:07 (18 giorni fa)"
+     "ultima_validazione_scheda": "05/11/2026 13:07 (3 settimane fa)"
     },
     "details": {
      "employerNdg": "",
@@ -225,7 +226,8 @@
      "incomeChanneled": "NO",
      "creditCardBalance": "SI",
      "housing": "PROPRIETA'",
-     "housingFrom": "2013"
+     "housingFrom": "2013",
+     "outgoings": []
     }
    },
    "pages": [

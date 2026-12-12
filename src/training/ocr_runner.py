@@ -309,6 +309,29 @@ def merge_runs(shard_dirs: list[Path], screens: list[Screen], out_dir: Path) -> 
     return manifest
 
 
+def build_rapidocr_instance(params: dict[str, Any], threads: dict[str, int]) -> Any:
+    """Build a configured RapidOCR engine without needing to inspect reader closures."""
+    from rapidocr import RapidOCR
+    from rapidocr.utils.typings import LangDet, LangRec, ModelType, OCRVersion
+
+    typed: dict[str, Any] = {}
+    for key, value in params.items():
+        if key == "Input.scale":
+            continue                    # read by the page reader, not by RapidOCR
+        section, name = key.split(".")
+        if name == "ocr_version":
+            typed[key] = OCRVersion(value)
+        elif name == "model_type":
+            typed[key] = ModelType(value)
+        elif name == "lang_type":
+            typed[key] = (LangRec if section == "Rec" else LangDet)(value)
+        else:
+            typed[key] = value
+    return RapidOCR(params={**typed, "Global.log_level": "warning",
+                            "EngineConfig.onnxruntime.intra_op_num_threads": threads["intra_op"],
+                            "EngineConfig.onnxruntime.inter_op_num_threads": threads["inter_op"]})
+
+
 def _rapidocr_engine(params: dict[str, str], threads: dict[str, int]) -> tuple[Reader, dict[str, Any]]:
     """RapidOCR with explicit models and thread limits, plus what it actually loaded."""
     import os as os_info
@@ -319,27 +342,11 @@ def _rapidocr_engine(params: dict[str, str], threads: dict[str, int]) -> tuple[R
     import numpy as np
     from omegaconf import OmegaConf
     from PIL import Image
-    from rapidocr import RapidOCR
     from rapidocr.inference_engine.base import FileInfo
-    from rapidocr.utils.typings import LangDet, LangRec, ModelType, OCRVersion, TaskType
+    from rapidocr.utils.typings import TaskType
 
     scale = float(params.get("Input.scale", 1))
-    typed: dict[str, Any] = {}
-    for key, value in params.items():
-        if key == "Input.scale":
-            continue                    # read here, not by RapidOCR
-        section, name = key.split(".")
-        if name == "ocr_version":
-            typed[key] = OCRVersion(value)
-        elif name == "model_type":
-            typed[key] = ModelType(value)
-        elif name == "lang_type":
-            typed[key] = (LangRec if section == "Rec" else LangDet)(value)
-        else:
-            typed[key] = value
-    engine = RapidOCR(params={**typed, "Global.log_level": "warning",
-                              "EngineConfig.onnxruntime.intra_op_num_threads": threads["intra_op"],
-                              "EngineConfig.onnxruntime.inter_op_num_threads": threads["inter_op"]})
+    engine = build_rapidocr_instance(params, threads)
 
     models: dict[str, dict[str, str]] = {}
     for section, loader, attribute in (("Det", "_load_det_model", "text_det"), ("Cls", "_load_cls_model", "text_cls"),
@@ -442,6 +449,11 @@ def ocr_selection_metrics(examples: list[dict[str, Any]]) -> dict[str, Any]:
 def report(run_dir: Path, archive_dir: Path, include_test: bool = False) -> dict[str, Any]:
     """Build the derived dataset of a complete run, then write its OCR selection metrics."""
     manifest, cache = _complete_run(run_dir, "reporting")
+    reviewed = {s.id: s.sha256 for s in load_screens(archive_dir, include_test)}
+    recorded = manifest["identity"]["screens"]
+    stale = sorted(i for i in reviewed.keys() | recorded.keys() if reviewed.get(i) != recorded.get(i))
+    if stale:
+        raise ValueError(f"{run_dir} was read from another image revision or screen set: {', '.join(stale)}")
     from training.dataset import build_dataset
 
     build_dataset(archive_dir, cache, run_dir / "dataset", include_test)
@@ -461,7 +473,7 @@ def main() -> None:
     run = commands.add_parser("run", help="read every reviewed screen with one configuration")
     run.add_argument("--config", choices=sorted(CONFIGS), required=True)
     run.add_argument("--profile", choices=sorted(PROFILES), required=True)
-    run.add_argument("--archive", type=Path, required=True, help="the archive folder, data/dataset")
+    run.add_argument("--archive", type=Path, required=True, help="the HD emulator archive directory")
     run.add_argument("--include-test", action="store_true", help="read the test practices: only for a frozen candidate")
     run.add_argument("--out", type=Path, required=True)
     summary = commands.add_parser("report", help="derived dataset and selection metrics of a complete run")
@@ -470,6 +482,10 @@ def main() -> None:
     summary.add_argument("--include-test", action="store_true")
     arguments = parser.parse_args()
     if arguments.command == "run":
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        from tools.emulator_hd_corpus import read_hd_corpus
+
+        read_hd_corpus(arguments.archive)
         manifest = run_ocr(arguments.config, arguments.profile,
                            load_screens(arguments.archive, arguments.include_test), arguments.out)
         print(json.dumps({key: manifest.get(key) for key in ("status", "failed", "pending", "timing")}, indent=2))

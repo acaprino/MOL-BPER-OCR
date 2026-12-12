@@ -14,7 +14,8 @@ from dotenv import dotenv_values
 from extraction.vlm_client import estimate_cost_usd
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SHIPPED_ENV_FILES = ["src/edge-agent/defaults/env.template", ".env.example"]
+# Edge-agent defaults/env.template is strictly offline (ADR 0041) and carries no LLM_MODEL.
+SHIPPED_ENV_FILES = [".env.example"]
 
 
 @pytest.mark.parametrize("env_file", SHIPPED_ENV_FILES)

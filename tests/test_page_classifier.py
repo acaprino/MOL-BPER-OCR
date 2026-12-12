@@ -316,3 +316,134 @@ def test_a_blank_desktop_is_rejected_by_a_named_class(classifier):
 
     assert result.label is None
     assert result.rejected_by is not None
+
+
+# ------------------------------------------------- window inside an OS window (ADR 0050, point 9)
+
+def test_an_unsure_whole_window_answer_does_not_read_a_remote_desktop_whole(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The model's answers are given: an unsure page for the whole remote desktop, the same page, no surer, for the
+    # window found in it. The window does not fill the desktop, so the router reads the window and not the desktop.
+    from page_classifier import Classification
+
+    nested = (300, 200, 1500, 900)
+    clf = object.__new__(BPERPagePrototypeClassifier)
+    clf._disabled = False
+    clf.model = object()
+    clf._patch_detector = object()
+    clf._os_viewport = None
+    monkeypatch.setattr(clf, "classify_detailed", lambda _image: Classification("screen 4", 0.6, 0.5, "screen 5", None))
+    monkeypatch.setattr(clf, "_sweep_content_box", lambda _image: (0.9, nested))
+    monkeypatch.setattr(clf, "classify_detailed_aligned",
+                        lambda _image, _sides=(): Classification("screen 4", 0.5, 0.5, "screen 5", None))
+    monkeypatch.setattr("window_finder.frame_window", lambda _image, box: box)
+    desktop = Image.new("RGB", (1920, 1080), (25, 68, 127))
+    desktop.paste((240, 240, 248), nested)
+
+    location = clf.locate_window(desktop, within_os_window=True)
+
+    assert (location.rect, location.page) == (nested, "screen 4")
+
+
+# ------------------------------------------------- reject-margin guard
+
+def _stub_classifier(vectors: dict[str, list[float]], *, min_reject_margin: float) -> BPERPagePrototypeClassifier:
+    torch = pytest.importorskip("torch")
+    from page_classifier import Prototype
+
+    clf = object.__new__(BPERPagePrototypeClassifier)
+    clf._disabled = False
+    clf._torch = torch
+    clf._pages_without_table_sections = set()
+    clf.similarity_threshold = 0.35
+    clf.min_reject_margin = min_reject_margin
+    clf.prototypes = {
+        label: Prototype(label, torch.nn.functional.normalize(torch.tensor(vec, dtype=torch.float32), p=2, dim=0), 1)
+        for label, vec in vectors.items()
+    }
+    clf._refresh_proto_matrix()
+    return clf
+
+
+def test_reject_margin_rejects_borderline_non_bper_frame_close_to_scarto():
+    torch = pytest.importorskip("torch")
+    vectors = {
+        "screen 5": [1.0, 0.0, 0.0, 0.0],
+        "screen 6": [0.99, 0.14, 0.0, 0.0],
+        "SCARTO-altro-applicativo": [0.0, 0.0, 1.0, 0.0],
+        "SCARTO-vuoto": [0.0, 0.0, 0.0, 1.0],
+    }
+    borderline = torch.nn.functional.normalize(torch.tensor([0.57, 0.0, 0.43, 0.0], dtype=torch.float32), p=2, dim=0)
+
+    # Without reject-margin guard, this borderline frame scores ~0.391 (> 0.35) vs SCARTO ~0.362.
+    unprotected = _stub_classifier(vectors, min_reject_margin=0.0)
+    unprotected._compute_embedding = lambda _img: borderline
+    assert unprotected.classify_detailed(Image.new("RGB", (64, 64), "white")).label == "screen 5"
+
+    # With min_reject_margin=0.10, reject_margin (~0.029) < 0.10 -> rejected cleanly.
+    protected = _stub_classifier(vectors, min_reject_margin=0.10)
+    protected._compute_embedding = lambda _img: borderline
+    result = protected.classify_detailed(Image.new("RGB", (64, 64), "white"))
+
+    assert result.label is None
+    assert result.rejected_by == "SCARTO-altro-applicativo"
+    assert result.reject_margin is not None and 0.0 < result.reject_margin < 0.10
+
+
+def test_reject_margin_keeps_close_pef_pages_when_far_from_scarto():
+    torch = pytest.importorskip("torch")
+    clf = _stub_classifier(
+        {
+            "screen 7": [1.0, 0.0, 0.0],
+            "screen 8": [0.995, 0.10, 0.0],
+            "SCARTO-altro-applicativo": [0.0, 0.0, 1.0],
+        },
+        min_reject_margin=0.10,
+    )
+    # Query matches screen 7 closely; screen 8 is right behind it (tiny inter-page margin),
+    # yet both are well separated from SCARTO -> must still be accepted.
+    clf._compute_embedding = lambda _img: clf.prototypes["screen 7"].embedding
+
+    result = clf.classify_detailed(Image.new("RGB", (64, 64), "white"))
+
+    assert result.label == "screen 7"
+    assert result.rejected_by is None
+    assert result.reject_margin is not None and result.reject_margin >= 0.10
+
+
+def test_ml_page_router_passes_the_configured_reject_margin(monkeypatch: pytest.MonkeyPatch) -> None:
+    import dinov3_router
+    from llm_router import MLPageRouter
+
+    captured: dict = {}
+
+    def fake_clf(templates_dir: Path, **kwargs: object) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(dinov3_router, "DINOv3PageClassifier", fake_clf)
+    MLPageRouter(TEMPLATES, min_reject_margin=4.0)
+
+    assert captured["min_reject_margin"] == 4.0
+
+
+@pytest.mark.slow
+def test_all_reference_and_live_bper_screens_pass_default_reject_margin():
+    pytest.importorskip("torch", reason="DINOv2 page classifier needs torch")
+    from page_classifier import DEFAULT_CROP_ROI, DEFAULT_REJECT_MARGIN, DEFAULT_SIMILARITY_THRESHOLD
+
+    clf = BPERPagePrototypeClassifier(
+        templates_dir=TEMPLATES,
+        crop_roi=DEFAULT_CROP_ROI,
+        similarity_threshold=DEFAULT_SIMILARITY_THRESHOLD,
+        min_reject_margin=DEFAULT_REJECT_MARGIN,
+        device="cpu",
+    )
+    misread = [
+        screen
+        for screen in SCREENS
+        if clf.classify(_as_worker_sees_it(_live_frame(_reference(screen))))[0] != screen
+    ]
+    assert misread == []
+    notes = Path(__file__).parent / "fixtures/frames/no-tooltip/base-9a-chiuso.png"
+    with Image.open(notes) as image:
+        assert clf.classify(preprocess_for_ocr(image.convert("RGB")))[0] == "screen 9"

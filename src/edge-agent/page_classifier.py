@@ -18,16 +18,21 @@ In questo modo:
     - puoi sistemare l'ambiente Torch con calma
 """
 
+import base64
 import json
 import hashlib
+import logging
 import time
-from dataclasses import dataclass
+import zlib
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any
 
-from PIL import Image
+from PIL import Image, ImageStat
 
 from page_registry import PageRegistry
+
+logger = logging.getLogger(__name__)
 
 # ============================================================
 # Costanti DINOv2 (unica definizione: bootstrap e router le importano da qui)
@@ -54,8 +59,38 @@ DEFAULT_CROP_ROI = (0.0, 0.20, 1.0, 0.98)
 # medio sale a circa 0.11 e un rifiuto torna esprimibile.
 DEFAULT_SIMILARITY_THRESHOLD = 0.35
 
+# Margine minimo tra il miglior prototipo di pagina e la miglior classe SCARTO-*.
+# Distingue le pagine PEF vere dai negativi al confine senza penalizzare le viste
+# PEF quasi identiche fra loro (es. tooltip su Gestione Fidi, margine ~0.009).
+DEFAULT_REJECT_MARGIN = 0.10
+
 # Lato del quadrato dato in pasto a DINOv2. Multiplo di 14 (patch size).
 EMBED_SIDE = 224
+PATCH_SIZE = 14
+
+# Parametri della localizzazione dal contenuto (usa lo stesso backbone DINOv2).
+LOCALIZE_SWEEP_WIDTH = 672
+LOCALIZE_ASPECTS = (0.9, 1.1, 1.3, 1.6, 1.9, 2.2)
+DIRECT_WINDOW_CONFIDENCE = 0.70
+# A browser's viewport fills its OS window but for the toolbar above it: at most this share of a side, or
+# OS_VIEWPORT_MIN_PX, to the left, right and bottom. Measured: 18 px at most around a framed window, 60 px at least
+# around one nested in a remote desktop (outputs/shape-router-v2/app-probes/nested-window.json).
+OS_VIEWPORT_INSET = 0.01
+OS_VIEWPORT_MIN_PX = 16
+# Grey-level spread, at 256 px wide, under which a frame shows nothing to read. A uniform frame is 0; the flattest
+# control screenshots are 5.5 (a Home page in a 3654 px window) and 6.3 (a target page), so 2 keeps every one of them
+# (outputs/shape-router-v2/app-probes/blank-stddev.json).
+EMPTY_FRAME_MAX_STDDEV = 2.0
+
+# Griglia spaziale dei patch token per il riconoscimento di finestre parziali (stesso DINOv2).
+PATCH_GRID_SIDE = 336  # 24x24 patch da 14 px
+PATCH_GRID_DIM = 96    # sottospazio ortogonale SVD condiviso sulle pagine di riferimento
+PARTIAL_ALIGN_FRACTIONS = (0.0, 0.05, 0.08, 0.10, 0.12, 0.15, 0.20, 0.25, 0.30, 0.35)
+PARTIAL_MIN_ALIGN = 0.60
+
+# Ripiego sul ritaglio sinistro quando una finestra molto larga (>1.55) ridispone la pagina a sinistra.
+WIDE_ASPECT_THRESHOLD = 1.55
+WIDE_CROP_ASPECT = 1.45
 
 # Prefisso delle classi di SCARTO: prototipi che rappresentano cio' che NON e' una
 # pagina del processo. Sono normali cartelle di prototipi, quindi la costruzione non
@@ -91,6 +126,118 @@ class Classification:
     margin: float
     runner_up: Optional[str]
     rejected_by: Optional[str]
+    reject_margin: Optional[float] = None
+
+
+@dataclass(frozen=True)
+class WindowLocation:
+    """Esito della localizzazione della finestra dal contenuto del fotogramma."""
+
+    rect: Optional[Tuple[int, int, int, int]]
+    page: Optional[str]
+    score: float
+    sweep_score: float
+    reason: str
+    from_cache: bool = False
+    partial: bool = False
+    clipped_sides: Tuple[str, ...] = ()
+    verdict: Optional[Classification] = field(default=None, compare=False)
+    verdict_clipped_sides: Tuple[str, ...] = field(default=(), compare=False)
+
+
+def _encode_patch_grids(
+    page_grids: Dict[str, Any], side: int = PATCH_GRID_SIDE, dim: int = PATCH_GRID_DIM
+) -> Dict[str, Any]:
+    """Compress [G, G, D] per-page patch grids into a shared SVD basis + int8 per-cell tensors."""
+    import numpy as np
+    import torch
+
+    labels = sorted(page_grids.keys())
+    if not labels:
+        return {}
+    stacked = torch.stack([page_grids[lbl].float() for lbl in labels], dim=0)  # [N, G, G, D]
+    grid_size = int(stacked.shape[1])
+    emb_dim = int(stacked.shape[-1])
+    flat = stacked.reshape(-1, emb_dim)
+    _, _, vh = torch.linalg.svd(flat, full_matrices=False)
+    out_dim = min(dim, int(vh.shape[0]))
+    basis = vh[:out_dim].T.contiguous()  # [D, out_dim]
+    proj = stacked @ basis  # [N, G, G, out_dim]
+
+    basis_b64 = base64.b64encode(zlib.compress(basis.numpy().astype(np.float16).tobytes(), level=9)).decode("ascii")
+    pages_payload: Dict[str, Dict[str, str]] = {}
+    for idx, lbl in enumerate(labels):
+        cell = proj[idx]
+        scale = cell.abs().amax(dim=-1, keepdim=True).clamp(min=1e-6)
+        q = torch.clamp(torch.round(cell / scale * 127.0), -127, 127).to(torch.int8).numpy()
+        s = scale.squeeze(-1).numpy().astype(np.float16)
+        pages_payload[lbl] = {
+            "q": base64.b64encode(zlib.compress(q.tobytes(), level=9)).decode("ascii"),
+            "scale": base64.b64encode(zlib.compress(s.tobytes(), level=9)).decode("ascii"),
+        }
+    return {
+        "side": int(side),
+        "grid": grid_size,
+        "dim": out_dim,
+        "emb_dim": emb_dim,
+        "basis": basis_b64,
+        "pages": pages_payload,
+    }
+
+
+def _decode_patch_grids(
+    payload: Dict[str, Any], torch_mod: Any
+) -> Tuple[List[str], Any, Any]:
+    """Reconstruct (labels, basis [D, k], grids [N, k, G, G]) from serialized patch_grids."""
+    import numpy as np
+
+    grid_size = int(payload["grid"])
+    out_dim = int(payload["dim"])
+    emb_dim = int(payload["emb_dim"])
+    basis_np = np.frombuffer(
+        zlib.decompress(base64.b64decode(payload["basis"])), dtype=np.float16
+    ).reshape(emb_dim, out_dim).astype(np.float32)
+    basis = torch_mod.from_numpy(basis_np.copy())
+
+    pages = payload.get("pages") or {}
+    labels = sorted(pages.keys())
+    if not labels:
+        return [], None, None
+    grids = []
+    for lbl in labels:
+        entry = pages[lbl]
+        q_np = np.frombuffer(
+            zlib.decompress(base64.b64decode(entry["q"])), dtype=np.int8
+        ).reshape(grid_size, grid_size, out_dim).astype(np.float32)
+        s_np = np.frombuffer(
+            zlib.decompress(base64.b64decode(entry["scale"])), dtype=np.float16
+        ).reshape(grid_size, grid_size, 1).astype(np.float32)
+        grids.append(torch_mod.from_numpy((q_np * (s_np / 127.0)).copy()))
+    stacked = torch_mod.stack(grids, dim=0).permute(0, 3, 1, 2).contiguous()  # [N, k, G, G]
+    return labels, basis, stacked
+
+
+def shows_nothing(image: Image.Image) -> bool:
+    """A frame of one colour, as a blank monitor or a page still loading shows it."""
+    grey = image.convert("L")
+    if not grey.width or not grey.height:
+        return False
+    grey = grey.resize((256, max(1, round(256 * grey.height / grey.width))), Image.Resampling.BICUBIC)
+    return ImageStat.Stat(grey).stddev[0] < EMPTY_FRAME_MAX_STDDEV
+
+
+def _fills_os_window(rect: Tuple[int, int, int, int], size: Tuple[int, int]) -> bool:
+    """Whether a located window is the OS window's own viewport: flush with its left, right and bottom edges."""
+    left, _top, right, bottom = rect
+    width, height = size
+    side = max(OS_VIEWPORT_MIN_PX, round(OS_VIEWPORT_INSET * width))
+    foot = max(OS_VIEWPORT_MIN_PX, round(OS_VIEWPORT_INSET * height))
+    return left <= side and width - right <= side and height - bottom <= foot
+
+
+def _toolbar_digest(image: Image.Image, viewport: Tuple[int, int, int, int]) -> bytes:
+    """The pixels above a browser viewport: the same toolbar is the same window, showing the same kind of page."""
+    return hashlib.blake2b(image.crop((0, 0, image.width, viewport[1])).tobytes(), digest_size=16).digest()
 
 
 def _shows_pef_table_sections(image: Image.Image) -> bool:
@@ -193,6 +340,7 @@ def embedding_geometry(crop_roi: Optional[Tuple[float, float, float, float]] = N
         f"|resize={EMBED_SIDE}x{EMBED_SIDE}-squash"
         f"|score=centered-cosine"
         f"|reject={reject_classes}"
+        f"|patch={PATCH_GRID_SIDE}"
     )
 
 
@@ -263,6 +411,9 @@ class BPERPagePrototypeClassifier:
                 ...
     """
 
+    patch_size = PATCH_SIZE
+    localize_sweep_width = LOCALIZE_SWEEP_WIDTH
+
     def __init__(
             self,
             templates_dir: Path,
@@ -270,6 +421,7 @@ class BPERPagePrototypeClassifier:
             cache_path: Optional[Path] = None,
             crop_roi: Optional[Tuple[float, float, float, float]] = None,
             similarity_threshold: float = 0.75,
+            min_reject_margin: float = 0.0,
             device: str = "cpu",
             build_from: Optional[Dict[str, List[Path]]] = None,
     ) -> None:
@@ -313,6 +465,7 @@ class BPERPagePrototypeClassifier:
 
         self.crop_roi = crop_roi
         self.similarity_threshold = float(similarity_threshold)
+        self.min_reject_margin = max(0.0, float(min_reject_margin))
         self.requested_device = device
 
         # Stato di abilitazione: se torch non è disponibile, resta disabilitato
@@ -336,6 +489,14 @@ class BPERPagePrototypeClassifier:
         self._proto_matrix = None  # torch.Tensor [N, D] su CPU
         self._proto_matrix_centered = None  # [N, D], centroide sottratto
         self._proto_mean = None  # [D], centroide dei prototipi
+        self._patch_detector = None  # [D], vettore contrastivo per la ricerca densa sui patch token
+        # The OS window size, the viewport last found filling it and its toolbar's digest: while the toolbar is the
+        # same, a browser window is framed once rather than on every capture.
+        self._os_viewport: Optional[Tuple[Tuple[int, int], Tuple[int, int, int, int], bytes]] = None
+        self._patch_grid_labels: List[str] = []
+        self._patch_basis = None  # [D, k], base SVD per le griglie patch di pagina
+        self._patch_grids = None  # [N, k, G, G], griglie spaziali delle pagine di riferimento
+        self._patch_grids_payload: Optional[Dict[str, Any]] = None
 
         # Provo a caricare torch in maniera difensiva
         self._lazy_init_torch()
@@ -490,6 +651,7 @@ class BPERPagePrototypeClassifier:
         self.prototypes.clear()
         self._proto_labels = []
         self._proto_matrix = None
+        page_grids: Dict[str, Any] = {}
 
         with torch.no_grad():
             for page_type, paths in page_images.items():
@@ -497,7 +659,9 @@ class BPERPagePrototypeClassifier:
                     continue
 
                 acc = torch.zeros(self.embedding_dim, dtype=torch.float32, device="cpu")
+                grid_acc = None
                 count = 0
+                is_reject = page_type.startswith(REJECT_PREFIX)
 
                 for img_path in paths:
                     try:
@@ -513,6 +677,10 @@ class BPERPagePrototypeClassifier:
 
                     acc += emb
                     count += 1
+                    if not is_reject:
+                        g = self._compute_patch_grid(img)
+                        if g is not None:
+                            grid_acc = g if grid_acc is None else grid_acc + g
 
                 if count == 0:
                     continue
@@ -525,8 +693,18 @@ class BPERPagePrototypeClassifier:
                     embedding=proto.cpu(),
                     count=count,
                 )
+                if grid_acc is not None:
+                    page_grids[page_type] = torch.nn.functional.normalize(grid_acc / count, p=2, dim=-1)
 
         self._refresh_proto_matrix()
+        if page_grids:
+            self._patch_grids_payload = _encode_patch_grids(page_grids)
+            self._patch_grid_labels, self._patch_basis, self._patch_grids = _decode_patch_grids(
+                self._patch_grids_payload, torch
+            )
+        else:
+            self._patch_grids_payload = None
+            self._patch_grid_labels, self._patch_basis, self._patch_grids = [], None, None
 
     def _refresh_proto_matrix(self) -> None:
         """Aggiorna la matrice [N, D] di prototipi, il centroide e le etichette.
@@ -544,6 +722,7 @@ class BPERPagePrototypeClassifier:
             self._proto_matrix = None
             self._proto_matrix_centered = None
             self._proto_mean = None
+            self._patch_detector = None
             return
 
         torch = self._torch
@@ -554,6 +733,7 @@ class BPERPagePrototypeClassifier:
             self._proto_matrix = None
             self._proto_matrix_centered = None
             self._proto_mean = None
+            self._patch_detector = None
             return
 
         labels = sorted(self.prototypes.keys())
@@ -562,6 +742,18 @@ class BPERPagePrototypeClassifier:
 
         self._proto_labels = labels
         self._proto_matrix = mat
+
+        page_vecs = [self.prototypes[pt].embedding for pt in labels if not pt.startswith(REJECT_PREFIX)]
+        reject_vecs = [self.prototypes[pt].embedding for pt in labels if pt.startswith(REJECT_PREFIX)]
+        if page_vecs:
+            page_mean = torch.nn.functional.normalize(torch.stack(page_vecs).mean(dim=0), p=2, dim=0)
+            if reject_vecs:
+                reject_mean = torch.nn.functional.normalize(torch.stack(reject_vecs).mean(dim=0), p=2, dim=0)
+                self._patch_detector = torch.nn.functional.normalize(page_mean - reject_mean, p=2, dim=0)
+            else:
+                self._patch_detector = page_mean
+        else:
+            self._patch_detector = None
 
         # Con un solo prototipo il centroide coincide col prototipo e la
         # differenza e' il vettore nullo: si resta sul coseno grezzo.
@@ -595,6 +787,8 @@ class BPERPagePrototypeClassifier:
                 "embedding": proto.embedding.tolist(),
                 "count": proto.count,
             }
+        if self._patch_grids_payload:
+            data["patch_grids"] = self._patch_grids_payload
 
         try:
             self.cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -631,6 +825,15 @@ class BPERPagePrototypeClassifier:
             )
 
         self._refresh_proto_matrix()
+        patch_payload = data.get("patch_grids")
+        if isinstance(patch_payload, dict) and patch_payload.get("pages"):
+            self._patch_grids_payload = patch_payload
+            self._patch_grid_labels, self._patch_basis, self._patch_grids = _decode_patch_grids(
+                patch_payload, torch
+            )
+        else:
+            self._patch_grids_payload = None
+            self._patch_grid_labels, self._patch_basis, self._patch_grids = [], None, None
 
     # -------------------------------------------------------------------------
     # ROI & embedding
@@ -678,19 +881,246 @@ class BPERPagePrototypeClassifier:
             return None
 
         with torch.no_grad():
-            # DINOv2 restituisce direttamente l'embedding del CLS token
-            feat = self.model(tensor)  # [1, 384]
+            feat = self._class_token(tensor)  # [1, 384]
             feat = feat.view(-1)
             emb = torch.nn.functional.normalize(feat, p=2, dim=0)
 
         return emb.cpu()
 
+    def _class_token(self, tensor: Any) -> Any:
+        return self.model(tensor)
+
+    def _patch_tokens(self, tensor: Any) -> Any:
+        return self.model.forward_features(tensor)["x_norm_patchtokens"][0].cpu()
+
+    def _sweep_content_box(
+        self, image: Image.Image
+    ) -> Optional[Tuple[float, Tuple[int, int, int, int]]]:
+        """Find the patch-grid box most aligned with BPER pages vs rejects using the same backbone."""
+        if self._disabled or self.model is None or self._patch_detector is None:
+            return None
+        torch = self._torch
+        T = self._T
+        assert torch is not None and T is not None and self.device is not None
+
+        width, height = image.size
+        patch = self.patch_size
+        if width < patch * 6 or height < patch * 6:
+            return None
+        sweep_w = max(EMBED_SIDE, (min(width, self.localize_sweep_width) // patch) * patch)
+        sweep_h = max(patch * 6, round(sweep_w * height / width / patch) * patch)
+        resized = image.convert("RGB").resize((sweep_w, sweep_h), Image.Resampling.BICUBIC)
+        tensor = T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])(
+            T.ToTensor()(resized)
+        ).unsqueeze(0).to(self.device)
+
+        with torch.no_grad():
+            tokens = self._patch_tokens(tensor)
+        grid = torch.nn.functional.normalize(tokens, dim=-1).reshape(
+            sweep_h // patch, sweep_w // patch, -1
+        )
+        rows, cols, dim = grid.shape
+        integral = torch.zeros(rows + 1, cols + 1, dim, dtype=grid.dtype)
+        integral[1:, 1:] = grid.cumsum(0).cumsum(1)
+
+        detector = self._patch_detector
+        min_w = max(6, cols // 6)
+        best_score = -2.0
+        best_box: Optional[Tuple[int, int, int, int]] = None
+        for wide in range(min_w, cols + 1, 2):
+            for tall in sorted({round(wide / aspect) for aspect in LOCALIZE_ASPECTS}):
+                if not 6 <= tall <= rows:
+                    continue
+                sums = (
+                    integral[tall:, wide:]
+                    - integral[tall:, :-wide]
+                    - integral[:-tall, wide:]
+                    + integral[:-tall, :-wide]
+                )
+                scores = torch.nn.functional.normalize(sums, dim=-1) @ detector
+                peak = float(scores.max().item())
+                if peak > best_score:
+                    top, left = divmod(int(scores.argmax().item()), scores.shape[1])
+                    best_score = peak
+                    best_box = (left, top, left + wide, top + tall)
+
+        if best_box is None:
+            return None
+        left, top, right, bottom = best_box
+        to_x, to_y = width / cols, height / rows
+        return (
+            best_score,
+            (round(left * to_x), round(top * to_y), round(right * to_x), round(bottom * to_y)),
+        )
+
+    def locate_window(
+        self, image: Image.Image, *, within_os_window: bool = False
+    ) -> WindowLocation:
+        """Locate the BPER window rectangle from frame pixels using patch tokens + edge framing."""
+        if self._disabled or self.model is None or self._patch_detector is None:
+            return WindowLocation(None, None, 0.0, 0.0, "disabled")
+        if shows_nothing(image):  # nothing to find: the capture pauses on it without a search
+            return WindowLocation(None, None, 0.0, 0.0, "empty-frame")
+
+        from window_finder import assess_visibility, frame_window
+
+        direct: Optional[Classification] = None
+        confident = False
+        if within_os_window:
+            direct = self.classify_detailed(image)
+            confident = direct.label is not None and direct.score >= DIRECT_WINDOW_CONFIDENCE
+            memo = self._os_viewport
+            if confident and memo is not None and memo[0] == image.size and memo[2] == _toolbar_digest(image, memo[1]):
+                # The same browser window as last framed, its toolbar unchanged: its page still fills it.
+                return WindowLocation(
+                    None, direct.label, direct.score, 0.0, "direct-os-window",
+                    verdict=direct, verdict_clipped_sides=(),
+                )
+
+        sweep = self._sweep_content_box(image)
+        if sweep is None:
+            if confident and direct is not None:
+                return WindowLocation(
+                    None, direct.label, direct.score, 0.0, "direct-os-window",
+                    verdict=direct, verdict_clipped_sides=(),
+                )
+            return WindowLocation(
+                None, None, 0.0, 0.0, "sweep-empty",
+                verdict=direct, verdict_clipped_sides=(),
+            )
+        sweep_score, content_box = sweep
+
+        rect = frame_window(image, content_box)
+        if confident and direct is not None and _fills_os_window(rect, image.size):
+            # The page is the OS window's own viewport. A window nested in a remote desktop leaves a margin, and
+            # there the whole-window answer, however confident, does not say where the page is. Without a toolbar
+            # (full screen) nothing tells the same window again: it is framed on every capture.
+            toolbar = rect[1] >= OS_VIEWPORT_MIN_PX
+            self._os_viewport = (image.size, rect, _toolbar_digest(image, rect)) if toolbar else None
+            return WindowLocation(
+                None, direct.label, direct.score, sweep_score, "direct-os-window",
+                verdict=direct, verdict_clipped_sides=(),
+            )
+        if within_os_window and rect == (0, 0, image.width, image.height):
+            return WindowLocation(
+                None, None, 0.0, sweep_score, "no-nested-window",
+                verdict=direct, verdict_clipped_sides=(),
+            )
+
+        vis = assess_visibility(image, rect)
+        align_sides = tuple(dict.fromkeys((*vis.clipped_sides, *vis.covered_sides)))
+        candidate = image.crop(rect)
+        verdict = self.classify_detailed_aligned(candidate, align_sides)
+        if verdict.label is None:
+            reason = f"rejected:{verdict.rejected_by}" if verdict.rejected_by else "unrecognized"
+            # Inside an OS window the window found is handed back even when it is no page: the router reads it, not
+            # the remote desktop around it, which the head can take for a page.
+            return WindowLocation(
+                rect if within_os_window else None, None, verdict.score, sweep_score, reason,
+                verdict=verdict if within_os_window else None,
+                verdict_clipped_sides=align_sides if within_os_window else (),
+            )
+        if (direct is not None and direct.label is not None and not confident and verdict.score <= direct.score
+                and _fills_os_window(rect, image.size)):  # never a remote desktop read whole
+            return WindowLocation(
+                None, direct.label, direct.score, sweep_score, "os-window-better",
+                verdict=direct, verdict_clipped_sides=(),
+            )
+        return WindowLocation(
+            rect, verdict.label, verdict.score, sweep_score, "localized",
+            partial=vis.partial, clipped_sides=align_sides,
+            verdict=verdict, verdict_clipped_sides=align_sides,
+        )
+
+    def _compute_patch_grid(self, image: Image.Image, side: int = PATCH_GRID_SIDE) -> Optional[Any]:
+        """Compute L2-normalized [G, G, D] patch tokens on the ROI at resolution `side x side`."""
+        if self._disabled or self.model is None or self._T is None or self.device is None:
+            return None
+        torch = self._torch
+        T = self._T
+        assert torch is not None
+        try:
+            roi = self._apply_roi(image.convert("RGB"))
+            resized = roi.resize((side, side), Image.Resampling.BICUBIC)
+            tensor = T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])(
+                T.ToTensor()(resized)
+            ).unsqueeze(0).to(self.device)
+        except Exception:
+            return None
+        with torch.no_grad():
+            tokens = self._patch_tokens(tensor)
+        grid_size = side // self.patch_size
+        return torch.nn.functional.normalize(tokens, p=2, dim=-1).reshape(grid_size, grid_size, -1)
+
+    def classify_detailed_aligned(
+        self, image: Image.Image, clipped_sides: Tuple[str, ...] = ()
+    ) -> "Classification":
+        """Classify a clipped/covered window by matching visible spatial patch tokens against
+        the matching slice of each page prototype."""
+        base = self.classify_detailed(image)
+        if not clipped_sides or self._disabled or base.rejected_by is not None:
+            return base
+        patch_grids = getattr(self, "_patch_grids", None)
+        patch_basis = getattr(self, "_patch_basis", None)
+        grid_labels = getattr(self, "_patch_grid_labels", None)
+        if patch_grids is None or patch_basis is None or not grid_labels or len(grid_labels) < 2:
+            return base
+        q = self._compute_patch_grid(image, PATCH_GRID_SIDE)
+        if q is None:
+            return base
+        torch = self._torch
+        assert torch is not None
+        F = torch.nn.functional
+        q_proj = q @ patch_basis  # [G, G, k]
+        gs = int(q_proj.shape[0])
+        num_pages = len(grid_labels)
+
+        best_align = -1e9
+        best_p_vis = None
+        for frac in PARTIAL_ALIGN_FRACTIONS:
+            x0 = frac if "left" in clipped_sides else 0.0
+            x1 = 1.0 - frac if "right" in clipped_sides else 1.0
+            y0 = frac if "top" in clipped_sides else 0.0
+            y1 = 1.0 - frac if "bottom" in clipped_sides else 1.0
+            if x1 <= x0 or y1 <= y0:
+                continue
+            xs = torch.linspace(x0 + (x1 - x0) / (2 * gs), x1 - (x1 - x0) / (2 * gs), gs) * 2.0 - 1.0
+            ys = torch.linspace(y0 + (y1 - y0) / (2 * gs), y1 - (y1 - y0) / (2 * gs), gs) * 2.0 - 1.0
+            gy, gx = torch.meshgrid(ys, xs, indexing="ij")
+            grid = torch.stack([gx, gy], dim=-1).unsqueeze(0).expand(num_pages, -1, -1, -1)
+            sampled = F.grid_sample(patch_grids, grid, mode="bilinear", align_corners=False)
+            p_vis = sampled.permute(0, 2, 3, 1)  # [N, G, G, k]
+            align = float((p_vis * q_proj.unsqueeze(0)).sum(dim=-1).mean(dim=(1, 2)).max().item())
+            if align > best_align:
+                best_align = align
+                best_p_vis = p_vis
+
+        if best_p_vis is None or best_align < PARTIAL_MIN_ALIGN:
+            return base
+
+        m_vis = best_p_vis.mean(dim=0, keepdim=True)
+        p_c = (best_p_vis - m_vis).reshape(num_pages, -1)
+        q_c = (q_proj - m_vis[0]).reshape(-1)
+        sims = F.normalize(p_c, p=2, dim=-1) @ F.normalize(q_c, p=2, dim=0)
+        order = torch.argsort(sims, descending=True)
+        best_idx = int(order[0].item())
+        best_label = grid_labels[best_idx]
+        best_score = float(sims[best_idx].item())
+        runner_up = grid_labels[int(order[1].item())] if len(order) > 1 else None
+        margin = best_score - float(sims[order[1]].item()) if len(order) > 1 else best_score
+
+        if best_score < self.similarity_threshold:
+            return base
+        if best_label in self._pages_without_table_sections and _shows_pef_table_sections(image):
+            return Classification(None, best_score, margin, runner_up, None, base.reject_margin)
+        return Classification(best_label, best_score, margin, runner_up, None, base.reject_margin)
+
     # -------------------------------------------------------------------------
     # API pubblica
     # -------------------------------------------------------------------------
 
-    def classify_detailed(self, image) -> "Classification":
-        """Classifica riportando anche margine e motivo di un eventuale rifiuto."""
+    def _classify_single(self, image) -> "Classification":
+        """Classifica una singola inquadratura riportando margine e motivo di rifiuto."""
         empty = Classification(None, 0.0, 0.0, None, None)
         if self._disabled or self._proto_matrix is None or not self._proto_labels:
             return empty
@@ -717,16 +1147,53 @@ class BPERPagePrototypeClassifier:
         runner_up = self._proto_labels[int(order[1].item())] if len(order) > 1 else None
         margin = best_score - float(sims[order[1]].item()) if len(order) > 1 else best_score
 
+        best_reject_label: Optional[str] = None
+        best_reject_score: Optional[float] = None
+        for idx, lbl in enumerate(self._proto_labels):
+            if not lbl.startswith(REJECT_PREFIX):
+                continue
+            r_score = float(sims[idx].item())
+            if best_reject_score is None or r_score > best_reject_score:
+                best_reject_score = r_score
+                best_reject_label = lbl
+        reject_margin = (
+            best_score - best_reject_score
+            if best_reject_score is not None and not best_label.startswith(REJECT_PREFIX)
+            else None
+        )
+
         if best_label.startswith(REJECT_PREFIX):
-            return Classification(None, best_score, margin, runner_up, best_label)
+            return Classification(None, best_score, margin, runner_up, best_label, None)
 
         if best_score < self.similarity_threshold:
-            return Classification(None, best_score, margin, runner_up, None)
+            return Classification(None, best_score, margin, runner_up, None, reject_margin)
+
+        if (
+            self.min_reject_margin > 0.0
+            and reject_margin is not None
+            and reject_margin < self.min_reject_margin
+        ):
+            return Classification(None, best_score, margin, runner_up, best_reject_label, reject_margin)
 
         if best_label in self._pages_without_table_sections and _shows_pef_table_sections(image):
-            return Classification(None, best_score, margin, runner_up, None)
+            return Classification(None, best_score, margin, runner_up, None, reject_margin)
 
-        return Classification(best_label, best_score, margin, runner_up, None)
+        return Classification(best_label, best_score, margin, runner_up, None, reject_margin)
+
+    def classify_detailed(self, image) -> "Classification":
+        """Classifica riportando anche margine e motivo di un eventuale rifiuto."""
+        result = self._classify_single(image)
+        if (
+            result.label is None
+            and result.rejected_by is None
+            and getattr(image, "height", 0) > 0
+            and image.width > image.height * WIDE_ASPECT_THRESHOLD
+        ):
+            crop_w = round(image.height * WIDE_CROP_ASPECT)
+            alt = self._classify_single(image.crop((0, 0, crop_w, image.height)))
+            if alt.label is not None:
+                return alt
+        return result
 
     def classify(self, image) -> Tuple[Optional[str], float]:
         """
@@ -751,6 +1218,7 @@ class BPERPagePrototypeClassifier:
             "templates_dir": str(self.templates_dir),
             "cache_path": str(self.cache_path),
             "similarity_threshold": self.similarity_threshold,
+            "min_reject_margin": self.min_reject_margin,
             "crop_roi": self.crop_roi,
             "device": str(self.device) if self.device is not None else None,
             "disabled": self._disabled,

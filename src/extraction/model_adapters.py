@@ -25,6 +25,10 @@ _JSON_SCHEMA_INSTRUCTION = get_text("extraction_json_schema_instruction")
 
 THINKING_LEVELS = ("low", "medium", "high")
 
+# Client-side HTTP statuses that a later attempt can still get past: request
+# timeout and rate limit. Every other 4xx is the same refusal on each retry.
+_RETRYABLE_CLIENT_STATUSES = (408, 429)
+
 # Safety filters disabled by design: inputs are legitimate banking-UI OCR
 # screenshots, and the default filters produce spurious refusals on them.
 # Accepted risk: the only provider-side content filter is off.
@@ -56,6 +60,16 @@ def _read_structured(
             f"Structured output parsing failed for {screen_id}/{attempt}: {result['parsing_error']}"
         )
     return result["parsed"], result["raw"]
+
+
+def _error_chain(error: BaseException) -> List[BaseException]:
+    """The error and the errors it was raised from, outermost first."""
+    chain: List[BaseException] = []
+    current: Optional[BaseException] = error
+    while current is not None and current not in chain:
+        chain.append(current)
+        current = current.__cause__ or (None if current.__suppress_context__ else current.__context__)
+    return chain
 
 
 def _extract_json_str(text: str) -> str:
@@ -114,6 +128,27 @@ class ModelAdapter:
         """Ask for one structured reply; returns (parsed, raw message). Parse failures raise ValueError."""
         raise NotImplementedError
 
+    def is_permanent_error(self, error: BaseException) -> bool:
+        """True when the provider refused the request itself, so a retry would be refused again.
+
+        A 4xx other than request timeout or rate limit (bad key, no permission,
+        unknown model, invalid request) is permanent. The HTTP status is read
+        from the error or from the SDK error it wraps; an error without one is
+        treated as transient.
+        """
+        for err in _error_chain(error):
+            status = self._http_status(err)
+            if status is not None:
+                return 400 <= status < 500 and status not in _RETRYABLE_CLIENT_STATUSES
+        return False
+
+    def _http_status(self, error: BaseException) -> Optional[int]:
+        """HTTP status carried by one SDK error, or None (OpenAI SDK: status_code)."""
+        status = getattr(error, "status_code", None)
+        if status is None:
+            status = getattr(getattr(error, "response", None), "status_code", None)
+        return status if isinstance(status, int) else None
+
 
 class OpenAIAdapter(ModelAdapter):
     """OpenAI chat models: native structured output, prompt as system message."""
@@ -147,6 +182,14 @@ class GeminiAdapter(ModelAdapter):
 
     def _thinking_kwargs(self, thinking_level: str) -> Dict[str, Any]:
         return {}
+
+    def _http_status(self, error: BaseException) -> Optional[int]:
+        """google-genai and google-api-core errors carry the HTTP status as `code`."""
+        status = super()._http_status(error)
+        if status is None:
+            code = getattr(error, "code", None)
+            status = code if isinstance(code, int) else None
+        return status
 
     def _build(self, model: str, api_key: str, thinking_level: str) -> BaseChatModel:
         from langchain_google_genai import ChatGoogleGenerativeAI

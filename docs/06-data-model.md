@@ -72,7 +72,8 @@ erDiagram
         int calls "solo chiamate riuscite"
         int total_tokens
         float estimated_cost_usd "arrotondato a 6 decimali"
-        int latency_ms
+        int latency_ms "durata a muro della schermata"
+        int call_latency_sum_ms "somma delle chiamate"
     }
 ```
 
@@ -116,8 +117,8 @@ finale è `OK` quando NDG e denominazione non sono nulli dopo tutti i passaggi; 
 <!-- Source: src/extraction/pipeline.py:151; src/extraction/pipeline.py:224 -->
 
 **Persistenza.** La CLI scrive i risultati completi in
-`OUTPUT_DIR/poc_outputs_improved.json`; Tkinter scrive `poc_outputs_gui.json` nella
-directory corrente. Il client desktop salva ogni cattura accettata e i risultati nell’archivio cifrato della sessione. Al riavvio ricostruisce il prefisso completato e riprende le catture pendenti. L’export Excel è esplicito. [Recupero](recupero-sessioni.md)
+`OUTPUT_DIR/poc_outputs_improved.json`; Tkinter scrive `poc_outputs_gui.json`
+in una nuova cartella `outputs/gui/<data e ora UTC>/` accanto a `gui_app.py`, una per esecuzione, per ultimo, dopo i CSV. Il client desktop salva ogni cattura accettata e i risultati nell’archivio cifrato della sessione. Al riavvio ricostruisce il prefisso completato e riprende le catture pendenti. L’export Excel è esplicito. [Recupero](recupero-sessioni.md)
 <!-- Source: src/extraction/cli.py::main; gui_app.py:250; src/edge-agent/local_extraction_client.py:114; src/edge-agent/ui/data_table_tab.py:255 -->
 
 ### Ordine di acquisizione e disponibilità dei risultati
@@ -286,7 +287,7 @@ flowchart LR
     NDG -->|Sì| GROUP["Gruppo dell'NDG normalizzato"]
     NDG -->|No| PREV["Pratica precedente o buffer iniziale"]
     PREV --> GROUP
-    GROUP --> MERGE["pick_best per ciascuno dei 45 campi"]
+    GROUP --> MERGE["pick_best per campo; righe soggetto per soggetto (ADR 0053)"]
     MERGE --> RECORD["PracticeRecord"]
     RECORD --> TABLE["Tabella Dati Estratti"]
     RECORD --> XLSX["Una riga Excel"]
@@ -309,15 +310,22 @@ la prima pratica identificata; se nessun frame ha un NDG leggibile, nasce un sol
 record anonimo. È un'associazione basata sull'ordine, che non ricostruisce la
 pratica dal contenuto delle note. `pick_best()` preferisce un valore non nullo,
 poi la confidenza maggiore; in caso di parità conserva il valore precedente.
+Le righe soggetto (`ndg_i`, `denominazione_i`, `ruolo_i`) non si fondono per numero
+di riga: ogni riga si abbina al soggetto con lo stesso NDG normalizzato, oppure con
+la stessa denominazione quando l'NDG è nuovo, e solo dentro lo stesso soggetto ogni
+cella passa da `pick_best()`. Una riga esportata non mescola due persone
+([ADR 0053](adr/0053-righe-soggetto-come-tuple.md)).
 Gli stessi criteri sono usati nel motore: tabella ed export non introducono una
 seconda fusione. Ogni campo canonico è presente nel record anche quando mai letto.
 <!-- Source: src/edge-agent/practice_consolidation.py:60; src/edge-agent/practice_consolidation.py:87; src/extraction/normalization.py:120; tests/test_practice_consolidation.py:61; tests/test_practice_consolidation.py:81; tests/test_practice_consolidation.py:122 -->
 
 ### Excel: colonne e valori
 
-`export_results()` è condiviso dai pulsanti di Cattura e Dati Estratti. Consolida
-la sequenza ricevuta, scrive il workbook e restituisce il numero di pratiche.
-L'Excel contiene 45 colonne canoniche: NDG e denominazione per primi, poi i campi
+L'edge-agent scrive il workbook dalle righe già consolidate: una pratica PEF per
+file versionato (`pratica-N_vK.xlsx`, con il foglio **Versioni**), solo quando è
+completa; le righe senza numero PEF nel workbook della sessione. `export_results()`
+resta la scorciatoia che consolida una sequenza di risultati grezzi e scrive il
+workbook. L'Excel contiene 45 colonne canoniche: NDG e denominazione per primi, poi i campi
 raggruppati per pagina. La prima riga contiene le bande pagina, la seconda le
 etichette; i dati iniziano dalla terza. Le intestazioni rinominate dall'operatore
 possono sostituire le etichette predefinite. Filtro automatico e blocco riquadri
@@ -404,8 +412,10 @@ pipeline segue un contratto fra consumatori. Non esistono vincoli di database.
 
 **Confine LLM.** JSON mancante, parsing non valido o validazione Pydantic fallita
 producono `ValueError`. `call_vlm_with_retry()` rilancia subito `ValueError`,
-`KeyError` e `IndexError`; le altre eccezioni entrano nel backoff fino a tre
-tentativi per passaggio. Il budget dei passaggi non è un tetto alle richieste di rete.
+`KeyError` e `IndexError`, e anche il rifiuto del provider (HTTP 4xx diverso da
+408 e 429: chiave errata, permesso negato, modello sconosciuto), che l'adapter della
+famiglia riconosce (`is_permanent_error()`); le altre eccezioni entrano nel backoff fino
+a tre tentativi per passaggio, senza attesa dopo l'ultimo. Il budget dei passaggi non è un tetto alle richieste di rete.
 <!-- Source: src/extraction/vlm_client.py:34; src/extraction/vlm_client.py:230 -->
 
 **Confidenza.** `_ConfidenceModel` limita a 0–1 la confidenza delle risposte Pydantic;
@@ -431,8 +441,9 @@ canoniche, quindi estendere solo `FIELD_KEYS` non basta a ottenere una colonna.
 `ndg_1..4` con la stessa identità usata dal consolidamento e dalla guardia di
 mismatch: `12.345` equivale a `12345`, mentre i suffissi alfanumerici restano
 significativi. Il confronto degli NDG non passa dal fuzzy matching.
-`norm_number_str()` gestisce euro, spazi e separatori per le chiavi contenenti
-`importo_euro` o `n_fido`. `norm_text()` uniforma maiuscole e spazi; oltre 20 caratteri il
+`norm_number_str()` gestisce euro, spazi e separatori per `importo_euro`. `n_fido` e
+`rapporto` sono codici: come nel valutatore di training contano solo spazi e maiuscole
+([ADR 0054](adr/0054-valutazione-vlm-identificativi-ed-esiti.md)). `norm_text()` uniforma maiuscole e spazi; oltre 20 caratteri il
 confronto del testo atteso può accettare una somiglianza `SequenceMatcher` ≥ 0.85.
 Sono nulli anche `""`, `n/d`, `nd`, `---`, `null`, `none` e `nan`. La pipeline
 normalizza già `mutui spesa`, `mutuo spesa` e `bpi mutui` in `BPI Mutui`.
@@ -440,8 +451,10 @@ normalizza già `mutui spesa`, `mutuo spesa` e `bpi mutui` in `BPI Mutui`.
 
 **Contabilità dei costi.** `_meta_agg` somma i metadati in `_attempts` e arrotonda
 il costo a sei decimali. Conta le chiamate riuscite registrate dalla pipeline,
-non tutti i tentativi di trasporto potenzialmente fatturati. La latenza è una
-somma: con retry paralleli non rappresenta il tempo totale percepito.
+non tutti i tentativi di trasporto potenzialmente fatturati. `latency_ms` è la durata
+a muro della schermata, misurata con `time.monotonic()` dall'ingresso in
+`extract_from_image()`; la somma delle singole chiamate, che con i retry paralleli
+supera il tempo percepito, resta in `call_latency_sum_ms`.
 `estimate_cost_usd()` restituisce zero per un modello assente da `PRICING_PER_1M`;
 un report a zero non significa che il servizio sia gratuito.
 <!-- Source: src/extraction/pipeline.py:351; src/extraction/pipeline.py:396; src/extraction/vlm_client.py:26; src/extraction/vlm_client.py:230 -->

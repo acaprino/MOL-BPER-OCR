@@ -12,8 +12,8 @@ import sqlite3
 import pytest
 
 from bper_synthetic_db import (
-    APPLICATION_ID, EMPLOYMENTS, FUND_NAME, PENSIONERS, SCHEDA_TODAY, build_database, set_aside_older,
-    synthetic_practices,
+    APPLICATION_ID, EMPLOYMENTS, FUND_NAME, JOBS, PENSIONERS, SCHEDA_TODAY, _money, build_database, product_for,
+    set_aside_older, synthetic_practices, validation_age,
 )
 from bper_simulator_truth import NOTE_LINE_CHARS
 from extraction.normalization import normalize_ndg
@@ -80,7 +80,7 @@ def older_database(path: Path, version: int = 1) -> bytes:
 
 def test_catalog_has_reproducible_distinct_customer_identities() -> None:
     profiles = synthetic_practices()
-    assert len(profiles) == 64
+    assert len(profiles) == 78
     assert len({row["ndg"] for row in profiles}) == len(profiles)
     assert len({row["number"] for row in profiles}) == len(profiles)
     assert profiles == synthetic_practices()
@@ -104,12 +104,13 @@ def test_demo_deep_link_preserves_its_original_dossier() -> None:
 def test_dossier_totals_and_notes_follow_the_booked_credit_amounts() -> None:
     profiles = synthetic_practices()
     assert any(len(p["fidi"]) > 1 for p in profiles)
-    assert any(not p["guarantees"] for p in profiles)
     assert any("," in p["creditTotal"] for p in profiles)
     for row in profiles:
         assert cents(row["creditTotal"]) == sum(cents(c["amount"]) for c in row["fidi"])
         assert cents(row["guaranteeTotal"]) == sum(cents(g["amount"]) for g in row["guarantees"])
-        assert (row["creditTotal"] if "," in row["creditTotal"] else row["creditTotal"] + ",00") in row["notes"]
+        # Only the BStore template quotes the amount; a note outside the BStore is free text (test_bper_typologies).
+        if row["evidence"]:
+            assert (row["creditTotal"] if "," in row["creditTotal"] else row["creditTotal"] + ",00") in row["notes"]
         assert row["subjects"][0]["ndg"] == row["ndg"]
         assert {g["creditId"] for g in row["guarantees"]} <= {c["id"] for c in row["fidi"]}
         created = date.fromisoformat("-".join(reversed(row["created"].split("/"))))
@@ -150,7 +151,7 @@ def test_concurrent_first_use_publishes_one_complete_seed(tmp_path: Path) -> Non
     path = tmp_path / "shared.sqlite"
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(build_database, [path] * 4))
-    assert len(synthetic_practices(path)) == 64
+    assert len(synthetic_practices(path)) == 78
 
 
 def test_synthetic_notes_include_household_capacity_and_repayment_horizon() -> None:
@@ -187,13 +188,16 @@ def test_scheda_follows_the_structure_and_formats_of_the_reference_page() -> Non
         assert re.fullmatch(r"\d{5} [A-Z' ]+", scheda["lastChange"]["user"])
         assert re.fullmatch(r"\d{4}-0000-0000 [A-Z' ]+", scheda["lastChange"]["branch"])
         assert scheda["lastChange"]["bank"] == reference["lastChange"]["bank"]
-        assert re.fullmatch(r"\d\d/\d\d/\d{4} \d\d:\d\d \(\d+ giorni fa\)", f["ultima_validazione_scheda"])
+        stamp = re.fullmatch(r"(\d\d/\d\d/\d{4}) \d\d:\d\d \((.+ fa)\)", f["ultima_validazione_scheda"])
+        assert stamp and stamp[2] == validation_age((SCHEDA_TODAY - day(stamp[1])).days)
         for key in ("retribuzione_annua_netta", "importo_totale_annuo_nucleo"):
             euros(f[key])
         month(f["dal"])
         for value in (d["employerFrom"], d["employerTo"]):
             assert value == EMPTY_MONTH or month(value)
-        assert f["numero_mensilita"] in {"12", "13", "14"}
+        # One payment for the self-employed, who have no payslips.
+        payments = {"12", "13", "14"} | ({"1"} if f["professione_principale"] in SELF_EMPLOYED_PROFESSIONS else set())
+        assert f["numero_mensilita"] in payments
         assert re.fullmatch(r"\d{4}", d["housingFrom"])
         assert isinstance(d["employerRegistered"], bool)
 
@@ -203,15 +207,44 @@ def test_scheda_income_matches_the_monthly_income_quoted_in_the_practice_note() 
         basis, monthly = re.search(r"Reddito netto mensile (del richiedente|complessivo dei cointestatari) "
                                    r"di ([\d.]+),00 €", p["notes"]).groups()
         f = p["scheda"]["fields"]
-        payments = int(f["numero_mensilita"])
+        # The self-employed show one payment but a full year of income: the note's monthly figure is a twelfth.
+        divisor = 12 if f["numero_mensilita"] == "1" else int(f["numero_mensilita"])
         annual = euros(f["retribuzione_annua_netta"])
-        assert annual % payments == 0, p["key"]
+        assert annual % divisor == 0, p["key"]
         if basis == "del richiedente":
-            assert annual // payments == euros(monthly), p["key"]
+            assert annual // divisor == euros(monthly), p["key"]
         else:
             # The co-holder lives with the applicant and earns on 13 payments.
             assert int(f["di_cui_percepiscono_reddito"]) >= 1, p["key"]
-            assert annual // payments + euros(f["importo_totale_annuo_nucleo"]) / 13 == euros(monthly), p["key"]
+            assert annual // divisor + euros(f["importo_totale_annuo_nucleo"]) / 13 == euros(monthly), p["key"]
+
+
+SELF_EMPLOYED_PROFESSIONS = {job[1] for job in JOBS if job[0] == "AUTONOMO"}
+
+
+def self_employed_schede() -> list[tuple[dict, dict]]:
+    return [(p, p["scheda"]["fields"]) for p in synthetic_practices()
+            if p["scheda"]["fields"]["professione_principale"] in SELF_EMPLOYED_PROFESSIONS]
+
+
+def test_self_employed_schede_carry_the_autonomous_contract() -> None:
+    schede = self_employed_schede()
+    assert schede
+    assert [p["key"] for p, f in schede if f["tipo_contratto"] != "LAVORATORE AUTONOMO"] == []
+
+
+def test_self_employed_schede_carry_one_payment() -> None:
+    schede = self_employed_schede()
+    assert schede
+    assert [p["key"] for p, f in schede if f["numero_mensilita"] != "1"] == []
+
+
+def test_self_employed_annual_income_is_the_note_income() -> None:
+    quoted = [(p, re.search(r"€ ([\d.]+) netti annui", f["note_scheda_privati"])) for p, f in self_employed_schede()]
+    quoted = [(p, m[1]) for p, m in quoted if m]
+    assert quoted
+    assert [p["key"] for p, amount in quoted
+            if amount != p["scheda"]["fields"]["retribuzione_annua_netta"]] == []
 
 
 def test_household_earners_never_exceed_the_other_members() -> None:
@@ -245,15 +278,26 @@ def test_scheda_notes_have_one_to_four_paragraphs_of_one_line_each() -> None:
             assert paragraph and "\n" not in paragraph and len(paragraph) <= NOTE_LINE_CHARS, paragraph
 
 
+def test_validation_age_counts_days_then_weeks_then_months() -> None:
+    observed = {1: "un giorno fa", 5: "5 giorni fa", 6: "6 giorni fa", 8: "una settimana fa", 13: "2 settimane fa",
+                27: "4 settimane fa"}
+    inferred = {2: "2 giorni fa", 7: "una settimana fa", 10: "una settimana fa", 11: "2 settimane fa",
+                25: "4 settimane fa", 31: "4 settimane fa", 32: "un mese fa", 61: "2 mesi fa"}
+    assert {d: validation_age(d) for d in {**observed, **inferred}} == {**observed, **inferred}
+    for days in (0, 335):
+        with pytest.raises(ValueError):
+            validation_age(days)
+
+
 def test_scheda_dates_are_ordered_inside_the_practice_life() -> None:
     for p in synthetic_practices():
         scheda, f, d = p["scheda"], p["scheda"]["fields"], p["scheda"]["details"]
         created, assigned = day(p["created"]), day(p["assigned"])
-        stamp, age = re.fullmatch(r"(\d\d/\d\d/\d{4}) \d\d:\d\d \((\d+) giorni fa\)",
+        stamp, age = re.fullmatch(r"(\d\d/\d\d/\d{4}) \d\d:\d\d \((.+ fa)\)",
                                   f["ultima_validazione_scheda"]).groups()
         validated = day(stamp)
         assert assigned <= validated < SCHEDA_TODAY and validated.weekday() < 5, p["key"]
-        assert int(age) == (SCHEDA_TODAY - validated).days and 2 <= int(age) <= 25, p["key"]
+        assert 2 <= (SCHEDA_TODAY - validated).days <= 25 and age == validation_age((SCHEDA_TODAY - validated).days),             p["key"]
         assert scheda["lastChange"]["when"] == f["ultima_validazione_scheda"]
         assert month(f["dal"]) < (created.year, created.month), p["key"]
         if d["employerFrom"] != EMPTY_MONTH:
@@ -270,11 +314,13 @@ def test_employer_box_follows_the_employment_in_the_practice_note() -> None:
         f, d = p["scheda"]["fields"], p["scheda"]["details"]
         text = employment(p)
         if text.startswith(("attività", "pensionato")):
-            # Self-employed and pensioners: no employer, no contract; a pension is paid on 13 instalments.
+            # Self-employed and pensioners: no employer. The self-employed have the autonomous contract and one
+            # payment; a pension has no contract and is paid on 13 instalments.
             state = "pension" if text.startswith("pensionato") else "empty"
-            assert (f["datore_di_lavoro_anagrafica"], d["employerNdg"], f["tipo_contratto"]) == ("", "", ""), p["key"]
+            contract = "" if state == "pension" else "LAVORATORE AUTONOMO"
+            assert (f["datore_di_lavoro_anagrafica"], d["employerNdg"], f["tipo_contratto"]) == ("", "", contract), p["key"]
             assert (d["employerFrom"], d["employerTo"]) == (EMPTY_MONTH, EMPTY_MONTH), p["key"]
-            assert f["numero_mensilita"] == ("13" if state == "pension" else "12"), p["key"]
+            assert f["numero_mensilita"] == ("13" if state == "pension" else "1"), p["key"]
         else:
             assert f["datore_di_lavoro_anagrafica"], p["key"]
             assert f["tipo_contratto"] in {"TEMPO INDETERMINATO", "TEMPO DETERMINATO"}, p["key"]
@@ -290,12 +336,95 @@ def test_employer_box_follows_the_employment_in_the_practice_note() -> None:
             assert (f["rating_ufficiale"], f["score_cgs"]) == ("N/D", "N/D"), p["key"]
         states.add(state)
     assert states == {"empty", "pension", "registered", "not registered"}
-    assert {p["scheda"]["fields"]["tipo_contratto"] for p in profiles} == {"TEMPO INDETERMINATO", "TEMPO DETERMINATO", ""}
+    assert {p["scheda"]["fields"]["tipo_contratto"] for p in profiles} == {
+        "TEMPO INDETERMINATO", "TEMPO DETERMINATO", "LAVORATORE AUTONOMO", ""}
+
+
+# The USCITE CONTINUATIVE rows come from two facts of the practice: the rent the Scheda note may quote, and the CRIF
+# instalment the request note states.
+RENT = re.compile(r"canone mensile (?:di )?€ (\d+)")
+INSTALMENT = re.compile(r"Altra rata in corso di (\d+),00 € mensili")
+ROW_KINDS = {"AFFITTO": "rent", "PRESTITO AL CONSUMO": "instalment", "CESSIONE DEL QUINTO": "instalment"}
+
+
+def nearest_thousand(euro: int) -> int:
+    return (euro + 500) // 1000 * 1000
+
+
+def outgoings(profile: dict) -> list[dict]:
+    return profile["scheda"]["details"]["outgoings"]
+
+
+def unlisted_fact(profile: dict) -> bool:
+    """Whether a fact of the practice has no row: a rented home without AFFITTO, or an instalment without its row."""
+    descriptions = [row["description"] for row in outgoings(profile)]
+    rent = profile["scheda"]["details"]["housing"] == "AFFITTO" and "AFFITTO" not in descriptions
+    instalment = bool(INSTALMENT.search(profile["notes"])) and descriptions in ([], ["AFFITTO"])
+    return rent or instalment
+
+
+def test_rent_rows_follow_the_rent_of_the_scheda() -> None:
+    for p in synthetic_practices():
+        scheda = p["scheda"]
+        rent = RENT.search(scheda["fields"]["note_scheda_privati"])
+        for row in outgoings(p):
+            if row["description"] != "AFFITTO":
+                continue
+            assert scheda["details"]["housing"] == "AFFITTO", p["key"]
+            assert re.fullmatch(r"\d{1,3}(\.000)+", row["annualAmount"]), p["key"]
+            assert (row["due"], row["residual"]) == (EMPTY_MONTH, ""), p["key"]
+            if rent:
+                assert row["annualAmount"] == _money(nearest_thousand(int(rent[1]) * 12) * 100), p["key"]
+
+
+def test_instalment_rows_follow_the_crif_instalment_of_the_practice() -> None:
+    for p in synthetic_practices():
+        f = p["scheda"]["fields"]
+        stamp = day(f["ultima_validazione_scheda"].split()[0])
+        anchor = stamp.year * 12 + stamp.month
+        for row in outgoings(p):
+            if row["description"] == "AFFITTO":
+                continue
+            instalment = INSTALMENT.search(p["notes"])
+            assert instalment, p["key"]
+            monthly = int(instalment[1])
+            due_year, due_month = month(row["due"])
+            months = due_year * 12 + due_month - anchor
+            assert 12 <= months <= 60, p["key"]
+            assert row["annualAmount"] == _money(nearest_thousand(monthly * 12) * 100), p["key"]
+            assert row["residual"] == _money(nearest_thousand(monthly * months) * 100), p["key"]
+            # The request note does not name the loan; a salary-backed one exists only for employees and pensioners.
+            assert row["description"] in ("PRESTITO AL CONSUMO", "CESSIONE DEL QUINTO"), p["key"]
+            if row["description"] == "CESSIONE DEL QUINTO":
+                assert f["tipo_contratto"] != "LAVORATORE AUTONOMO", p["key"]
+
+
+def test_outgoing_rows_come_only_from_the_rent_then_the_instalment() -> None:
+    for p in synthetic_practices():
+        kinds = [ROW_KINDS.get(row["description"], row["description"]) for row in outgoings(p)]
+        assert kinds in ([], ["rent"], ["instalment"], ["rent", "instalment"]), p["key"]
+
+
+def test_no_outgoing_amount_equals_an_income_of_the_scheda() -> None:
+    for p in synthetic_practices():
+        f = p["scheda"]["fields"]
+        amounts = {row[key] for row in outgoings(p) for key in ("annualAmount", "residual")}
+        assert not amounts & {f["importo_totale_annuo_nucleo"], f["retribuzione_annua_netta"]}, p["key"]
+
+
+def test_the_seed_shows_every_kind_of_outgoing_row() -> None:
+    profiles = synthetic_practices()
+    rows = [(p, row) for p in profiles for row in outgoings(p)]
+    assert {len(outgoings(p)) for p in profiles} >= {1, 2}
+    assert any(unlisted_fact(p) for p in profiles)
+    assert any(row["description"] == "AFFITTO" and RENT.search(p["scheda"]["fields"]["note_scheda_privati"])
+               for p, row in rows)
+    assert {row["description"] for _, row in rows} >= {"PRESTITO AL CONSUMO", "CESSIONE DEL QUINTO"}
 
 
 def test_pensioners_are_a_few_practices_that_no_document_or_test_names() -> None:
     keys = [p["key"] for p in synthetic_practices()]
-    assert len(keys) == 64
+    assert len(keys) == 78
     assert PENSIONERS < set(keys) and 6 <= len(PENSIONERS) <= 8 and "demo" not in PENSIONERS
     # Examples and tests pin some practices by key; a pensioner must not silently change one of them.
     named = [REPO / "README.md", REPO / "bper-emulator" / "capture_bper_dataset.cjs",
@@ -356,14 +485,9 @@ def test_list_tooltips_name_the_long_practice_type_and_the_assigned_office() -> 
     profiles = synthetic_practices()
     offices: dict[str, set[str]] = {}
     for p in profiles:
-        assert p["typeName"].startswith(p["type"] + " ") and p["typeName"] != p["type"], p["key"]
+        assert (p["typeCode"], p["typeName"]) == product_for(p["type"], p["evidence"]), p["key"]
         assert p["assigneeName"] == p["assigneeName"].upper() and p["assigneeName"].strip(), p["key"]
         offices.setdefault(p["assignee"], set()).add(p["assigneeName"])
-        # A mortgage office never works a personal loan; every personal loan sits with a retail office.
-        if "MUTUI" in p["assigneeName"]:
-            assert p["type"] == "BPI Mutui", p["key"]
-        if p["type"] == "BPI Privati":
-            assert "PRIVATI" in p["assigneeName"], p["key"]
     assert all(len(names) == 1 for names in offices.values())
     assert len({name for names in offices.values() for name in names}) == len(offices) > 1
     # The pair seen in the recorded session.
@@ -373,14 +497,15 @@ def test_list_tooltips_name_the_long_practice_type_and_the_assigned_office() -> 
 
 
 def test_list_type_cell_shows_the_product_code_of_each_practice() -> None:
-    # Decided with the lead: the codes follow the archive's authored pairs. Every training or control practice
-    # with the B evidence (Origination BSTORE) shows BMB, "BPI Mutui Origination Bstore"; BMS, "BPI Mutui
-    # Standard" is the pair a recording shows; the personal-loan code is a stand-in.
+    # The codes follow the archive's authored pairs and the lead's screens of 27/11/2026: an evidence starting with B
+    # (Bstore) shows BMB, "BPI Mutui Origination Bstore", also through a broker (BM); without it BMS, "BPI Mutui
+    # Standard", or BMM, "BPI Mutui Mediatori Creditizi", through a broker. The invented personal-loan code BPS is gone.
+    broker = "BPI Mutui / Med. Creditizi"
     expected = {("BPI Mutui", True): ("BMB", "BPI Mutui Origination Bstore"),
                 ("BPI Mutui", False): ("BMS", "BPI Mutui Standard"),
-                ("BPI Privati", True): ("BPS", "BPI Privati Standard"),
-                ("BPI Privati", False): ("BPS", "BPI Privati Standard")}
-    shown = {(p["type"], p["evidence"] == "B"): (p["typeCode"], p["typeName"]) for p in synthetic_practices()}
+                (broker, True): ("BMB", "BPI Mutui Origination Bstore"),
+                (broker, False): ("BMM", "BPI Mutui Mediatori Creditizi")}
+    shown = {(p["type"], p["evidence"].startswith("B")): (p["typeCode"], p["typeName"]) for p in synthetic_practices()}
     assert shown == expected
 
 
@@ -423,7 +548,8 @@ def test_synthetic_identities_never_equal_one_of_the_real_archive() -> None:
 
 
 # 1: before the Scheda Privati. 2: without practice types, offices and income kinds. 3: without the product table.
-OLDER_VERSIONS = (1, 2, 3)
+# 6: without the autonomous contract and the one-payment self-employed. 7: without the outgoing rows.
+OLDER_VERSIONS = (1, 2, 3, 6, 7)
 
 
 @pytest.mark.parametrize("version", OLDER_VERSIONS)

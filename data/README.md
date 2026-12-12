@@ -1,6 +1,8 @@
 # `data/dataset`: l'archivio delle pratiche
 
-Tutto ciò che serve per addestrare da zero, e niente altro: schermate, valori corretti e ruolo di ogni pratica. OCR, modelli e run non ci sono: si rigenerano da qui.
+Archivio storico di schermate, valori e ruoli delle pratiche. Le immagini servono come fonti
+per lo sviluppo dell'emulatore e per riprodurre le misure documentate. I dataset attivi dei
+modelli derivano dal [corpus HD dell'emulatore](../src/training/README.md).
 
 ```
 data/dataset/
@@ -10,7 +12,7 @@ data/dataset/
   valori.csv                          la verità: una riga per valore
 ```
 
-Entrambi i percorsi OCR + LiLT usano questo archivio e producono cache, dataset e checkpoint identificabili separatamente. [Confronto e aggiornamento dei modelli](../docs/ocr-lilt.md)
+Le misure storiche dei due percorsi OCR + LiLT sono documentate separatamente. [Confronto dei modelli](../docs/ocr-lilt.md)
 
 ## Nomi
 
@@ -63,3 +65,7 @@ Chi legge la misura finale deve sapere cosa è già stato visto. Nessuna delle v
 ## Come è stato costruito
 
 `tools/build_dataset_archive.py` ha letto la verità corrente e le schermate del vecchio albero (lotti, versioni `v3.x`, OCR e run) e le ha riscritte con questi nomi, verificando che ogni immagine avesse la stessa impronta. Il vecchio albero è stato tolto il 2026-11-22 (ADR 0032) e resta nella storia git al commit `b2d4b80`: `git show b2d4b80:data/README.md` ne spiega la disposizione. `src/training` costruisce il dataset da qui (`python -m training.dataset --archive data/dataset ...`, vedi `src/training/README.md`).
+
+## Fuori dall'archivio: `data/fonti`
+
+`data/fonti/<data>-<origine>/` conserva materiale ricevuto e non modificato che documenta l'applicativo ma non entra nell'addestramento: nessuna riga di `valori.csv` viene da lì. Oggi contiene la [risposta della referente del data entry del 27/11/2026](fonti/2026-11-27-referente/README.md), con dati reali come le schermate dell'archivio.

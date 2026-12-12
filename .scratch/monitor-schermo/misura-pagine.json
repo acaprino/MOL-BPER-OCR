@@ -1,0 +1,662 @@
+[
+  {
+    "name": "dinov2-vits14",
+    "repository": "facebook/dinov2-small",
+    "screens": 149,
+    "parameters_millions": 22.1,
+    "global_vector": "class token",
+    "prefix_tokens": null,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "sides": {
+      "224": {
+        "ms_per_frame": 87.6,
+        "pooled": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.715,
+          "page_accuracy": 0.924,
+          "per_label": {
+            "elenco": "10/22",
+            "elenco/destra": "3/6",
+            "elenco/tooltip": "17/20",
+            "gestione-fidi": "19/28",
+            "gestione-fidi/tooltip": "26/31",
+            "note": "15/18",
+            "note/basso": "1/2",
+            "soggetti": "12/17"
+          },
+          "confusions": {
+            "gestione-fidi -> gestione-fidi/tooltip": 7,
+            "elenco -> elenco/tooltip": 7,
+            "elenco -> elenco/destra": 5,
+            "gestione-fidi/tooltip -> scheda-privati": 3,
+            "soggetti -> gestione-fidi": 3,
+            "note -> note/basso": 2
+          }
+        },
+        "mean_patch": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.708,
+          "page_accuracy": 0.958,
+          "per_label": {
+            "elenco": "10/22",
+            "elenco/destra": "3/6",
+            "elenco/tooltip": "15/20",
+            "gestione-fidi": "21/28",
+            "gestione-fidi/tooltip": "25/31",
+            "note": "14/18",
+            "note/basso": "1/2",
+            "soggetti": "13/17"
+          },
+          "confusions": {
+            "gestione-fidi -> gestione-fidi/tooltip": 7,
+            "elenco -> elenco/destra": 6,
+            "gestione-fidi/tooltip -> gestione-fidi": 6,
+            "elenco -> elenco/tooltip": 6,
+            "soggetti -> gestione-fidi": 4,
+            "elenco/tooltip -> elenco": 4
+          }
+        }
+      },
+      "448": {
+        "ms_per_frame": 330.8,
+        "pooled": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.674,
+          "page_accuracy": 0.931,
+          "per_label": {
+            "elenco": "9/22",
+            "elenco/destra": "1/6",
+            "elenco/tooltip": "16/20",
+            "gestione-fidi": "20/28",
+            "gestione-fidi/tooltip": "24/31",
+            "note": "14/18",
+            "note/basso": "1/2",
+            "soggetti": "12/17"
+          },
+          "confusions": {
+            "elenco -> elenco/destra": 7,
+            "gestione-fidi -> gestione-fidi/tooltip": 7,
+            "elenco -> elenco/tooltip": 6,
+            "soggetti -> gestione-fidi": 4,
+            "gestione-fidi/tooltip -> gestione-fidi": 4,
+            "elenco/destra -> elenco": 3
+          }
+        },
+        "mean_patch": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.611,
+          "page_accuracy": 0.889,
+          "per_label": {
+            "elenco": "10/22",
+            "elenco/destra": "1/6",
+            "elenco/tooltip": "14/20",
+            "gestione-fidi": "21/28",
+            "gestione-fidi/tooltip": "19/31",
+            "note": "11/18",
+            "note/basso": "0/2",
+            "soggetti": "12/17"
+          },
+          "confusions": {
+            "gestione-fidi/tooltip -> gestione-fidi": 8,
+            "elenco/tooltip -> elenco": 6,
+            "elenco -> elenco/destra": 6,
+            "elenco -> elenco/tooltip": 6,
+            "gestione-fidi -> gestione-fidi/tooltip": 5,
+            "soggetti -> gestione-fidi": 5
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "dinov2-vits14-reg",
+    "repository": "facebook/dinov2-with-registers-small",
+    "screens": 149,
+    "parameters_millions": 22.1,
+    "global_vector": "class token",
+    "prefix_tokens": null,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "sides": {
+      "224": {
+        "ms_per_frame": 102.8,
+        "pooled": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.715,
+          "page_accuracy": 0.924,
+          "per_label": {
+            "elenco": "11/22",
+            "elenco/destra": "3/6",
+            "elenco/tooltip": "14/20",
+            "gestione-fidi": "20/28",
+            "gestione-fidi/tooltip": "24/31",
+            "note": "14/18",
+            "note/basso": "2/2",
+            "soggetti": "15/17"
+          },
+          "confusions": {
+            "gestione-fidi -> gestione-fidi/tooltip": 6,
+            "elenco -> elenco/tooltip": 6,
+            "elenco -> elenco/destra": 5,
+            "elenco/tooltip -> elenco/destra": 4,
+            "gestione-fidi/tooltip -> soggetti": 3,
+            "elenco/destra -> elenco/tooltip": 2
+          }
+        },
+        "mean_patch": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.688,
+          "page_accuracy": 0.896,
+          "per_label": {
+            "elenco": "10/22",
+            "elenco/destra": "3/6",
+            "elenco/tooltip": "15/20",
+            "gestione-fidi": "17/28",
+            "gestione-fidi/tooltip": "24/31",
+            "note": "13/18",
+            "note/basso": "2/2",
+            "soggetti": "15/17"
+          },
+          "confusions": {
+            "elenco -> elenco/tooltip": 9,
+            "gestione-fidi -> gestione-fidi/tooltip": 6,
+            "gestione-fidi/tooltip -> scheda-privati": 4,
+            "gestione-fidi -> soggetti": 4,
+            "elenco -> elenco/destra": 3,
+            "note -> note/basso": 3
+          }
+        }
+      },
+      "448": {
+        "ms_per_frame": 506.5,
+        "pooled": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.736,
+          "page_accuracy": 0.965,
+          "per_label": {
+            "elenco": "11/22",
+            "elenco/destra": "2/6",
+            "elenco/tooltip": "17/20",
+            "gestione-fidi": "22/28",
+            "gestione-fidi/tooltip": "24/31",
+            "note": "16/18",
+            "note/basso": "1/2",
+            "soggetti": "13/17"
+          },
+          "confusions": {
+            "gestione-fidi/tooltip -> gestione-fidi": 7,
+            "elenco -> elenco/tooltip": 7,
+            "gestione-fidi -> gestione-fidi/tooltip": 6,
+            "elenco -> elenco/destra": 4,
+            "soggetti -> gestione-fidi": 4,
+            "elenco/destra -> elenco/tooltip": 3
+          }
+        },
+        "mean_patch": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.715,
+          "page_accuracy": 0.924,
+          "per_label": {
+            "elenco": "12/22",
+            "elenco/destra": "2/6",
+            "elenco/tooltip": "17/20",
+            "gestione-fidi": "21/28",
+            "gestione-fidi/tooltip": "21/31",
+            "note": "15/18",
+            "note/basso": "1/2",
+            "soggetti": "14/17"
+          },
+          "confusions": {
+            "elenco -> elenco/tooltip": 8,
+            "gestione-fidi/tooltip -> gestione-fidi": 6,
+            "gestione-fidi -> gestione-fidi/tooltip": 5,
+            "gestione-fidi/tooltip -> scheda-privati": 3,
+            "elenco/destra -> elenco/tooltip": 3,
+            "elenco/tooltip -> elenco": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "pe-spatial-s16",
+    "repository": "timm:vit_pe_spatial_small_patch16_512.fb",
+    "screens": 149,
+    "parameters_millions": 22.0,
+    "global_vector": "class token",
+    "prefix_tokens": 1,
+    "mean": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "std": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "sides": {
+      "512": {
+        "ms_per_frame": 331.6,
+        "pooled": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.521,
+          "page_accuracy": 0.708,
+          "per_label": {
+            "elenco": "17/22",
+            "elenco/destra": "0/6",
+            "elenco/tooltip": "16/20",
+            "gestione-fidi": "15/28",
+            "gestione-fidi/tooltip": "11/31",
+            "note": "4/18",
+            "note/basso": "1/2",
+            "soggetti": "11/17"
+          },
+          "confusions": {
+            "gestione-fidi/tooltip -> soggetti": 8,
+            "note -> note/basso": 7,
+            "gestione-fidi -> note/basso": 6,
+            "gestione-fidi/tooltip -> note/basso": 5,
+            "elenco/destra -> elenco": 4,
+            "gestione-fidi/tooltip -> gestione-fidi": 4
+          }
+        },
+        "mean_patch": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.625,
+          "page_accuracy": 0.896,
+          "per_label": {
+            "elenco": "8/22",
+            "elenco/destra": "2/6",
+            "elenco/tooltip": "17/20",
+            "gestione-fidi": "17/28",
+            "gestione-fidi/tooltip": "20/31",
+            "note": "11/18",
+            "note/basso": "1/2",
+            "soggetti": "14/17"
+          },
+          "confusions": {
+            "elenco -> elenco/tooltip": 9,
+            "gestione-fidi -> gestione-fidi/tooltip": 8,
+            "gestione-fidi/tooltip -> gestione-fidi": 5,
+            "elenco -> elenco/destra": 5,
+            "note -> note/basso": 4,
+            "gestione-fidi/tooltip -> soggetti": 4
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "pe-spatial-t16",
+    "repository": "timm:vit_pe_spatial_tiny_patch16_512.fb",
+    "screens": 149,
+    "parameters_millions": 5.7,
+    "global_vector": "class token",
+    "prefix_tokens": 1,
+    "mean": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "std": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "sides": {
+      "512": {
+        "ms_per_frame": 121.2,
+        "pooled": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.528,
+          "page_accuracy": 0.743,
+          "per_label": {
+            "elenco": "14/22",
+            "elenco/destra": "0/6",
+            "elenco/tooltip": "14/20",
+            "gestione-fidi": "13/28",
+            "gestione-fidi/tooltip": "16/31",
+            "note": "8/18",
+            "note/basso": "1/2",
+            "soggetti": "10/17"
+          },
+          "confusions": {
+            "gestione-fidi -> note": 6,
+            "gestione-fidi -> gestione-fidi/tooltip": 5,
+            "gestione-fidi/tooltip -> gestione-fidi": 5,
+            "elenco/destra -> elenco": 4,
+            "gestione-fidi/tooltip -> note/basso": 4,
+            "elenco -> elenco/tooltip": 4
+          }
+        },
+        "mean_patch": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.625,
+          "page_accuracy": 0.882,
+          "per_label": {
+            "elenco": "8/22",
+            "elenco/destra": "1/6",
+            "elenco/tooltip": "18/20",
+            "gestione-fidi": "20/28",
+            "gestione-fidi/tooltip": "15/31",
+            "note": "12/18",
+            "note/basso": "2/2",
+            "soggetti": "14/17"
+          },
+          "confusions": {
+            "elenco -> elenco/tooltip": 11,
+            "gestione-fidi/tooltip -> gestione-fidi": 10,
+            "gestione-fidi/tooltip -> soggetti": 6,
+            "gestione-fidi -> soggetti": 4,
+            "gestione-fidi -> gestione-fidi/tooltip": 4,
+            "soggetti -> gestione-fidi": 3
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "dinov3-vits16",
+    "repository": "timm:vit_small_patch16_dinov3.lvd1689m",
+    "screens": 149,
+    "parameters_millions": 21.6,
+    "global_vector": "class token",
+    "prefix_tokens": 5,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "sides": {
+      "224": {
+        "ms_per_frame": 89.2,
+        "pooled": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.743,
+          "page_accuracy": 0.979,
+          "per_label": {
+            "elenco": "13/22",
+            "elenco/destra": "3/6",
+            "elenco/tooltip": "15/20",
+            "gestione-fidi": "17/28",
+            "gestione-fidi/tooltip": "26/31",
+            "note": "16/18",
+            "note/basso": "2/2",
+            "soggetti": "15/17"
+          },
+          "confusions": {
+            "gestione-fidi -> gestione-fidi/tooltip": 11,
+            "elenco -> elenco/tooltip": 6,
+            "gestione-fidi/tooltip -> gestione-fidi": 5,
+            "elenco/tooltip -> elenco": 4,
+            "elenco -> elenco/destra": 3,
+            "elenco/destra -> elenco/tooltip": 2
+          }
+        },
+        "mean_patch": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.681,
+          "page_accuracy": 0.931,
+          "per_label": {
+            "elenco": "10/22",
+            "elenco/destra": "1/6",
+            "elenco/tooltip": "16/20",
+            "gestione-fidi": "22/28",
+            "gestione-fidi/tooltip": "18/31",
+            "note": "14/18",
+            "note/basso": "2/2",
+            "soggetti": "15/17"
+          },
+          "confusions": {
+            "gestione-fidi/tooltip -> gestione-fidi": 9,
+            "elenco -> elenco/tooltip": 8,
+            "gestione-fidi -> gestione-fidi/tooltip": 5,
+            "elenco -> elenco/destra": 4,
+            "elenco/destra -> elenco/tooltip": 3,
+            "elenco/tooltip -> elenco": 3
+          }
+        }
+      },
+      "448": {
+        "ms_per_frame": 279.4,
+        "pooled": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.75,
+          "page_accuracy": 1.0,
+          "per_label": {
+            "elenco": "15/22",
+            "elenco/destra": "1/6",
+            "elenco/tooltip": "15/20",
+            "gestione-fidi": "22/28",
+            "gestione-fidi/tooltip": "22/31",
+            "note": "15/18",
+            "note/basso": "1/2",
+            "soggetti": "17/17"
+          },
+          "confusions": {
+            "gestione-fidi/tooltip -> gestione-fidi": 9,
+            "gestione-fidi -> gestione-fidi/tooltip": 6,
+            "elenco/tooltip -> elenco": 5,
+            "elenco/destra -> elenco": 4,
+            "elenco -> elenco/destra": 4,
+            "note -> note/basso": 3
+          }
+        },
+        "mean_patch": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.722,
+          "page_accuracy": 0.931,
+          "per_label": {
+            "elenco": "14/22",
+            "elenco/destra": "1/6",
+            "elenco/tooltip": "16/20",
+            "gestione-fidi": "17/28",
+            "gestione-fidi/tooltip": "27/31",
+            "note": "14/18",
+            "note/basso": "1/2",
+            "soggetti": "14/17"
+          },
+          "confusions": {
+            "gestione-fidi -> gestione-fidi/tooltip": 9,
+            "elenco -> elenco/tooltip": 6,
+            "elenco/destra -> elenco": 3,
+            "elenco/tooltip -> elenco": 3,
+            "gestione-fidi/tooltip -> scheda-privati": 3,
+            "elenco/destra -> elenco/tooltip": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "dinov3-convnext-tiny",
+    "repository": "timm:convnext_tiny.dinov3_lvd1689m",
+    "screens": 149,
+    "parameters_millions": 27.8,
+    "global_vector": "pooled feature map",
+    "prefix_tokens": 0,
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ],
+    "sides": {
+      "224": {
+        "ms_per_frame": 67.8,
+        "pooled": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.729,
+          "page_accuracy": 0.972,
+          "per_label": {
+            "elenco": "11/22",
+            "elenco/destra": "3/6",
+            "elenco/tooltip": "15/20",
+            "gestione-fidi": "15/28",
+            "gestione-fidi/tooltip": "31/31",
+            "note": "15/18",
+            "note/basso": "1/2",
+            "soggetti": "14/17"
+          },
+          "confusions": {
+            "gestione-fidi -> gestione-fidi/tooltip": 12,
+            "elenco -> elenco/tooltip": 6,
+            "elenco -> elenco/destra": 5,
+            "elenco/tooltip -> elenco/destra": 3,
+            "note -> note/basso": 3,
+            "elenco/destra -> elenco": 2
+          }
+        },
+        "mean_patch": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.729,
+          "page_accuracy": 0.972,
+          "per_label": {
+            "elenco": "12/22",
+            "elenco/destra": "3/6",
+            "elenco/tooltip": "15/20",
+            "gestione-fidi": "15/28",
+            "gestione-fidi/tooltip": "30/31",
+            "note": "15/18",
+            "note/basso": "1/2",
+            "soggetti": "14/17"
+          },
+          "confusions": {
+            "gestione-fidi -> gestione-fidi/tooltip": 12,
+            "elenco -> elenco/tooltip": 7,
+            "elenco/tooltip -> elenco/destra": 4,
+            "elenco -> elenco/destra": 3,
+            "note -> note/basso": 3,
+            "elenco/destra -> elenco": 2
+          }
+        }
+      },
+      "448": {
+        "ms_per_frame": 212.2,
+        "pooled": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.736,
+          "page_accuracy": 0.986,
+          "per_label": {
+            "elenco": "10/22",
+            "elenco/destra": "2/6",
+            "elenco/tooltip": "16/20",
+            "gestione-fidi": "18/28",
+            "gestione-fidi/tooltip": "30/31",
+            "note": "14/18",
+            "note/basso": "1/2",
+            "soggetti": "15/17"
+          },
+          "confusions": {
+            "gestione-fidi -> gestione-fidi/tooltip": 10,
+            "elenco -> elenco/tooltip": 7,
+            "elenco -> elenco/destra": 5,
+            "note -> note/basso": 4,
+            "elenco/tooltip -> elenco/destra": 2,
+            "elenco/destra -> elenco/tooltip": 2
+          }
+        },
+        "mean_patch": {
+          "scored": 144,
+          "without_reference": 5,
+          "label_accuracy": 0.743,
+          "page_accuracy": 0.979,
+          "per_label": {
+            "elenco": "11/22",
+            "elenco/destra": "2/6",
+            "elenco/tooltip": "16/20",
+            "gestione-fidi": "18/28",
+            "gestione-fidi/tooltip": "31/31",
+            "note": "14/18",
+            "note/basso": "1/2",
+            "soggetti": "14/17"
+          },
+          "confusions": {
+            "gestione-fidi -> gestione-fidi/tooltip": 10,
+            "elenco -> elenco/tooltip": 8,
+            "note -> note/basso": 4,
+            "elenco -> elenco/destra": 3,
+            "elenco/tooltip -> elenco/destra": 2,
+            "elenco/destra -> elenco/tooltip": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "produzione",
+    "repository": "dinov2_vits14 (torch.hub) + prototipi distribuiti",
+    "reference_practice_recognized": "9/9",
+    "ms_per_frame": 121.9,
+    "unrecognized": 59,
+    "pooled": {
+      "scored": 133,
+      "without_reference": 0,
+      "label_accuracy": 0.271,
+      "page_accuracy": 0.474,
+      "per_label": {
+        "elenco": "12/21",
+        "elenco/destra": "0/5",
+        "elenco/tooltip": "0/19",
+        "gestione-fidi": "0/27",
+        "gestione-fidi/tooltip": "2/28",
+        "note": "17/17",
+        "soggetti": "5/16"
+      },
+      "confusions": {
+        "gestione-fidi -> None": 22,
+        "gestione-fidi/tooltip -> None": 20,
+        "elenco/tooltip -> elenco": 15,
+        "soggetti -> None": 11,
+        "gestione-fidi/tooltip -> soggetti": 6,
+        "elenco -> elenco/tooltip": 5
+      }
+    }
+  }
+]

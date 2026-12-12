@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import os
 from pathlib import Path
 import shutil
@@ -14,7 +15,7 @@ from contextlib import closing
 
 import pytest
 
-from recovery_store import RecoveryError, RecoveryStore
+from recovery_store import RecoveryError, RecoveryStore, publish_new_file
 
 
 PRIMARY = "sessions.sqlite3"
@@ -33,6 +34,24 @@ def _child(directory: Path, code: str) -> subprocess.CompletedProcess[str]:
     )
     return subprocess.run([sys.executable, "-c", setup + code], capture_output=True,
                           text=True, timeout=30, check=False)
+
+
+def _generations(directory: Path) -> tuple[int, int, int]:
+    """Committed generation number of the primary, the replica and the witness."""
+    numbers = []
+    for name in (PRIMARY, BACKUP, WITNESS):
+        with closing(sqlite3.connect(directory / name)) as db:
+            numbers.append(db.execute("SELECT number FROM state").fetchone()[0])
+    return numbers[0], numbers[1], numbers[2]
+
+
+def _replica_keys(directory: Path) -> list[str]:
+    with closing(sqlite3.connect(directory / BACKUP)) as db:
+        return [row[0] for row in db.execute("SELECT key FROM records ORDER BY key")]
+
+
+def _links_unsupported(source: object, destination: object) -> None:
+    raise PermissionError(errno.EPERM, "Operation not permitted")
 
 
 def test_acknowledged_generation_survives_abrupt_process_exit(tmp_path: Path) -> None:
@@ -274,3 +293,136 @@ def test_missing_protection_key_preserves_existing_data(tmp_path: Path) -> None:
     with pytest.raises(RecoveryError):
         RecoveryStore(tmp_path)
     assert not key.exists()
+
+
+def test_commit_writes_every_key_with_one_revision(tmp_path: Path) -> None:
+    with closing(RecoveryStore(tmp_path)) as store:
+        store.put("earlier", b"acknowledged")
+        before = _generations(tmp_path)
+        store.commit({"a": PAYLOAD, "b": b"second"})
+        assert (store.read("a"), store.read("b")) == (PAYLOAD, b"second")
+        assert _generations(tmp_path) == tuple(number + 1 for number in before)
+
+
+def test_commit_rolls_back_every_key_on_failure(tmp_path: Path) -> None:
+    with closing(RecoveryStore(tmp_path)) as store:
+        store.put("kept", PAYLOAD)
+        # The replica refuses the second key after the first is written to both copies.
+        with closing(sqlite3.connect(tmp_path / BACKUP)) as replica:
+            replica.execute("CREATE TRIGGER refuse_second BEFORE INSERT ON records WHEN NEW.key = 'b' "
+                            "BEGIN SELECT RAISE(ABORT, 'injected failure'); END")
+        with pytest.raises(RecoveryError):
+            store.commit({"a": b"first", "b": b"second"})
+        assert store.keys() == ["kept"]
+        assert _replica_keys(tmp_path) == ["kept"]
+
+
+def test_commit_deletes_and_puts_in_one_transaction(tmp_path: Path) -> None:
+    with closing(RecoveryStore(tmp_path)) as store:
+        store.put("a", PAYLOAD)
+        before = _generations(tmp_path)
+        store.commit({"a": None, "b": b"second"})
+        assert [(key, store.read(key)) for key in store.keys()] == [("b", b"second")]
+        assert _generations(tmp_path) == tuple(number + 1 for number in before)
+
+
+def test_replica_holds_a_multi_key_commit(tmp_path: Path) -> None:
+    with closing(RecoveryStore(tmp_path)) as store:
+        store.commit({"a": PAYLOAD, "b": b"second"})
+    (tmp_path / PRIMARY).unlink()
+    with closing(RecoveryStore(tmp_path)) as restored:
+        assert {key: restored.read(key) for key in restored.keys()} == {"a": PAYLOAD, "b": b"second"}
+
+
+def test_empty_commit_changes_nothing(tmp_path: Path) -> None:
+    with closing(RecoveryStore(tmp_path)) as store:
+        store.put("a", PAYLOAD)
+        before = _generations(tmp_path)
+        store.commit({})
+        assert _generations(tmp_path) == before
+
+
+def test_publish_new_file_moves_the_temporary(tmp_path: Path) -> None:
+    temporary, destination = tmp_path / ".new-workbook", tmp_path / "pratica-31_v1.xlsx"
+    temporary.write_bytes(PAYLOAD)
+
+    publish_new_file(temporary, destination)
+
+    assert destination.read_bytes() == PAYLOAD
+    assert not temporary.exists()
+
+
+def test_publish_new_file_refuses_an_existing_destination(tmp_path: Path) -> None:
+    temporary, destination = tmp_path / ".new-workbook", tmp_path / "pratica-31_v1.xlsx"
+    temporary.write_bytes(PAYLOAD)
+    destination.write_bytes(b"delivered earlier")
+
+    with pytest.raises(FileExistsError):
+        publish_new_file(temporary, destination)
+
+    assert destination.read_bytes() == b"delivered earlier"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX hard links")
+def test_publish_new_file_copies_where_links_are_unsupported(tmp_path: Path,
+                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    temporary, destination = tmp_path / ".new-workbook", tmp_path / "pratica-31_v1.xlsx"
+    temporary.write_bytes(PAYLOAD)
+    monkeypatch.setattr(os, "link", _links_unsupported)
+
+    publish_new_file(temporary, destination)
+
+    assert destination.read_bytes() == PAYLOAD
+    assert not temporary.exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX hard links")
+def test_copy_without_links_refuses_an_existing_destination(tmp_path: Path,
+                                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    temporary, destination = tmp_path / ".new-workbook", tmp_path / "pratica-31_v1.xlsx"
+    temporary.write_bytes(PAYLOAD)
+    destination.write_bytes(b"delivered earlier")
+    monkeypatch.setattr(os, "link", _links_unsupported)
+
+    with pytest.raises(FileExistsError):
+        publish_new_file(temporary, destination)
+
+    assert destination.read_bytes() == b"delivered earlier"
+
+
+# ============================================================
+# The practice ledger is append-only (ADR 0057)
+# ============================================================
+
+
+def test_ledger_entry_cannot_be_replaced(tmp_path: Path) -> None:
+    store = RecoveryStore(tmp_path / "recovery", backup_directory=tmp_path / "backup")
+    try:
+        store.commit({"practice/31/000000": b"prima"})
+        with pytest.raises(RecoveryError):
+            store.commit({"practice/31/000000": b"sostituita"})
+        assert store.read("practice/31/000000") == b"prima"
+    finally:
+        store.close()
+
+
+def test_ledger_entry_cannot_be_deleted(tmp_path: Path) -> None:
+    store = RecoveryStore(tmp_path / "recovery", backup_directory=tmp_path / "backup")
+    try:
+        store.commit({"practice/31/000000": b"prima"})
+        with pytest.raises(RecoveryError):
+            store.delete("practice/31/000000")
+        assert store.read("practice/31/000000") == b"prima"
+    finally:
+        store.close()
+
+
+def test_refused_ledger_replacement_writes_nothing_else(tmp_path: Path) -> None:
+    store = RecoveryStore(tmp_path / "recovery", backup_directory=tmp_path / "backup")
+    try:
+        store.commit({"practice/31/000000": b"prima"})
+        with pytest.raises(RecoveryError):
+            store.commit({"session/a": b"altro", "practice/31/000000": b"sostituita"})
+        assert "session/a" not in store.keys()
+    finally:
+        store.close()

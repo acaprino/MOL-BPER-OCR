@@ -33,9 +33,10 @@ def run_extraction_batch(
 ```
 
 **Source:** [extraction/cli.py](../src/extraction/cli.py), righe 285–312.
-Restituisce `{screen_id: risultato}`; salta i percorsi inesistenti con un avviso.
-Le callback sono eseguite dal thread che chiama il batch. In parallelo un errore viene
-segnalato a `on_error` oppure stampato; in sequenziale, senza `on_error`, viene rilanciato.
+Restituisce `{screen_id: risultato}`; salta i percorsi inesistenti con un avviso e solleva
+`ValueError`, prima di qualsiasi chiamata VLM, se due percorsi hanno lo stesso stem.
+Le callback sono eseguite dal thread che chiama il batch. Un errore viene segnalato a
+`on_error` oppure stampato, e il batch prosegue con le altre schermate, in parallelo come in sequenza.
 Se `model_main` è esplicito e manca `model_anchor`, entrambi usano il modello scelto.
 <!-- Source: src/extraction/cli.py::BatchRunner.__init__; src/extraction/cli.py::BatchRunner.run -->
 
@@ -143,6 +144,37 @@ L'input deve rispettare l'ordine di cattura. `consolidate()` non scrive su disco
 `labels` sostituisce le etichette visualizzate per chiave di schema. Gli errori del
 salvataggio non sono intercettati dall'API di esportazione.
 <!-- Source: src/edge-agent/practice_consolidation.py:105; src/edge-agent/excel_export.py:92; src/edge-agent/excel_export.py:214; tests/test_excel_export.py:123 -->
+
+Nell'edge-agent l'export passa da `LocalExtractionClient`, che conosce sessioni,
+correzioni, operatore e registro della pratica:
+
+```python
+def practice_export_status(self, number: str) -> PracticeExportStatus:
+def export_practice(self, number: str, directory: Path | str, *,
+                    emergency: bool = False) -> PracticeExportReceipt:
+def export_unregistered_copy(self, number: str, directory: Path | str) -> Path:
+def practice_history(self, number: str) -> PracticeHistory:
+def exclude_practice_session(self, number: str, job: str, reason: str) -> int:
+def export_workbook_with_status(self, job_id: str, path: str) -> ExportReceipt:
+```
+
+**Source:** [local_extraction_client.py](../src/edge-agent/local_extraction_client.py);
+[practice_versions.py](../src/edge-agent/practice_versions.py).
+`practice_export_status()` elenca i blocchi (`blocker_lines()`) e la prossima versione;
+`complete` è vero solo senza blocchi. `export_practice()` scrive `pratica-N_vK.xlsx`
+solo per una pratica completa e altrimenti solleva `PracticeExportBlocked` senza
+scrivere nulla: non esiste un export parziale, nemmeno con `emergency=True`, che
+cambia solo il caso dell'archivio non scrivibile (copia non registrata, `version`
+`None`). `export_unregistered_copy()` vale solo se `complete_but_unrecordable`.
+`export_workbook_with_status()` scrive le righe senza numero PEF della sessione e
+solleva `ExportPendingError` con letture in sospeso o da verificare
+([ADR 0057](adr/0057-versioni-export-acquisizioni-operatore.md),
+[ADR 0058](adr/0058-nessun-export-parziale.md)). Dopo `set_operator(None)` su un
+client che aveva un operatore, `operator_missing` è vero e correzioni, decisioni
+ed export sollevano `OperatorRequired` finché `set_operator()` non riceve un nome.
+La voce di ogni versione conserva in `decisions` le decisioni su viste e letture
+registrate in quel momento
+([ADR 0060](adr/0060-operatore-mancante-e-decisioni-sigillate.md)).
 
 ## Contratti da conservare
 

@@ -42,6 +42,12 @@ class ScriptedPipeline:
         return {"screen_id": screen_id, "fields": fields, "_status": "OK"}
 
 
+class NumberedPipeline(ScriptedPipeline):
+    def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
+        return {**super().extract_from_image(img, "p1"), "_practice_number": screen_id,
+                "_practice_number_source": "dettaglio"}
+
+
 @pytest.fixture
 def client() -> Iterator[lec.LocalExtractionClient]:
     instance = lec.LocalExtractionClient(pipeline=ScriptedPipeline())
@@ -72,6 +78,68 @@ def test_empty_state_is_shown_until_a_practice_exists(tab: DataTableTab, client,
     job = _publish(client, qapp, "p1")
     tab.set_job_id(job)
     assert tab.stack.currentWidget() is tab.table
+
+
+def test_opening_extracted_data_follows_capture_until_a_session_is_chosen(
+    client: lec.LocalExtractionClient, qapp: QtWidgets.QApplication, tmp_path: Path,
+) -> None:
+    from config import AgentConfig
+    from ui.main_window import MainWindow
+
+    window = MainWindow(AgentConfig(config_path=tmp_path / "agent.ini"), extraction_client=client)
+    try:
+        older = _publish(client, qapp, "p1")
+        current = _publish(client, qapp, "p2")
+        window.capture_tab.job_id = current
+        window.nav.set_current(1)
+
+        assert window.data_tab.job_combo.currentData() == current
+        assert client.session_label(current) in window.data_tab.export_summary.text()
+
+        picker = window.data_tab.job_combo
+        QTest.keyClick(picker, QtCore.Qt.Key.Key_Up)
+        assert picker.currentData() == older
+        window.nav.set_current(0)
+        window.nav.set_current(1)
+
+        assert picker.currentData() == older
+    finally:
+        window.hide()
+        window.deleteLater()
+        qapp.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
+def test_practices_with_shared_ndg_have_distinct_visible_numbers(qapp: QtWidgets.QApplication) -> None:
+    client = lec.LocalExtractionClient(pipeline=NumberedPipeline())
+    try:
+        tab = DataTableTab(extraction_client=client)
+        job = client.start_job()
+        for number in ("31", "42"):
+            client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type=number, practice_view="selection")
+        deadline = time.monotonic() + 5
+        while client.practice_count(job) < 2 and time.monotonic() < deadline:
+            QTest.qWait(10)
+        tab.set_job_id(job)
+
+        assert [tab.table.item(row, 2).text() for row in (1, 2)] == ["31", "42"]
+        assert not tab.table.frozen_view.isColumnHidden(2)
+        assert "numero pratica" in tab.search_box.placeholderText().lower()
+    finally:
+        client.shutdown()
+
+
+def test_a_search_without_matches_offers_to_clear_the_filter(
+    tab: DataTableTab, client: lec.LocalExtractionClient, qapp: QtWidgets.QApplication,
+) -> None:
+    tab.set_job_id(_publish(client, qapp, "p1"))
+    tab.search_box.setText("nessuna corrispondenza")
+
+    clear = next((button for button in tab.findChildren(QtWidgets.QPushButton)
+                  if button.text() == "Azzera filtro" and not button.isHidden()), None)
+    assert clear is not None
+    clear.click()
+    assert tab.search_box.text() == ""
+    assert not tab.table.isRowHidden(1)
 
 
 def test_hidden_table_waits_until_opened_to_display_completed_practices(

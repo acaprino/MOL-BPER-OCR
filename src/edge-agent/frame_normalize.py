@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import os
 import sys
+from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from PIL import Image, ImageChops
@@ -26,10 +28,115 @@ from PIL import Image, ImageChops
 # Rect in coordinate dello schermo virtuale, come le restituisce GetWindowRect.
 Rect = Tuple[int, int, int, int]
 
+# Windows desktop / taskbar surfaces: never an application window.
+SHELL_WINDOW_CLASSES: frozenset[str] = frozenset({
+    "Progman",
+    "WorkerW",
+    "Shell_TrayWnd",
+    "Shell_SecondaryTrayWnd",
+})
+
+
+def is_shell_window(class_name: str) -> bool:
+    """Return True when `class_name` belongs to the Windows desktop or taskbar."""
+    return class_name in SHELL_WINDOW_CLASSES
+
+
+@dataclass(frozen=True)
+class CaptureWindow:
+    hwnd: int
+    pid: int
+    title: str = field(repr=False)
+    rect: Rect
+    class_name: str = ""
+
+    @property
+    def identity(self) -> tuple[int, int, str]:
+        return self.hwnd, self.pid, self.title
+
+    @property
+    def is_shell(self) -> bool:
+        return is_shell_window(self.class_name)
+
+
+@lru_cache(maxsize=1)
+def _capture_window_api() -> Any:
+    import ctypes
+    from ctypes import wintypes as w
+
+    api = ctypes.WinDLL("user32", use_last_error=True)
+    signatures = (
+        ("GetForegroundWindow", [], w.HWND),
+        ("WindowFromPoint", [w.POINT], w.HWND),
+        ("GetAncestor", [w.HWND, w.UINT], w.HWND),
+        ("GetWindowRect", [w.HWND, ctypes.POINTER(w.RECT)], w.BOOL),
+        ("GetWindowThreadProcessId", [w.HWND, ctypes.POINTER(w.DWORD)], w.DWORD),
+        ("GetWindowTextW", [w.HWND, w.LPWSTR, ctypes.c_int], ctypes.c_int),
+        ("GetClassNameW", [w.HWND, w.LPWSTR, ctypes.c_int], ctypes.c_int),
+    )
+    for name, args, result in signatures:
+        fn = getattr(api, name)
+        fn.argtypes, fn.restype = args, result
+    return api
+
+
+def _window_class_name(api: Any, hwnd: int) -> str:
+    import ctypes
+
+    buf = ctypes.create_unicode_buffer(256)
+    length = api.GetClassNameW(hwnd, buf, len(buf))
+    return buf.value if length > 0 else ""
+
+
+def covers_monitor(rect: Rect, monitor: Dict[str, int]) -> bool:
+    """Whether a window shows on this monitor, beyond the invisible border a maximized neighbour reaches into it."""
+    left, top, right, bottom = rect
+    width = min(monitor["left"] + monitor["width"], right) - max(monitor["left"], left)
+    height = min(monitor["top"] + monitor["height"], bottom) - max(monitor["top"], top)
+    return min(width, height) >= _MIN_CROP_SIDE
+
+
+def capture_window(monitor: Dict[str, int]) -> CaptureWindow | None:
+    """Sample the active application window on this monitor, regardless of its title."""
+    if sys.platform != "win32":
+        return None
+    import ctypes
+    from ctypes import wintypes as w
+
+    try:
+        api = _capture_window_api()
+        hwnd = api.GetForegroundWindow()
+        class_name = _window_class_name(api, hwnd) if hwnd else ""
+        rect = w.RECT()
+        left, top = monitor["left"], monitor["top"]
+        width, height = monitor["width"], monitor["height"]
+        if (not hwnd or is_shell_window(class_name)
+                or not api.GetWindowRect(hwnd, ctypes.byref(rect))
+                or not covers_monitor((rect.left, rect.top, rect.right, rect.bottom), monitor)):
+            # Focus may be on a second monitor, the taskbar, or the desktop:
+            # inspect the top-level window actually covering the monitor center.
+            point = w.POINT(left + width // 2, top + height // 2)
+            hwnd = api.GetAncestor(api.WindowFromPoint(point), 2)  # GA_ROOT
+            if not hwnd or not api.GetWindowRect(hwnd, ctypes.byref(rect)):
+                return None
+            class_name = _window_class_name(api, hwnd)
+        pid = w.DWORD()
+        if not api.GetWindowThreadProcessId(hwnd, ctypes.byref(pid)):
+            return None
+        title = ctypes.create_unicode_buffer(1024)
+        if pid.value != os.getpid():
+            api.GetWindowTextW(hwnd, title, len(title))
+        return CaptureWindow(
+            hwnd, pid.value, title.value, (rect.left, rect.top, rect.right, rect.bottom), class_name
+        )
+    except OSError:
+        return None
+
 # Strategia che ha prodotto l'inquadratura, riportata da normalize_frame().
-# UNCHANGED non e' un dettaglio: significa che al classificatore arriva un frame
-# che sappiamo fuori distribuzione, la condizione che faceva riconoscere 1 pagina
-# su 9. Va detta a voce, non lasciata deducibile dai punteggi.
+# UNCHANGED non e' un dettaglio: il frame resta il monitor intero, fuori
+# distribuzione, la condizione che faceva riconoscere 1 pagina su 9. Va detta a
+# voce, non lasciata deducibile dai punteggi; BPERCaptureWorker non instrada
+# questi frame (ADR 0050).
 WINDOW_RECT = "window-rect"
 CONTENT_RECT = "content-rect"
 UNCHANGED = "unchanged"
@@ -206,10 +313,28 @@ def find_window_rect(title_substring: str) -> Optional[Rect]:
         return None
 
 
+def valid_crop_rect(rect: Optional[Rect], size: Tuple[int, int]) -> Optional[Rect]:
+    """Clamp `rect` to `size` and return it when large enough to hold a window, else None."""
+    if rect is None:
+        return None
+    width, height = size
+    x1 = max(0, min(width, int(rect[0])))
+    y1 = max(0, min(height, int(rect[1])))
+    x2 = max(0, min(width, int(rect[2])))
+    y2 = max(0, min(height, int(rect[3])))
+    if x2 - x1 < _MIN_CROP_SIDE or y2 - y1 < _MIN_CROP_SIDE:
+        return None
+    return (x1, y1, x2, y2)
+
+
+_valid_crop_rect = valid_crop_rect
+
+
 def normalize_frame(
     img: Image.Image,
     monitor: Dict[str, int],
     window_rect_provider: Callable[[], Optional[Rect]],
+    content_locator: Optional[Callable[[Image.Image, bool], Optional[Rect]]] = None,
 ) -> Tuple[Image.Image, str]:
     """Frame ritagliato sull'applicativo: finestra dal sistema, poi contenuto.
 
@@ -217,6 +342,10 @@ def normalize_frame(
     UNCHANGED). Il chiamante deve poterlo dire: UNCHANGED lascia passare un frame
     a schermo intero, e le coordinate relative a valle cadono su contenuto
     diverso da quello su cui sono tarate.
+
+    Quando `content_locator` e' fornito, il rettangolo di sistema e' un indizio
+    in cui cercare prima (es. browser dentro desktop remoto), e in sua assenza
+    il localizzatore ripiega sull'intero monitor quando lo sfondo non e' uniforme.
     """
     try:
         window_rect = window_rect_provider()
@@ -226,10 +355,27 @@ def normalize_frame(
     if window_rect is not None:
         cropped = crop_to_rect(img, monitor, window_rect)
         if cropped is not img:
+            if content_locator is not None:
+                try:
+                    inner = valid_crop_rect(content_locator(cropped, True), cropped.size)
+                except Exception:  # noqa: BLE001 — un localizzatore fallito non deve fermare la cattura
+                    inner = None
+                if inner is not None and inner != (0, 0, cropped.width, cropped.height):
+                    return cropped.crop(inner), CONTENT_RECT
             return cropped, WINDOW_RECT
 
     content_rect = detect_app_rect(img)
     if content_rect is not None:
         return img.crop(content_rect), CONTENT_RECT
+
+    if content_locator is not None:
+        try:
+            located = valid_crop_rect(content_locator(img, False), img.size)
+        except Exception:  # noqa: BLE001 — un localizzatore fallito non deve fermare la cattura
+            located = None
+        if located is not None:
+            if located == (0, 0, img.width, img.height):
+                return img, CONTENT_RECT
+            return img.crop(located), CONTENT_RECT
 
     return img, UNCHANGED

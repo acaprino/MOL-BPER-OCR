@@ -1,0 +1,94 @@
+[
+  {
+    "backbone": "timm:vit_small_patch16_dinov3.lvd1689m",
+    "output": "timm:vit_small_patch16_dinov3.lvd1689m mediana 0.767  media 0.753  min 0.271  >=0.7: 54/72  >=0.9: 4/72  1.94s/frame\n\nreport -> /tmp/report.json\nWarning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n",
+    "stats": {
+      "frames": 72,
+      "iou_median": 0.767,
+      "iou_mean": 0.753,
+      "iou_min": 0.271,
+      "iou_ge_0.5": 71,
+      "iou_ge_0.7": 54,
+      "iou_ge_0.9": 4,
+      "s_per_frame": 1.94,
+      "edge_error_share_median": 0.095,
+      "edge_error_within_4pct": 2,
+      "iou_median_by_scale": {
+        "0.35": 0.761,
+        "0.5": 0.761,
+        "0.7": 0.766,
+        "0.9": 0.822
+      },
+      "patch": 16
+    }
+  },
+  {
+    "backbone": "timm:convnext_tiny.dinov3_lvd1689m",
+    "output": "timm:convnext_tiny.dinov3_lvd1689m mediana 0.805  media 0.793  min 0.555  >=0.7: 60/72  >=0.9: 5/72  1.09s/frame\n\nreport -> /tmp/report.json\nWarning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n",
+    "stats": {
+      "frames": 72,
+      "iou_median": 0.805,
+      "iou_mean": 0.793,
+      "iou_min": 0.555,
+      "iou_ge_0.5": 72,
+      "iou_ge_0.7": 60,
+      "iou_ge_0.9": 5,
+      "s_per_frame": 1.09,
+      "edge_error_share_median": 0.084,
+      "edge_error_within_4pct": 8,
+      "iou_median_by_scale": {
+        "0.35": 0.707,
+        "0.5": 0.782,
+        "0.7": 0.839,
+        "0.9": 0.851
+      },
+      "patch": 32
+    }
+  },
+  {
+    "backbone": "timm:convnext_tiny.dinov3_lvd1689m@stage3",
+    "output": "timm:convnext_tiny.dinov3_lvd1689m@stage3 mediana 0.804  media 0.783  min 0.497  >=0.7: 53/72  >=0.9: 19/72  1.15s/frame\n\nreport -> /tmp/report.json\nWarning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n",
+    "stats": {
+      "frames": 72,
+      "iou_median": 0.804,
+      "iou_mean": 0.783,
+      "iou_min": 0.497,
+      "iou_ge_0.5": 71,
+      "iou_ge_0.7": 53,
+      "iou_ge_0.9": 19,
+      "s_per_frame": 1.15,
+      "edge_error_share_median": 0.108,
+      "edge_error_within_4pct": 13,
+      "iou_median_by_scale": {
+        "0.35": 0.644,
+        "0.5": 0.771,
+        "0.7": 0.823,
+        "0.9": 0.914
+      },
+      "patch": 16
+    }
+  },
+  {
+    "backbone": "dinov2_vits14_reg",
+    "output": "Downloading: \"https://github.com/facebookresearch/dinov2/zipball/main\" to /root/.cache/torch/hub/main.zip\nDownloading: \"https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_reg4_pretrain.pth\" to /root/.cache/torch/hub/checkpoints/dinov2_vits14_reg4_pretrain.pth\ndinov2_vits14_reg      mediana 0.687  media 0.655  min 0.147  >=0.7: 32/72  >=0.9: 4/72  2.42s/frame\n\nreport -> /tmp/report.json\n/root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/swiglu_ffn.py:51: UserWarning: xFormers is not available (SwiGLU)\n  warnings.warn(\"xFormers is not available (SwiGLU)\")\n/root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/attention.py:33: UserWarning: xFormers is not available (Attention)\n  warnings.warn(\"xFormers is not available (Attention)\")\n/root/.cache/torch/hub/facebookresearch_dinov2_main/dinov2/layers/block.py:40: UserWarning: xFormers is not available (Block)\n  warnings.warn(\"xFormers is not available (Block)\")\n\n  0%|          | 0.00/84.2M [00:00<?, ?B/s]\n 10%|▉         | 8.00M/84.2M [00:00<00:00, 83.6MB/s]\n 29%|██▉       | 24.2M/84.2M [00:00<00:00, 134MB/s] \n 48%|████▊     | 40.4M/84.2M [00:00<00:00, 150MB/s]\n 67%|██████▋   | 56.2M/84.2M [00:00<00:00, 156MB/s]\n 85%|████████▍ | 71.2M/84.2M [00:00<00:00, 157MB/s]\n100%|██████████| 84.2M/84.2M [00:00<00:00, 141MB/s]\n",
+    "stats": {
+      "frames": 72,
+      "iou_median": 0.687,
+      "iou_mean": 0.655,
+      "iou_min": 0.147,
+      "iou_ge_0.5": 53,
+      "iou_ge_0.7": 32,
+      "iou_ge_0.9": 4,
+      "s_per_frame": 2.42,
+      "edge_error_share_median": 0.171,
+      "edge_error_within_4pct": 3,
+      "iou_median_by_scale": {
+        "0.35": 0.59,
+        "0.5": 0.713,
+        "0.7": 0.803,
+        "0.9": 0.69
+      },
+      "patch": 14
+    }
+  }
+]

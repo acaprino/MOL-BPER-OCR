@@ -5,7 +5,10 @@ import argparse
 import csv
 import hashlib
 import json
+import multiprocessing
+import sys
 from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any, Mapping, NamedTuple
 
@@ -15,11 +18,13 @@ from training.schema import DATASET_VERSION, field_role, role_vocabulary, vocabu
 
 # The role of a practice in the archive (ADR 0027) is the split its screens belong to.
 SPLIT_OF_ROLE = {"addestramento": "train", "controllo": "val", "test": "test"}
+EXTRA_SPLIT_OF_ROLE = {"addestramento": "train", "controllo": "val_synth"}
 TEST_SPLIT = "test"
-KNOWN_SPLITS = ("train", "val", TEST_SPLIT)
+KNOWN_SPLITS = ("train", "val", "val_synth", TEST_SPLIT)
 # NDGs of institutions, not of clients. The Fondo di garanzia per la prima casa guarantees first-home mortgages and
 # is a subject of a large share of the practices: finding it in two of them says nothing about the two (ADR 0024).
-INSTITUTIONAL_NDGS = frozenset({"11153238"})
+# 99800000 is the simulator's synthetic equivalent (bper_synthetic_db.FUND_NDG).
+INSTITUTIONAL_NDGS = frozenset({"11153238", "99800000"})
 # Outcomes of a reviewed value. Text goes with TRASCRITTO, PARZIALE and DERIVATO; the others record an absence.
 OUTCOMES = ("TRASCRITTO", "VUOTO", "NON VISIBILE", "PARZIALE", "NON LEGGIBILE", "DERIVATO")
 OUTCOMES_WITH_TEXT = ("TRASCRITTO", "PARZIALE", "DERIVATO")
@@ -222,18 +227,59 @@ def audit_splits(examples: list[dict[str, Any]]) -> dict[str, Any]:
 # The bundle
 # ============================================================
 
-def build_dataset(archive_dir: Path, ocr_path: Path, output_dir: Path, include_test: bool = False) -> dict[str, Any]:
-    """Create the bundle from the archive and an OCR cache of its screens, without any provider call.
-
-    Examples exist for the screens of the training and control practices. The test practices are read only when
-    ``include_test`` asks for it, which only a frozen candidate does: an OCR reading of a test screen is refused
-    otherwise, and a missing one is refused when asked for.
-    """
+def _align_one_screen(
+    args: tuple[str, list[dict[str, Any]], list[dict[str, Any]], dict[str, str], dict[str, Any], Path, str, str],
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     from training.alignment import align_screen
 
-    archive = read_archive(archive_dir)
-    splits = {practice: SPLIT_OF_ROLE[role] for practice, role in archive.roles.items()}
-    readable = {"train", "val"} | ({TEST_SPLIT} if include_test else set())
+    screen, fields, extra_labels, row, raw, archive_root, split, source = args
+    lines = [{"text": item[0], "score": item[1], "box": item[2]} for item in raw["items"]]
+    labelling = [*fields, *extra_labels]
+    with Image.open(archive_root / row["File"]) as image:
+        rgb = image.convert("RGB")
+        image_size = list(rgb.size)
+        pixel_hash = hashlib.sha256(rgb.tobytes()).hexdigest()
+        located = align_screen(alignment_name(row["Pagina"], row["Variante"]),
+                               [(record["display_name"], record["value"] or "") for record in labelling], lines, rgb)
+    words = located["words"]
+    for word in words:
+        word["x0"], word["x1"] = max(0.0, float(word["x0"])), min(float(image_size[0]), float(word["x1"]))
+        word["y0"], word["y1"] = max(0.0, float(word["y0"])), min(float(image_size[1]), float(word["y1"]))
+        if word["x1"] <= word["x0"] or word["y1"] <= word["y0"]:
+            raise ValueError(f"Coordinate OCR non valide in {screen}: {word}.")
+    scored = {record["display_name"] for record in fields}
+    # A label-only row with no region says nothing about the page: it must not mask the whole screen.
+    alignments = {name: detail for name, detail in located["fields"].items()
+                  if name in scored or detail.get("bbox") is not None}
+    labels, supervision = apply_supervision(words, alignments,
+                                           {record["display_name"]: field_role(record["field"]) for record in labelling})
+    practice = fields[0]["practice"]
+    field_alignment = {record["field"]: dict(located["fields"][record["display_name"]],
+                                             supervision=supervision[record["display_name"]]) for record in fields}
+    example = {"id": screen, "practice": practice, "split": split, "source": source,
+               "image_size": image_size, "image_sha256": row["SHA256"], "pixel_sha256": pixel_hash,
+               "words": words, "labels": labels, "values": {record["field"]: record["value"] for record in fields},
+               "field_alignment": field_alignment}
+    rows = [
+        {"screen": screen, "practice": practice, "split": split,
+         "field": record["field"], "expected": record["value"],
+         "ocr_text": located["fields"][record["display_name"]].get("ocr_text", ""),
+         "exact_text": located["fields"][record["display_name"]].get("exact_text", False),
+         "supervision": supervision[record["display_name"]],
+         "status": located["fields"][record["display_name"]]["status"]}
+        for record in fields
+    ]
+    return example, rows
+
+
+def _collect_examples(
+    archive: Archive,
+    splits: Mapping[str, str],
+    readable: set[str],
+    ocr_path: Path,
+    source: str,
+    workers: int = 1,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     raw_ocr = json.loads(ocr_path.read_text(encoding="utf-8"))
     refused = sorted(screen for screen in raw_ocr if splits.get(screen.split("__", 1)[0]) not in readable)
     if refused:
@@ -250,46 +296,79 @@ def build_dataset(archive_dir: Path, ocr_path: Path, output_dir: Path, include_t
     if set(by_screen) != set(raw_ocr):
         raise ValueError("Le schermate del cache OCR non coincidono con la verità dell'archivio.")
     row_of = {screen_id(archive_screen): row for archive_screen, row in archive.screens.items()}
+    tasks = [
+        (screen, fields, label_only.get(screen, []), row_of[screen], raw_ocr[screen],
+         archive.root, splits[fields[0]["practice"]], source)
+        for screen, fields in sorted(by_screen.items())
+    ]
     examples: list[dict[str, Any]] = []
     alignment_rows: list[dict[str, Any]] = []
-    for number, (screen, fields) in enumerate(sorted(by_screen.items()), 1):
-        row = row_of[screen]
-        raw = raw_ocr[screen]
-        lines = [{"text": item[0], "score": item[1], "box": item[2]} for item in raw["items"]]
-        labelling = [*fields, *label_only.get(screen, [])]
-        with Image.open(archive.root / row["File"]) as image:
-            rgb = image.convert("RGB")
-            image_size = list(rgb.size)
-            pixel_hash = hashlib.sha256(rgb.tobytes()).hexdigest()
-            located = align_screen(alignment_name(row["Pagina"], row["Variante"]),
-                                   [(record["display_name"], record["value"] or "") for record in labelling], lines, rgb)
-        words = located["words"]
-        for word in words:
-            word["x0"], word["x1"] = max(0.0, float(word["x0"])), min(float(image_size[0]), float(word["x1"]))
-            word["y0"], word["y1"] = max(0.0, float(word["y0"])), min(float(image_size[1]), float(word["y1"]))
-            if word["x1"] <= word["x0"] or word["y1"] <= word["y0"]:
-                raise ValueError(f"Coordinate OCR non valide in {screen}: {word}.")
-        scored = {record["display_name"] for record in fields}
-        # A label-only row with no region says nothing about the page: it must not mask the whole screen.
-        alignments = {name: detail for name, detail in located["fields"].items()
-                      if name in scored or detail.get("bbox") is not None}
-        labels, supervision = apply_supervision(words, alignments,
-                                               {record["display_name"]: field_role(record["field"]) for record in labelling})
-        practice = fields[0]["practice"]
-        field_alignment = {record["field"]: dict(located["fields"][record["display_name"]],
-                                                 supervision=supervision[record["display_name"]]) for record in fields}
-        examples.append({"id": screen, "practice": practice, "split": splits[practice],
-                         "image_size": image_size, "image_sha256": row["SHA256"], "pixel_sha256": pixel_hash,
-                         "words": words, "labels": labels, "values": {record["field"]: record["value"] for record in fields},
-                         "field_alignment": field_alignment})
-        for record in fields:
-            detail = located["fields"][record["display_name"]]
-            alignment_rows.append({"screen": screen, "practice": practice, "split": splits[practice],
-                                   "field": record["field"], "expected": record["value"],
-                                   "ocr_text": detail.get("ocr_text", ""), "exact_text": detail.get("exact_text", False),
-                                   "supervision": supervision[record["display_name"]], "status": detail["status"]})
-        if number % 10 == 0 or number == len(by_screen):
-            print(f"Aligned {number}/{len(by_screen)} screenshots", flush=True)
+    if workers > 1 and len(tasks) > 1:
+        with ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn")) as pool:
+            for number, (example, rows) in enumerate(pool.map(_align_one_screen, tasks, chunksize=4), 1):
+                examples.append(example)
+                alignment_rows.extend(rows)
+                if number % 50 == 0 or number == len(tasks):
+                    print(f"Aligned {source} {number}/{len(tasks)} screenshots", flush=True)
+    else:
+        for number, task in enumerate(tasks, 1):
+            example, rows = _align_one_screen(task)
+            examples.append(example)
+            alignment_rows.extend(rows)
+            if number % 10 == 0 or number == len(tasks):
+                print(f"Aligned {source} {number}/{len(tasks)} screenshots", flush=True)
+    return examples, alignment_rows
+
+
+def build_dataset(
+    archive_dir: Path,
+    ocr_path: Path,
+    output_dir: Path,
+    include_test: bool = False,
+    extra_archive: Path | None = None,
+    extra_ocr: Path | None = None,
+    workers: int = 1,
+    *,
+    archive_source: str = "real",
+    image_corpus: dict[str, Any] | None = None,
+    test_only: bool = False,
+) -> dict[str, Any]:
+    """Create the bundle from the archive and an OCR cache of its screens, without any provider call.
+
+    Examples exist for the screens of the training and control practices. The test practices are read only when
+    ``include_test`` asks for it, which only a frozen candidate does: an OCR reading of a test screen is refused
+    otherwise, and a missing one is refused when asked for. An optional synthetic archive (``extra_archive`` and
+    ``extra_ocr``) adds ``train`` and ``val_synth`` examples while keeping the real ``val`` and ``test`` splits intact.
+    """
+    if (extra_archive is None) != (extra_ocr is None):
+        raise ValueError("extra_archive ed extra_ocr vanno indicati insieme.")
+    if test_only and (not include_test or extra_archive is not None):
+        raise ValueError("Un bundle di solo test richiede include_test e un unico archivio.")
+    archive = read_archive(archive_dir)
+    splits = {practice: SPLIT_OF_ROLE[role] for practice, role in archive.roles.items()}
+    readable = {TEST_SPLIT} if test_only else {"train", "val"} | ({TEST_SPLIT} if include_test else set())
+    examples, alignment_rows = _collect_examples(archive, splits, readable, ocr_path, archive_source, workers=workers)
+    all_splits = dict(splits)
+    extra_meta: dict[str, Any] = {}
+    if extra_archive is not None and extra_ocr is not None:
+        synth = read_archive(extra_archive)
+        forbidden = sorted({role for role in synth.roles.values() if role not in EXTRA_SPLIT_OF_ROLE})
+        if forbidden:
+            raise ValueError(f"Ruolo non ammesso nell'archivio sintetico: {forbidden}.")
+        overlap = sorted(set(synth.roles) & set(archive.roles))
+        if overlap:
+            raise ValueError(f"Pratiche duplicate fra archivio reale e sintetico: {overlap}.")
+        synth_splits = {practice: EXTRA_SPLIT_OF_ROLE[role] for practice, role in synth.roles.items()}
+        synth_examples, synth_rows = _collect_examples(synth, synth_splits, {"train", "val_synth"}, extra_ocr, "synthetic", workers=workers)
+        examples.extend(synth_examples)
+        alignment_rows.extend(synth_rows)
+        all_splits.update(synth_splits)
+        extra_meta = {
+            "extra_archive": {name: {"path": str((synth.root / name).resolve()), "sha256": _sha256(synth.root / name)}
+                              for name in ("pratiche.csv", "schermate.csv", "valori.csv")},
+            "extra_ocr": {"path": str(extra_ocr.resolve()), "sha256": _sha256(extra_ocr), "scale": "1x", "words_rewritten": False},
+            "extra_truth_counts": {"rows": len(synth.records), "screens": len(synth.screens), "practices": len(synth.roles)},
+        }
     leakage = audit_splits(examples)
 
     example_splits = [split for split in KNOWN_SPLITS if any(e["split"] == split for e in examples)]
@@ -304,12 +383,15 @@ def build_dataset(archive_dir: Path, ocr_path: Path, output_dir: Path, include_t
     counts = Counter(row["supervision"] for row in alignment_rows)
     roles = role_vocabulary()
     training_roles = Counter(label for example in examples if example["split"] == "train" for label in example["labels"])
-    practice_splits = {split: sorted(p for p, s in splits.items() if s == split) for split in KNOWN_SPLITS}
+    split_keys = [split for split in KNOWN_SPLITS if split != "val_synth" or any(s == "val_synth" for s in all_splits.values())]
+    practice_splits = {split: sorted(p for p, s in all_splits.items() if s == split) for split in split_keys}
     heldout = TEST_SPLIT if include_test else "val"
     manifest = {"schema_version": 1, "dataset_version": DATASET_VERSION,
                 "reviewed_rows": sum(len(example["values"]) for example in examples),
                 "screens": len(examples), "practices": len({example["practice"] for example in examples}),
                 "truth_counts": {"rows": len(archive.records), "screens": len(archive.screens), "practices": len(archive.roles)},
+                **extra_meta,
+                **({"image_corpus": image_corpus} if image_corpus else {}),
                 "roles": roles, "include_test": include_test,
                 "archive": {name: {"path": str((archive.root / name).resolve()), "sha256": _sha256(archive.root / name)}
                             for name in ("pratiche.csv", "schermate.csv", "valori.csv")},
@@ -350,13 +432,20 @@ def seal_dataset(output_dir: Path) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Prepare the BPER LiLT training dataset from data/dataset.")
-    parser.add_argument("--archive", type=Path, required=True, help="the archive folder, data/dataset")
+    parser = argparse.ArgumentParser(description="Prepare a LiLT dataset from native HD BPER emulator captures.")
+    parser.add_argument("--archive", type=Path, required=True, help="the HD emulator archive directory")
     parser.add_argument("--ocr", type=Path, required=True, help="an OCR cache (cache.json) of the screens to read")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--include-test", action="store_true", help="read the test practices too: only for a frozen candidate")
+    parser.add_argument("--include-test", action="store_true", help="build the held-out test bundle")
     arguments = parser.parse_args()
-    result = build_dataset(arguments.archive, arguments.ocr, arguments.output, arguments.include_test)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from tools.emulator_hd_corpus import HD_MARKER, read_hd_corpus
+
+    read_hd_corpus(arguments.archive)
+    result = build_dataset(
+        arguments.archive, arguments.ocr, arguments.output, include_test=arguments.include_test,
+        archive_source="synthetic", image_corpus=HD_MARKER, test_only=arguments.include_test,
+    )
     print(json.dumps({key: result[key] for key in ("dataset_version", "reviewed_rows", "screens", "practices", "truth_counts",
                                                    "supervision_counts", "leakage_audit")}, indent=2))
 

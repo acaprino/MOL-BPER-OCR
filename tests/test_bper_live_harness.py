@@ -9,11 +9,13 @@ DINOv2 classifier on a virtual clock.
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
 from PIL import Image
+from pytest_bdd import given, scenario, then, when
 
 import live_test as lt
 
@@ -58,6 +60,7 @@ def test_a_practice_can_be_declared_in_visualizzazione() -> None:
     assert (scenario["practices"], scenario["modes"]) == (["sim-006"], {"sim-006": "visualizzazione"})
 
 
+# The data entry opens a practice with "Avvia Lavorazione" (owner's decision of 28/11/2026, docs/guida-pef.md 7.4).
 def test_a_practice_without_a_mode_is_in_lavorazione() -> None:
     assert lt.load_scenario(_scenario())["modes"] == {"sim-006": "lavorazione"}
 
@@ -208,6 +211,21 @@ def test_any_list_screen_adopted_on_the_list_is_right() -> None:
     assert _outcomes(report) == ["right"]
 
 
+def _read_as(page_no: int) -> List[Dict[str, Any]]:
+    # The worker adopts Gestione Fidi as screen 5; the reader names the view from its text (ADR 0050).
+    adoptions = lt.with_read_views([{**_adoption(12.3, "screen 5"), "sequence": 3}],
+                                   [{"_capture_sequence": 3, "_page_no": page_no}])
+    return _outcomes(lt.score_run([_segment(10.0, 14.0, "screen 8")], adoptions, frames=[]))
+
+
+def test_a_gestione_fidi_capture_read_as_the_view_on_screen_is_right() -> None:
+    assert _read_as(8) == ["right"]
+
+
+def test_a_gestione_fidi_capture_read_as_another_view_is_wrong() -> None:
+    assert _read_as(5) == ["wrong"]
+
+
 def test_a_long_dwell_without_adoption_is_missed() -> None:
     report = lt.score_run([_segment(10.0, 14.0)], [], frames=[])
 
@@ -288,11 +306,73 @@ def test_the_oracle_reads_only_the_ndg_from_a_list_frame() -> None:
         "ndg": {"value": "123", "confidence": 1.0}}
 
 
+def test_the_oracle_names_the_gestione_fidi_view_on_screen() -> None:
+    probes = [{"t": 0.0, "state": {"label": "screen 8", "kind": "page", "ndg": "123"}}]
+    oracle = lt.OraclePipeline(lambda: probes, {}, lambda: 1.0)
+
+    result = oracle.extract_from_image(Image.new("RGB", (8, 8)), "Gestione Fidi e Garanzie")
+
+    assert result["_fidi_view"] == "screen 8"
+
+
 def test_a_list_dwell_sets_no_field_expectation() -> None:
     segments = [_segment(0.0, 4.0, "screen 1"), _segment(4.0, 8.0, "screen 9")]
     screens = {"screen 1": {"ndg": "1", "stato": "LAV"}, "screen 9": {"ndg": "1", "note_della_richiesta": "n"}}
 
     assert lt.expected_fields(segments, screens, "1") == {"ndg", "note_della_richiesta"}
+
+
+@given("che il simulatore registra due pratiche con lo stesso NDG", target_fixture="practice_recording")
+def same_customer_recording() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    probes = [
+        {"t": t, "state": {"view": "detail", "page": "notes", "ndg": "100", "practice_number": number}}
+        for t, number in ((1.0, "10031"), (5.0, "10042"))
+    ]
+    truth = {}
+    for number in ("10031", "10042"):
+        fields = {"ndg": "100", "note_della_richiesta": f"Nota della pratica {number}"}
+        truth[number] = {"key": number, "practice_number": number, "record": fields, "screens": {"screen 9": fields}}
+    return probes, truth
+
+
+@when("il replay elabora entrambi gli scatti dopo il cambio di pratica", target_fixture="replay_report")
+def replay_captures_after_the_switch(
+    qapp: Any, practice_recording: tuple[list[dict[str, Any]], dict[str, dict[str, Any]]],
+) -> dict[str, Any]:
+    from local_extraction_client import LocalExtractionClient
+
+    probes, truth = practice_recording
+    pipeline = lt.OraclePipeline(lambda: probes, {number: item["screens"] for number, item in truth.items()})
+    client = LocalExtractionClient(pipeline=pipeline)
+    job = client.start_job()
+    try:
+        # Both frames finish with the later probe already available.
+        for t in (2.0, 6.0):
+            image = Image.new("RGB", (8, 8))
+            image.info[lt._ORACLE_CAPTURE_TIME] = t
+            client.ingest_frame(job, image, 9, "Note da Richiesta", practice_view="selection")
+        deadline = time.monotonic() + 5.0
+        while len(client.get_results(job)) < 2 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        return lt.build_report(
+            mode="replay", frames=[], adoptions=[], probes=probes, start=1.0, end=9.0, fps=3,
+            results=client.get_results(job), truth=truth, guard=lt.PrivacyGuard(), ticks=[],
+        )
+    finally:
+        client.shutdown()
+
+
+@then("il report confronta ogni nota con il numero pratica dello scatto")
+def check_replay_note_ownership(replay_report: dict[str, Any]) -> None:
+    consolidation = replay_report["consolidation"]
+    assert consolidation["shown_practice_numbers"] == consolidation["row_practice_numbers"] == ["10031", "10042"]
+    assert {number: row["fields"]["note_della_richiesta"]["status"]
+            for number, row in replay_report["comparison"].items()} == {"10031": "OK", "10042": "OK"}
+
+
+@scenario("features/practice_recovery.feature", "Il replay distingue due pratiche con lo stesso NDG")
+def test_replay_preserves_two_practices_with_the_same_ndg() -> None:
+    pass
 
 
 # ============================================================ cost and role guards
@@ -504,6 +584,23 @@ def test_an_unchanged_frame_never_reaches_the_page_router(qapp) -> None:
     assert routed == []
 
 
+def test_recorded_desktop_uses_its_own_window_even_if_local_focus_changes(qapp: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from frame_normalize import CaptureWindow
+
+    class Client:
+        tracks_practice_selection = True
+
+    recorded = (200, 150, 800, 630)
+    other = iter([CaptureWindow(i, 99, "Other VDI", recorded) for i in (1, 2)])
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda monitor: next(other))
+    worker = lt.make_harness_worker(_Config(), lambda: "job", Client(), recorder=lt.Recorder(),
+                                    rect_provider=lambda title: recorded, exposure=lambda: True,
+                                    own_rect=lambda: recorded, guard=lt.PrivacyGuard(), live=False)
+    worker._mss_ctx = _FakeMss(_maximized_desktop())
+    frame = worker._grab_raw()
+    assert frame is not None and frame.size == (600, 480)
+
+
 def test_an_unchanged_frame_is_never_saved(qapp) -> None:
     saved: List[Any] = []
     worker = lt.make_harness_worker(_Config(), lambda: "job", None, recorder=lt.Recorder(),
@@ -520,6 +617,7 @@ def test_the_window_frame_is_saved_when_it_is_the_exposed_emulator_window(qapp) 
     window = (200, 150, 800, 630)
     desktop = Image.new("RGB", (MONITOR["width"], MONITOR["height"]), (32, 34, 38))
     desktop.paste(Image.new("RGB", (600, 480), "white"), window[:2])
+    desktop.paste((20, 40, 80), (320, 300, 680, 316))  # a line of the page: a blank one is never routed (ADR 0050)
     saved: List[Any] = []
     worker = lt.make_harness_worker(_Config(), lambda: "job", None, recorder=lt.Recorder(),
                                     rect_provider=lambda _title: window, own_rect=lambda: window,
@@ -607,8 +705,22 @@ def _reference_recording(tmp_path: Path) -> Path:
 
 
 @pytest.mark.slow
-def test_the_reference_screens_replay_through_the_real_worker(qapp, tmp_path) -> None:
+def test_the_reference_screens_replay_through_the_real_worker(qapp, tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     pytest.importorskip("torch", reason="DINOv2 page classifier needs torch")
+    import app_paths
+    from llm_router import MLPageRouter
+    from page_classifier import (
+        BPERPagePrototypeClassifier, DEFAULT_CROP_ROI, DEFAULT_REJECT_MARGIN, DEFAULT_SIMILARITY_THRESHOLD,
+    )
+    from workers.capture import bper_capture_worker
+
+    templates = app_paths.templates_dir()
+    classifier = BPERPagePrototypeClassifier(
+        templates, crop_roi=DEFAULT_CROP_ROI, similarity_threshold=DEFAULT_SIMILARITY_THRESHOLD,
+        min_reject_margin=DEFAULT_REJECT_MARGIN,
+    )
+    monkeypatch.setattr(bper_capture_worker, "MLPageRouter",
+                        lambda templates_dir, **_kwargs: MLPageRouter(templates_dir, classifier=classifier))
     report = lt.run_virtual_replay(_reference_recording(tmp_path), truth={})
 
     summary = report["score"]["summary"]

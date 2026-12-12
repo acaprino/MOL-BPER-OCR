@@ -20,7 +20,7 @@ BASE_MODEL = "nielsr/lilt-xlm-roberta-base"
 IGNORE_LABEL = "IGNORE"
 
 
-KNOWN_SPLITS = ("train", "val", "test")
+KNOWN_SPLITS = ("train", "val", "val_synth", "test")
 
 
 def dataset_fingerprint(examples: list[dict[str, Any]], roles: list[str]) -> str:
@@ -322,6 +322,7 @@ def train_model(
     examples: list[dict[str, Any]], roles: list[str], output_dir: Path,
     dataset_manifest: dict[str, Any], *, base_path: str = BASE_MODEL,
     base_revision: str | None = None, epochs: int = 8, variants: int = 2,
+    synth_variants: int | None = None, real_weight: int = 1,
     seed: int = 7, batch_size: int = 2, accumulation_steps: int = 4,
     learning_rate: float = 3e-5, device: str = "cuda", patience: int = 2,
     final_test: bool = False,
@@ -329,13 +330,16 @@ def train_model(
     """Train a new model; test labels never participate in checkpoint selection.
 
     The test practices stay out unless ``final_test`` asks for it, which only a frozen candidate does: the dataset
-    must then have been built with ``include_test``.
+    must then have been built with ``include_test``. When ``val_synth`` examples are present, checkpoint selection
+    balances real control accuracy and synthetic validation accuracy 50/50 so uncovered fields are measured too.
     """
     import torch
     from transformers import AutoTokenizer, LiltForTokenClassification
 
     validate_splits(examples)
-    if not (1 <= epochs <= 16 and 0 <= variants <= 3 and 1 <= batch_size <= 4
+    effective_synth_variants = variants if synth_variants is None else synth_variants
+    if not (1 <= epochs <= 16 and 0 <= variants <= 3 and 0 <= effective_synth_variants <= 3
+            and 1 <= real_weight <= 10 and 1 <= batch_size <= 4
             and 1 <= accumulation_steps <= 8 and 1 <= patience <= 4):
         raise ValueError("Training parameters exceed the bounded experiment limits")
     output_dir = Path(output_dir)
@@ -354,15 +358,24 @@ def train_model(
         model.gradient_checkpointing_enable()
     train_examples = [example for example in examples if example["split"] == "train"]
     val_examples = [example for example in examples if example["split"] == "val"]
+    val_synth_examples = [example for example in examples if example["split"] == "val_synth"]
     test_examples = [example for example in examples if example["split"] == "test"]
     if final_test and not test_examples:
         raise ValueError("final_test needs the test practices: build the dataset with include_test")
+    has_synthetic_train = any(example.get("source") == "synthetic" for example in train_examples)
+    if real_weight > 1 and not has_synthetic_train:
+        raise ValueError("real_weight > 1 requires synthetic training examples")
     data = []
     for example in train_examples:
-        data.extend(encode_chunks(example, tokenizer, roles))
-        for variant in range(variants):
-            copy_ = _augment(example, rng)
-            data.extend(encode_chunks(_reframe(copy_, rng) if variant else copy_, tokenizer, roles))
+        is_real = example.get("source", "real") != "synthetic"
+        copies = real_weight if is_real else 1
+        n_variants = variants if is_real else effective_synth_variants
+        base_chunks = encode_chunks(example, tokenizer, roles)
+        for _ in range(copies):
+            data.extend(base_chunks)
+            for variant in range(n_variants):
+                copy_ = _augment(example, rng)
+                data.extend(encode_chunks(_reframe(copy_, rng) if variant else copy_, tokenizer, roles))
     data = [chunk for chunk in data if any(target != -100 for target in chunk["labels"])]
     if not data:
         raise ValueError("No supervised training words remain")
@@ -385,7 +398,10 @@ def train_model(
 
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_multiplier)
     started = time.perf_counter()
-    log, best_weights, best_metric, best_epoch, stale = [], None, (-1.0, -1.0, -1.0), None, 0
+    log: list[dict[str, Any]] = []
+    best_weights = None
+    best_metric: tuple[float, ...] | None = None
+    best_epoch, stale = None, 0
     for epoch in range(1, epochs + 1):
         model.train()
         rng.shuffle(data)
@@ -416,7 +432,10 @@ def train_model(
                 scheduler.step()
                 optimizer.zero_grad(set_to_none=True)
         validation, _ = _evaluate(model, tokenizer, val_examples, roles)
-        entry = {
+        val_acc = validation["field_accuracy"] if validation["field_accuracy"] is not None else -1.0
+        val_nn = validation["non_note_f1"] if validation["non_note_f1"] is not None else -1.0
+        val_f1 = validation["f1"] if validation["f1"] is not None else -1.0
+        entry: dict[str, Any] = {
             "epoch": epoch,
             "loss": round(total_loss / batches_per_epoch, 6),
             "val_f1": validation["f1"],
@@ -424,14 +443,24 @@ def train_model(
             "val_field_accuracy": validation["field_accuracy"],
             "val_credit_field_accuracy": validation["credit_field_accuracy"],
         }
+        if val_synth_examples:
+            val_synth, _ = _evaluate(model, tokenizer, val_synth_examples, roles)
+            synth_acc = val_synth["field_accuracy"] if val_synth["field_accuracy"] is not None else -1.0
+            synth_nn = val_synth["non_note_f1"] if val_synth["non_note_f1"] is not None else -1.0
+            joint_acc = round(0.5 * val_acc + 0.5 * synth_acc, 6)
+            entry.update({
+                "val_synth_f1": val_synth["f1"],
+                "val_synth_non_note_f1": val_synth["non_note_f1"],
+                "val_synth_field_accuracy": val_synth["field_accuracy"],
+                "val_synth_credit_field_accuracy": val_synth["credit_field_accuracy"],
+                "joint_field_accuracy": joint_acc,
+            })
+            candidate_metric = (joint_acc, val_acc, synth_acc, val_nn, synth_nn, val_f1)
+        else:
+            candidate_metric = (val_acc, val_nn, val_f1)
         log.append(entry)
         print(json.dumps(entry), flush=True)
-        candidate_metric = (
-            validation["field_accuracy"] if validation["field_accuracy"] is not None else -1.0,
-            validation["non_note_f1"] if validation["non_note_f1"] is not None else -1.0,
-            validation["f1"] if validation["f1"] is not None else -1.0,
-        )
-        if candidate_metric > best_metric:
+        if best_metric is None or candidate_metric > best_metric:
             best_metric, best_epoch, stale = candidate_metric, epoch, 0
             best_weights = {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
         else:
@@ -442,35 +471,49 @@ def train_model(
         raise RuntimeError("No validation checkpoint was selected")
     model.load_state_dict(best_weights)
     validation, val_predictions = _evaluate(model, tokenizer, val_examples, roles)
+    val_synth_metrics, val_synth_predictions = (
+        _evaluate(model, tokenizer, val_synth_examples, roles) if val_synth_examples else (None, {})
+    )
     test_metrics, test_predictions = _evaluate(model, tokenizer, test_examples, roles) if final_test else (None, {})
     elapsed = round(time.perf_counter() - started, 3)
     model.eval().cpu().float()
     model.save_pretrained(output_dir)
     tokenizer.save_pretrained(output_dir)
-    settings = {"epochs_max": epochs, "variants_train_only": variants, "seed": seed,
-                "batch_size": batch_size, "accumulation_steps": accumulation_steps,
+    settings = {"epochs_max": epochs, "variants_train_only": variants,
+                "synth_variants_train_only": effective_synth_variants, "real_weight": real_weight,
+                "seed": seed, "batch_size": batch_size, "accumulation_steps": accumulation_steps,
                 "learning_rate": learning_rate, "early_stopping_patience": patience,
                 "max_length": 512, "device": device}
     fingerprints = dataset_fingerprint(examples, roles)
+    selection_rule = (
+        "joint 50/50 real+synthetic validation whole-field accuracy, then real val, synth val, non-note word F1"
+        if val_synth_examples else "validation whole-field accuracy, then non-note word F1, then word micro F1"
+    )
     manifest = {"created_utc": datetime.now(timezone.utc).isoformat(), "base_model": BASE_MODEL,
                 "base_revision": base_revision, "initialization": "fresh pretrained; no BPER checkpoint",
                 "dataset_sha256": fingerprints, "dataset_manifest": dataset_manifest,
                 "settings": settings,
-                "checkpoint_selection": "validation whole-field accuracy, then non-note word F1, then word micro F1",
+                "checkpoint_selection": selection_rule,
                 "test_evaluations": 1 if final_test else 0, "best_epoch": best_epoch,
                 "train_sequences_including_augmentation": len(data), "train_seconds": elapsed,
                 "packages": {"torch": str(torch.__version__),
                              "transformers": str(__import__("transformers").__version__)}}
-    metrics = {"validation": validation, "test": test_metrics}
+    metrics = {"validation": validation, "validation_synth": val_synth_metrics, "test": test_metrics}
     splits = {split: {"practices": sorted({example["practice"] for example in examples if example["split"] == split}),
                       "examples": [example["id"] for example in examples if example["split"] == split]}
               for split in KNOWN_SPLITS}
-    for filename, content in (("training_manifest.json", manifest), ("splits.json", splits),
-                              ("labelmap.json", {"roles": roles}), ("metrics.json", metrics),
-                              ("training_log.json", log), ("validation_predictions.json", val_predictions),
-                              ("test_predictions.json", test_predictions)):
+    artifacts: list[tuple[str, Any]] = [
+        ("training_manifest.json", manifest), ("splits.json", splits),
+        ("labelmap.json", {"roles": roles}), ("metrics.json", metrics),
+        ("training_log.json", log), ("validation_predictions.json", val_predictions),
+        ("test_predictions.json", test_predictions),
+    ]
+    if val_synth_examples:
+        artifacts.append(("val_synth_predictions.json", val_synth_predictions))
+    for filename, content in artifacts:
         _write_json(output_dir / filename, content)
     return {"best_epoch": best_epoch, "train_seconds": elapsed, "train_log": log,
             "metrics": metrics, "test_predictions": test_predictions,
-            "validation_predictions": val_predictions, "manifest": manifest,
+            "validation_predictions": val_predictions, "validation_synth_predictions": val_synth_predictions,
+            "manifest": manifest,
             "model_files": sorted(path.name for path in output_dir.iterdir() if path.is_file())}

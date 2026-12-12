@@ -24,7 +24,7 @@ I prompt vivono in **`prompts/*.json`** (un file per prompt) e vengono caricati 
 
 ### Backend LLM indipendente dal provider
 
-Una sola variabile d'ambiente (`LLM_PROVIDER`) commuta tra OpenAI (default, `gpt-4o`) e Google Gemini; nient'altro cambia. La factory unica è `create_chat_model()` in **`src/extraction/llm_factory.py`**: importa in modo lazy il pacchetto del provider giusto, applica le safety settings di Gemini, delega a un adapter per famiglia di modelli (`src/extraction/model_adapters.py`) costruzione, profondità di ragionamento (`LLM_THINKING_LEVEL`, oggi per la famiglia Gemini 3) e strategia di output, e rifiuta con un errore chiaro sia i nomi che non appartengono a nessuna famiglia sia le combinazioni provider/modello incoerenti. Le chiamate passano per `call_vlm()` / `call_vlm_with_retry()` in **`src/extraction/vlm_client.py`**; i retry coprono solo gli errori transitori, mentre i fallimenti di parsing (`ValueError`) vengono risollevati subito. L'unica eccezione deliberata alla factory: `LLMPageRouter` nell'edge-agent usa l'SDK `openai` grezzo, solo per il routing delle pagine. Vedi [Architettura](04-architecture.md) per il perché questa cucitura conta.
+Una sola variabile d'ambiente (`LLM_PROVIDER`) commuta tra OpenAI (default, `gpt-4o`) e Google Gemini; nient'altro cambia. La factory unica è `create_chat_model()` in **`src/extraction/llm_factory.py`**: importa in modo lazy il pacchetto del provider giusto, applica le safety settings di Gemini, delega a un adapter per famiglia di modelli (`src/extraction/model_adapters.py`) costruzione, profondità di ragionamento (`LLM_THINKING_LEVEL`, oggi per la famiglia Gemini 3) e strategia di output, e rifiuta con un errore chiaro sia i nomi che non appartengono a nessuna famiglia sia le combinazioni provider/modello incoerenti. Le chiamate passano per `call_vlm()` / `call_vlm_with_retry()` in **`src/extraction/vlm_client.py`**; i retry coprono solo gli errori transitori, mentre i fallimenti di parsing (`ValueError`) e i rifiuti del provider (HTTP 4xx diverso da 408 e 429, riconosciuti dall'adapter della famiglia) vengono risollevati subito. L'unica eccezione deliberata alla factory: `LLMPageRouter` nell'edge-agent usa l'SDK `openai` grezzo, solo per il routing delle pagine. Vedi [Architettura](04-architecture.md) per il perché questa cucitura conta.
 
 ### Output strutturato e validato da schema
 
@@ -72,11 +72,11 @@ Tre interfacce, un motore. Nessuna reimplementa l'estrazione; la CLI e la GUI Tk
 
 ### GUI desktop Tkinter
 
-`python gui_app.py` apre un'app a finestra (**`gui_app.py`**, Tkinter di libreria standard): carica `.env` prima del motore e inizializza provider e modello dalla configurazione effettiva, conservando anche un modello personalizzato. Puoi inserire la chiave API, cambiare provider/modello, selezionare screenshot e un CSV di ground truth opzionale ed eseguire in un thread in background. Chiama lo stesso `run_extraction_batch()`, scrive `poc_outputs_gui.json` / `poc_results_gui.csv` e, con un CSV di GT, `poc_debug_gui.csv`. I risultati sono mostrati per pagina di origine con i totali di accuratezza e costo ([ADR 0021](adr/0021-dotenv-prima-del-motore-nella-gui-tkinter.md)).
+`python gui_app.py` apre un'app a finestra (**`gui_app.py`**, Tkinter di libreria standard): carica `.env` prima del motore e inizializza provider e modello dalla configurazione effettiva, conservando anche un modello personalizzato. Puoi inserire la chiave API, cambiare provider/modello, selezionare screenshot e un CSV di ground truth opzionale ed eseguire in un thread in background. Chiama lo stesso `run_extraction_batch()` sulla selezione letta all'avvio e scrive `poc_results_gui.csv`, con un CSV di GT `poc_debug_gui.csv` e per ultimo `poc_outputs_gui.json` in una nuova cartella `outputs/gui/<data e ora UTC>/` accanto a `gui_app.py`, una per esecuzione. I risultati sono mostrati per pagina di origine con i totali di accuratezza e costo ([ADR 0021](adr/0021-dotenv-prima-del-motore-nella-gui-tkinter.md)).
 
 ### Edge-agent PyQt6
 
-`python src/edge-agent/edge_agent.py` (oppure `python main.py --gui` o `run_edge_agent.bat`) apre l’app PyQt6. `ui/main_window.py` contiene Cattura e Dati Estratti, più Debug LLM con `--debug`; per vedere il traffico del router serve anche `show_llm_tab=true`. `LocalExtractionClient.ingest_frame()` accoda il frame su un pool di thread daemon e restituisce la sequenza di acquisizione. Il loop può continuare mentre `ExtractionPipeline.extract_from_image()` lavora. Il backend applicativo è locale, ma l’estrazione invia immagini al provider LLM via rete. Dati Estratti consolida in una riga per pratica con `practice_consolidation.py` ed esporta Excel tramite `excel_export.py`; confidenza, costi e provenienza restano nei log.
+`python src/edge-agent/edge_agent.py` (oppure `python main.py --gui` o `run_edge_agent.bat`) apre l’app PyQt6. Il client accoda la cattura con il suo progressivo e un processo locale esegue OCRia-nano e LiLT. La tabella e l’Excel ricevono la stessa riga consolidata per pratica.
 
 ## Cattura dal vivo (edge-agent)
 
@@ -88,12 +88,7 @@ Queste funzionalità trasformano il motore batch in uno strumento in tempo reale
 
 ### Rilevamento e routing delle pagine
 
-Prima di estrarre, l'agente decide quale pagina BPER è a schermo, con la strategia impostata da `router=` in `config.ini` (implementata in **`src/edge-agent/llm_router.py`**):
-
-- **`llm`**: `LLMPageRouter` invia un frame ridotto più la ROI dell'intestazione al modello configurato in `config.ini [llm]` (il file spedito usa `gemini-3.8-flash` sull'endpoint OpenAI-compatibile di Google) con i suggerimenti di pagina da **`src/edge-agent/assets/templates/bper/prompts.json`** (10 definizioni di pagina, incluso il catch-all "Altro / Non riconosciuto"). Una guardia anti-allucinazione rifiuta qualsiasi nome di pagina non presente nelle definizioni. **È l'impostazione corrente dal 2026-08-18** ([ADR 0006](adr/0006-router-llm-come-predefinito.md)): usa testo e struttura visibili per proporre una pagina, che è ciò che il contesto reale di esercizio richiede. Costo: una chiamata per frame instradato, e 4-5 secondi di latenza.
-- **`ml`** (ripiego; resta il default nel codice quando `config.ini` manca, così l'avvio senza configurazione non fa chiamate di rete): `MLPageRouter` avvolge `BPERPagePrototypeClassifier` (**`src/edge-agent/page_classifier.py`**): embedding DINOv2 ViT-S/14 (384 dimensioni) della ROI sull'area applicativa `(0.0, 0.20, 1.0, 0.98)`, schiacciata a 224x224, confrontati con i prototipi distribuiti con l'app in `assets/templates/bper/bper_page_prototypes.json` (ADR 0030) per **similarità del coseno centrata**: al vettore della query e a quelli dei prototipi viene sottratto il centroide dei prototipi, così resta soltanto ciò che distingue una pagina dalle altre. Soglia 0.35 sul punteggio centrato. Se torch non si importa, il classificatore si disabilita con grazia invece di andare in crash. Il perché della centratura, con le misure, è in [ADR 0002](adr/0002-riconoscimento-pagina-roi-e-coseno-centrato.md).
-- **`hybrid`**: prima l’LLM, fallback su ML.
-- **`local-first`**: prova la decisione locale per margine o classe di scarto. Quando la lettura locale è incerta, consulta il router LLM configurato. Se il provider è indisponibile la vista resta da identificare. Vedi [Workflow](05-workflows.md).
+Il worker usa `MLPageRouter` per classificare la finestra con DINOv3 ViT-S/16 e una testa lineare a 224 × 224. I token spaziali dello stesso modello localizzano la finestra e allineano le viste parziali. Il preflight verifica i pesi e la geometria dei riferimenti locali prima dell’avvio. [Benchmark del router](adr/0044-corpus-emulatore-hd.md) · [Modalità offline](adr/0041-edge-agent-solo-offline.md)
 
 ### Deduplica dei frame e gate di stabilità
 
@@ -101,13 +96,35 @@ Il worker confronta prima i pixel del frame normalizzato: ogni cambiamento avvia
 
 ### Guida all'operatore e forzatura manuale
 
-La [guida alla pratica](navigazione-edge.md) mostra la prossima vista raggiungibile e le viste ancora da acquisire per NDG. «Acquisisci ora» accoda un comando: il loop di cattura esegue lo scatto nel proprio thread e mantiene la pagina scelta anche dopo un errore di estrazione, finché il frame non cambia. Il comando non interrompe un routing già in corso ([ADR 0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md)). I contatori distinguono frame inviati ed elaborati; gli errori non sono annunciati come estrazioni riuscite. Un bordo rosso (`ui/overlay.py`) marca il monitor osservato.
+La [guida alla pratica](navigazione-edge.md) mostra la prossima vista raggiungibile e le viste ancora da acquisire per numero pratica PEF. «Acquisisci ora» accoda un comando: il loop di cattura esegue lo scatto nel proprio thread e mantiene la pagina scelta anche dopo un errore di estrazione, finché il frame non cambia. Il comando non interrompe un routing già in corso ([ADR 0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md)). I contatori distinguono frame inviati ed elaborati; gli errori non sono annunciati come estrazioni riuscite. Un bordo rosso (`ui/overlay.py`) marca il monitor osservato.
 
 ### Risultati dal vivo ed esportazione Excel
+
+Apri **Coda** nella barra laterale per seguire le catture di tutte le sessioni, anche dopo aver fermato la cattura. Ogni riga identifica la sessione, il numero della cattura, la schermata e la pratica. Se l’identità è ancora in verifica, la colonna Pratica mostra il progressivo del contesto di acquisizione. In alto trovi il PID del processo di lettura quando è attivo, il numero di letture simultanee e il limite configurato. La vista conserva tutti i lavori aperti e gli ultimi 100 esiti.
+
+| Stato in Coda | Cosa sta succedendo |
+|---|---|
+| Esclusa · pratica diversa allo scatto | La testata indica un altro fascicolo. L’agent conserva l’esito fuori dal consolidato e acquisisce di nuovo la vista se è ancora visibile. |
+| In coda / Apertura cattura | La schermata attende un posto oppure il worker sta riaprendo i pixel salvati. |
+| In lettura / Secondo tentativo | Il processo elabora lo screenshot. Dopo un arresto o un timeout riprova una volta sullo stesso progressivo. |
+| Salvataggio | L'agent sta registrando l'esito nell'archivio e nella replica. |
+| In attesa delle precedenti | La lettura è finita. Il motore aspetta una cattura precedente della stessa sessione per attribuire i dati alla pratica corretta. |
+| Elaborata / Elaborata · identificazione incerta | Il risultato è stato integrato. L'identificazione incerta indica che il lettore non ha confermato entrambi i campi di intestazione. |
+| Lettura fallita / Tempo di lettura scaduto | La schermata salvata resta disponibile per un nuovo tentativo alla riapertura. «Escludi questa lettura», con un motivo, la chiude senza rileggerla. |
+| Lettura incompleta · da riacquisire | Mancano campi obbligatori della vista. Una nuova acquisizione la sostituisce; «Accetta così», con un motivo, tiene i campi letti e lascia correggere a mano quelli vuoti ([ADR 0059](adr/0059-chiusura-letture-da-verificare.md)). |
+| Archivio non disponibile | La lettura o il salvataggio locale si sono interrotti. Segui l'avviso mostrato nella finestra prima di riprendere. |
 
 L’agent salva catture, esiti e correzioni durante il lavoro. La riapertura riprende le sessioni dal disco. Per bozze e backup vedi [Recupero delle sessioni](recupero-sessioni.md).
 
 Le catture vengono elaborate in parallelo in un processo dedicato. Quando un esito arriva prima di uno screenshot precedente, il motore lo conserva nella sua posizione. Appena può avanzare, aggiorna le righe interessate e avvisa la tabella. Il file Excel usa le stesse righe con le correzioni confermate. [Limite dei lavori simultanei](10-configuration-guide.md#regolare-il-parallelismo)
+
+### Operatore, versioni ed export per pratica
+
+A ogni avvio, a ogni cattura dopo la prima e a un secondo avvio con l’app già aperta, la finestra **EdgeAgent · Operatore** chiede chi lavora. Il nome firma acquisizioni, correzioni, decisioni ed export. Una pratica PEF è una sola riga in tutte le sessioni che l’hanno letta: dentro una sessione sceglie `pick_best()`, tra sessioni vince la lettura più recente di ogni campo. [Export per pratica](adr/0056-export-per-pratica-tra-sessioni.md)
+
+**Esporta pratica N** scrive `pratica-N_vK.xlsx` solo quando la pratica è completa: viste obbligatorie acquisite o dichiarate non disponibili, nessuna lettura in sospeso o da verificare, nessuna bozza, lo stesso NDG in ogni sessione e archivio scrivibile. Altrimenti non scrive nulla: il dialogo **Pratica non completa** elenca cosa manca e offre **Vista non disponibile** ed **Escludi Sessione N**, ciascuno con un motivo. Una pratica completa si corregge e si riesporta come nuova versione; nessun file esistente viene sostituito. Il file contiene anche il foglio **Versioni**, che dichiara le viste non disponibili e le letture accettate o escluse con cui la pratica è risultata completa ([ADR 0060](adr/0060-operatore-mancante-e-decisioni-sigillate.md)). **Storico versioni** mostra in sola lettura export, acquisizioni `gN`, correzioni, decisioni e sessioni, registrati in un registro append-only con catena di hash nell’archivio cifrato. [Versioni e operatore](adr/0057-versioni-export-acquisizioni-operatore.md)
+
+Non esiste un export parziale: né dalla GUI, né per le righe senza numero PEF, né dall’export di emergenza `--recovery-export`, che scrive solo pratiche e sessioni concluse ed elenca le altre come da riprendere. [Nessun export parziale](adr/0058-nessun-export-parziale.md) · [Manuale utente](manuale-utente.md#44-esportare-una-pratica-versioni-pratica-non-completa-e-storico)
 
 ### Modalità di cattura generica (legacy)
 
@@ -115,6 +132,6 @@ Selezionando "Generico" nella scheda di cattura si esegue `DefaultCaptureWorker`
 
 ## Note sulla maturità
 
-La suite `tests/` copre la logica locale, la cattura e i contratti asincroni. `python tools/check.py` esclude i soli casi DINOv2 marcati `slow`; la suite completa resta `python -m pytest tests`. Accuratezza e costo richiedono una baseline con provider reale. Nell’edge-agent `get_results()` pubblica solo il prefisso completato nell’ordine di acquisizione: un frame precedente lento ritarda quelli successivi, evitando di associare una schermata senza NDG alla pratica sbagliata ([ADR 0013](adr/0013-risultati-nell-ordine-di-acquisizione.md), [API Python](12-python-api.md)).
+La suite `tests/` copre la logica locale, la cattura e i contratti asincroni. `python tools/check.py` esclude i casi marcati `slow`; la suite completa resta `python -m pytest tests`. Accuratezza e costo richiedono una baseline con provider reale. Nell’edge-agent `get_results()` pubblica solo il prefisso completato nell’ordine di acquisizione: un frame precedente lento ritarda quelli successivi, evitando di associare una schermata senza NDG alla pratica sbagliata ([ADR 0013](adr/0013-risultati-nell-ordine-di-acquisizione.md), [API Python](12-python-api.md)).
 
 Una nota di sicurezza per chiunque tocchi `src/edge-agent/config.ini`: una chiave API OpenAI era stata committata nella sua sezione `[llm]` (riga 23). Il 2026-07-21 la chiave è stata rimossa dall'**intera cronologia git** (`git filter-repo` + force-push) e la riga ora è **vuota**; `AgentConfig` tratta come vuoto anche qualunque valore che inizi per `REDACTED`, perché un placeholder rimasto in giro aveva già oscurato le chiavi da ambiente rompendo il router in silenzio. La rotazione della chiave originale è ancora da confermare: va trattata come compromessa finché non è ruotata. Chi ha clonato il repo prima del 2026-07-21 deve riclonare. Fornisci la chiave reale solo in locale, e preferisci i fallback da ambiente risolti da `AgentConfig.resolve_llm_settings()` in base al provider (`GEMINI_API_KEY` / `GOOGLE_API_KEY` / `LLM_API_KEY` per gemini, `OPENAI_API_KEY` / `LLM_API_KEY` per openai): `config.ini` è tracciato, e `build_exe.bat` si rifiuta di impacchettarlo con `api_key` non vuota.

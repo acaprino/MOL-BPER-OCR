@@ -328,7 +328,11 @@ async function differing(page, a, b) {
 
 // The waits only delay what is drawn: once over, the page is the one ?loading=off draws at once.
 test('once its waits are over the home is the home drawn without waits', async t => {
-    const shot = async flag => (await open(t, `/?${flag}`)).screenshot();
+    const shot = async flag => {
+        const home = await open(t, `/?${flag}`);
+        await home.getByRole('region', { name: 'Da lavorare', exact: true }).waitFor({ timeout: 12000 });
+        return home.screenshot();
+    };
     const page = await open(t, '/?loading=off');
     assert.equal(await differing(page, await shot(''), await shot('loading=off')), 0);
 });

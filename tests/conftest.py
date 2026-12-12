@@ -80,3 +80,20 @@ def isolated_edge_backup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Pat
     directory = tmp_path / "backup"
     monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(directory))
     return directory
+
+
+TEST_OPERATOR = "Operatore di prova"
+
+
+@pytest.fixture(autouse=True)
+def _operator_answers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The operator's name is asked through a modal dialog: in tests it is answered at once.
+
+    tests/test_operator_dialog.py drives the real dialog; a test that needs another answer
+    patches operator_dialog.ask_operator_name again.
+    """
+    if _QAPP is None:
+        return
+    import operator_dialog
+
+    monkeypatch.setattr(operator_dialog, "ask_operator_name", lambda *_args, **_kwargs: TEST_OPERATOR)

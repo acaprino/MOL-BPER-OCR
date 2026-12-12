@@ -11,13 +11,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pytest_bdd import given, scenario, then, when
 
 pytestmark = pytest.mark.usefixtures("isolated_edge_backup")
 from PIL import Image
 from PyQt6.QtCore import QCoreApplication
 
 os.environ.setdefault("LLM_API_KEY", "offline-test")
-from local_extraction_client import LocalExtractionClient
+from local_extraction_client import LocalExtractionClient, PracticeExportBlocked
+from extraction_service import ImageReader
 
 
 class SyntheticExtraction:
@@ -118,6 +120,163 @@ def test_unfinished_typing_survives_restart_until_the_cell_is_confirmed(tmp_path
         assert final.get_corrections("edit")["111"]["tipo"] == "Confermato"
     finally:
         final.shutdown()
+
+
+def test_replay_keeps_late_results_with_the_selected_practice(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("EDGE_AGENT_MAX_JOBS", "2")
+    released = threading.Event()
+    note_finished = threading.Event()
+
+    class Reader:
+        def extract_from_image(self, image: Image.Image, screen_id: str) -> dict:
+            if screen_id == "Testata B":
+                assert released.wait(10)
+            if screen_id == "Note B":
+                return {"fields": {"note_della_richiesta": {"value": "Solo B", "confidence": 1.0}}}
+            number = "31" if screen_id == "Fidi A" else "42"
+            source = "elenco" if screen_id == "Ricerca B" else "dettaglio"
+            return {"_practice_number": number, "_practice_number_source": source,
+                    "fields": {"ndg": {"value": "100", "confidence": 1.0}}}
+
+    from PyQt6.QtCore import Qt
+    directory = tmp_path / "recovery"
+    client = LocalExtractionClient(pipeline=Reader(), recovery_dir=directory)
+    try:
+        client.result_ready.connect(
+            lambda job, result: note_finished.set() if result["_page_type"] == "Note B" else None,
+            Qt.ConnectionType.DirectConnection,
+        )
+        for name, view in [("Fidi A", "selection"), ("Ricerca B", "list"),
+                           ("Testata B", "selection"), ("Note B", "detail")]:
+            client.ingest_frame("p1", Image.new("L", (3, 3)), page_type=name, practice_view=view)
+        assert note_finished.wait(10)
+        assert [row.practice_number for row in client.get_practices("p1")] == ["31"]
+        # The earlier in-flight header stays as pixels when the process stops.
+    finally:
+        client.shutdown()
+        released.set()
+    resumed = LocalExtractionClient(pipeline=Reader(), recovery_dir=directory)
+    try:
+        results = wait_results(resumed, "p1", 4)
+        assert [f["_practice_view"] for f in results] == ["selection", "list", "selection", "detail"]
+        assert next(r.state for r in resumed.queue_snapshot().rows if r.sequence == 3) == "unassigned"
+        resumed.ingest_frame("p1", Image.new("L", (3, 3)), page_type="Conferma B", practice_view="detail")
+        wait_results(resumed, "p1", 5)
+        assert [(r.practice_number, r.fields["note_della_richiesta"]["value"])
+                for r in resumed.get_practices("p1")] == [("31", None), ("42", "Solo B")]
+        assert next(r.state for r in resumed.queue_snapshot().rows if r.sequence == 3) == "done"
+        resumed.set_correction("p1", "pef:42", "tipo", "Corretto B")
+        resumed.set_cell_draft("p1", "pef:31", "tipo", "Bozza A")
+    finally:
+        resumed.shutdown()
+    offline = LocalExtractionClient(export_only=True, recovery_dir=directory)
+    try:
+        assert offline.get_cell_draft("p1")["ndg"] == "pef:31"
+        assert [row.fields["tipo"]["value"] for row in offline.get_practices("p1")] == [None, "Corretto B"]
+        # Neither practice is complete (a draft in 31, missing views in both): nothing leaves (ADR 0058).
+        for number in ("31", "42"):
+            with pytest.raises(PracticeExportBlocked):
+                offline.export_practice(number, tmp_path, emergency=True)
+        assert not list(tmp_path.glob("*.xlsx"))
+    finally:
+        offline.shutdown()
+
+
+@given("che l'archivio contiene una nota pendente della pratica 31 e una testata della 42",
+       target_fixture="interrupted_session")
+def interrupt_capture_with_a_pending_note(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> tuple[Path, ImageReader, int | None]:
+    from PyQt6.QtCore import Qt
+
+    monkeypatch.setenv("EDGE_AGENT_MAX_JOBS", "2")
+    release, later_read = threading.Event(), threading.Event()
+
+    class Reader:
+        def extract_from_image(self, image: Image.Image, screen_id: str) -> dict:
+            fields = {"ndg": {"value": "100"}}
+            if screen_id == "Nota A":
+                assert release.wait(15)
+                fields["note_della_richiesta"] = {"value": "Solo A"}
+            return {"_practice_number": "42" if screen_id.endswith(" B") else "31",
+                    "_practice_number_source": "dettaglio", "fields": fields}
+
+    directory = tmp_path / "recovery"
+    client = LocalExtractionClient(pipeline=Reader(), recovery_dir=directory)
+    picture = Image.new("L", (4, 4))
+    try:
+        client.result_ready.connect(lambda job, row: later_read.set() if row["_page_type"] == "Testata B" else None,
+                                    Qt.ConnectionType.DirectConnection)
+        client.ingest_frame("session", picture, page_type="Testata A", practice_view="selection")
+        wait_results(client, "session", 1)
+        client.ingest_frame("session", picture, page_type="Nota A", practice_view="detail")
+        client.ingest_frame("session", picture, page_type="Testata B", practice_view="selection")
+        assert later_read.wait(10)
+        client.ingest_frame("session", picture, page_type="Fidi B", practice_view="detail")
+        queue = {r.page: r for r in client.queue_snapshot().rows}
+        assert queue["Nota A"].practice == "31"
+        assert queue["Fidi B"].practice == "42"
+        assert queue["Nota A"].context != queue["Testata B"].context
+        original_context = queue["Nota A"].context
+    finally:
+        client.shutdown()
+        release.set()
+    return directory, Reader(), original_context
+
+
+@when("si riapre la sessione interrotta", target_fixture="recovered_capture")
+def resume_interrupted_capture(
+    interrupted_session: tuple[Path, ImageReader, int | None],
+) -> list[tuple[str | None, Any]]:
+    directory, reader, original_context = interrupted_session
+    resumed = LocalExtractionClient(pipeline=reader, recovery_dir=directory)
+    try:
+        results = wait_results(resumed, "session", 4)
+        assert results[1]["_capture_context"] == original_context == results[0]["_capture_context"]
+        assert results[1]["_capture_practice"] == "31"
+        assert results[2]["_capture_context"] != original_context
+        return [(r.practice_number, r.fields["note_della_richiesta"]["value"])
+                for r in resumed.get_practices("session")]
+    finally:
+        resumed.shutdown()
+
+
+@then("la nota recuperata appartiene alla pratica 31")
+def check_recovered_note(recovered_capture: list[tuple[str | None, Any]]) -> None:
+    assert recovered_capture == [("31", "Solo A"), ("42", None)]
+
+
+# The crash test also executes this module directly, without pytest configuration.
+@scenario("features/practice_recovery.feature",
+          "Il ripristino conserva la pratica originale di una nota in sospeso",
+          features_base_dir=str(Path(__file__).parent))
+def test_capture_ownership_survives_restart_while_another_practice_is_open() -> None:
+    pass
+
+
+def test_header_signature_of_a_pending_frame_survives_restart(tmp_path: Path) -> None:
+    release = threading.Event()
+
+    class Held(SyntheticExtraction):
+        def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
+            assert release.wait(15)
+            return super().extract_from_image(img, screen_id)
+
+    directory = tmp_path / "recovery"
+    client = LocalExtractionClient(pipeline=Held(), recovery_dir=directory)
+    try:
+        client.ingest_frame("job", Image.new("L", (5, 5), 7), page_type="Fidi",
+                            practice_view="selection", header_signature="hs1.sintetica")
+    finally:
+        client.shutdown()
+        release.set()
+    resumed = LocalExtractionClient(pipeline=SyntheticExtraction(), recovery_dir=directory)
+    try:
+        assert wait_results(resumed, "job", 1)[0]["_header_signature"] == "hs1.sintetica"
+    finally:
+        resumed.shutdown()
 
 
 def test_failed_checkpoint_does_not_acknowledge_frame(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -9,7 +9,7 @@ accodano in sequenza: `bper-p1` è il primo, e altri potranno seguirlo.
 | `bper-p1.json` | `bper-p1` | BPER Gestione Pratiche (PEF) | 9 |
 
 Per seguire una pratica, dalla ricerca fino alla verifica delle 45 colonne, consulta il
-[percorso dell’operatore](../docs/flusso-data-entry.md). I nove template PEF rappresentano
+[percorso dell’operatore](../docs/guida-pef.md). I nove template PEF rappresentano
 quattro pagine sorgenti con diverse posizioni di scorrimento e tooltip. La quinta sorgente,
 Scheda Privati, fornisce 13 campi da un applicativo separato.
 
@@ -46,6 +46,11 @@ di BPER. Nessuna descrizione diceva che quell'applicativo non fa parte del proce
   a chi tara un classificatore: sono le distinzioni difficili, e sono note in anticipo.
 - **`pages[]`** — per ogni pagina: `order`, `name`, `slug`, `template`, `signature` (cosa
   la caratterizza), **`excludes`** (cosa la esclude), `fields` (i campi che vivono lì).
+  Una pagina rinominata ha anche **`former_names`**, con i nomi che aveva prima. Il catalogo
+  dell'app (`src/edge-agent/assets/templates/bper/prompts.json`) ha lo stesso campo: le
+  sessioni salvate con un nome vecchio si riaprono sulla stessa pagina con il nome nuovo. Si
+  nomina una vista dal suo contenuto, mai dalla posizione: dal 5 dicembre 2026 le viste 7 e 8
+  si chiamano «Tooltip CONSAP DR BIS» e «Tooltip IPOTECA», non più «(riga 1)» e «(riga 2)».
 - **`catchall`** - la categoria di scarto per una vista ambigua o esterna al processo.
 
 ## Navigazione fra le viste
@@ -86,11 +91,14 @@ di elaborazione richiede comunque la verifica dei valori da parte dell’operato
 Le regole di acquisizione e della guida sono descritte nella
 [navigazione dell’edge-agent](../docs/navigazione-edge.md) e nell’[ADR 0014](../docs/adr/0014-acquisizione-per-visita-con-esito.md).
 
-## Rapporto con `prompts.json`
+## Cataloghi usati dal codice
 
 Gli strumenti di etichettatura offline usano `bper-p1.json` per descrivere l’applicativo e
 distinguere le viste. Il registro dei template dell’edge-agent legge
-[`prompts.json`](../src/edge-agent/assets/templates/bper/prompts.json). I due cataloghi
+[`prompts.json`](../src/edge-agent/assets/templates/bper/prompts.json). La guida, la Mappa
+e le acquisizioni usano [`workflow.json`](../src/edge-agent/assets/workflow.json) per ruoli,
+collegamenti e campi richiesti. Il progressivo e la revisione del workflow accompagnano la
+cattura nel replay e nell’archivio. I cataloghi descrittivi
 identificano la pagina 9 dalla scheda attiva e dal riquadro **Nota della richiesta**, anche
 quando è chiuso. Il campo `note` registra il motivo per cui la descrizione precedente
 confondeva documenti e note. I campi citati nelle descrizioni delle viste aiutano a
@@ -102,6 +110,10 @@ riconoscerle. I campi e le colonne dell’export si verificano nelle
 1. Nuovo file `<id>.json` con la stessa struttura.
 2. Impostare `sequence`, e aggiornare `next` del processo che lo precede.
 3. Aggiungere la riga alla tabella qui sopra.
+4. Rendere le nuove viste riconoscibili ed estraibili a qualsiasi risoluzione e
+   dimensione di finestra, con le pagine fuori catalogo come negativi. Segui la
+   [procedura di addestramento](../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo)
+   e l'[ADR 0049](../docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md).
 
 Il candidato naturale è il gestionale di istruttoria mutui che compare nelle registrazioni:
 oggi è materiale da respingere, e diventerebbe un processo a sé con le proprie pagine.

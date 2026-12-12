@@ -70,7 +70,12 @@ def call_vlm_with_retry(
     schema: Type[BaseModel],
     max_retries: int = 3,
 ) -> Dict[str, Any]:
-    """Retry wrapper for transient API errors (rate limits, timeouts)."""
+    """Retry wrapper for transient API errors (rate limits, timeouts).
+
+    The model family decides which provider errors are permanent; those, like
+    parse failures, are raised at once. No backoff follows the final attempt.
+    """
+    adapter = adapter_for(model)
     last_err: Optional[Exception] = None
     for i in range(max_retries):
         try:
@@ -89,7 +94,10 @@ def call_vlm_with_retry(
             # only burns the backoff.
             raise
         except Exception as e:
+            if adapter.is_permanent_error(e):
+                raise
             last_err = e
-            sleep_s = min(8.0, (2 ** i) * 0.8) + (0.05 * i)
-            time.sleep(sleep_s)
+            if i < max_retries - 1:
+                sleep_s = min(8.0, (2 ** i) * 0.8) + (0.05 * i)
+                time.sleep(sleep_s)
     raise last_err  # type: ignore[misc]

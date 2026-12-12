@@ -4,7 +4,7 @@ from __future__ import annotations
 llm_router.py
 
 Router di pagina ed estrazione campi basato su:
- - MLPageRouter: wrappa il classificatore a prototipi esistente
+ - MLPageRouter: uses the offline DINOv3 page classifier
  - LLMPageRouter: usa OpenAI Vision per routing + estrazione
 
 Nota: L'LLMPageRouter è implementato in modo resiliente: se manca API key o
@@ -21,11 +21,8 @@ from typing import Any, Dict, Optional
 from PIL import Image
 
 MIN_PAGE_CONFIDENCE = 0.60
-
-try:
-    from openai import OpenAI  # type: ignore
-except Exception:  # noqa: BLE001
-    OpenAI = None  # type: ignore
+REMOTE_DISABLED_REASON = "Modalità remota disabilitata: l'Edge Agent elabora solo offline."
+OpenAI = None  # type: ignore  # Remote router SDK disabled in offline-only mode.
 
 
 @dataclass
@@ -36,34 +33,70 @@ class RouterResult:
     # opzionali: per spiegare mismatch/diagnostica
     reason: Optional[str] = None
     expected: Optional[str] = None
+    margin: Optional[float] = None
+    runner_up: Optional[str] = None
 
 
 class PageRouter:
     def route(self, image: Image.Image) -> RouterResult:
         raise NotImplementedError
 
+    def locate_window(self, image: Image.Image, *, within_os_window: bool = False) -> Optional[Any]:
+        return None
+
+
+def classification_to_router_result(res: Any) -> RouterResult:
+    """Convert a full local Classification verdict into a RouterResult."""
+    return RouterResult(
+        page_type=res.label,
+        confidence=float(res.score or 0.0),
+        fields={},
+        reason=getattr(res, "rejected_by", None),
+        margin=getattr(res, "margin", None),
+        runner_up=getattr(res, "runner_up", None),
+    )
+
 
 class MLPageRouter(PageRouter):
-    """Wrapper del classificatore a prototipi: ne è l'unico proprietario."""
+    """Owns the local classifier used by the capture worker."""
 
-    def __init__(self, templates_dir: Path, classifier: Optional[Any] = None) -> None:
-        # Import lazily per non forzare torch su ambienti senza supporto
-        from page_classifier import (  # type: ignore
-            BPERPagePrototypeClassifier,
-            DEFAULT_CROP_ROI,
-            DEFAULT_SIMILARITY_THRESHOLD,
-        )
+    def __init__(
+        self,
+        templates_dir: Path,
+        classifier: Optional[Any] = None,
+        *,
+        min_reject_margin: Optional[float] = None,
+    ) -> None:
+        from dinov3_router import DINOv3PageClassifier
 
-        self.classifier = classifier or BPERPagePrototypeClassifier(
-            templates_dir=templates_dir,
-            crop_roi=DEFAULT_CROP_ROI,
-            similarity_threshold=DEFAULT_SIMILARITY_THRESHOLD,
-            device="cpu",
+        self.classifier = classifier if classifier is not None else DINOv3PageClassifier(
+            templates_dir, min_reject_margin=max(0.0, float(min_reject_margin or 0.0)),
         )
 
     def route(self, image: Image.Image) -> RouterResult:
+        classify_detailed = getattr(self.classifier, "classify_detailed", None)
+        if callable(classify_detailed):
+            return classification_to_router_result(classify_detailed(image))
         label, score = self.classifier.classify(image)
         return RouterResult(page_type=label, confidence=float(score or 0.0), fields={})
+
+    def route_aligned(self, image: Image.Image, clipped_sides: tuple[str, ...]) -> RouterResult:
+        classify_aligned = getattr(self.classifier, "classify_detailed_aligned", None)
+        if clipped_sides and callable(classify_aligned):
+            return classification_to_router_result(classify_aligned(image, clipped_sides))
+        return self.route(image)
+
+    def locate_window(self, image: Image.Image, *, within_os_window: bool = False) -> Optional[Any]:
+        locate = getattr(self.classifier, "locate_window", None)
+        if not callable(locate):
+            return None
+        return locate(image, within_os_window=within_os_window)
+
+    def verify_window(self, image: Image.Image) -> Optional[Any]:
+        classify = getattr(self.classifier, "classify_detailed", None)
+        if not callable(classify):
+            return None
+        return classify(image)
 
 
 class LLMPageRouter(PageRouter):
@@ -93,14 +126,10 @@ class LLMPageRouter(PageRouter):
         self._load_spec()
         self._load_prompt_templates()
 
+        # Modalità remota disabilitata: nessun client esterno viene mai inizializzato.
         self._client = None
         self._last_debug: Dict[str, Any] = {}
         self._expected_page: Optional[str] = None
-        if OpenAI is not None and self.api_key:
-            try:
-                self._client = OpenAI(api_key=self.api_key, base_url=self.base_url)
-            except Exception:  # noqa: BLE001
-                self._client = None
 
     def _load_spec(self) -> None:
         try:
@@ -198,110 +227,16 @@ class LLMPageRouter(PageRouter):
         return RouterResult(page["name"], score, {}, reason=data.get("reason"), expected=self._expected_page)
 
     def route(self, image: Image.Image) -> RouterResult:
-        # Se manca client (niente API key o import fallito), fallback nullo
-        if self._client is None:
-            self._last_debug = {
-                "error": "LLM client non inizializzato (manca API key o import OpenAI fallito)",
-            }
-            return RouterResult(None, 0.0, {}, reason=self._last_debug["error"], expected=self._expected_page)
-
-        # Prepara immagini per la richiesta:
-        #  - downscale lato lungo a 1280px per ridurre latenza/costi
-        #  - aggiungi anche una ROI (header/tab) per aiutare il routing
-        import base64
-        import io
-
-        def _downscale(img: Image.Image, max_side: int = 1280) -> Image.Image:
-            w, h = img.size
-            scale = min(1.0, float(max_side) / float(max(w, h)))
-            if scale >= 1.0:
-                return img
-            new_size = (int(w * scale), int(h * scale))
-            return img.resize(new_size, Image.Resampling.LANCZOS)
-
-        full_img = _downscale(image)
-        # ROI: fascia alta ~12%-30% dell'altezza
-        try:
-            w, h = image.size
-            y1, y2 = int(0.12 * h), int(0.30 * h)
-            roi = image.crop((0, y1, w, max(y1 + 1, y2)))
-            roi = _downscale(roi)
-        except Exception:
-            roi = None
-
-        def _to_data_url(img: Image.Image) -> str:
-            buf = io.BytesIO()
-            img.save(buf, format="PNG")
-            b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-            return f"data:image/png;base64,{b64}"
-
-        full_url = _to_data_url(full_img)
-        roi_url = _to_data_url(roi) if roi is not None else None
-
-        system_prompt = self._build_system_prompt()
-        user_prompt = self._build_user_prompt()
-
-        # Piccolo retry/backoff per 429/timeout/transienti
-        import time
-        last_exc: Optional[Exception] = None
-        for attempt in range(2):
-            try:
-                content_items = [
-                    {"type": "text", "text": user_prompt},
-                    {"type": "image_url", "image_url": {"url": full_url}},
-                ]
-                if roi_url:
-                    content_items.append({"type": "image_url", "image_url": {"url": roi_url}})
-
-                resp = self._client.chat.completions.create(
-                    model=self.model,
-                    messages=[
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": content_items},
-                    ],
-                    temperature=0.0,
-                    response_format={"type": "json_object"},
-                    timeout=self.timeout,
-                )
-                content = resp.choices[0].message.content if resp and resp.choices else ""
-                data = {}
-                try:
-                    data = json.loads(content or "{}")
-                except Exception:  # noqa: BLE001
-                    # alcuni modelli potrebbero incapsulare il JSON in testo, prova a individuarlo
-                    m = re.search(r"\{[\s\S]*\}", content or "")
-                    if m:
-                        data = json.loads(m.group(0))
-
-                result = self._read_decision(data if isinstance(data, dict) else {})
-                # salva debug
-                self._last_debug = {
-                    "provider": self.provider,
-                    "model": self.model,
-                    "system_prompt": system_prompt,
-                    "user_prompt": user_prompt,
-                    "response_text": content,
-                    "parsed": {
-                        "page_type": result.page_type,
-                        "confidence": result.confidence,
-                        "reason": result.reason,
-                        "expected": self._expected_page,
-                    },
-                }
-                return result
-            except Exception as e:  # noqa: BLE001
-                last_exc = e
-                # backoff semplice
-                time.sleep(0.5 * (attempt + 1))
-        # fallito dopo i tentativi
-        self._last_debug = {
-            "provider": self.provider,
-            "model": self.model,
-            "system_prompt": system_prompt,
-            "user_prompt": user_prompt,
-            "error": str(last_exc) if last_exc else "unknown error",
-        }
-        return RouterResult(None, 0.0, {}, reason=str(last_exc) if last_exc else None, expected=self._expected_page)
+        """Modalità remota disabilitata: non effettua mai chiamate di rete."""
+        _ = image
+        self._last_debug = {"error": REMOTE_DISABLED_REASON}
+        return RouterResult(
+            None,
+            0.0,
+            {},
+            reason=REMOTE_DISABLED_REASON,
+            expected=self._expected_page,
+        )
 
     def get_last_debug(self) -> Dict[str, Any]:
         """Ritorna i dettagli dell'ultimo scambio (prompt/risposta/parsed)."""

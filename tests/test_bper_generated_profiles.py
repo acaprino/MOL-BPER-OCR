@@ -1,4 +1,4 @@
-"""The LLM-authored practice set: 40 fictitious profiles that widen what the seed generator produces.
+"""The LLM-authored practice set: 32 fictitious profiles that widen what the seed generator produces.
 
 bper-emulator/profiles/generated-set-01.json joins the catalogue with --profiles. Its values are written in the
 seed's vocabulary and display formats (bper_synthetic_db), so every check here compares it with the seed's own
@@ -17,35 +17,44 @@ from bper_profiles import PAGES, load_profiles
 from bper_simulator_catalog import ensure_database, read_catalog
 from bper_simulator_truth import LIST_FONT, REQUEST_NOTE_LINES
 from bper_synthetic_db import (
-    BANK, BRANCHES, CONS_KEY, CONS_PRODUCT, EMPTY_MONTH, FUND_KEY, FUND_NAME, FUND_NDG, MONTHS, MORTGAGE_KEY,
+    BANK, BRANCHES, CONS_KEY, CONS_PRODUCT, EMPTY_MONTH, FUND_KEY, FUND_NAME, FUND_NDG, GUARANTOR, JOINT, MONTHS,
+    MORTGAGE_KEY, PERSONAL_GUARANTEE,
     OFFICE_CODE, OPERATORS, SCENARIOS, SCHEDA_TODAY, STAGES, _money, product_for, synthetic_practices,
+    validation_age,
 )
+from test_bper_typologies import NOTE_MODEL
 
 REPO = Path(__file__).resolve().parents[1]
 ARCHIVE = REPO / "data" / "dataset"
 PROFILES = REPO / "bper-emulator" / "profiles" / "generated-set-01.json"
+# The 8 invented personal loans ("BPI Privati", BPS) left the set on 28/11/2026: no such practice type exists.
+REMOVED = {2, 9, 13, 20, 23, 26, 29, 36}
+KEYS = [f"gen-{n:03}" for n in range(1, 41) if n not in REMOVED]
 
-FUND_ROLE = "Nuovo Garante/nuovo Datore Di Pegno"
-ROLES = ("Richiedente", "Cointestatario", "Garante", FUND_ROLE)
+# Roles as Elenco Soggetti writes them (seed 11): any guarantor, the fund included, and the joint heading.
+FUND_ROLE = GUARANTOR
+ROLES = ("Richiedente", JOINT, GUARANTOR)
 SPESE = ("P. SPESE", "315014 - PRESTITO PER SPESE TECNICHE", None)
+# A second credit line of the set's own: the seed's energy loan, which no longer exists as a practice of its own.
+ENERGIA = ("P. ENERGIA", "310808 - PRESTITO EFFICIENTAMENTO ABITAZIONE", None)
 CREDIT_PRODUCTS = {s.product: (s.product, s.tooltip, CONS_KEY if s.product == CONS_PRODUCT else None)
-                   for s in SCENARIOS} | {SPESE[0]: SPESE}
+                   for s in SCENARIOS} | {SPESE[0]: SPESE, ENERGIA[0]: ENERGIA}
 # description: (tooltip, tooltipField, share of the first credit line in percent)
 GUARANTEES = {
     "CONSAP DR BIS": ("457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS", FUND_KEY, 80),
     "IPOTECA I GR.": ("55-IPOTECA DI PRIMO GRADO", MORTGAGE_KEY, 150),
-    "GAR. PERS.": ("901-FIDEIUSSIONE PERSONALE SPECIFICA", None, 20),
+    PERSONAL_GUARANTEE[0]: (PERSONAL_GUARANTEE[1], None, 20),
 }
 # The request note names the applicant's employment once, in this sentence, with one of these phrases (masculine or
 # feminine); EMPLOYMENTS names each kind.
 APPLICANT = re.compile(r"Richiedente di (\d{2}) anni, (pensionat[oa]|lavorat(?:ore|rice) autonom[oa]"
                        r"|dipendente a tempo indeterminato|dipendente a tempo determinato|senza datore di lavoro)\b")
 EMPLOYMENTS = {"pensionata": "pensionato", "lavoratrice autonoma": "lavoratore autonomo"}
-HEADER = re.compile(r"- Numero proposta DESK: (\d{7})\n- Valore immobile presunto: ([\d.]+,\d\d)\n"
-                    r"- Dettaglio importi mutuo:\n {7}IMPORTO RICHIESTO : ([\d.]+,\d\d) €\n")
+# The BStore template of the request note: only a practice with a B evidence opens with it (test_bper_typologies).
+HEADER = NOTE_MODEL
 SELF_EMPLOYED = ("LIBERO PROFESSIONISTA", "ARTIGIANO", "COMMERCIANTE", "AGENTE DI COMMERCIO")
 WITHOUT_EMPLOYER = ("BENESTANTE", "CASALINGA", "STUDENTE")
-STAMP = re.compile(r"(\d\d/\d\d/\d{4}) (\d\d):(\d\d) \((\d+) giorni fa\)")
+STAMP = re.compile(r"(\d\d/\d\d/\d{4}) (\d\d):(\d\d) \((.+ fa)\)")
 
 
 @pytest.fixture(scope="module")
@@ -78,7 +87,7 @@ def _ndg(value: str) -> str:
 
 
 def _narrative(profile: dict) -> str:
-    """The request note after its four header lines."""
+    """The request note after its template lines, if it has them."""
     return HEADER.sub("", profile["notes"], count=1)
 
 
@@ -102,14 +111,14 @@ def _list_width(name: str) -> float:
 # Identifiers that must not repeat in the file nor reuse one of the seed: what each one reads and its format.
 IDENTIFIERS: dict[str, tuple[Callable[[list[dict]], list[str]], str]] = {
     "practice number": (lambda ps: [p["number"] for p in ps], r"\d{8}"),
-    "proposal number": (lambda ps: [HEADER.match(p["notes"])[1] for p in ps], r"\d{7}"),
+    "proposal number": (lambda ps: [m[1] for p in ps if (m := HEADER.match(p["notes"]))], r"\d{7}"),
     "scheda id": (lambda ps: [p["scheda"]["schedaId"] for p in ps if p["scheda"]], r"\d{11}"),
     "account": (lambda ps: [f["account"] for p in ps for f in p["fidi"]], r"034 9\d{3} 001[78] \d{8}"),
 }
 
 
-def test_the_file_holds_forty_practices_keyed_gen_001_to_gen_040(profiles: list[dict]) -> None:
-    assert [p["key"] for p in profiles] == [f"gen-{n:03}" for n in range(1, 41)]
+def test_the_file_holds_the_mortgages_keyed_gen_001_to_gen_040(profiles: list[dict]) -> None:
+    assert [p["key"] for p in profiles] == KEYS
 
 
 def test_every_practice_is_synthetic(profiles: list[dict]) -> None:
@@ -215,18 +224,9 @@ def test_the_logged_in_user_is_the_seed_one(profiles: list[dict]) -> None:
         ("5387", OPERATORS[0][0], OPERATORS[0][1], OFFICE_CODE)}
 
 
-def test_personal_loans_go_to_retail_offices(profiles: list[dict]) -> None:
-    assert [p["key"] for p in profiles if p["type"] == "BPI Privati" and "PRIVATI" not in p["assigneeName"]] == []
-
-
 def test_the_scenario_is_a_seed_scenario_naming_the_first_credit_line(profiles: list[dict]) -> None:
     scenarios = {s.label: s.product for s in SCENARIOS}
     assert [p["key"] for p in profiles if scenarios.get(p["scenario"]) != p["fidi"][0]["description"]] == []
-
-
-def test_the_personal_loan_type_goes_with_the_energy_product(profiles: list[dict]) -> None:
-    assert [p["key"] for p in profiles
-            if (p["type"] == "BPI Privati") != (p["fidi"][0]["description"] == "P. ENERGIA")] == []
 
 
 def test_credit_lines_use_the_seed_products_with_their_tooltips(profiles: list[dict]) -> None:
@@ -266,14 +266,10 @@ def test_a_mortgage_has_one_first_degree_mortgage(profiles: list[dict]) -> None:
             and sum(g["description"] == "IPOTECA I GR." for g in p["guarantees"]) != 1] == []
 
 
-def test_a_personal_loan_has_no_guarantee(profiles: list[dict]) -> None:
-    assert [p["key"] for p in profiles if p["type"] == "BPI Privati" and p["guarantees"]] == []
-
-
 def test_each_guarantor_gives_one_personal_guarantee_in_its_name(profiles: list[dict]) -> None:
     wrong = [p["key"] for p in profiles
-             if sorted(f"{s['ndg']} {s['name']}" for s in p["subjects"] if s["role"] == "Garante")
-             != sorted(g["ndgName"] for g in p["guarantees"] if g["description"] == "GAR. PERS.")]
+             if sorted(f"{s['ndg']} {s['name']}" for s in p["subjects"] if s["role"] == GUARANTOR and s["ndg"] != FUND_NDG)
+             != sorted(g["ndgName"] for g in p["guarantees"] if g["description"] == PERSONAL_GUARANTEE[0])]
     assert wrong == []
 
 
@@ -372,15 +368,15 @@ def test_the_scheda_belongs_to_the_applicant(profiles: list[dict]) -> None:
 def test_the_set_joins_the_catalogue_beside_the_seed(tmp_path: Path) -> None:
     ensure_database(tmp_path / "seed.sqlite3")
     catalog = read_catalog(tmp_path / "seed.sqlite3", False, profiles=[PROFILES])
-    assert [p["key"] for p in catalog["practices"]][-40:] == [f"gen-{n:03}" for n in range(1, 41)]
+    assert [p["key"] for p in catalog["practices"]][-len(KEYS):] == KEYS
 
 
 # ============================================================
 # The request note
 # ============================================================
 def test_the_note_header_quotes_the_total_of_the_credit_lines(profiles: list[dict]) -> None:
-    assert [p["key"] for p in profiles if not HEADER.match(p["notes"])
-            or HEADER.match(p["notes"])[3] != _money(_cents(p["creditTotal"]), decimals=True)] == []
+    assert [p["key"] for p in profiles if p["evidence"] and (not HEADER.match(p["notes"])
+            or HEADER.match(p["notes"])[3] != _money(_cents(p["creditTotal"]), decimals=True))] == []
 
 
 def test_the_note_has_one_to_four_paragraphs(profiles: list[dict]) -> None:
@@ -416,8 +412,9 @@ def test_the_property_value_covers_the_mortgage(profiles: list[dict]) -> None:
     def ratio(p: dict) -> float:
         return _cents(p["creditTotal"]) / _cents(HEADER.match(p["notes"])[2])
 
-    limit = {CONS_PRODUCT: 0.90, "P. ENERGIA": 0.40}
-    assert [p["key"] for p in profiles if ratio(p) > limit.get(p["fidi"][0]["description"], 0.80)] == []
+    limit = {CONS_PRODUCT: 0.90}
+    assert [p["key"] for p in profiles
+            if HEADER.match(p["notes"]) and ratio(p) > limit.get(p["fidi"][0]["description"], 0.80)] == []
 
 
 def test_the_request_note_is_clearly_inside_or_beyond_the_window_of_screen_9(profiles: list[dict]) -> None:
@@ -446,12 +443,14 @@ def test_the_scheda_fields_agree_with_the_applicant_employment(profiles: list[di
     for p, s in _schede(profiles):
         f, d = s["fields"], s["details"]
         boxless = f["datore_di_lavoro_anagrafica"] == d["employerNdg"] == "" and not d["employerRegistered"] \
-            and f["tipo_contratto"] == "" and d["employerFrom"] == d["employerTo"] == EMPTY_MONTH
+            and d["employerFrom"] == d["employerTo"] == EMPTY_MONTH
         employed = f["datore_di_lavoro_anagrafica"] != "" and d["employerNdg"] != "" and d["employerFrom"] != EMPTY_MONTH
         ok = {
-            "pensionato": boxless and f["professione_principale"] == "PENSIONATO" and f["numero_mensilita"] == "13",
-            "lavoratore autonomo": boxless and f["professione_principale"] in SELF_EMPLOYED and f["numero_mensilita"] == "12",
-            "senza datore di lavoro": boxless and f["professione_principale"] in WITHOUT_EMPLOYER,
+            "pensionato": boxless and f["tipo_contratto"] == "" and f["professione_principale"] == "PENSIONATO"
+                          and f["numero_mensilita"] == "13",
+            "lavoratore autonomo": boxless and f["tipo_contratto"] == "LAVORATORE AUTONOMO"
+                                   and f["professione_principale"] in SELF_EMPLOYED and f["numero_mensilita"] == "1",
+            "senza datore di lavoro": boxless and f["tipo_contratto"] == "" and f["professione_principale"] in WITHOUT_EMPLOYER,
             "dipendente a tempo indeterminato": employed and f["tipo_contratto"] == "TEMPO INDETERMINATO"
                                                 and d["employerTo"] == EMPTY_MONTH,
             "dipendente a tempo determinato": employed and f["tipo_contratto"] == "TEMPO DETERMINATO"
@@ -462,8 +461,11 @@ def test_the_scheda_fields_agree_with_the_applicant_employment(profiles: list[di
     assert wrong == []
 
 
-def test_scheda_payments_are_twelve_to_fourteen(profiles: list[dict]) -> None:
-    assert [p["key"] for p, s in _schede(profiles) if s["fields"]["numero_mensilita"] not in ("12", "13", "14")] == []
+def test_scheda_payments_are_one_for_the_self_employed_else_twelve_to_fourteen(profiles: list[dict]) -> None:
+    def allowed(p: dict) -> tuple[str, ...]:
+        return ("1",) if _employment(p)[1] == "lavoratore autonomo" else ("12", "13", "14")
+
+    assert [p["key"] for p, s in _schede(profiles) if s["fields"]["numero_mensilita"] not in allowed(p)] == []
 
 
 def test_scheda_net_pay_is_a_plausible_amount_in_the_seed_format(profiles: list[dict]) -> None:
@@ -488,7 +490,7 @@ def test_household_income_is_there_exactly_when_someone_earns_it(profiles: list[
 
 
 def test_a_co_holder_lives_in_the_applicants_household(profiles: list[dict]) -> None:
-    assert [p["key"] for p, s in _schede(profiles) if any(x["role"] == "Cointestatario" for x in p["subjects"])
+    assert [p["key"] for p, s in _schede(profiles) if any(x["role"] == JOINT for x in p["subjects"])
             and int(s["fields"]["nr_altri_componenti_nucleo"]) < 1] == []
 
 
@@ -537,7 +539,8 @@ def test_the_validation_stamp_counts_the_days_to_the_viewing_day(profiles: list[
     def stamp(s: dict) -> re.Match:
         return STAMP.fullmatch(s["fields"]["ultima_validazione_scheda"])
 
-    assert [p["key"] for p, s in _schede(profiles) if int(stamp(s)[4]) != (SCHEDA_TODAY - _day(stamp(s)[1])).days] == []
+    assert [p["key"] for p, s in _schede(profiles)
+            if stamp(s)[4] != validation_age((SCHEDA_TODAY - _day(stamp(s)[1])).days)] == []
 
 
 def test_the_last_change_is_the_last_validation(profiles: list[dict]) -> None:
@@ -606,8 +609,8 @@ def test_the_scheda_note_quotes_the_main_credit_line_duration(profiles: list[dic
 # Coverage: what the set adds to the seed
 # ============================================================
 @pytest.mark.parametrize(("employment", "minimum"), [
-    ("pensionato", 10), ("lavoratore autonomo", 8), ("dipendente a tempo indeterminato", 10),
-    ("dipendente a tempo determinato", 4), ("senza datore di lavoro", 4),
+    ("pensionato", 7), ("lavoratore autonomo", 7), ("dipendente a tempo indeterminato", 10),
+    ("dipendente a tempo determinato", 4), ("senza datore di lavoro", 3),
 ])
 def test_the_set_covers_each_kind_of_applicant(profiles: list[dict], employment: str, minimum: int) -> None:
     assert sum(_employment(p)[1] == employment for p in profiles) >= minimum
@@ -618,11 +621,11 @@ def test_the_applicants_without_employer_all_show_their_scheda(profiles: list[di
 
 
 def test_at_least_six_practices_are_joint(profiles: list[dict]) -> None:
-    assert sum(any(s["role"] == "Cointestatario" for s in p["subjects"]) for p in profiles) >= 6
+    assert sum(any(s["role"] == JOINT for s in p["subjects"]) for p in profiles) >= 6
 
 
 def test_some_practices_have_a_personal_guarantor(profiles: list[dict]) -> None:
-    assert sum(any(s["role"] == "Garante" for s in p["subjects"]) for p in profiles) >= 4
+    assert sum(any(s["role"] == GUARANTOR and s["ndg"] != FUND_NDG for s in p["subjects"]) for p in profiles) >= 4
 
 
 def test_some_practice_fills_all_four_subject_rows(profiles: list[dict]) -> None:
@@ -631,10 +634,6 @@ def test_some_practice_fills_all_four_subject_rows(profiles: list[dict]) -> None
 
 def test_at_least_eight_practices_have_two_credit_lines(profiles: list[dict]) -> None:
     assert sum(len(p["fidi"]) == 2 for p in profiles) >= 8
-
-
-def test_at_least_eight_practices_have_no_guarantee(profiles: list[dict]) -> None:
-    assert sum(not p["guarantees"] for p in profiles) >= 8
 
 
 def test_at_least_eight_practices_have_two_guarantees(profiles: list[dict]) -> None:
@@ -665,9 +664,9 @@ def test_at_least_six_applicant_names_are_long(profiles: list[dict]) -> None:
     assert sum(len(p["name"]) > 30 for p in profiles) >= 6
 
 
-def test_at_least_three_applicant_names_are_short(profiles: list[dict]) -> None:
-    assert sum(len(p["name"]) <= 10 for p in profiles) >= 3
+def test_at_least_one_applicant_name_is_short(profiles: list[dict]) -> None:
+    assert sum(len(p["name"]) <= 10 for p in profiles) >= 1
 
 
-def test_six_practices_have_no_scheda(profiles: list[dict]) -> None:
-    assert sum(p["scheda"] is None for p in profiles) == 6
+def test_five_practices_have_no_scheda(profiles: list[dict]) -> None:
+    assert sum(p["scheda"] is None for p in profiles) == 5

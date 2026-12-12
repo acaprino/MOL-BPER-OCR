@@ -1,6 +1,6 @@
 # Panoramica del progetto
 
-MutuiOnline BPER estrae i dati che un operatore legge nelle schermate di Nuova PEF e della Scheda Privati. Il risultato finale nell’edge-agent è una riga Excel per NDG normalizzato nella sessione. Per una singola pratica si possono acquisire più volte la stessa pagina o lo stesso campo.
+MutuiOnline BPER estrae i dati che un operatore legge nelle schermate di Nuova PEF e della Scheda Privati. Il risultato finale nell’edge-agent è un Excel versionato per pratica PEF, con una riga che unisce tutte le sessioni che l’hanno letta, scritto solo quando la pratica è completa. Le righe senza numero PEF restano raggruppate per NDG normalizzato nella sessione. Per una singola pratica si possono acquisire più volte la stessa pagina o lo stesso campo.
 
 ## Tre modi di lavorare
 
@@ -8,9 +8,9 @@ MutuiOnline BPER estrae i dati che un operatore legge nelle schermate di Nuova P
 |---|---|---|
 | CLI | Immagini in una cartella, con valori attesi | Risultati per schermata, accuratezza per campo e costo stimato delle chiamate |
 | Desktop Tkinter | File selezionati dall’utente | Estrazione a video, esportazione e valutazione facoltativa |
-| Edge-agent PyQt6 | Fotogrammi dal monitor | Riconoscimento della vista, guida per pratica, correzioni con salvataggio automatico e ripresa della sessione, Excel |
+| Edge-agent PyQt6 | Fotogrammi dal monitor | Riconoscimento della vista, guida per pratica, correzioni con salvataggio automatico e ripresa della sessione, operatore che firma acquisizioni e versioni, Excel versionato per pratica completa |
 
-Il vocabolario comprende **45 campi**, distribuiti su **cinque pagine sorgenti** e **quattro gruppi Excel**. Le **nove viste** del router distinguono anche scorrimenti e tooltip di una stessa pagina PEF. La Scheda Privati è un’applicazione separata. [Flusso funzionale e campi per vista](flusso-data-entry.md)
+Il vocabolario comprende **45 campi**, distribuiti su **cinque pagine sorgenti** e **quattro gruppi Excel**. Le **nove viste** del router distinguono anche scorrimenti e tooltip di una stessa pagina PEF. La Scheda Privati è un’applicazione separata. [Flusso funzionale e campi per vista](guida-pef.md)
 
 ## Motori e misure
 

@@ -406,3 +406,44 @@ def test_the_trainer_imports_without_pillow() -> None:
     result = subprocess.run([sys.executable, "-c", code], cwd=Path(__file__).resolve().parents[1] / "src",
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr[-400:]
+
+
+def test_train_model_supports_val_synth_and_real_weight(tmp_path: Path) -> None:
+    base, base_examples = _tiny_base(tmp_path)
+    examples = [
+        {**base_examples[0], "source": "real"},
+        {**example(["c", "d"]), "id": "synth_train", "practice": "sim-1", "split": "train", "source": "synthetic"},
+        {**base_examples[1], "source": "real"},
+        {**example(["a", "c"]), "id": "synth_val", "practice": "sim-2", "split": "val_synth", "source": "synthetic"},
+    ]
+    out = tmp_path / "trained"
+    result = train_model(
+        examples, ["O", "ndg"], out, {}, base_path=str(base),
+        epochs=1, variants=1, synth_variants=0, real_weight=3, device="cpu",
+    )
+    # real train: 1 example * real_weight(3) * (1 + variants(1)) = 6; synth train: 1 * (1 + 0) = 1 -> 7 total
+    assert result["manifest"]["train_sequences_including_augmentation"] == 7
+    assert result["metrics"]["validation"] is not None
+    assert result["metrics"]["validation_synth"] is not None
+    assert "val_synth_field_accuracy" in result["train_log"][0]
+    assert "joint_field_accuracy" in result["train_log"][0]
+    assert (out / "val_synth_predictions.json").is_file()
+
+
+def test_train_model_refuses_invalid_real_weight_or_synth_variants(tmp_path: Path) -> None:
+    base, examples = _tiny_base(tmp_path)
+    with pytest.raises(ValueError, match="bounded experiment"):
+        train_model(examples, ["O", "ndg"], tmp_path / "t1", {}, base_path=str(base),
+                    epochs=1, variants=0, real_weight=0, device="cpu")
+    with pytest.raises(ValueError, match="bounded experiment"):
+        train_model(examples, ["O", "ndg"], tmp_path / "t2", {}, base_path=str(base),
+                    epochs=1, variants=0, synth_variants=4, device="cpu")
+
+
+def test_train_model_refuses_real_weight_above_one_without_synthetic_examples(tmp_path: Path) -> None:
+    base, examples = _tiny_base(tmp_path)
+    with pytest.raises(ValueError, match="real_weight"):
+        train_model(examples, ["O", "ndg"], tmp_path / "t_real_only", {}, base_path=str(base),
+                    epochs=1, variants=0, real_weight=4, device="cpu")
+
+

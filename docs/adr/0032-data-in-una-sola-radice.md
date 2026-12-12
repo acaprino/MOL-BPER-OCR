@@ -1,7 +1,7 @@
-# 0032 — `data/` contiene un solo archivio pulito, `data/dataset`
+# 0032 — Conservare schermate e verità della CLI in `data/dataset`
 
-- Data: 2026-11-22
-- Stato: Accettato. Supera in parte l'ADR 0029: l'archivio delle pratiche e la verità della CLI passano da `data/pratiche` e `pratiche.xlsx` a `data/dataset`.
+- **Stato:** Accettato
+- **Data della decisione:** 2026-11-22
 
 ## Contesto
 
@@ -15,13 +15,13 @@ ex novo, senza lasciare accanto quello vecchio.
 
 ## Decisione
 
-- `data/` contiene solo `dataset/` e il suo `README.md`:
+- L'archivio strutturato risiede in `data/dataset/`. Le fonti documentali ricevute sono conservate a parte in `data/fonti/`. L'archivio comprende
   - `pratiche/<id>/<pagina>-<NN>.png`: le 240 schermate in perimetro delle 33 pratiche, con nomi uniformi
     (`elenco`, `soggetti`, `gestione-fidi`, `note`, `scheda-privati`; base per prima, due cifre).
     Le 22 schermate off-topic non entrano.
   - `schermate.csv`, `valori.csv`, `pratiche.csv`: schermata (pagina, numero, variante, impronta,
     dimensioni), verità (2.051 valori con campo, chiave canonica ed esito) e ruolo di ogni pratica.
-- Non ci sono lotti, gruppi, versioni, OCR, run né modelli: si rigenerano dall'archivio.
+- I risultati CLI e i ritagli di debug vanno in `OUTPUT_DIR`, per default `outputs/<nome cartella input>`. Il corpus dedicato ai modelli segue l'ADR 0044.
 - Il ruolo di ogni pratica (addestramento 18, controllo 2, test 13, ADR 0027) è conservato; lotto e
   gruppo no.
 - `tools/build_dataset_archive.py` ha prodotto l'archivio dalla v3.5 e dal vecchio archivio delle
@@ -34,16 +34,9 @@ ex novo, senza lasciare accanto quello vecchio.
 - `dati.csv` e `fotogrammi.json` della pratica di riferimento (`screen 1..9`), che il simulatore e i
   test del catalogo di pagine leggono, stanno in `tools/reference/`.
 
-## `src/training`
+## Provenienza dei bundle storici
 
-Il pacchetto costruisce ora il dataset dall'archivio: `read_archive()` legge e controlla le tre
-tabelle, `ocr_screens()` dice quali schermate leggere, `build_dataset()` allinea i valori alle
-parole e sigilla il bundle. Il ruolo di una pratica è il suo split (`addestramento` è `train`,
-`controllo` è `val`, `test` è `test`) e le pratiche di test si leggono solo con `include_test`.
-Sono usciti i moduli che costruivano da workbook, lotti e assegnazione ai gruppi (`g8_assignment`,
-`practice_sheets`, `truth_export`, `modal_lot`, `modal_bundle`), le versioni `ground-truth-v3.x`
-e la validazione estesa (`also_train`, lo split `val_ext`); `validate_reviewed_dataset()` accetta
-il dataset dell'archivio e ne controlla manifest, conteggi e impronta del contenuto.
+Le tre tabelle collegano ogni schermata alla pratica e ai valori revisionati. Consentono di ricostruire la provenienza delle misure archiviate. Per i dataset dei nuovi modelli vale l’ADR 0044.
 
 ## Conseguenze e verifica
 

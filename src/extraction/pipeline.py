@@ -1,5 +1,6 @@
 """Multi-pass extraction pipeline: anchor -> main -> conditional retry."""
 import re
+import time
 from typing import Dict, Any, List, Tuple, Set
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from PIL import Image, ImageEnhance
@@ -105,6 +106,8 @@ class ExtractionPipeline:
         fields = out.get("fields", {})
         ndg = safe_field(fields, "ndg")
         den = safe_field(fields, "denominazione")
+        practice = safe_field(fields, "numero_pratica")
+        number = str(practice["value"] or "").strip()
 
         # Gate: zero-out low-confidence anchors on the returned copies.
         # (Must mutate ndg/den directly — they are the values returned below.)
@@ -116,6 +119,9 @@ class ExtractionPipeline:
         return {
             "ndg": ndg,
             "denominazione": den,
+            "_practice_number": (number if practice["confidence"] >= ANCHOR_CONF_MIN
+                                 and number.isascii() and number.isdigit() else None),
+            "_practice_number_source": practice.get("section"),
             "_meta": out["_meta"],
         }
 
@@ -134,6 +140,7 @@ class ExtractionPipeline:
         serves the reference files on disk, opts in; even then the aspect guard
         still has to agree (ADR 0009).
         """
+        started = time.monotonic()
         # Bound oversized raw frames (edge-agent path skips normalize_image);
         # no-op for the already-normalized CLI path.
         img = clamp_long_side(img, MAX_IMAGE_LONG_SIDE)
@@ -156,9 +163,11 @@ class ExtractionPipeline:
                     "fidi": [],
                     "garanzie": [],
                     "_status": "ANCHOR_UNCERTAIN",
+                    "_practice_number": anchors.get("_practice_number"),
+                    "_practice_number_source": anchors.get("_practice_number_source"),
                     "_content_crop": "calibrated" if calibrated else "full-frame",
                     "_attempts": [anchors["_meta"]],
-                    "_meta_agg": self._aggregate_meta([anchors["_meta"]]),
+                    "_meta_agg": self._aggregate_meta([anchors["_meta"]], started),
                     "_field_sources": {},
                 }
 
@@ -180,6 +189,8 @@ class ExtractionPipeline:
         field_sources: Dict[str, str] = {k: "CONTENT_MAIN" for k in FIELD_KEYS}
         table_sources: Dict[str, str] = {k: "CONTENT_MAIN" for k in ("soggetti", "fidi", "garanzie")}
         result = main_out
+        result["_practice_number"] = anchors.get("_practice_number")
+        result["_practice_number_source"] = anchors.get("_practice_number_source")
 
         # 3) Merge anchors & post-process
         self._merge_anchors(result, anchors, field_sources)
@@ -194,7 +205,7 @@ class ExtractionPipeline:
 
         # 6) Aggregate meta
         result["_attempts"] = attempts_meta
-        result["_meta_agg"] = self._aggregate_meta(attempts_meta)
+        result["_meta_agg"] = self._aggregate_meta(attempts_meta, started)
         result["_field_sources"] = field_sources
         result["_content_crop"] = "calibrated" if calibrated else "full-frame"
 
@@ -404,7 +415,10 @@ class ExtractionPipeline:
             if is_nullish(curr_tipo.get("value")):
                 safe_set_field(flds, "tipo", value="BMB", confidence=t_tipo_bmb.get("confidence"))
 
-    def _aggregate_meta(self, attempts_meta: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def _aggregate_meta(self, attempts_meta: List[Dict[str, Any]], started: float) -> Dict[str, Any]:
+        """Totals of the screen's calls. latency_ms is the screen's wall clock since
+        `started` (time.monotonic()): the retry areas run in parallel, so the sum of
+        the calls, kept as call_latency_sum_ms, overstates it."""
         return {
             "model_main": self._main_model_name,
             "model_anchor": self._anchor_model_name,
@@ -413,7 +427,8 @@ class ExtractionPipeline:
             "completion_tokens": sum(int(m.get("completion_tokens", 0) or 0) for m in attempts_meta),
             "total_tokens": sum(int(m.get("total_tokens", 0) or 0) for m in attempts_meta),
             "estimated_cost_usd": round(sum(float(m.get("estimated_cost_usd", 0.0) or 0.0) for m in attempts_meta), 6),
-            "latency_ms": sum(int(m.get("latency_ms", 0) or 0) for m in attempts_meta),
+            "latency_ms": int((time.monotonic() - started) * 1000),
+            "call_latency_sum_ms": sum(int(m.get("latency_ms", 0) or 0) for m in attempts_meta),
         }
 
 

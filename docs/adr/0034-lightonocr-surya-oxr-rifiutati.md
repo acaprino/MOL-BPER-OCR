@@ -1,7 +1,7 @@
 # 0034 — Rifiutati LightOnOCR-3, Surya e OXR-1.0 per leggere e dividere le schermate
 
-- Data: 2026-11-22
-- Stato: Rifiutato
+- **Stato:** Rifiutato
+- **Data della decisione:** 2026-11-22
 
 ## Contesto
 
@@ -42,7 +42,7 @@ surya-ocr-2.5).
 
 ## Decisione
 
-Nessuno dei quattro entra. Lo stack resta RapidOCR (Stadio A) e LiLT. Per la dipendenza dall'inquadratura
+Nessuno dei quattro entra. Al momento della prova il riferimento era RapidOCR (Stadio A) con LiLT. Il lettore ora distribuito è descritto nell’ADR 0041. Per la dipendenza dall'inquadratura
 restano `frame_normalize` (ADR 0001) e le variazioni di inquadratura dell'addestramento (`_reframe()`).
 
 - LightOnOCR: troppo lento su CPU per leggere le schermate qui, senza ONNX né tempi pubblicati.
@@ -65,8 +65,7 @@ chiarita. Ogni nuova prova usa pratiche di addestramento o di controllo.
 
 ## Come è stata fatta la prova, e una violazione
 
-La prova ha letto una pratica di test, `51027430`, contro l'ADR 0027 (le pratiche di test restano
-sigillate: non si leggono con l'OCR né si aprono): LightOnOCR su `gestione-fidi-01`, OXR su tutte e nove le
+La prova ha letto una pratica di test, `51027430`, contro la regola allora vigente dell'ADR 0027, modificata il 24 novembre: LightOnOCR su `gestione-fidi-01`, OXR su tutte e nove le
 schermate, caricate su Modal, e due immagini di risultato aperte. Nessun parametro di modello è stato
 scelto su quella lettura, ma il suo esito ha pesato su questa decisione: chi legge la misura finale su
 `51027430` deve saperlo. I file temporanei e la cache dei pesi sono stati cancellati; il caricamento su

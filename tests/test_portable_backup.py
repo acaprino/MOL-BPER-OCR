@@ -83,3 +83,68 @@ def test_release_zip_ships_the_empty_backup_folder_and_excludes_its_contents(tmp
         assert archive.read("EdgeAgent/EdgeAgent.exe") == b"fixture"
         assert all(name == "EdgeAgent/backup/" or not name.startswith("EdgeAgent/backup/")
                    for name in archive.namelist())
+
+
+def test_build_keeps_the_existing_portable_when_it_contains_a_backup(tmp_path: Path) -> None:
+    tool = Path(__file__).resolve().parents[1] / "tools" / "package_portable.py"
+    dist = tmp_path / "dist"
+    previous = dist / "EdgeAgent"
+    backup = previous / "backup" / "sessions-backup.sqlite3"
+    backup.parent.mkdir(parents=True)
+    backup.write_bytes(b"recoverable session")
+    (previous / "EdgeAgent.exe").write_bytes(b"previous build")
+
+    result = subprocess.run([sys.executable, str(tool), "--build-root", str(dist)],
+                            capture_output=True, text=True, check=True)
+    build_root = Path(result.stdout.strip())
+    assert build_root.parent == dist
+    new_app = build_root / "EdgeAgent"
+    new_app.mkdir()
+    (new_app / "EdgeAgent.exe").write_bytes(b"new build")
+    package = dist / "release.zip"
+    subprocess.run([sys.executable, str(tool), str(new_app), str(package)], check=True)
+
+    assert backup.read_bytes() == b"recoverable session"
+    assert (previous / "EdgeAgent.exe").read_bytes() == b"previous build"
+    with ZipFile(package) as archive:
+        assert archive.read("EdgeAgent/EdgeAgent.exe") == b"new build"
+        assert archive.getinfo("EdgeAgent/backup/").is_dir()
+        assert "EdgeAgent/backup/sessions-backup.sqlite3" not in archive.namelist()
+
+
+def test_clean_portable_keeps_the_standard_build_root(tmp_path: Path) -> None:
+    from tools.package_portable import portable_build_root
+
+    dist = tmp_path / "dist"
+    (dist / "EdgeAgent" / "backup").mkdir(parents=True)
+
+    assert portable_build_root(dist) == dist
+
+
+def test_release_zip_stores_trained_model_weights_uncompressed_and_deflates_config(tmp_path: Path) -> None:
+    from zipfile import ZIP_DEFLATED, ZIP_STORED
+
+    tool = Path(__file__).resolve().parents[1] / "tools" / "package_portable.py"
+    dist = tmp_path / "EdgeAgent"
+    (dist / "models" / "lilt").mkdir(parents=True)
+    (dist / "models" / "ocria-nano-rec").mkdir(parents=True)
+    (dist / "models" / "det").mkdir(parents=True)
+    (dist / "torch-cache" / "hub" / "checkpoints").mkdir(parents=True)
+
+    (dist / "models" / "lilt" / "model.safetensors").write_bytes(b"\x01" * 2048)
+    (dist / "models" / "lilt" / "config.json").write_text('{"model_type": "lilt"}', encoding="utf-8")
+    (dist / "models" / "ocria-nano-rec" / "rec_latin.onnx").write_bytes(b"onnx-rec")
+    (dist / "models" / "det" / "PP-OCRv6_det_small.onnx").write_bytes(b"onnx-det")
+    (dist / "torch-cache" / "hub" / "checkpoints" / "dinov2.pth").write_bytes(b"pth-weights")
+    (dist / "config.ini").write_text("[agent]\nrouter = ml\n", encoding="utf-8")
+
+    package = tmp_path / "EdgeAgent_OFFLINE.zip"
+    subprocess.run([sys.executable, str(tool), str(dist), str(package)], check=True)
+    with ZipFile(package) as archive:
+        assert archive.getinfo("EdgeAgent/models/lilt/model.safetensors").compress_type == ZIP_STORED
+        assert archive.getinfo("EdgeAgent/models/ocria-nano-rec/rec_latin.onnx").compress_type == ZIP_STORED
+        assert archive.getinfo("EdgeAgent/models/det/PP-OCRv6_det_small.onnx").compress_type == ZIP_STORED
+        assert archive.getinfo("EdgeAgent/torch-cache/hub/checkpoints/dinov2.pth").compress_type == ZIP_STORED
+        assert archive.getinfo("EdgeAgent/models/lilt/config.json").compress_type == ZIP_DEFLATED
+        assert archive.getinfo("EdgeAgent/config.ini").compress_type == ZIP_DEFLATED
+        assert archive.getinfo("EdgeAgent/backup/").is_dir()

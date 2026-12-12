@@ -140,6 +140,49 @@ test('at native scale an inner tab answers after the red wait', async t => {
     assert.equal(await wait(page).isVisible(), false);
 });
 
+test('the native request note opens compact and can expand from its heading', async t => {
+    const page = await open(t, '?practice=demo&loading=off&visualizzazione=1#9');
+    const toggle = page.getByRole('button', { name: 'Nota della richiesta', exact: true });
+    const note = region(page, 'Testo della nota della richiesta');
+    const overflows = () => note.evaluate(element => element.scrollHeight > element.clientHeight);
+    const text = await page.locator('[data-field="note_della_richiesta"]').innerText();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await overflows(), true);
+    await toggle.press('Enter');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(await overflows(), false);
+    assert.equal(await note.innerText(), text);
+    await toggle.press('Space');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await overflows(), true);
+    assert.equal(await page.evaluate(() => location.hash), '#9');
+});
+
+test('the native request note scales its 12 px text at 90 percent', async t => {
+    const page = await open(t, '?practice=demo&loading=off#9');
+    const note = region(page, 'Testo della nota della richiesta');
+    const renderedSize = () => note.evaluate(element =>
+        Number.parseFloat(getComputedStyle(element).fontSize) * element.currentCSSZoom);
+    near(await renderedSize(), 12, 0.1, '100 percent');
+    await page.locator('#frame').evaluate(frame => frame.style.setProperty('--zoom', '1.242'));
+    near(await renderedSize(), 10.8, 0.1, '90 percent');
+});
+
+test('the native request note reverses its chevron when expanded', async t => {
+    const page = await open(t, '?practice=demo&loading=off#9');
+    const heading = page.getByRole('heading', { name: 'Nota della richiesta', exact: true });
+    const orientation = () => heading.evaluate(element => getComputedStyle(element, '::before').transform);
+    const collapsed = await orientation();
+    await heading.getByRole('button').click();
+    assert.notEqual(await orientation(), collapsed);
+});
+
+test('the capture request note shows its text without expansion', async t => {
+    const page = await open(t, '?practice=demo&capture=1#9');
+    const note = page.locator('[data-field="note_della_richiesta"]');
+    assert.equal(await note.evaluate(element => element.scrollHeight > element.clientHeight), false);
+});
+
 test('at native scale a navigator move to a reference page answers after about three seconds', async t => {
     const page = await open(t, '?practice=demo#5');
     await navItem(page, 'Elenco Soggetti').click();
@@ -256,6 +299,45 @@ test('Avvia Step Succ. of Recupero Segnalazioni moves on to Elenco Soggetti of I
     assert.equal(await navItem(page, 'Istruttoria').getAttribute('data-status'), 'current');
     assert.equal(await callout(page).innerText(), 'Elenco Soggetti');
     assert.equal(await navItem(page, 'Verifica Preliminare').getAttribute('data-status'), 'done');
+});
+
+// Elenco Soggetti opened from Istruttoria has CR Obbligatoria and CR Presente after Titolare effettivo (MOL video 02:04,
+// training archive practice 52032077, a page saved on 26/11/2026); reference screen 4 and the archive screenshots opened
+// from Verifica Preliminare have eight columns.
+const EIGHT = ['NDG', 'Denominazione', 'Ruolo', 'Fase di recupero/Inserimento', 'Privacy', 'Titolare effettivo', 'Q.A.V.',
+               'Azioni'];
+const TEN = [...EIGHT.slice(0, 6), 'CR Obbligatoria', 'CR Presente', ...EIGHT.slice(6)];
+const subjectHeaders = page => page.locator('[data-panel="subjects"] th').allInnerTexts();
+
+test('Elenco Soggetti opened from Istruttoria adds CR Obbligatoria and CR Presente after Titolare effettivo', async t => {
+    const page = await open(t, '?practice=demo&loading=off#4');
+    await navItem(page, 'Recupero Segnalazioni').click();
+    await alerts(page).getByRole('button', { name: 'Avvia Step Succ. >', exact: true }).click();
+    assert.equal(await callout(page).getAttribute('data-nav'), 'IST.soggetti');
+    assert.deepEqual(await subjectHeaders(page), TEN);
+});
+
+test('Elenco Soggetti opened again from Verifica Preliminare has the eight columns of reference screen 4', async t => {
+    const page = await open(t, '?practice=demo&loading=off#4');
+    await navItem(page, 'Recupero Segnalazioni').click();
+    await alerts(page).getByRole('button', { name: 'Avvia Step Succ. >', exact: true }).click();
+    await navItem(page, 'Verifica Preliminare').click();
+    await sidebar(page).locator('[data-nav="VEP.soggetti"]').click();
+    assert.equal(await callout(page).getAttribute('data-nav'), 'VEP.soggetti');
+    assert.deepEqual(await subjectHeaders(page), EIGHT);
+});
+
+test('under Istruttoria CR Obbligatoria reads SI on every subject but a cointestatario, CR Presente a dot', async t => {
+    const page = await openAlone(t, { subjects: [
+        { ndg: '80000000', name: 'TITOLARE REALE,SECONDA REALE', role: 'Richiedente' },
+        { ndg: '80000001', name: 'GARANTE REALE', role: 'Nuovo Garante/nuovo Datore Di Pegno' },
+        { ndg: '80000002', name: 'SECONDA REALE', role: 'Cointestato' }] });
+    await navItem(page, 'Istruttoria').click();
+    await sidebar(page).locator('[data-nav="IST.soggetti"]').click();
+    const [required, present] = [TEN.indexOf('CR Obbligatoria'), TEN.indexOf('CR Presente')];
+    const cells = await page.locator('[data-panel="subjects"] tbody tr').evaluateAll((rows, [r, p]) => rows.map(row =>
+        [row.cells[r].innerText.trim(), row.cells[p].querySelectorAll('.pd-status').length]), [required, present]);
+    assert.deepEqual(cells, [['SI', 1], ['SI', 1], ['', 1]]);
 });
 
 // ---- Note Delibere Precedenti ----
@@ -453,21 +535,40 @@ test('in visualizzazione the navigator follows the phase of the practice', async
     }
 });
 
-test('in visualizzazione some practices passed through Richiesta and returned ones list Note alla Restituzione', async t => {
+// A practice passed through Richiesta when it was not born in the BStore: the list codes BMS and BMM, never BMB
+// (archive 5 practices of 5 against 0 of 11, recordings 10 against 8; docs/guida-pef.md 2.8).
+const NOT_BSTORE = ['BMS', 'BMM'];
+// The first invented practices of each channel that offer Gestione Fidi e Garanzie, those not of the BStore first.
+async function ofEachChannel(page, each = 4) {
+    const invented = (await catalog(page)).filter(p => p.role === 'sintetica' && p.availableSteps.includes(5));
+    const picked = [true, false].flatMap(through =>
+        invented.filter(p => p.typeCode && NOT_BSTORE.includes(p.typeCode) === through).slice(0, each));
+    assert.ok(NOT_BSTORE.includes(picked[0]?.typeCode) && picked.at(-1)?.typeCode === 'BMB', 'the catalogue lacks a channel');
+    return picked;
+}
+
+test('in visualizzazione the Richiesta group follows the list code', async t => {
+    const page = await open(t, '?practice=demo&loading=off#5');
+    for (const p of await ofEachChannel(page)) {
+        await page.goto(`${base}/?practice=${p.key}&loading=off&visualizzazione=1#5`);
+        await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
+        const richiesta = await sidebar(page).locator('[data-group="RIC"]').count();
+        assert.equal(richiesta, NOT_BSTORE.includes(p.typeCode) ? 1 : 0, `${p.key} ${p.typeCode}`);
+    }
+});
+
+test('in visualizzazione returned practices list Note alla Restituzione', async t => {
     const page = await open(t, '?practice=demo&loading=off#5');
     const practices = (await catalog(page)).filter(p => p.role === 'sintetica' && p.availableSteps.includes(5)).slice(0, 24);
-    const found = { richiesta: 0, without: 0, returned: 0 };
+    let returned = 0;
     for (const p of practices) {
         await page.goto(`${base}/?practice=${p.key}&loading=off&visualizzazione=1#5`);
         await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
-        const view = await sidebar(page).evaluate(node => ({
-            groups: [...node.querySelectorAll('[data-group]')].map(group => group.dataset.group),
-            items: [...node.querySelectorAll('[data-group="IST"] ~ .pd-subitem')].map(item => item.textContent.trim()),
-        }));
-        found[view.groups.includes('RIC') ? 'richiesta' : 'without']++;
-        if (view.items[0] === 'Note alla Restituzione') found.returned++;
+        const items = await sidebar(page).evaluate(node =>
+            [...node.querySelectorAll('[data-group="IST"] ~ .pd-subitem')].map(item => item.textContent.trim()));
+        if (items[0] === 'Note alla Restituzione') returned++;
     }
-    assert.ok(found.richiesta && found.without && found.returned, JSON.stringify(found));
+    assert.ok(returned, 'no returned practice among the first 24');
 });
 
 test('a real practice in visualizzazione shows no invented deliberating body', async t => {
@@ -667,7 +768,7 @@ test('in visualizzazione an invented abandoned practice stops at the steps it re
 
 // The Richiesta group comes with Modulistica in Funzioni and, on Gestione Fidi e Garanzie, Ripristina situazione in
 // essere, Aggiungi Fido with Revisione dei Fidi a Revoca, and Aggiungi Omnibus: 3 of the 13 calibration practices have
-// them all, the other 10 none (also the main recording, spec 9 and 10.2, and MOL 05).
+// them all, the other 10 none (also the main recording, spec 9 and 10.2, and MOL 05). Which practices: NOT_BSTORE above.
 const EXTRAS = ['Ripristina situazione in essere', 'Aggiungi Fido', 'Aggiungi Omnibus'];
 async function extrasOf(page) {
     const credit = page.locator('[data-panel="credit"]');
@@ -680,9 +781,8 @@ async function extrasOf(page) {
 
 test('with the Richiesta group come Modulistica, Ripristina, Aggiungi Fido, Revisione dei Fidi a Revoca and Aggiungi Omnibus', async t => {
     const page = await open(t, '?practice=demo&loading=off#5');
-    const practices = (await catalog(page)).filter(p => p.role === 'sintetica' && p.availableSteps.includes(5)).slice(0, 16);
     const found = { richiesta: 0, without: 0 };
-    for (const p of practices) {
+    for (const p of await ofEachChannel(page)) {
         await page.goto(`${base}/?practice=${p.key}&loading=off&visualizzazione=1#5`);
         await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
         const richiesta = await sidebar(page).locator('[data-group="RIC"]').count();
@@ -700,25 +800,53 @@ test('in visualizzazione the extras of the Richiesta group are greyed', async t 
         out.push(String(await credit.getByRole('checkbox', { name: 'Revisione dei Fidi a Revoca' }).evaluate(box => box.disabled)));
         return out;
     };
-    // Only an invented practice passes through Richiesta (its key draws it), and only in visualizzazione.
     const page = await open(t, '?practice=demo&loading=off#5');
-    const invented = (await catalog(page)).filter(x => x.role === 'sintetica' && x.availableSteps.includes(5));
-    let found = false;
-    for (const x of invented.slice(0, 16)) {
-        await page.goto(`${base}/?practice=${x.key}&loading=off&visualizzazione=1#5`);
-        await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
-        if (!await sidebar(page).locator('[data-group="RIC"]').count()) continue;
-        assert.deepEqual(await states(page), ['true', 'true', 'true', 'true'], x.key);
-        found = true;
-        break;
-    }
-    assert.ok(found, 'no invented practice with the Richiesta group');
+    const [x] = await ofEachChannel(page, 1);
+    await page.goto(`${base}/?practice=${x.key}&loading=off&visualizzazione=1#5`);
+    await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
+    assert.deepEqual(await states(page), ['true', 'true', 'true', 'true'], x.key);
 });
 
-test('a real practice shows no Richiesta group nor its extras, whatever its record carries', async t => {
-    const page = await openAlone(t, { phase: 'IST', state: 'ABB', request: true });
+// The recordings show the extras on worked practices, with the credit line "In Lavoraz." (docs/guida-pef.md 2.8).
+test('a worked practice not of the BStore shows the Richiesta group with its extras enabled', async t => {
+    const page = await open(t, '?practice=demo&loading=off#5');
+    const [x] = await ofEachChannel(page, 1);
+    await page.goto(`${base}/?practice=${x.key}&loading=off#5`);
+    await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
+    assert.equal(await sidebar(page).locator('[data-group="RIC"]').count(), 1, x.key);
+    assert.deepEqual(await extrasOf(page), [1, 1, 1, 1, 1], x.key);
+    const credit = page.locator('[data-panel="credit"]');
+    for (const name of EXTRAS)
+        assert.equal(await credit.getByRole('button', { name, exact: true }).getAttribute('aria-disabled'), 'false', name);
+});
+
+// At the capture window (842 x 617) the extras push the guarantees down by 17 px: with two credit lines or three
+// guarantees the table still ends at 555 px and the tooltips of states 7 and 8 at 541 px (measured in headless Chrome).
+test('at the capture window the guarantees of a worked practice not of the BStore stay in view', async t => {
+    const page = await open(t, '?practice=demo&loading=off#5');
+    const invented = (await catalog(page)).filter(p => p.role === 'sintetica' && NOT_BSTORE.includes(p.typeCode));
+    const most = invented.sort((a, b) => b.guarantees.length - a.guarantees.length)[0];
+    await page.setViewportSize({ width: 842, height: 617 });
+    await page.goto(`${base}/?practice=${most.key}&capture=1&loading=off#5`);
+    await page.locator('#frame[data-ready]').waitFor({ timeout: 6000 });
+    const bottoms = await page.locator('[data-panel="credit"] .pd-guarantees table').first()
+        .evaluate(table => [...table.querySelectorAll('tbody tr')].map(row => row.getBoundingClientRect().bottom));
+    assert.equal(bottoms.length, most.guarantees.length);
+    assert.ok(Math.max(...bottoms) <= 617, `${most.key}: ${bottoms}`);
+});
+
+test('a real practice of the BStore shows no Richiesta group nor its extras, whatever its record carries', async t => {
+    const page = await openAlone(t, { phase: 'IST', state: 'ABB', typeCode: 'BMB', request: true });
     await page.evaluate(() => BperDetail.show(5));
+    assert.equal(await sidebar(page).locator('[data-group="RIC"]').count(), 0);
     assert.deepEqual(await extrasOf(page), [0, 0, 0, 0, 0]);
+});
+
+test('a real practice with the list code of a mediator shows the Richiesta group with its extras', async t => {
+    const page = await openAlone(t, { phase: 'IST', state: 'ABB', typeCode: 'BMM' });
+    await page.evaluate(() => BperDetail.show(5));
+    assert.equal(await sidebar(page).locator('[data-group="RIC"]').count(), 1);
+    assert.deepEqual(await extrasOf(page), [1, 1, 1, 1, 1]);
 });
 
 // ---- Avvertenza ----
@@ -904,8 +1032,9 @@ test('at native scale the description tooltip is a 25 px box in Segoe UI', async
 });
 
 test('opened by a screen key, the tooltip sits 80% across the description cell, 20 px under a point 20% down it', async t => {
+    // sim-005 lists CONSAP DR BIS and IPOTECA, so it has states 7 and 8 (docs/guida-pef.md 2.7); demo has no state 7.
     for (const step of [6, 7, 8]) {
-        const page = await open(t, `?practice=demo&loading=off#${step}`);
+        const page = await open(t, `?practice=sim-005&loading=off#${step}`);
         const { popup, cell } = await tipBox(page);
         near(popup.left, cell.left + 0.8 * cell.width, 1, `left at #${step}`);
         near(popup.top, cell.top + 0.2 * cell.height + 20, 1, `top at #${step}`);
@@ -923,9 +1052,75 @@ test('hovered, the tooltip opens 20 px under the pointer with its left edge at i
     near(popup.top, y + 20, 1, 'top');
 });
 
+// States 7 and 8 are the CONSAP DR BIS and the IPOTECA guarantee tooltips, told apart by their text, not by their
+// row (docs/guida-pef.md 2.7 and the step table: "la garanzia si riconosce dal testo, non dalla riga").
+const guarantee = (id, description, tooltip, tooltipField) =>
+    ({ id, creditId: 'F1', description, ndgName: '', amount: '1.000,00', operation: 'Nuova', tooltip, tooltipField });
+const CONSAP = guarantee('G-C', 'CONSAP DR BIS', '457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS', 'tooltip_descrizione_consap_dr_bis');
+const MORTGAGE = guarantee('G-I', 'IPOTECA I GR.', '55-IPOTECA DI PRIMO GRADO', 'tooltip_descrizione_ipoteca');
+const PERSONAL = guarantee('G-P', 'FID LIM INATTO', '49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO', null);
+
+async function tooltipOfState(page, step) {
+    await page.evaluate(step => BperDetail.show(step), step);
+    const tooltip = page.getByRole('tooltip');
+    return await tooltip.count() ? (await tooltip.textContent()).trim() : null;
+}
+
+test('opened by a screen key, state 7 is the CONSAP DR BIS tooltip and 8 the IPOTECA one with IPOTECA first', async t => {
+    const page = await openAlone(t, { guarantees: [MORTGAGE, CONSAP] });
+    assert.equal(await tooltipOfState(page, 7), CONSAP.tooltip);
+    assert.equal(await tooltipOfState(page, 8), MORTGAGE.tooltip);
+});
+
+test('a guarantee tooltip that fills no field is not state 7', async t => {
+    const page = await openAlone(t, { guarantees: [PERSONAL, MORTGAGE] });
+    assert.equal(await tooltipOfState(page, 7), null);
+});
+
+test('a CONSAP DR BIS guarantee below the second row is still state 7', async t => {
+    const page = await openAlone(t, { guarantees: [PERSONAL, MORTGAGE, CONSAP] });
+    assert.equal(await tooltipOfState(page, 7), CONSAP.tooltip);
+});
+
+test('hovering the IPOTECA description of an invented practice that lists it first reports state 8', async t => {
+    const probe = await open(t, '?practice=demo&loading=off#5');
+    const first = (await catalog(probe)).find(p => p.role === 'sintetica' && p.availableSteps.includes(5)
+        && p.guarantees[0]?.tooltipField === MORTGAGE.tooltipField);
+    assert.ok(first, 'an invented practice with the IPOTECA guarantee in its first row');
+    const page = await open(t, `?practice=${first.key}&loading=off#5`);
+    await page.locator('#detail-view').getByRole('button', { name: MORTGAGE.description, exact: true }).hover();
+    await page.waitForFunction(() => location.hash !== '#5', undefined, { timeout: 1000 });
+    assert.equal(await page.evaluate(() => location.hash), '#8');
+});
+
 test('at capture scale the frame keeps the box of the reference screenshots', async t => {
     const page = await open(t, '?practice=demo&capture=1#5', { width: 842, height: 617 });
     const box = await page.evaluate(() => ['.pd-window', '.pd-vertical', '.pd-horizontal']
         .map(selector => Object.values(document.querySelector(selector).getBoundingClientRect().toJSON()).slice(0, 4)));
     assert.deepEqual(box, [[89, 129, 719, 451], [808, 131, 9, 446], [90, 580, 715, 9]]);
+});
+
+// The identity box varies like the real one (docs/guida-pef.md 4.1): Gruppo empty, the privacy mailing or a UNIPOL
+// offer; Cross Selling "N su 16" or "Non Disponibile"; now and then "Evidenze:" with a stopwatch. A real practice keeps
+// the reference's box.
+test('the identity box of invented practices takes every real variant, a real one keeps the reference box', async t => {
+    const seen = { groups: new Set(), cross: new Set(), stopwatch: 0 };
+    for (let n = 0; n < 40; n++) {
+        const page = await openAlone(t, { role: 'sintetica', key: `gen-testata-${n}` });
+        const [group, cross, stopwatch] = await page.locator('.pd-identity-details').evaluate(node => [
+            node.children[1].querySelector('b').textContent,
+            /Cross Selling ABI: (.*)/.exec(node.children[0].innerText)[1].trim(),
+            node.querySelectorAll('.pd-stopwatch').length]);
+        seen.groups.add(group);
+        seen.cross.add(/^\d su 16$/.test(cross) ? 'N su 16' : cross);
+        seen.stopwatch += stopwatch;
+        await page.close();
+    }
+    assert.deepEqual([...seen.groups].sort(), ['', 'DEST. NUOVA PRIVACY 02/2024',
+        'UNIPOL: OFFERTA COMMERCIALE LIMITATA PROMOZIONATO ASSURBANCA']);
+    assert.deepEqual([...seen.cross].sort(), ['N su 16', 'Non Disponibile']);
+    assert.ok(seen.stopwatch > 0 && seen.stopwatch < 15, `${seen.stopwatch} stopwatches in 40`);
+    const real = await openAlone(t);
+    assert.match(await real.locator('.pd-identity-details').innerText(), /Cross Selling ABI: 5 su 16[\s\S]*DE ST\. NUOVA PRIVACY 02\/2024/);
+    assert.equal(await real.locator('.pd-stopwatch').count(), 0);
 });

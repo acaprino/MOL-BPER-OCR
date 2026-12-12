@@ -1,7 +1,7 @@
-# 0022 — Addestrare LiLT da valori revisionati e pratiche separate
+# 0022 — Allineare i valori attesi alle parole OCR per addestrare LiLT
 
-- Data: 2026-10-16
-- Stato: Accettato
+- **Stato:** Accettato
+- **Data della decisione:** 2026-10-16
 
 ## Contesto
 
@@ -13,8 +13,7 @@ storia sufficiente a escludere sovrapposizioni con un nuovo test.
 
 ## Decisione
 
-Il pacchetto offline `training/` legge soltanto valori e stati approvati nella
-revisione completata. Conserva testo OCR e valori attesi separatamente. Supervisiona
+Nella costruzione storica dei bundle da revisione, il pacchetto offline `training/` legge valori e stati approvati nella revisione completata. Per i dataset correnti la verità proviene dal DOM dell'emulatore (ADR 0044). Il costruttore conserva testo OCR e valori attesi separatamente. Supervisiona
 parole individuate con testo esatto e geometria verificata (ordinando le celle
 multi-riga secondo le righe visive della cella); maschera conflitti e osservazioni
 incerte circoscrivendo il riquadro di incertezza alla regione del campo. Nelle note,
@@ -36,7 +35,7 @@ spareggio su F1 delle parole non-nota e F1 complessiva); il test viene misurato
 dopo la scelta.
 
 Un'esecuzione GPU esplicitamente avviata è limitata e produce una nuova versione;
-il modello scaricato è caricabile su CPU. Il motore dell'edge-agent non cambia.
+il modello scaricato è caricabile su CPU. I pesi distribuiti e il loro impiego nel desktop sono descritti nell’ADR 0041.
 Le metriche dei campi includono tutti i valori revisionati della popolazione
 valutata, anche quelli esclusi dalla perdita per errori OCR. Disponibilità OCR,
 F1 delle parole e accuratezza dei campi rimangono misure distinte.

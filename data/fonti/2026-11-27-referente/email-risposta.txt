@@ -1,0 +1,104 @@
+Subject: RE: PEF schermata e domande per completare il simulatore
+From: Macis Rita <[indirizzo omesso]>
+To: Alfio Caprino <[indirizzo omesso]>
+Date: 2026-11-27 15:42
+Type: Email
+Flags: attachment
+
+Ciao Alfio,
+
+a seguire quanto richiesto.
+
+Fammi sapere se ancora ti occorre l’invio delle videoregistrazioni di ieri, così lunedì verifico con una collega se riesce lei a procedere.
+
+Per eventuali integrazioni o chiarimenti rimango a disposizione.
+
+Grazie, a presto,
+
+r.
+
+** From:** Alfio Caprino <[indirizzo omesso]>
+** Sent:** venerdì 27 novembre 2026 11:03
+** To:** Macis Rita <[indirizzo omesso]>
+** Subject:** PEF schermata e domande per completare il simulatore
+
+** Attenzione:** questa è una mail esterna. Prima di dare seguito, aprire link o allegati al suo interno verificare accuratamente l’indirizzo del mittente e la pertinenza dell’argomento.
+
+Ciao Rita,
+
+stiamo rendendo il simulatore di PEF più fedele e ci restano alcuni dubbi che solo tu puoi sciogliere. Ti chiedo 4 risposte veloci e 7 schermate. Per le schermate va bene il solito modo: finestra a tutto schermo, una schermata per punto, nome del file con il numero della pratica.
+
+A. Domande veloci
+
+1. ** Quando apri una pratica per il data entry usi «Visualizza Pratica» o «Avvia Lavorazione»? Sempre la stessa voce, o dipende dalla pratica?**
+
+Per la c.d. fase Checklist che abbiamo chiamato per semplificare “rumena”, oggetto di analisi per il lavoro del nuovo tool, si utilizza tipicamente “Avvia lavorazione”. Poiché posso agire unicamente in produzione, per le schermate che ti ho trasmesso ho dovuto agire unicamente su pratiche non attive dove l’unica possibilità era quella di entrare in modalità visualizzazione.
+
+Le possibilità date dall’applicativo sono le seguenti:
+
+- Visualizzare la pratica (senza poter apportare modifiche, è l’unica attività possibile in caso la pratica sia in quel momento in gestione alla banca);
+
+- Monitorare la pratica (vedere le principali attività eseguite);
+
+- Sospendere la pratica (in attesa chiarimenti / documentazione);
+
+- Avviare la lavorazione della pratica (con la lavorazione della pratica si determina l'assegnazione della pratica alla propria matricola utente);
+
+- Riavviare la pratica (nel caso delle pratiche sospese, per procedere poi alla lavorazione con Avvia lavorazione);
+
+Assegnare la pratica (solo per utenti autorizzati).
+
+2.** Come apri la Scheda Privati partendo da PEF? Quale pulsante o voce di menu?**
+
+La Scheda Privati, così come la Scheda Immobili, l’Emulatore 32.70 in ambiente AS-400, ecc. fanno parte della “suite” di applicativi BPER che sono tuttora in uso ma non per gli operatori in fase Checklist. Sono utilizzati nelle successive fasi di processo: fase c.d. Fidi (per portare la pratica ad essere deliberata redditualmente) e la successiva fase di post delibera per la predisposizione dei documenti di stipula del contratto di mutuo.
+
+Ad ogni modo, per aprire la Scheda Privati si accede dalla pagina principale dell’applicativo banca e si seleziona Scheda Privati, anziché PEF 3.0 Pratica elettronica di fido.
+
+** 3. Nell'elenco alcune righe hanno una casella di selezione a sinistra e altre no. Sai da cosa dipende?**
+
+Se ti riferisci al flag a inizio riga (nell’immagine qui di seguito trovi un esempio) è quello che consente la stampa pdf della pratica (della PEF o pratica elettronica di fido, per dirlo nella terminologia della banca). Non ne sono certissima, ma credo sia un’operazione possibile solo sulle pratiche chiuse, ovvero dove non c’è una lavorazione attiva.
+
+** 4. In Istruttoria › Analisi Soggetti esiste ancora la scheda «Privati» con il PDF della Scheda Privati?**
+
+Siamo sempre nell’ambito di una attività successiva a quella della fase Checklist. Comunque, sì, i dati inseriti in Scheda Privati vanno a confluire all’interno della pagina Istruttoria>Analisi soggetti>tab Privati dell’applicativo “pivot” PEF 3.0-Pratica elettronica di fido, ma non oggetto di analisi per il lavoro del nuovo tool .
+
+B. Schermate dall'Elenco Pratiche
+
+5. I filtri aperti delle colonne Tipo, Stato, Fase ed Evidenze: una schermata per filtro, con l'elenco dei valori visibile. Ci serve per sapere quali codici esistono oltre a BMB, BMS e BMM.
+
+6. La finestra che si apre con «Legenda Icone».
+
+7. Il puntatore fermo sul codice della colonna Tipo, finché compare la descrizione, per la pratica 52067184 (codice BMM).
+
+8. Il puntatore fermo sul codice della colonna Evidenze, per queste tre pratiche:
+ - 52126316 (evidenza BM); puntatore su BM
+
+ - 52130861 (evidenza B V, puntatore sulla V);
+
+ - 52080736 (evidenza BC, puntatore sulla C). Il codice è BC, in questo caso, non vi sono due codici appaiati B e C.
+
+C. Schermate dal dettaglio della pratica
+
+9. Per 52068422 e per 51185037:
+ - la pagina Gestione Fidi e Garanzie intera, con i pulsanti «Aggiungi Fido» e «Aggiungi Omnibus» in vista;
+
+ - il Navigatore con il gruppo Richiesta aperto.
+
+10. Per 51788077: la testata, con il puntatore sull'icona accanto alla scritta «Evidenze:». Che cosa indica? Assegnata a
+
+11. La scheda «Note a Istruttoria» di una pratica qualsiasi, per esempio 51350695. Ti inserisco per prima la schermata con le Note da Richiesta in quanto la pagina Note a Istruttoria non viene utilizzata in fase Checklist (schermate comunque inserite a seguire).
+
+D. Solo se ti capita
+
+Se nei prossimi giorni incontri una Scheda Privati di questi tipi, mi basta una schermata della parte alta e una del fondo pagina:
+- un pensionato;
+- un lavoratore autonomo;
+- una scheda con righe in «Uscite continuative» o in «Altre entrate continuative».
+
+Se una pratica non è più consultabile, saltala pure o usane una simile, e scrivimi il numero.
+
+Come indicato sopra, la Scheda Privati viene utilizzata degli operatori in fase Checklist e non rientra nell’analisi che ci occorre ora per il lavoro del nuovo tool.
+
+Grazie mille
+
+Alfio

@@ -89,13 +89,14 @@ PAGE_FAMILY = {
 # per screen are expected.
 PAGE_ONLY_FAMILIES = {"elenco"}
 PRACTICE_MODES = {"lavorazione", "visualizzazione"}
-HOVER_TARGETS = {"evidence", "tipo", "fido", "guarantee-1", "guarantee-2"}
+DEFAULT_MODE = "lavorazione"
+HOVER_TARGETS = {"evidence", "tipo", "fido", "guarantee-consap", "guarantee-ipoteca"}
 SCROLL_TARGETS = {"start", "middle", "end"}
 TAB_TARGETS = {"fidi", "note"}
 # Seconds each action takes before its page settles, with the emulator's native waits (loading.js, pef-extra.js).
 ACTION_SECONDS = {
     "start": 2.5, "search": 2.5, "open": 8.8, "next": 9.0, "tab": 2.0, "list": 0.6, "scroll-list": 0.6,
-    "hover": 0.4, "unhover": 0.4, "resize": 1.0, "wait": 0.0,
+    "hover": 0.4, "unhover": 0.4, "resize": 1.0, "wait": 0.0, "expand-note": 0.6,
     "scroll-page": 10.0,  # a long note: about two more viewports, each with its own dwell
 }
 # Cost model of one screen, calibrated on the recorded gemini-3.8-flash baseline (~$0.04/screen, CLAUDE.md).
@@ -145,15 +146,19 @@ def _geometry(value: Any) -> Dict[str, Any]:
 
 
 def _practices(value: Any) -> Tuple[List[str], Dict[str, str]]:
-    """Practice keys in order, and the mode each one is opened in (lavorazione unless stated)."""
+    """Practice keys in order, and the mode each one is opened in (lavorazione unless stated).
+
+    The data entry opens a practice with "Avvia Lavorazione" (owner's decision, docs/guida-pef.md 7.4); a scenario
+    states "visualizzazione" where it needs the read-only page.
+    """
     if not (isinstance(value, list) and value):
         raise ScenarioError("'practices' must list the practice keys the steps use")
     keys: List[str] = []
     modes: Dict[str, str] = {}
     for entry in value:
-        key, mode = (entry, "lavorazione") if isinstance(entry, str) else (
+        key, mode = (entry, DEFAULT_MODE) if isinstance(entry, str) else (
             entry.get("key") if isinstance(entry, dict) else None,
-            entry.get("mode", "lavorazione") if isinstance(entry, dict) else None)
+            entry.get("mode", DEFAULT_MODE) if isinstance(entry, dict) else None)
         if not isinstance(key, str) or not key:
             raise ScenarioError(f"a practice is a key or an object with 'key', got {entry!r}")
         if mode not in PRACTICE_MODES:
@@ -294,6 +299,13 @@ def practice_of(state: Dict[str, Any]) -> Optional[str]:
     return str(rows[0]) if len(rows) == 1 else None
 
 
+def practice_number_of(state: Dict[str, Any]) -> Optional[str]:
+    number = str(state.get("practice_number") or "")
+    if state.get("view") == "list" and len(state.get("rows") or []) != 1:
+        return None
+    return number if number.isascii() and number.isdigit() else None
+
+
 def _signature(state: Dict[str, Any]) -> str:
     return json.dumps({k: v for k, v in state.items() if k not in _VOLATILE_KEYS}, sort_keys=True, default=str)
 
@@ -310,13 +322,14 @@ def truth_segments(probes: Sequence[Dict[str, Any]], end: float) -> List[Dict[st
             segments[-1]["end"] = probe["t"]
         label, kind = label_for_probe(state)
         segments.append({"start": probe["t"], "end": end, "label": label, "kind": kind,
-                         "practice": practice_of(state), "window": state.get("win"), "signature": signature})
+                         "practice": practice_of(state), "practice_number": practice_number_of(state),
+                         "window": state.get("win"), "signature": signature})
     # A DOM change that leaves the same page of the same practice in the same window is one dwell, not two: the
     # operator still looks at that page, and the worker's own visit count says whether pixels changed.
     merged: List[Dict[str, Any]] = []
     for seg in (s for s in segments if s["end"] > s["start"]):
-        key = (seg["label"], seg["kind"], seg["practice"], seg["window"])
-        if merged and (merged[-1]["label"], merged[-1]["kind"], merged[-1]["practice"], merged[-1]["window"]) == key:
+        segment_keys = ("label", "kind", "practice", "practice_number", "window")
+        if merged and all(merged[-1][key] == seg[key] for key in segment_keys):
             merged[-1]["end"] = seg["end"]
             continue
         merged.append(seg)
@@ -634,30 +647,44 @@ class CappedPipeline:
         return self._pipeline.extract_from_image(img, screen_id, **kwargs)
 
 
+_ORACLE_CAPTURE_TIME = "bper_capture_time"
+
+
 class OraclePipeline:
     """A perfect reader: the emulator's truth for the state on screen when the frame was adopted."""
 
     def __init__(self, probes: Callable[[], Sequence[Dict[str, Any]]],
-                 truth_by_ndg: Dict[str, Dict[str, Dict[str, str]]], acquired_at: Callable[[], Optional[float]]) -> None:
+                 truth_by_number: Dict[str, Dict[str, Dict[str, str]]],
+                 acquired_at: Callable[[], Optional[float]] | None = None) -> None:
         self._probes = probes
-        self._truth = truth_by_ndg
+        self._truth = truth_by_number
         self._acquired_at = acquired_at
 
     def extract_from_image(self, img: Any, screen_id: str, **_kwargs: Any) -> Dict[str, Any]:
-        from extraction.normalization import normalize_ndg
-
-        t = self._acquired_at()
-        state = state_at(self._probes(), t if t is not None else time.time())
-        label, _kind = label_for_probe(state)
-        ndg = practice_of(state)
-        values = self._truth.get(normalize_ndg(ndg) or "", {}).get(label or "", {})
-        if PAGE_FAMILY.get(label or "") in PAGE_ONLY_FAMILIES:
-            values = {k: v for k, v in values.items() if k == "ndg"}  # the pinned NDG column: what groups the row
+        t = img.info.get(_ORACLE_CAPTURE_TIME)
+        if t is None and self._acquired_at is not None:
+            t = self._acquired_at()
+        probes = self._probes()
+        state = state_at(probes, t) if t is not None and probes and t >= probes[0]["t"] else {}
+        label, kind = label_for_probe(state)
+        number = practice_number_of(state) if kind == "page" else None
+        ndg = practice_of(state) if kind == "page" else None
+        family = PAGE_FAMILY.get(label or "")
+        values = dict(self._truth.get(number or "", {}).get(label or "", {}))
+        if family in PAGE_ONLY_FAMILIES:
+            values = {"ndg": ndg} if ndg else {}
+        elif ndg:
+            values.setdefault("ndg", ndg)
         return {
             "screen_id": screen_id,
             "fields": {k: {"value": v, "confidence": 1.0} for k, v in values.items() if v != ""},
-            "_status": "OK",
-            "_oracle": {"label": label, "ndg": ndg},
+            "_status": "OK" if kind == "page" else "NOT_BPER",
+            "_oracle": {"label": label, "ndg": ndg, "practice_number": number},
+            "_practice_number": number,
+            "_practice_number_source": ("elenco" if family in PAGE_ONLY_FAMILIES else "dettaglio") if number else None,
+            **({"_practice_identity_unverified": True} if not number else {}),
+            # A perfect reader also names the Gestione Fidi view from the text (ADR 0050).
+            **({"_fidi_view": label} if family == "fidi" else {}),
         }
 
 
@@ -700,7 +727,6 @@ class Recorder:
         self.adoptions: List[Dict[str, Any]] = []
         self.ticks: List[Tuple[float, str]] = []
         self.current: Dict[str, Any] = {}
-        self.last_acquired_t: Optional[float] = None
         self.last_route: Optional[Dict[str, Any]] = None
         self.abort: Optional[str] = None
         self.started = threading.Event()
@@ -736,8 +762,8 @@ def make_harness_worker(
     """The production BPERCaptureWorker with a recorder around its steps and the privacy guard after _grab_raw.
 
     The guard sits between the grab and everything downstream, so a frame it refuses never reaches dedup,
-    routing, ingest_frame or the disk. The window-rectangle lookup is swapped only for the duration of the
-    production _grab_raw, so its strategy and the rectangle it used are known.
+    routing, ingest_frame or the disk. Record the rectangle actually used for framing. A replay gets
+    its desktop geometry and window from the recording without sampling the host's foreground window.
     """
     from PyQt6 import QtCore
     from workers.capture import bper_capture_worker as bcw
@@ -765,20 +791,17 @@ def make_harness_worker(
                 classifier._compute_embedding = compute_embedding
                 classifier.classify = classify
 
+        def _capture_window(self, monitor: dict[str, int]) -> bcw.CaptureWindow | None:
+            return super()._capture_window(monitor) if live else None
+
+        def _window_rect(self, window: bcw.CaptureWindow | None) -> Optional[Rect]:
+            rect = super()._window_rect(window) if window else rect_provider(self.config.window_title_contains)
+            recorder.current["rect"] = list(rect) if rect else None
+            return rect
+
         def _grab_raw(self) -> Any:
             frame = recorder.begin()
-
-            def provider(title: str) -> Optional[Rect]:
-                rect = rect_provider(title)
-                frame["rect"] = list(rect) if rect else None
-                return rect
-
-            production = bcw.find_window_rect
-            bcw.find_window_rect = provider
-            try:
-                img = super()._grab_raw()
-            finally:
-                bcw.find_window_rect = production
+            img = super()._grab_raw()
             if img is None:
                 frame.update(kept=False, reason="no-image")
                 return None
@@ -822,20 +845,25 @@ def make_harness_worker(
             recorder.last_route = routed
             return label, score, fields
 
-        def _acquire(self, job_id: str, img: Any, page: Any, score: float, fields: dict) -> None:
+        def _acquire(self, job_id: str, img: Any, page: Any, score: float, fields: dict) -> Optional[int]:
             frame = recorder.current
             # A confirming duplicate frame is not routed again: the answer it confirms is the last route.
             route = frame.get("routed") or recorder.last_route or {}
-            recorder.last_acquired_t = frame.get("t")
+            adoption = {
+                "t": frame.get("t"), "t_acquire": recorder.clock(), "frame": frame.get("index"),
+                "page": page.template or page.name, "name": page.name, "score": score,
+                "margin": route.get("margin"), "runner_up": route.get("runner_up"),
+                "by": "confirm" if frame.get("dup") else "route",
+            }
             with recorder.lock:
-                recorder.adoptions.append({
-                    "t": frame.get("t"), "t_acquire": recorder.clock(), "frame": frame.get("index"),
-                    "page": page.template or page.name, "name": page.name, "score": score,
-                    "margin": route.get("margin"), "runner_up": route.get("runner_up"),
-                    "by": "confirm" if frame.get("dup") else "route",
-                })
+                recorder.adoptions.append(adoption)
             frame["acquired"] = page.name
-            super()._acquire(job_id, img, page, score, fields)
+            # The worker may start this read after several further acquisitions.
+            img = img.copy()
+            img.info[_ORACLE_CAPTURE_TIME] = adoption["t"]
+            # The capture sequence ties the adoption to the view the reader publishes for it.
+            adoption["sequence"] = super()._acquire(job_id, img, page, score, fields)
+            return adoption["sequence"]
 
     worker = HarnessWorker(config, job_id_getter, api_client)
     worker.tick.connect(recorder.tick, QtCore.Qt.ConnectionType.DirectConnection)
@@ -1014,38 +1042,47 @@ def _consolidation(results: List[Dict[str, Any]], segments: Sequence[Dict[str, A
     rows = [r for r in consolidate(results) if has_content(r)]
     shown = sorted({normalize_ndg(s["practice"]) for s in segments if s["kind"] == "page" and s.get("practice")}
                    - {None})
+    numbers = sorted({s["practice_number"] for s in segments if s["kind"] == "page" and s.get("practice_number")})
     return {
-        "rows": len(rows), "practices_shown": len(shown),
+        "rows": len(rows), "practices_shown": len(numbers) if numbers else len(shown),
         "row_ndgs": [r.ndg for r in rows], "shown_ndgs": shown,
-        "note": "oracle extraction: counts grouping given a perfect NDG, not extraction quality",
+        "row_practice_numbers": [r.practice_number for r in rows], "shown_practice_numbers": numbers,
+        "note": "grouping by the PEF number observed at capture time" if numbers else "legacy recording without PEF numbers",
         "records": rows,
     }
 
 
-def expected_fields(segments: Sequence[Dict[str, Any]], screens: Dict[str, Dict[str, str]], ndg: Optional[str]) -> Set[str]:
+def expected_fields(segments: Sequence[Dict[str, Any]], screens: Dict[str, Dict[str, str]],
+                    ndg: Optional[str], practice_number: Optional[str] = None) -> Set[str]:
     """Fields a practice's dwells put on screen, by the per-screen truth; the list sets no expectation."""
     from extraction.normalization import normalize_ndg
 
     shown: Set[str] = set()
     for seg in segments:
-        if (seg["kind"] == "page" and PAGE_FAMILY.get(seg["label"]) not in PAGE_ONLY_FAMILIES
-                and normalize_ndg(seg.get("practice")) == normalize_ndg(ndg)):
+        same_practice = seg.get("practice_number") == practice_number
+        if practice_number is None:
+            same_practice = same_practice and ndg is not None and normalize_ndg(seg.get("practice")) == normalize_ndg(ndg)
+        if seg["kind"] == "page" and PAGE_FAMILY.get(seg["label"]) not in PAGE_ONLY_FAMILIES and same_practice:
             shown.update(screens.get(seg["label"], {}))
     return shown
 
 
 def _comparisons(records: Sequence[Any], truth: Dict[str, Dict[str, Any]],
                  segments: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
-    """Each consolidated row against /api/truth-practice of the practice with its NDG."""
+    """Compare each consolidated row to the truth for its PEF practice."""
     from extraction.normalization import normalize_ndg
 
     out: Dict[str, Any] = {}
     for record in records:
-        info = truth.get(record.ndg or "")
-        if info is None:
-            out[str(record.ndg)] = {"error": "row of a practice the scenario did not declare"}
+        number = record.practice_number
+        identity = number or normalize_ndg(record.ndg) or ""
+        info = truth.get(identity)
+        if info is None or info.get("practice_number") != number:
+            out[f"PEF {number}" if number else f"NDG {identity}"] = {
+                "error": "row of a practice the scenario did not declare",
+            }
             continue
-        shown = expected_fields(segments, info["screens"], record.ndg)
+        shown = expected_fields(segments, info["screens"], record.ndg, number)
         extracted = {k: v.get("value") for k, v in record.fields.items()}
         out[info["key"]] = compare_record(info["record"], extracted, shown)
     return out
@@ -1096,8 +1133,7 @@ def run_replay(
 
     recorder = Recorder(clock=clock)
     probes = replay.probes
-    pipeline = pipeline or OraclePipeline(lambda: probes, {k: v["screens"] for k, v in truth.items()},
-                                          lambda: recorder.last_acquired_t)
+    pipeline = pipeline or OraclePipeline(lambda: probes, {k: v["screens"] for k, v in truth.items()})
     client = LocalExtractionClient(pipeline=pipeline)
     job = client.start_job()
     guard = PrivacyGuard()
@@ -1142,11 +1178,29 @@ def run_replay(
         ticks=recorder.ticks)
 
 
+def with_read_views(adoptions: Sequence[Dict[str, Any]], results: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Adoptions named by the Gestione Fidi view the reader read from the text (ADR 0050).
+
+    The worker adopts Gestione Fidi as its page, screen 5, and the client publishes the view the text shows: the
+    adoption is scored on that view, so a reader that misnames a tooltip scores as a wrong adoption.
+    """
+    read = {r.get("_capture_sequence"): r.get("_page_no") for r in results}
+    named = []
+    for adoption in adoptions:
+        page_no = read.get(adoption.get("sequence")) if adoption.get("sequence") is not None else None
+        view = f"screen {page_no}" if isinstance(page_no, int) else None
+        if PAGE_FAMILY.get(adoption["page"]) == "fidi" and PAGE_FAMILY.get(view or "") == "fidi":
+            adoption = {**adoption, "page": view, "adopted_as": adoption["page"]}
+        named.append(adoption)
+    return named
+
+
 def build_report(*, mode: str, frames: List[Dict[str, Any]], adoptions: List[Dict[str, Any]],
                  probes: Sequence[Dict[str, Any]], start: float, end: float, fps: float,
                  results: List[Dict[str, Any]], truth: Dict[str, Dict[str, Any]], guard: PrivacyGuard,
                  ticks: Sequence[Tuple[float, str]], **extra: Any) -> Dict[str, Any]:
     segments = truth_segments(probes, end)
+    adoptions = with_read_views(adoptions, results)
     score = score_run(segments, adoptions, frames, fps=fps)
     consolidation = _consolidation(results, segments)
     records = consolidation.pop("records")
@@ -1172,12 +1226,11 @@ def rescore(report: Dict[str, Any]) -> Dict[str, Any]:
     else:  # a run recorded before probes were kept: its segments, merged as truth_segments merges them
         segments = []
         for seg in report["score"]["segments"]:
-            key = (seg["label"], seg["kind"], seg.get("practice"), seg.get("window"))
-            if segments and (segments[-1]["label"], segments[-1]["kind"], segments[-1].get("practice"),
-                             segments[-1].get("window")) == key:
+            keys = ("label", "kind", "practice", "practice_number", "window")
+            if segments and all(segments[-1].get(key) == seg.get(key) for key in keys):
                 segments[-1]["end"] = seg["end"]
             else:
-                segments.append({k: seg[k] for k in ("start", "end", "label", "kind", "practice", "window")})
+                segments.append({key: seg.get(key) for key in ("start", "end", *keys)})
     report = dict(report)
     report["score"] = score_run(segments, report["adoptions"], report["frame_log"], fps=report["fps"])
     return report
@@ -1368,16 +1421,18 @@ class DriverProcess:
 
 
 def load_truth(server: EmulatorServer, keys: Sequence[str]) -> Dict[str, Dict[str, Any]]:
-    """{normalized NDG: {key, record, screens}} for the scenario's practices."""
-    from extraction.normalization import normalize_ndg
+    """Load ground truth indexed by the scenario's PEF numbers."""
 
     catalogue = json.loads(server.get("/api/practices.json"))["practices"]
     by_key = {p["key"]: p for p in catalogue}
     truth: Dict[str, Dict[str, Any]] = {}
     for key in keys:
         practice = by_key[key]
-        truth[normalize_ndg(practice["ndg"]) or key] = {
-            "key": key,
+        number = str(practice["number"])
+        if number in truth:
+            raise ValueError(f"Duplicate PEF practice number in scenario: {number}")
+        truth[number] = {
+            "key": key, "practice_number": number,
             "record": parse_practice_truth(server.get(f"/api/truth-practice/{key}.csv").decode("utf-8")),
             "screens": parse_screen_truth(server.get(f"/api/truth/{key}.csv").decode("utf-8")),
         }
@@ -1451,7 +1506,7 @@ def record(scenario_path: Path, out: Path, *, db: Path, port: int = 0, profiles:
         "frame_border": FRAME_BORDER, "ready": ready,
         "frames": frames, "probes": driver.probes(), "end": done["t"],
         "actions": [e for e in driver.events if e.get("event") in ("action", "settled", "skip", "error")],
-        "truth": {k: {"key": v["key"], "record": v["record"], "screens": v["screens"]} for k, v in truth.items()},
+        "truth": truth,
     }
     (out / "recording.json").write_text(json.dumps(recording, ensure_ascii=False), encoding="utf-8")
     if not done.get("ok", False):
@@ -1713,8 +1768,7 @@ def run_live(scenario_path: Path, run_dir: Path, *, db: Path, port: int = 0, ext
         if cap:
             pipeline: Any = CappedPipeline(_vlm_pipeline(cap), cap)
         else:
-            pipeline = OraclePipeline(lambda: live_probes, {k: v["screens"] for k, v in truth.items()},
-                                      lambda: recorder.last_acquired_t)
+            pipeline = OraclePipeline(lambda: live_probes, {k: v["screens"] for k, v in truth.items()})
         client = LocalExtractionClient(pipeline=pipeline)
         job = client.start_job()
 

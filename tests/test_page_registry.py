@@ -94,3 +94,58 @@ def test_empty_registry_is_permissive() -> None:
     assert page.slug == "screen_3"
     assert reg.acquirable("ml") == []
     assert reg.resolve(None) is None
+
+
+# Views 7 and 8 are named by their tooltip, not by the guarantee row (docs/guida-pef.md 2.7); sessions saved under
+# the former row names still open on the same views.
+CURRENT_NAMES = {
+    "screen 7": "Gestione Fidi e Garanzie - Tooltip CONSAP DR BIS",
+    "screen 8": "Gestione Fidi e Garanzie - Tooltip IPOTECA",
+}
+FORMER_NAMES = {
+    "screen 7": "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 1)",
+    "screen 8": "Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 2)",
+}
+
+
+def test_views_7_and_8_are_named_by_their_tooltip() -> None:
+    reg = PageRegistry.load(REAL_PROMPTS)
+
+    assert {screen: reg.resolve(screen).name for screen in CURRENT_NAMES} == CURRENT_NAMES
+
+
+@pytest.mark.parametrize("screen", sorted(FORMER_NAMES))
+def test_a_former_view_name_resolves_to_its_view(screen: str) -> None:
+    reg = PageRegistry.load(REAL_PROMPTS)
+
+    assert reg.resolve(FORMER_NAMES[screen]) == reg.resolve(screen)
+
+
+@pytest.mark.parametrize("screen", sorted(FORMER_NAMES))
+def test_a_former_view_name_is_brought_to_the_current_name(screen: str) -> None:
+    reg = PageRegistry.load(REAL_PROMPTS)
+
+    assert reg.current_name(FORMER_NAMES[screen]) == CURRENT_NAMES[screen]
+
+
+@pytest.mark.parametrize("name", ["Elenco Soggetti", "sezione", "screen 8", ""])
+def test_a_name_that_was_never_renamed_is_kept_as_it_is(name: str) -> None:
+    assert PageRegistry.load(REAL_PROMPTS).current_name(name) == name
+
+
+def test_a_former_name_that_names_another_page_is_refused(tmp_path: Path) -> None:
+    spec = [
+        {"name": "Pagina A", "order": 1, "template": "screen 1"},
+        {"name": "Pagina B", "order": 2, "template": "screen 2", "former_names": ["pagina a"]},
+    ]
+
+    with pytest.raises(ValueError):
+        PageRegistry.load(_write_spec(tmp_path, spec))
+
+
+@pytest.mark.parametrize("former", ["Pagina vecchia", [""], [3], {"name": "Pagina vecchia"}])
+def test_former_names_must_be_a_list_of_names(tmp_path: Path, former: object) -> None:
+    spec = [{"name": "Pagina A", "order": 1, "template": "screen 1", "former_names": former}]
+
+    with pytest.raises(ValueError):
+        PageRegistry.load(_write_spec(tmp_path, spec))
