@@ -243,6 +243,15 @@ def test_history_dialog_lists_every_tab(client: lec.LocalExtractionClient, reade
         "Export", "Acquisizioni", "Correzioni", "Decisioni ed esclusioni", "Sessioni"]
 
 
+def test_history_dialog_close_button_is_in_italian(client: lec.LocalExtractionClient,
+                                                 reader: PracticeReader) -> None:
+    capture(client, reader, client.start_job(), (NOTES,))
+
+    dialog = VersionHistoryDialog(client, NUMBER)
+
+    assert [button.text() for button in dialog.findChildren(QtWidgets.QPushButton)] == ["Chiudi"]
+
+
 def test_history_dialog_is_read_only(client: lec.LocalExtractionClient, reader: PracticeReader,
                                      tmp_path: Path) -> None:
     job = client.start_job()

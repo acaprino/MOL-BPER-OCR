@@ -117,6 +117,14 @@ L’agent salva catture, esiti e correzioni durante il lavoro. La riapertura rip
 
 Le catture vengono elaborate in parallelo in un processo dedicato. Quando un esito arriva prima di uno screenshot precedente, il motore lo conserva nella sua posizione. Appena può avanzare, aggiorna le righe interessate e avvisa la tabella. Il file Excel usa le stesse righe con le correzioni confermate. [Limite dei lavori simultanei](10-configuration-guide.md#regolare-il-parallelismo)
 
+### Operatore, versioni ed export per pratica
+
+A ogni avvio, a ogni cattura dopo la prima e a un secondo avvio con l’app già aperta, la finestra **EdgeAgent · Operatore** chiede chi lavora. Il nome firma acquisizioni, correzioni, decisioni ed export. Una pratica PEF è una sola riga in tutte le sessioni che l’hanno letta: dentro una sessione sceglie `pick_best()`, tra sessioni vince la lettura più recente di ogni campo. [Export per pratica](adr/0056-export-per-pratica-tra-sessioni.md)
+
+**Esporta pratica N** scrive `pratica-N_vK.xlsx` solo quando la pratica è completa: viste obbligatorie acquisite o dichiarate non disponibili, nessuna lettura in sospeso o da verificare, nessuna bozza, lo stesso NDG in ogni sessione e archivio scrivibile. Altrimenti non scrive nulla: il dialogo **Pratica non completa** elenca cosa manca e offre **Vista non disponibile** ed **Escludi Sessione N**, ciascuno con un motivo. Una pratica completa si corregge e si riesporta come nuova versione; nessun file esistente viene sostituito. Il file contiene anche il foglio **Versioni**. **Storico versioni** mostra in sola lettura export, acquisizioni `gN`, correzioni, decisioni e sessioni, registrati in un registro append-only con catena di hash nell’archivio cifrato. [Versioni e operatore](adr/0057-versioni-export-acquisizioni-operatore.md)
+
+Non esiste un export parziale: né dalla GUI, né per le righe senza numero PEF, né dall’export di emergenza `--recovery-export`, che scrive solo pratiche e sessioni concluse ed elenca le altre come da riprendere. [Nessun export parziale](adr/0058-nessun-export-parziale.md) · [Manuale utente](manuale-utente.md#44-esportare-una-pratica-versioni-pratica-non-completa-e-storico)
+
 ### Modalità di cattura generica (legacy)
 
 Selezionando "Generico" nella scheda di cattura si esegue `DefaultCaptureWorker` (**`src/edge-agent/workers/capture/default_capture_worker.py`**), che invia i frame grezzi in POST a `{api.base_url}/jobs/{job_id}/frames` (`http://localhost:8081` in `config.ini`). Nessun backend del genere esiste in questo repo: è un residuo dell'architettura pre-solo-locale, conservato ma inutilizzabile così com'è.

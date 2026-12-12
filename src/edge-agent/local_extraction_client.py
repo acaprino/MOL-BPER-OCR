@@ -205,7 +205,7 @@ class ExportReceipt(NamedTuple):
 
 
 class ExportPendingError(RuntimeError):
-    """The operator has not approved an export with missing readings."""
+    """The export is refused while readings are pending or to review: there is no partial export (ADR 0058)."""
 
 
 class PracticeExportBlocked(ExportPendingError):

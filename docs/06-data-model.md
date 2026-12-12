@@ -321,9 +321,11 @@ seconda fusione. Ogni campo canonico è presente nel record anche quando mai let
 
 ### Excel: colonne e valori
 
-`export_results()` è condiviso dai pulsanti di Cattura e Dati Estratti. Consolida
-la sequenza ricevuta, scrive il workbook e restituisce il numero di pratiche.
-L'Excel contiene 45 colonne canoniche: NDG e denominazione per primi, poi i campi
+L'edge-agent scrive il workbook dalle righe già consolidate: una pratica PEF per
+file versionato (`pratica-N_vK.xlsx`, con il foglio **Versioni**), solo quando è
+completa; le righe senza numero PEF nel workbook della sessione. `export_results()`
+resta la scorciatoia che consolida una sequenza di risultati grezzi e scrive il
+workbook. L'Excel contiene 45 colonne canoniche: NDG e denominazione per primi, poi i campi
 raggruppati per pagina. La prima riga contiene le bande pagina, la seconda le
 etichette; i dati iniziano dalla terza. Le intestazioni rinominate dall'operatore
 possono sostituire le etichette predefinite. Filtro automatico e blocco riquadri
