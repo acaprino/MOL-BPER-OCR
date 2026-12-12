@@ -57,6 +57,9 @@ def leave_message(labels: Sequence[str], pending: int, *, recoverable: bool = Fa
 # Window
 # ============================================================
 
+OPERATOR_MISSING_NOTICE = ("Operatore non indicato. Premi «Cambia operatore» e inserisci nome e cognome: "
+                           "fino ad allora cattura, correzioni, decisioni ed export sono sospesi.")
+
 
 class MainWindow(QtWidgets.QMainWindow):
     """
@@ -182,6 +185,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.recovery_notice.setMargin(10)
         self.recovery_notice.hide()
         right.addWidget(self.recovery_notice)
+        # Shown while the declared operator is missing: the pages below are locked (ADR 0060).
+        self.operator_notice = QtWidgets.QLabel(OPERATOR_MISSING_NOTICE, self)
+        self.operator_notice.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+        self.operator_notice.setWordWrap(True)
+        self.operator_notice.setMargin(10)
+        self.operator_notice.hide()
+        right.addWidget(self.operator_notice)
         right.addWidget(self.stack, stretch=1)
 
         root = QtWidgets.QWidget(self)
@@ -196,7 +206,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.header.toggle_requested.connect(self._toggle_capture)
         self.header.tray_requested.connect(self.hide_to_tray)
         self.header.operator_change_requested.connect(self.change_operator)
-        self.header.set_operator(self.extraction_client.operator)
+        self._sync_operator()
         self.capture_tab.running_changed.connect(self._on_running_changed)
         self.capture_tab.running_changed.connect(self.process_map.set_running)
         self.capture_tab.process_updated.connect(self.process_map.show_progress)
@@ -262,7 +272,15 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _set_operator(self, name: Optional[str]) -> None:
         self.extraction_client.set_operator(name)
-        self.header.set_operator(self.extraction_client.operator)
+        self._sync_operator()
+
+    def _sync_operator(self) -> None:
+        """Show who signs. While the declared operator is missing the pages are locked: nothing is signed
+        "non registrato" by someone who did not give a name (ADR 0060)."""
+        missing = self.extraction_client.operator_missing
+        self.header.set_operator(self.extraction_client.operator, missing=missing)
+        self.stack.setEnabled(not missing)
+        self.operator_notice.setVisible(missing)
 
     def change_operator(self) -> None:
         """«Cambia operatore»: from now on captures, corrections and exports are signed by the new name."""
@@ -274,8 +292,9 @@ class MainWindow(QtWidgets.QMainWindow):
     def handle_relaunch(self) -> None:
         """The app launched again while open: show it and ask who is working now.
 
-        Leaving the question unanswered clears the operator and stops the capture: nothing is
-        captured without a name.
+        Leaving the question unanswered clears the operator, stops the capture and locks the pages
+        until «Cambia operatore» gives a name: nothing is captured, corrected, decided or exported
+        without one (ADR 0060).
         """
         self.restore_from_tray()
         name = self._ask_operator()
@@ -376,6 +395,10 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _export_from_tray(self) -> None:
         self.restore_from_tray()
+        if self.extraction_client.operator_missing:
+            self.change_operator()
+            if self.extraction_client.operator_missing:
+                return
         self.capture_tab._on_export_excel()
 
     @QtCore.pyqtSlot()

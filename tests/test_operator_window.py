@@ -160,6 +160,39 @@ def test_relaunch_without_a_name_stops_the_capture(window: MainWindow, answers: 
     assert (window.capture_tab.is_running(), client.operator) == (False, None)
 
 
+def test_relaunch_without_a_name_locks_the_pages(window: MainWindow, answers: Answers) -> None:
+    window.handle_relaunch()
+
+    assert not window.stack.isEnabled()
+
+
+def test_relaunch_without_a_name_says_the_operator_is_not_given(window: MainWindow, answers: Answers) -> None:
+    window.handle_relaunch()
+
+    assert (window.header.operator_label.text(), window.operator_notice.isHidden()) == (
+        "Operatore: non indicato", False)
+
+
+def test_naming_the_operator_unlocks_the_pages(window: MainWindow, answers: Answers) -> None:
+    window.handle_relaunch()
+    answers.queue = ["Anna Bianchi"]
+
+    window.header.operator_button.click()
+
+    assert (window.stack.isEnabled(), window.operator_notice.isHidden()) == (True, True)
+
+
+def test_tray_export_does_not_start_without_a_name(window: MainWindow, answers: Answers,
+                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    started: list[bool] = []
+    monkeypatch.setattr(window.capture_tab, "_on_export_excel", lambda: started.append(True))
+    window.handle_relaunch()
+
+    window._export_from_tray()
+
+    assert started == []
+
+
 def test_session_records_the_windows_account(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:
     job = client.start_job()
     capture(client, reader, job, (NOTES,))

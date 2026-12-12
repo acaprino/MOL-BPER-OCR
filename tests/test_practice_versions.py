@@ -20,6 +20,7 @@ from practice_versions import (
     OUTCOME_FAILED,
     OUTCOME_WRITTEN,
     CorrectionEvent,
+    DecisionEntry,
     GrabEvent,
     GrabSlot,
     OutcomeEvent,
@@ -982,3 +983,98 @@ def test_entries_saved_before_the_chain_still_load() -> None:
     planned = reloaded.plan_grabs([_slot("a", 2, 1)], at=T2)
 
     assert json.loads(planned.changes[ledger_key("31", 2)])["prev"] == entry_digest(unchained[1])
+
+
+# ============================================================
+# A version seals the decisions that made it complete (ADR 0060)
+# ============================================================
+
+SESSION_LABEL = "Sessione 1 · 09/12/2026 09:14"
+DECLARED = DecisionEntry(at=T2, session=SESSION_LABEL, subject="Gestione Fidi e Garanzie",
+                         decision="Vista non disponibile", reason="Fido in istruttoria", operator=OPERATOR,
+                         scope="vista")
+ACCEPTED = DecisionEntry(at=T2, session=SESSION_LABEL, subject="Acquisizione g2",
+                         decision="Lettura incompleta accettata", reason="Importo vuoto anche in banca",
+                         operator=OPERATOR, scope="lettura")
+SESSION_OUT = DecisionEntry(at=T2, session=SESSION_LABEL, subject=SESSION_LABEL,
+                            decision="Sessione esclusa dalla pratica", reason="NDG diverso", operator=OPERATOR,
+                            scope="sessione")
+
+
+def _plan_sealed(ledger: PracticeLedger, decisions: list[DecisionEntry]) -> Planned:
+    return ledger.plan_export(
+        kind=KIND_COMPLETE, file=practice_file_name("31", ledger.next_version()), row={"tipo": "Mutuo"},
+        labels={"tipo": "Tipo"}, fingerprint=FINGERPRINT, sessions=(SESSION_1,), grabs=(), blockers=(), at=T3,
+        operator=OPERATOR, decisions=decisions)
+
+
+def _sealed(decisions: list[DecisionEntry]) -> PracticeLedger:
+    ledger = PracticeLedger("31")
+    ledger.apply(_plan_sealed(ledger, decisions))
+    return ledger
+
+
+def test_version_seals_its_view_and_reading_decisions() -> None:
+    ledger = _sealed([DECLARED, ACCEPTED, SESSION_OUT])
+
+    assert build_history(ledger, ()).exports[0].decisions == (DECLARED, ACCEPTED)
+
+
+def test_sealed_decisions_reload_with_the_ledger() -> None:
+    planned = _plan_sealed(PracticeLedger("31"), [ACCEPTED])
+
+    reloaded = PracticeLedger.load("31", dict(enumerate(planned.changes.values())))
+
+    assert build_history(reloaded, ()).exports[0].decisions == (ACCEPTED,)
+
+
+def test_version_reserved_before_the_seal_has_no_sealed_decisions() -> None:
+    [data] = _plan_sealed(PracticeLedger("31"), [ACCEPTED]).changes.values()
+    payload = json.loads(data)
+    del payload["decisions"]
+    entry = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+    reloaded = PracticeLedger.load("31", {0: entry})
+
+    assert build_history(reloaded, ()).exports[0].decisions is None
+
+
+def test_sealed_decision_of_another_scope_is_refused() -> None:
+    [data] = _plan_sealed(PracticeLedger("31"), [ACCEPTED]).changes.values()
+    payload = json.loads(data)
+    payload["decisions"][0][0] = "archivio"
+    entry = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+    with pytest.raises(ValueError):
+        PracticeLedger.load("31", {0: entry})
+
+
+def test_version_sheet_lists_the_accepted_reading(rome_time: None) -> None:
+    sheet = version_sheet(build_history(_sealed([ACCEPTED]), ()), 1)
+
+    assert _section(sheet, "Decisioni sulle letture").rows == ((
+        "10/12/2026 11:02 (UTC+01:00)", SESSION_LABEL, "Acquisizione g2", "Lettura incompleta accettata",
+        "Importo vuoto anche in banca", OPERATOR),)
+
+
+def test_version_sheet_keeps_the_sealed_decisions_when_the_history_changes() -> None:
+    later = ViewDecision(at=T1, job="a", page="Note da Richiesta", action="skip", reason="Altro motivo",
+                         operator="Anna Bianchi")
+
+    sheet = version_sheet(build_history(_sealed([DECLARED]), [PracticeSession(SESSION_1, "100", 2, T1, T2)],
+                                        view_decisions=[later]), 1)
+
+    assert [row[2] for row in _section(sheet, "Decisioni sulle viste").rows] == ["Gestione Fidi e Garanzie"]
+
+
+def test_version_reserved_before_the_seal_lists_the_readings_closed_before_it() -> None:
+    ledger = PracticeLedger("31")
+    _reserve(ledger, at=T3)
+    accepted = ReadingExclusion(at=T2, job="a", sequence=1, reason="Importo vuoto anche in banca", operator=OPERATOR,
+                                accepted=True)
+
+    sheet = version_sheet(build_history(ledger, [PracticeSession(SESSION_1, "100", 2, T1, T2)],
+                                        reading_exclusions=[accepted]), 1)
+
+    assert [row[2:5] for row in _section(sheet, "Decisioni sulle letture").rows] == [
+        ("Cattura 2", "Lettura incompleta accettata", "Importo vuoto anche in banca")]
