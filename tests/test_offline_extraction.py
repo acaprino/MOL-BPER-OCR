@@ -508,6 +508,7 @@ def read_request_note(
 @pytest.mark.parametrize(("prepared", "original"), [
     ("Riga 12", "Riga 123"), ("Riga 123", "Riga 12"), ("Riga 123", "Riga 128"),
     ("Riga 12,50", "Riga 1250"), ("Riga -12", "Riga 12"),
+    ("Riga 12%", "Riga 12"), ("Riga 1 23", "Riga 12 3"),
 ])
 def test_disputed_note_numbers_never_reach_the_field(
     monkeypatch: pytest.MonkeyPatch, prepared: str, original: str,

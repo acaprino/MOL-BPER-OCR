@@ -604,8 +604,8 @@ def _note_numbers(lines: list[dict[str, Any]]) -> list[list[str]]:
     """Keep number boundaries, signs and separators, even when OCR inserts spaces around punctuation."""
     numbers = []
     for line in lines:
-        text = re.sub(r"\s+(?=[,./])|(?<=[+,./−-])\s+", "", line["text"])
-        numbers.append(re.findall(r"[+−-]?\d+(?:[.,/]\d+)*", text))
+        text = re.sub(r"\s+(?=[,./%‰])|(?<=[+,./−-])\s+", "", line["text"])
+        numbers.append(re.findall(r"[+−-]?\d+(?:[.,/]\d+)*[%‰]?", text))
     return numbers
 
 

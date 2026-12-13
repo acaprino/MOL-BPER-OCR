@@ -1348,7 +1348,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 contrast_stretch=True,
                 keep_note_source=note,
             )
-        except Exception:  # noqa: BLE001
+        except Exception:
             if note:
                 raise
             return img

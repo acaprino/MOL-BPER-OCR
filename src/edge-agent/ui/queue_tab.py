@@ -23,7 +23,7 @@ _STATES = {
     "ignored": "Ignorata · schermata non BPER",
     "browsing": "Navigazione · nessuna pratica individuata",
     "incomplete": "Lettura incompleta · da riacquisire",
-    "note_conflict": "Cifre discordanti nella nota",
+    "note_conflict": "Nota · verifica cifre e segni",
     "unassigned": "Letta · pratica da associare",
     "conflict": "Conflitto · pratica diversa allo scatto",
     "uncertain": "Elaborata · identificazione incerta",
