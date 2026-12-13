@@ -1,0 +1,51 @@
+# Playbook per prevenire le regressioni di Edge Agent
+
+**Cerca il sintomo nel [registro dei problemi](problemi-edge-agent.md#priorità-di-intervento) prima di intervenire.** Chi individua una criticità apre la scheda. Chi la corregge collega la prova di regressione. Chi collauda lo ZIP registra l’esito sulla stessa scheda.
+
+## Quando arriva una segnalazione
+
+1. **Proteggi i dati.** Se la cattura accoda una finestra estranea o trasferisce dati tra pratiche, fermala. Se un file contiene dati errati o parziali, sospendine la consegna. Conserva l’archivio originale intatto.
+2. **Apri o riapri la [scheda EA](problemi-edge-agent.md#come-aggiornare-il-registro).** Annota subito l’effetto osservato, la versione e le condizioni. Lascia la causa aperta finché non hai una prova. Una ricomparsa conserva l’ID e lo storico.
+3. **Trova il primo passaggio che fallisce.** Riproduci il caso con l’[emulatore](../bper-emulator/README.md) su dati sintetici. Segui una lettura attraverso la tabella qui sotto. Cambia una condizione alla volta e conserva anche un caso valido di confronto.
+4. **Scrivi il test di regressione prima della correzione.** Verifica che fallisca per il motivo osservato. Dopo la modifica ripetilo insieme al caso valido. Collega alla scheda il test, il commit e gli esiti. Se una parte richiede il desktop reale, indica quale e descrivi la prova manuale ripetibile.
+5. **Aggiorna il controllo permanente.** Se la causa introduce un rischio nuovo, aggiungi il caso al collaudo pertinente qui sotto. Se cambia il modo di recuperare una lettura, aggiorna la [guida operativa](navigazione-edge.md#se-una-lettura-non-compare-nella-pratica). Spiega nella scheda perché il problema era sfuggito.
+
+## Dove si è fermata la lettura
+
+| Ultimo riscontro | Controllo successivo |
+|---|---|
+| Cattura avviata, Coda vuota | Leggi nel Registro attività se il riconoscimento si è inizializzato. Controlla monitor, finestra attiva e vista riconosciuta. I fotogrammi al secondo da soli non dimostrano che sia avvenuto uno scatto. |
+| Vista riconosciuta | Cerca la riga in **Coda**. Annota sessione e progressivo. Se manca, verifica stabilità, cambio finestra e blocco della cattura prima di indagare l’OCR. |
+| Scatto in Coda | Leggi **Stato** e **Pratica**. Distingui elaborazione in corso, navigazione, pratica da associare e lettura incompleta. Confronta il Registro attività allo stesso istante. |
+| Lettura attribuita | Verifica numero PEF, vista acquisita e valori in **Dati estratti**. Controlla eventuali correzioni dell’operatore e letture di altre sessioni. |
+| Excel prodotto | Confronta la riga e il numero PEF nel commento alla cella NDG con la pratica attesa. Controlla anche il foglio **Versioni** e il contenuto delle celle. |
+
+## Collaudo del pacchetto Windows
+
+Su una postazione di prova autorizzata, identifica lo ZIP per versione, commit e SHA-256. Estrailo in una cartella vuota. Usa i modelli inclusi, senza percorsi esterni o librerie aggiunte a mano. Riserva al processo di prova due cartelle distinte per `EDGE_AGENT_RECOVERY_DIR` e `EDGE_AGENT_BACKUP_DIR`. Usa un operatore di prova. Una nuova sessione può ereditare dati della stessa pratica da altre sessioni dello stesso archivio.
+
+Inizia con un archivio vuoto per ogni scenario indipendente. Riutilizzalo solo per le prove di ripresa e continuità. Annota monitor, dimensioni effettive della finestra, browser, zoom, bordo e filtro titolo. Tieni visibili soltanto contenuti sintetici.
+
+Avvia l’[emulatore locale](../bper-emulator/README.md). Con `sim-005` percorri le nove viste PEF in ordine. Attendi lo scatto in Coda prima di cambiare vista. Se manca, annotalo prima di usare **Acquisisci ora**. Un recupero manuale riuscito lascia aperto il difetto della cattura automatica. Registra separatamente l’esito di ciascuna prova collegata.
+
+| Prova | Condizioni da ripetere | Quando fermarsi o riaprire la scheda |
+|---|---|---|
+| **1. Avvio** · [EA-01](problemi-edge-agent.md#ea-01) · [EA-02](problemi-edge-agent.md#ea-02) · [EA-07](problemi-edge-agent.md#ea-07) | Apri il [dettaglio sintetico](http://127.0.0.1:8765/?practice=sim-005#4). Verifica la prima registrazione e il rilancio. Prova il riconoscimento indisponibile solo su una copia di prova separata. | Nessuna lettura sulla copia integra, avvio silenzioso senza riconoscimento, doppia istanza o eccezione al rilancio. |
+| **2. Finestra e vista** · [EA-03](problemi-edge-agent.md#ea-03) · [EA-04](problemi-edge-agent.md#ea-04) | Alterna finestre estranee e viste 1, 2, 3. Controlla ciò che vedi, inclusi scorrimento e tooltip. Ripeti a dimensioni native diverse. | Immagine estranea in Coda o etichetta salvata diversa dalla vista mostrata. |
+| **3. Identità e messaggi** · [EA-05](problemi-edge-agent.md#ea-05) · [EA-09](problemi-edge-agent.md#ea-09) | Mostra il numero coperto, poi leggibile, e apri il dettaglio. Ripeti il [cambio A → B → A](piano-correzioni-ocr.md#3-collaudo-ancora-da-eseguire-sul-campo) con due pratiche dello stesso cliente e risultati tardivi. | Attribuzione incerta accettata, vista valida mancante dopo il recupero, messaggio di successo incompatibile con la Coda o dati di B in A. |
+| **4. Tempi e testi lunghi** · [EA-06](problemi-edge-agent.md#ea-06) · [EA-08](problemi-edge-agent.md#ea-08) | Misura il tempo dall’ingresso in coda alla pubblicazione a freddo e a caldo. Confronta le parole al confine tra due porzioni di testo interamente visibile. | Attesa anomala ripetibile a parità di condizioni, stato ingannevole, parole perse o duplicate. |
+| **5. Contenuto del file** · [EA-10](problemi-edge-agent.md#ea-10) · [EA-11](problemi-edge-agent.md#ea-11) · [EA-12](problemi-edge-agent.md#ea-12) | Confronta `demo` e `sim-005`. Prova i tooltip e la nota chiusa, espansa e oltre la finestra. Verifica sia **Esporta pratica** sia [l’export di recupero](recupero-sessioni.md) sullo stesso caso. | Nota troncata accettata, campo preso da un altro prodotto, valore atteso perso o esito diverso fra i due percorsi. |
+
+**Isola la causa di ogni blocco.** Per provare EA-11 completa prima le altre viste obbligatorie e verifica che non vi siano ulteriori letture irrisolte. Se manca anche «Colonne estese», l’export può essere bloccato per EA-05 e nascondere la nota parziale. Ripeti con una nota interamente visibile. Evita esclusioni, accettazioni e correzioni manuali durante questa prova.
+
+## Come registrare il risultato
+
+Aggiungi alla cronologia della scheda una riga per versione provata. Se più schede condividono una prova, registra i dati comuni una sola volta nel registro e collega le singole schede. La riga di esempio riprende i [giri D ed E](problemi-edge-agent.md#ripetizione-con-verifica-della-coda-e-dei-file).
+
+| Data e versione | ID e scenario | Atteso e osservato | Esito e prova | Rischio residuo |
+|---|---|---|---|---|
+| 13/12/2026 · copia riparata, base `ce961d4` | EA-11 · `sim-005`, anteprima | Attesa una segnalazione di incompletezza. Ottenuto un file con 70 caratteri su 818. | Fallito nel giro D | In E l’espansione ha recuperato il contenuto alfanumerico. Restano scarti di punteggiatura e spazi. |
+
+- **Per le acquisizioni**, separa scatti in coda, letture registrate, viste distinte, navigazione, scarti ed esiti non verificati. Distingui gli scatti automatici dai recuperi manuali.
+- **Per l’Excel**, confronta le 45 colonne con «Scarica verità pratica» dell’emulatore. Conta separatamente coincidenze, vuoti attesi, valori diversi e assenti. Spiega gli assenti in base alla vista effettivamente mostrata e all’attribuzione.
+- **Per il rilascio**, indica per ciascun caso se la prova è superata, fallita o non eseguita, con la motivazione. Finché un P0 fallisce o manca la verifica sullo ZIP candidato, la raccomandazione resta di sospendere la distribuzione. Ripeti la prova su ogni nuovo pacchetto anche dopo la chiusura della scheda.

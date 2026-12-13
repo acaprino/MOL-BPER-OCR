@@ -24,6 +24,8 @@ Base di lavoro `develop` · `10479a1` · 13 dicembre 2026
 
 ## 3. Collaudo ancora da eseguire sul campo
 
+Per ogni pacchetto candidato, usare il [playbook di collaudo Windows](playbook-edge-agent.md#collaudo-del-pacchetto-windows). Registrare gli esiti e le criticità nel [registro Edge Agent](problemi-edge-agent.md#come-aggiornare-il-registro), conservando il collegamento tra problema, correzione e prova.
+
 1. **Riconoscimento.** Usare i [corpus HD versionati](../src/training/README.md) sulle dimensioni native previste, incluse finestre ridotte e ultralarghe. Separare i risultati per vista e dimensione. Riportare conteggi di pagine corrette, rifiutate e accettate per errore.
 2. **Lettura.** Confrontare numero pratica, NDG, Stato, Fase, fido e importo con le annotazioni della stessa schermata. Riportare valori corretti, mancanti ed errati con il numero di osservazioni. Controllare i cambi di fase con colonna parzialmente coperta e l'inizio e la fine delle note a scorrimento.
 3. **Postazione Windows e VDI.** Ripetere il cambio A → B → A con lo stesso NDG, due schede nello stesso browser, perdita di monitor e ripresa dopo arresto. Usare pratiche sintetiche. Confrontare Coda, Dati estratti, file Excel e storico delle decisioni. Fermare il collaudo se un dato di B entra nel file di A.

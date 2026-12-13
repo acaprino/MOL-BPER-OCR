@@ -17,6 +17,10 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
 
 ## Start here
 
+- For critical Edge Agent incidents, open or reopen the [incident record](docs/problemi-edge-agent.md#come-aggiornare-il-registro)
+  when the issue is found. Keep the same ID for recurrences. Record the evidence, what allowed the failure,
+  the fix and the regression test. Update the [playbook](docs/playbook-edge-agent.md) with the repeatable check.
+  Track source fixes and verification of the Windows release ZIP separately.
 - **Model dataset policy.** Use only native production-style HD screenshots from the
   [versioned BPER emulator corpus](src/training/README.md) for model training, calibration,
   validation and test. Each synthetic practice stays in one split. Video frames and historical

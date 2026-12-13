@@ -22,5 +22,6 @@
 | Struttura del codice | [Architettura](04-architecture.md) · [Mappa](mappa-codice.md) · [Directory e moduli](09-project-anatomy.md) · [Tecnologie](03-tech-stack.md) |
 | Campi e interfacce | [Modello dati](06-data-model.md) · [API Python](12-python-api.md) · [Glossario](11-glossary.md) |
 | Flussi tecnici di estrazione | [Workflow](05-workflows.md) · [Riferimento in inglese](how-it-works.md) |
-| Verificare le correzioni prima del rilascio | [Registro problemi Edge Agent](problemi-edge-agent.md) · [Piano per cattura, OCR e integrità delle pratiche](piano-correzioni-ocr.md) |
+| Registrare una criticità e prevenirne la ricomparsa | [Registro problemi Edge Agent](problemi-edge-agent.md) · [Modello per un nuovo caso](problemi-edge-agent.md#come-aggiornare-il-registro) |
+| Verificare le correzioni prima del rilascio | [Playbook Edge Agent](playbook-edge-agent.md#collaudo-del-pacchetto-windows) · [Piano per cattura, OCR e integrità delle pratiche](piano-correzioni-ocr.md) |
 | Decisioni e storia | [ADR](adr/README.md) · [Domande aperte](08-open-questions.md) · [Piano storico degli esperimenti](next-ver-plan.md) |

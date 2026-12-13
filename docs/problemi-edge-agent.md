@@ -139,6 +139,8 @@ Osservati 727, 517 e 572 token. Il [lettore](../src/training/model.py) divide la
 
 ## Come aggiornare il registro
 
+Seguire il [playbook Edge Agent](playbook-edge-agent.md) per localizzare il problema, definire il test di regressione e ripetere il collaudo sul pacchetto Windows.
+
 Alla prima segnalazione cercare il sintomo tra le schede. Per una ricomparsa riaprire lo stesso ID e aggiungere data, versione e controllo che non ha intercettato il difetto. Conservare la prova precedente. Per una causa indipendente usare il primo numero libero successivo al più alto e collegare le schede, come per EA-01 ed EA-02.
 
 Copiare lo schema qui sotto nella sezione pertinente, aggiungere il collegamento nelle priorità e sostituire i segnaposto. Usare solo profili sintetici, passaggi ripetibili e conteggi. Tenere fuori dal repository log integrali, immagini, Excel, nominativi e identificativi reali.
@@ -194,11 +196,11 @@ Nell’installazione mancavano `_C_stable.pyd`, `image_stable.pyd` e cinque DLL.
 
 Lo [spec di PyInstaller](../edge_agent.spec) ora raccoglie i binari di TorchVision. La [creazione dello ZIP](../tools/package_portable.py) controlla l’estensione nativa prima di sostituire l’archivio. Il [worker](../src/edge-agent/workers/capture/bper_capture_worker.py) interrompe la cattura e segnala il mancato avvio del riconoscimento. Copertura nei [test del pacchetto](../tests/test_portable_backup.py) e nei [test della cattura](../tests/test_capture_resilience.py).
 
-Il 13 dicembre su Modal, per EA-01 e EA-02, la prova iniziale ha prodotto i tre fallimenti attesi. Dopo la correzione sono passati 233 test mirati. Nella suite rapida sono passati 2.669 test, con 28 saltati, 61 esclusi e due avvisi di deprecazione. Queste prove non sostituiscono il collaudo del prossimo ZIP su Windows.
-
-Per EA-07 il [test del secondo avvio](../tests/test_daemon_services.py) ha confermato su Modal che la risposta arrivava ma la connessione restava aperta per tutta la durata del dialogo. Dopo la modifica sono passati 50 test di avvio e operatore, con copertura del 93% di `single_instance.py`.
-
-Per EA-09 i tre casi del [registro](../tests/test_capture_tab.py) e della [guida](../tests/test_capture_navigation_ui.py) fallivano prima della modifica. Dopo la correzione sono passati 185 test mirati. Il registro usa l’esito di Coda per sessione e numero di cattura. L’esito tecnico dell’OCR rimane nel log diagnostico.
+| Casi e commit | Prima della correzione su Modal | Dopo la correzione su Modal |
+|---|---|---|
+| [EA-01](#ea-01) e [EA-02](#ea-02) · `2755cb4` | [Tre fallimenti attesi](https://modal.com/apps/alfio-caprino/main/ap-tWcUwx3htLrYPshLRZtcjl) sul pacchetto incompleto e sul riconoscimento indisponibile. | [233 test mirati superati](https://modal.com/apps/alfio-caprino/main/ap-ucBmp3FtJGhxT5AiqpNt7S). Nella [suite rapida](https://modal.com/apps/alfio-caprino/main/ap-ahEMeJLfv4lID9MFWhyJ2u) 2.669 superati, 28 saltati, 61 esclusi e due avvisi di deprecazione. |
+| [EA-07](#ea-07) · `f836628` | [Un fallimento](https://modal.com/apps/alfio-caprino/main/ap-7uEUS3wUnbQsV5GqQ7x9pG). La risposta arrivava, ma la connessione restava aperta per tutta la durata del dialogo. | [50 test di avvio e operatore superati](https://modal.com/apps/alfio-caprino/main/ap-pk1mCpSpusEU3Ou7uZ543V), con copertura del 93% di `single_instance.py`. |
+| [EA-09](#ea-09) · `6eb8f42` | [Tre fallimenti](https://modal.com/apps/alfio-caprino/main/ap-OWs5bOMibujwKbFpk3mvg2) nel registro e nella guida. | [185 test mirati superati](https://modal.com/apps/alfio-caprino/main/ap-jx4X8Vb2PtjiVyDFcFwo4z). Il registro usa l’esito di Coda per sessione e numero di cattura. L’esito tecnico dell’OCR rimane nel log diagnostico. |
 
 ### Verifiche su Modal del 13 dicembre
 
