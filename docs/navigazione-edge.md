@@ -10,7 +10,15 @@ Apri **Mappa** per vedere i collegamenti tra le viste, la schermata sul monitor 
 2. Se manca **Colonne estese**, mostra una sola riga con il numero nella colonna **N°** e la data di creazione entrambi leggibili. Allarga la finestra o riduci lo zoom se le colonne fisse coprono parte del numero. Se la guida indica la vista base mentre vedi anche le colonne finali, scegli **Risultato ricerca - Colonne estese** e premi **Acquisisci ora**. Riporta PEF in primo piano entro 3 secondi.
 3. Apri il dettaglio della stessa pratica. Verifica in **Coda** il numero assegnato alla lettura. Se resta «Navigazione», controlla di nuovo che il numero sia visibile per intero.
 
-**Prima di esportare, controlla la nota.** In **Note da Richiesta**, espandi **Nota della richiesta** per mostrare il testo oltre le prime due righe. Se hai acquisito l’anteprima, ripeti lo scatto con il pannello aperto. Confronta in **Dati estratti** anche l’ultima riga e gli importi. La pratica può risultare pronta per l’export anche con una nota troncata. Vedi la [prova con le due versioni dell’Excel](problemi-edge-agent.md#ripetizione-con-verifica-della-coda-e-dei-file).
+### Se la nota è incompleta
+
+1. In **Note da Richiesta** espandi **Nota della richiesta**. Mostra insieme il numero PEF nella testata, il titolo della nota e il bordo sotto l’ultima riga. Se serve, allarga la finestra o riduci lo zoom.
+2. Ripeti lo scatto nella stessa sessione. Se la cattura automatica non parte, seleziona **Note da Richiesta** e premi **Acquisisci ora**. Riporta PEF in primo piano entro 3 secondi. Controlla in **Coda** che la nuova lettura appartenga alla pratica corretta e che abbia sostituito quella incompleta.
+3. Prima di esportare confronta il testo con **Dati estratti**, inclusi ultima riga, importi e segni. L’OCR può [alterare singoli caratteri](problemi-edge-agent.md#ea-14) anche con tutto il testo visibile.
+
+Con il [controllo del riquadro](adr/0063-visibilita-nota-della-richiesta.md) basta una riga visibile per intero. Da due righe in poi la guida chiede di espandere un pannello chiuso, anche senza barra di scorrimento. Se il testo continua fuori finestra, la lettura resta incompleta.
+
+**Le versioni precedenti possono indicare la pratica come pronta anche con una nota troncata.** Il controllo non ricostruisce le letture già salvate. Per un file prodotto in precedenza, confronta la cella con il testo in PEF e verifica la versione corretta prima della consegna. Vedi la [prova con le due versioni dell’Excel](problemi-edge-agent.md#ripetizione-con-verifica-della-coda-e-dei-file).
 
 ## Riprendere dopo un blocco
 
