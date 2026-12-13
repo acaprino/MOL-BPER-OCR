@@ -44,6 +44,13 @@ Avvia l’[emulatore locale](../bper-emulator/README.md). Con `sim-005` percorri
 4. **Prova le note brevi.** Nell’emulatore di prova varia solo il testo sintetico di `#pd-request-note`. Usa un campo vuoto, una riga, due e tre righe. Lascia vuoto il primo caso. Una riga deve passare anche a pannello chiuso. Con due righe chiuse la guida deve chiedere l’espansione. A pannello aperto devono comparire tutte le righe, senza titolo, autore o pulsanti.
 5. **Verifica il testo.** Confronta la cella con il testo originale del simulatore e con **Dati estratti**. Verifica inizio, fine, cifre, segni, separatori, lettere e accenti. Ripeti alle [dimensioni di controllo](problemi-edge-agent.md#prova-delle-note-sul-simulatore) e a [densità diverse](problemi-edge-agent.md#ea-15). Se il corpo è visibile ma il campo è vuoto, controlla anche come l’OCR legge il titolo.
 
+### Se cambia una lettera o una cifra
+
+1. **Riproduci [EA-14](problemi-edge-agent.md#dove-cambiano-i-caratteri).** Usa la vista 9 espansa di `sim-005` e la variante di tre righe «Prima riga», «Seconda riga.», «Terza riga.». Parti da 1912 × 1012 e ripeti a 1920 × 1060, 1280 × 897, 1366 × 650 e 2560 × 1160. Confronta il testo visualizzato riga per riga. Separa le differenze di spaziatura.
+2. **Individua il primo errore.** Su dati sintetici, confronta il ritaglio, i codici di `rec_latin.onnx`, il testo decodificato, il campo LiLT e la cella Excel. Se il codice della lettera manca già tra le predizioni, una soglia sulla confidenza media della riga non permette di ricostruirla.
+3. **Varia un fattore per volta.** Ripeti prima con lo stesso input e la stessa larghezza di riempimento. A parità di modello e dimensioni, sposta il ritaglio di un pixel in alto o in basso. A ritaglio invariato prova separatamente senza nitidezza aggiuntiva e senza regolazione del contrasto. Conta sia le righe recuperate sia quelle prima corrette che peggiorano.
+4. **Delimita la conclusione.** Conserva solo conteggi, versione e condizioni di prova. Per decidere se cambiare modello o trattamento dell’immagine verifica i risultati sul [corpus HD versionato](../src/training/README.md), distinguendo dimensioni e forme. Un risultato su una pratica serve a riprodurre il difetto.
+
 ## Come registrare il risultato
 
 Aggiungi alla cronologia della scheda una riga per versione provata. Se più schede condividono una prova, registra i dati comuni una sola volta nel registro e collega le singole schede. La riga di esempio riprende i [giri D ed E](problemi-edge-agent.md#ripetizione-con-verifica-della-coda-e-dei-file).

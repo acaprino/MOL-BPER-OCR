@@ -104,6 +104,34 @@ Nella [prova sul simulatore](#prova-delle-note-sul-simulatore) tutte le cinque n
 - **Lezione** — Un pannello interamente visibile e una copia fedele del campo in Excel non garantiscono la correttezza del testo. La lunghezza può restare identica anche quando cambia una lettera. Evitare sostituzioni automatiche basate sugli esempi di una pratica.
 - **Prova di chiusura** — Confrontare originale sintetico, righe OCR, campo e cella. Registrare separatamente omissioni, sostituzioni, cifre, segni, separatori e spazi. Ripetere su più pratiche e dimensioni. Per confrontare modelli usare il [corpus HD versionato](../src/training/README.md).
 
+#### Dove cambiano i caratteri
+
+Il 13 dicembre su `6bf43e5` abbiamo [riprodotto dieci schermate](https://modal.com/apps/alfio-caprino/main/ap-sUV1OU190UwEZg7LcRUeDW) della vista 9 nelle cinque dimensioni in cui la nota originale era interamente visibile. Per ogni dimensione abbiamo usato le 14 righe di `sim-005` e la variante sintetica di tre righe del [collaudo](playbook-edge-agent.md#come-collaudare-la-nota). Il riferimento è il testo effettivamente mostrato dal browser, suddiviso per riga. Le 85 letture riguardano due soli testi.
+
+La [traccia del lettore](https://modal.com/apps/alfio-caprino/main/ap-b0EXnT4iWqlR5saAyJkn9i) riproduce le stesse sei righe errate. Escludendo gli spazi, le altre 79 coincidono. In queste dieci schermate non si osservano differenze di cifre o punteggiatura. Gli spazi differiscono anche in righe altrimenti corrette.
+
+| Testo atteso | Lettura | Larghezza della finestra e riga |
+|---|---|---|
+| immobile | immoile | 1280 px, riga 4. 1366 e 1920 px, riga 10 |
+| corso | corsO | 1920 e 2560 px, riga 14 |
+| Seconda | Secondà | 1920 px, riga 2 della nota breve |
+
+Con il riconoscitore OCRia-nano `h-x1.5-w1-s0`, i codici emessi da `rec_latin.onnx` già omettono la «b» o indicano «O» e «à». Una seconda decodifica CTC che raggruppa le ripetizioni e rimuove i vuoti restituisce lo stesso testo del client su 85 righe. Anche leggendo oltre la larghezza utile non si recuperano i caratteri. Il campo dopo LiLT conserva la sequenza delle righe, ignorando gli spazi. Le sei righe errate hanno punteggi medi tra 0,970 e 0,983. La media comprende anche i passi privi di caratteri e non certifica la singola lettera.
+
+Il [confronto a parità di riconoscitore](https://modal.com/apps/alfio-caprino/main/ap-FcpZvWgInHgoO73MO4MLEi) ripete ogni riga singolarmente, mantenendo la larghezza di riempimento usata nel gruppo originale. Con lo stesso input tutte le 85 righe hanno restituito il testo della prima prova. I conteggi seguenti includono la punteggiatura e ignorano gli spazi.
+
+| Variante rispetto al client | Righe recuperate sulle 6 errate | Nuovi errori sulle 79 corrette | Righe errate su 85 |
+|---|---:|---:|---:|
+| Ritaglio spostato di 1 pixel in basso | 5 | 3 | 4 |
+| Ritaglio spostato di 1 pixel in alto | 3 | 3 | 6 |
+| Stesso ritaglio senza aumento della nitidezza | 4 | 3 | 5 |
+| Stesso ritaglio senza regolazione del contrasto | 1 | 2 | 7 |
+| Riquadri riportati sull’immagine originale | 5 | 0 | 1 |
+
+Nell’ultima prova abbiamo mantenuto il rilevamento sul fotogramma trattato e riportato le coordinate su quello originale, arrotondandole e aggiungendo due pixel di margine per lato. Abbiamo conservato la preparazione della singola riga a 32 pixel. Questa prova cambia insieme scala, filtri e margine effettivo. Resta «corsO» a 2560 × 1160. Contando anche gli spazi, le righe diverse dall’originale passano da 32 a 26.
+
+**Conclusione** — Il riconoscitore produce gli errori e risente del ritaglio e del trattamento dell’immagine. I dati non isolano un unico responsabile fra questi fattori. Prima di intervenire sul client, confrontare i due percorsi sul corpus HD verificando anche cifre, segni e altre viste. I [166 test del lettore e dell’export](https://modal.com/apps/alfio-caprino/main/ap-s4MHhBJbgKzMvtLwznrc94) sono passati durante la diagnosi. EA-14 resta aperto.
+
 ### EA-15
 
 **Nota intera scartata per un errore nel titolo** · Riprodotto il 13 dicembre 2026 con `511fe2d`. Sorgenti corretti in `9e46e03`, collaudo sullo ZIP in sospeso.
