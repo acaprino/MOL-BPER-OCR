@@ -157,7 +157,7 @@ class NavigationCard(Card):
         self.set_live(False)
         identity = f" · ultimo NDG {self._ndg}" if self._ndg else ""
         self.current.setText(f"Cattura terminata{identity}")
-        self.next_step.setText("Le letture in coda proseguono. Verifica gli esiti in Dati estratti prima di esportare.")
+        self.next_step.setText("Controlla gli esiti in Coda e verifica i valori in Dati estratti prima di esportare.")
         self.next_step.show()
 
     def _update_choice(self) -> None:

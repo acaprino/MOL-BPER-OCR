@@ -45,6 +45,12 @@ _NEXT_ACTIONS = {
 }
 
 
+def reading_status(row: QueueRow) -> str:
+    if row.state == "unassigned" and not row.attachable:
+        return "Letta · da riacquisire"
+    return _STATES[row.state]
+
+
 def _can_exclude(row: QueueRow | None) -> bool:
     return bool(row and row.needs_review and not row.attachable and row.state in EXCLUDABLE_STATES)
 
@@ -90,8 +96,7 @@ class _QueueModel(QtCore.QAbstractTableModel):
             return None
         row = self.rows[index.row()]
         practice = row.practice or (f"Da verificare · contesto {row.context + 1}" if row.context is not None else "—")
-        status = "Letta · da riacquisire" if row.state == "unassigned" and not row.attachable else _STATES[row.state]
-        return (row.session, str(row.sequence + 1), row.page, status, practice)[index.column()]
+        return (row.session, str(row.sequence + 1), row.page, reading_status(row), practice)[index.column()]
 
 
 class QueueTab(QtWidgets.QWidget):

@@ -310,6 +310,7 @@ def test_stopped_guide_labels_the_last_checklist_when_extraction_is_still_pendin
     guide = tab.navigation_card
     assert "Cattura terminata" in guide.current.text() and "100" in guide.current.text()
     assert "Dati estratti" in guide.next_step.text()
+    assert "Coda" in guide.next_step.text()
     assert guide.views.findText("Da acquisire · Note") >= 0
 
 

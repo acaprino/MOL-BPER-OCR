@@ -46,6 +46,36 @@ def test_log_panel_is_collapsed_by_default_and_summarises_the_last_line(tab: Cap
     assert tab.log_panel.is_expanded() and not tab.log_text.isHidden()
 
 
+@pytest.mark.parametrize(("page", "view", "expected"), [
+    ("Risultato ricerca - Colonne estese", "list", "Navigazione · nessuna pratica individuata"),
+    ("Elenco Soggetti", "selection", "Lettura incompleta · da riacquisire"),
+])
+def test_activity_reports_the_queue_outcome_even_when_ocr_says_ok(
+    qapp: QtWidgets.QApplication, tmp_path, page: str, view: str, expected: str,
+) -> None:
+    class Reader(ScriptedPipeline):
+        def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
+            result = super().extract_from_image(img, screen_id)
+            if view == "selection":
+                result.update(_practice_number="31", _practice_number_source="dettaglio")
+            return result
+
+    client = lec.LocalExtractionClient(pipeline=Reader())
+    tab = CaptureTab(AgentConfig(config_path=tmp_path / "config.ini"), client)
+    tab.job_id = client.start_job()
+    try:
+        finished = QtTest.QSignalSpy(client.result_ready)
+        client.ingest_frame(tab.job_id, Image.new("RGB", (10, 10)), page_type=page, practice_view=view)
+        assert finished or finished.wait(5_000)
+        qapp.processEvents()
+        assert client.get_results(tab.job_id)[0]["_status"] == "OK"
+        assert expected in tab.log_panel.summary_label.text()
+        assert expected in tab.log_text.toPlainText()
+        assert "stato: OK" not in tab.log_text.toPlainText()
+    finally:
+        client.shutdown()
+
+
 def test_error_lines_are_counted_in_the_panel_summary(tab: CaptureTab) -> None:
     tab._log("[ERROR] qualcosa non va")
     assert tab.log_error_count() == 1

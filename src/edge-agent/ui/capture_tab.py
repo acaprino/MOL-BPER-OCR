@@ -26,6 +26,7 @@ from workers.capture import (
 from . import icons
 from .navigation_card import NavigationCard
 from .overlay import CaptureBorderOverlay, CaptureLockOverlay
+from .queue_tab import reading_status
 from .tray_alerts import AlertEvent, AlertSeverity
 from .widgets import Card, CollapsiblePanel, session_picker
 from .workbook_export import WorkbookExport, practice_of_session
@@ -98,8 +99,8 @@ class CaptureTab(QWidget):
 
         # Connessioni uniche al client (vive quanto la finestra): i contatori
         # filtrano per job_id, quindi nessun connect/disconnect per sessione.
-        if hasattr(self.api_client, "frame_finished"):
-            self.api_client.frame_finished.connect(self._on_result_ready_count)
+        if hasattr(self.api_client, "result_ready"):
+            self.api_client.result_ready.connect(self._on_result_ready_count)
         if hasattr(self.api_client, "frame_queued"):
             self.api_client.frame_queued.connect(self._on_frame_queued)
 
@@ -730,11 +731,16 @@ class CaptureTab(QWidget):
                 self.resume_selected.emit(True)
             self.refresh_counters()
 
-    def _on_result_ready_count(self, job_id: str, page: str, status: str) -> None:
+    def _on_result_ready_count(self, job_id: str, result: dict) -> None:
         if job_id == self.job_id:
             self.refresh_counters()
-            outcome = "Schermata da riprovare" if status == "ERROR" else "Schermata elaborata"
-            self._log(f"Elaborazione terminata: «{page}» (stato: {status})", summary=f"{outcome} · {page}")
+            # OCR can finish successfully even when the practice still needs this view.
+            sequence = result["_capture_sequence"]
+            row = next((item for item in self.api_client.queue_snapshot().rows
+                        if item.job_id == job_id and item.sequence == sequence), None)
+            page = result.get("_page_type") or result.get("screen_id") or "Schermata"
+            outcome = reading_status(row) if row else "Verifica esito in Coda"
+            self._log(f"{outcome} · {page}")
 
     # ------------------------------------------------------------------ API pubblica
 

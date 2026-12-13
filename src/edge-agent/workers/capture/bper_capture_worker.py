@@ -558,7 +558,6 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._consecutive_extraction_errors = 0
         # The reader names a Gestione Fidi view from its text (ADR 0050).
         read = self.registry.resolve(page_type) if page_type and page_type != page.name else None
-        page = read or page
         # ANCHOR_UNCERTAIN can contain useful fields from pages without an NDG.
         if current:
             self._visit_pending = None
@@ -566,7 +565,6 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._completed_sequence = sequence
             if read is not None:
                 self._last_routed_page = read
-        self.tick.emit(f"✅ Estrazione completata per «{page.name}»")
         self._emit_navigation()
 
     def _ignore_current_visit(self) -> None:
