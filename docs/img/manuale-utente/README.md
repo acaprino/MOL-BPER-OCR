@@ -4,7 +4,7 @@ Schermate generate in modalità offscreen con soli dati sintetici per [`manuale-
 
 | Immagine | Contenuto | Sorgente |
 |---|---|---|
-| `01-cattura-avvio.png` | Scheda **Cattura** pronta all'avvio (`○ Cattura ferma`, impostazioni aperte) | Render Qt offscreen (`MainWindow`, tema chiaro) |
+| `01-cattura-avvio.png` | Scheda **Cattura** pronta all'avvio (`○ Cattura ferma`, nuova sessione) | Render Qt offscreen (`MainWindow`, tema chiaro) |
 | `02-cattura-attiva-guida.png` | Scheda **Cattura** attiva con **Guida alla pratica** e scatto manuale abilitato | Render Qt offscreen (`MainWindow` + `NavigationCard`, dati sintetici) |
 | `03-dati-estratti.png` | Scheda **Dati estratti** con 3 colonne bloccate e cella corretta manualmente | Render Qt offscreen (`DataTableTab`, dati sintetici) |
 | `04-dati-estratti-bozza.png` | Barra di recupero di una bozza di modifica aperta in **Dati estratti** | Render Qt offscreen (`DataTableTab`, bozza sintetica) |

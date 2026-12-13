@@ -45,22 +45,20 @@ class Tokens:
     corrected_icon: str
 
 
-# Starting values come from the design spec; the contrast test is the authority
-# (`corrected_icon` and the dark `danger` were moved to pass it).
 LIGHT = Tokens(
     name="light",
-    background="#F8FAFC",
+    background="#F3F6F8",
     surface="#FFFFFF",
-    surface_alt="#E9EEF6",
-    border="#CBD5E1",
-    input_border="#64748B",
-    text="#0F172A",
-    text_muted="#475569",
-    primary="#1E40AF",
-    primary_hover="#1E3A8A",
+    surface_alt="#EDF2F5",
+    border="#D8E1E6",
+    input_border="#819198",
+    text="#132C3C",
+    text_muted="#526775",
+    primary="#006E60",
+    primary_hover="#005A4F",
     on_primary="#FFFFFF",
-    focus="#1E40AF",
-    selection_bg="#DBEAFE",
+    focus="#008576",
+    selection_bg="#DFF4EE",
     danger="#DC2626",
     corrected_bg="#FEF3C7",
     corrected_icon="#B45309",
@@ -68,18 +66,18 @@ LIGHT = Tokens(
 
 DARK = Tokens(
     name="dark",
-    background="#0F172A",
-    surface="#1E293B",
-    surface_alt="#334155",
-    border="#475569",
-    input_border="#94A3B8",
-    text="#F8FAFC",
-    text_muted="#94A3B8",
-    primary="#60A5FA",
-    primary_hover="#93C5FD",
-    on_primary="#0F172A",
-    focus="#93C5FD",
-    selection_bg="#1E3A8A",
+    background="#101A22",
+    surface="#192731",
+    surface_alt="#263A46",
+    border="#344852",
+    input_border="#8097A3",
+    text="#EDF5F7",
+    text_muted="#AEC1CB",
+    primary="#65DFBE",
+    primary_hover="#93ECCF",
+    on_primary="#0C302C",
+    focus="#71DFC6",
+    selection_bg="#19453F",
     danger="#F87171",
     corrected_bg="#422006",
     corrected_icon="#FBBF24",
@@ -118,30 +116,41 @@ QWidget { color: $text; }
 QLabel { background: transparent; }
 QLabel[muted="true"] { color: $text_muted; }
 
-QFrame#card { background: $surface; border: 1px solid $border; border-radius: 8px; }
+QFrame#card { background: $surface; border: 1px solid $border; border-radius: 14px; }
+QLabel#pageTitle { font-size: 20pt; font-weight: 700; }
+QLabel#introTitle { font-size: 16pt; font-weight: 600; }
+QLabel#cardTitle { font-size: 13pt; font-weight: 600; }
+QLabel#currentView { font-size: 14pt; font-weight: 600; }
+QLabel#nextStep { background: $selection_bg; border-radius: 10px; padding: 18px; }
+QLabel#editError { color: $danger; font-weight: 600; }
+QLabel#statValue { font-size: 18pt; font-weight: 600; }
+QFrame#statIcon { background: $selection_bg; border-radius: 10px; }
 QGroupBox { border: 1px solid $border; border-radius: 8px; margin-top: 12px; padding-top: 8px; }
 QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
 
-QFrame#navRail { background: $surface; border: none; border-right: 1px solid $border; }
+QFrame#brandMark { background: $primary; border-radius: 10px; }
+QLabel#brand { font-size: 14pt; font-weight: 700; }
 QToolButton[nav="true"] {
-    background: transparent; color: $text; border: none; border-left: 3px solid transparent;
-    border-radius: 6px; padding: 10px 12px; text-align: left;
+    background: transparent; color: $text_muted; border: none; border-bottom: 3px solid transparent;
+    padding: 3px 14px 0px 14px; font-weight: 600;
 }
 QToolButton[nav="true"]:hover { background: $surface_alt; }
-QToolButton[nav="true"]:checked { background: $selection_bg; border-left: 3px solid $primary; font-weight: 600; }
-QToolButton[nav="true"]:focus { border: 2px solid $focus; }
+QToolButton[nav="true"]:checked { color: $primary; border-bottom: 3px solid $primary; }
+QToolButton[nav="true"]:focus { background: $selection_bg; border-top: 2px solid $focus; }
 QFrame#statusHeader { background: $surface; border: none; border-bottom: 1px solid $border; }
-QLabel#headerState { font-weight: 600; }
+QLabel#headerState { color: $text_muted; font-weight: 600; }
+QLabel#headerState[active="true"] { color: $primary; }
 
 QToolTip { background: $surface; color: $text; border: 1px solid $input_border; padding: 4px 6px; }
 
 QPushButton {
     background: $surface; color: $text; border: 1px solid $input_border;
-    border-radius: 6px; padding: 6px 14px; min-height: 20px;
+    border-radius: 8px; padding: 9px 16px; min-height: 20px; font-weight: 600;
 }
 QPushButton:hover { background: $surface_alt; }
 QPushButton:pressed { background: $selection_bg; }
-QPushButton:focus { border: 2px solid $focus; padding: 5px 13px; }
+QPushButton:focus { border: 2px solid $focus; padding: 8px 15px; }
+QPushButton::menu-indicator { image: url($arrow_down); width: 14px; height: 14px; right: 7px; }
 QPushButton:disabled { color: $text_muted; background: $background; border-color: $border; }
 QPushButton[primary="true"] { background: $primary; color: $on_primary; border: 1px solid $primary; }
 QPushButton[primary="true"]:hover { background: $primary_hover; }
@@ -151,18 +160,18 @@ QPushButton[primary="true"]:disabled { background: $surface_alt; color: $text_mu
 
 QLineEdit, QSpinBox, QComboBox, QTextEdit, QPlainTextEdit {
     background: $surface; color: $text; border: 1px solid $input_border;
-    border-radius: 6px; padding: 5px 8px;
+    border-radius: 8px; padding: 9px 10px;
     selection-background-color: $selection_bg; selection-color: $text;
 }
 QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QTextEdit:focus, QPlainTextEdit:focus {
-    border: 2px solid $focus; padding: 4px 7px;
+    border: 2px solid $focus; padding: 8px 9px;
 }
+QTableView QLineEdit, QTableView QLineEdit:focus { padding: 2px; border-radius: 2px; }
 QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled {
     background: $background; color: $text_muted; border-color: $border;
 }
 QComboBox::drop-down { border: none; width: 28px; }
 QComboBox::down-arrow { image: url($arrow_down); width: 16px; height: 16px; }
-QLabel#cardTitle { font-weight: 600; font-size: 11pt; }
 QToolButton#panelToggle { background: transparent; border: none; font-weight: 600; padding: 4px 6px; }
 QToolButton#panelToggle:focus { border: 2px solid $focus; border-radius: 6px; }
 QComboBox QAbstractItemView {
@@ -176,9 +185,10 @@ QTableView {
     selection-background-color: $selection_bg; selection-color: $text;
 }
 QTableView:focus { border: 2px solid $focus; }
+QTableView::item { padding: 0px 6px; }
 QTableView#frozenColumns { border: none; border-right: 2px solid $input_border; }
 QHeaderView::section {
-    background: $surface_alt; color: $text; padding: 6px 8px; font-weight: 600;
+    background: $surface_alt; color: $text; padding: 10px 12px; font-weight: 600;
     border: none; border-right: 1px solid $border; border-bottom: 1px solid $border;
 }
 
@@ -274,7 +284,7 @@ def _apply(app: QtWidgets.QApplication) -> Tokens:
     _current = DARK if scheme == Qt.ColorScheme.Dark else LIGHT
     # Fusion: a predictable base for the stylesheet, same on every Windows build.
     app.setStyle("Fusion")
-    app.setFont(QtGui.QFont("Segoe UI", 10))
+    app.setFont(QtGui.QFont("Segoe UI", 11))
     app.setPalette(_palette(_current))
     app.setStyleSheet(build_stylesheet(_current))
     _notifier.changed.emit()

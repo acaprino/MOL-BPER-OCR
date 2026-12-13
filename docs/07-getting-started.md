@@ -254,9 +254,9 @@ Il campo della chiave API si pre-compila con la stessa regola della CLI (`resolv
 .\run_edge_agent.bat --debug
 ```
 
-Nella tab *Cattura*, scegli BPER e premi *Avvia*. Il frame viene normalizzato sulla
-finestra, riconosciuto e atteso fino alla stabilità; l'estrazione prosegue poi sul
-pool senza bloccare la cattura. Controlla in *Dati Estratti* che i frame della
+Indica il nome dell’operatore. In *Cattura*, lascia *Nuova sessione* e premi *Avvia*.
+Porta PEF in primo piano sul monitor configurato. Quando la schermata è stabile,
+il lettore locale la elabora senza bloccare la cattura. Controlla in *Dati Estratti* che i frame della
 stessa pratica producano una sola riga, poi esporta l'Excel e verifica le due
 righe di intestazione e le 45 colonne.
 <!-- Source: src/edge-agent/workers/capture/bper_capture_worker.py:346; src/edge-agent/local_extraction_client.py:127; src/edge-agent/ui/data_table_tab.py:194; src/edge-agent/excel_export.py:177 -->

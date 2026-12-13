@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Optional
 
-from PyQt6 import QtCore, QtWidgets
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from local_extraction_client import (
     ExportPendingError, ExportReceipt, ExportStatus, LocalExtractionClient, PracticeExportBlocked,
@@ -67,6 +67,11 @@ class WorkbookExport(QtCore.QObject):
     @property
     def busy(self) -> bool:
         return self._owner is not None
+
+    @staticmethod
+    def bind_shortcut(button: QtWidgets.QPushButton) -> None:
+        # A shortcut on the button itself is reset whenever its caption changes.
+        QtGui.QShortcut(QtGui.QKeySequence("Ctrl+E"), button, activated=button.click)
 
     @QtCore.pyqtSlot(str)
     def _on_session_activity(self, job_id: str) -> None:

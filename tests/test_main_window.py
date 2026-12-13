@@ -227,6 +227,23 @@ def test_header_button_toggles_capture(window: MainWindow) -> None:
     assert calls == ["start", "stop"]
 
 
+def test_export_shortcut_still_works_after_cancelling_the_save_dialog(
+    reopened_window: tuple[MainWindow, list[str]], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    win, jobs = reopened_window
+    combo = win.capture_tab.session_combo
+    combo.setCurrentIndex(combo.findData(jobs[-1]))
+    opened = []
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *_: opened.append(True) or ("", ""))
+    win.show()
+    win.activateWindow()
+    assert QTest.qWaitForWindowActive(win, 2000)
+    win.capture_tab.export_button.click()
+    win.nav.set_current(1)
+    QTest.keyClick(win, QtCore.Qt.Key.Key_E, QtCore.Qt.KeyboardModifier.ControlModifier)
+    assert len(opened) == 2
+
+
 def test_capture_signals_drive_the_header(window: MainWindow) -> None:
     window.capture_tab.running_changed.emit(True)
     assert window.header.toggle_button.text() == "Ferma"

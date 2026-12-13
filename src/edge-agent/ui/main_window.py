@@ -17,7 +17,7 @@ from .data_table_tab import DataTableTab
 from .debug_tab import DebugTab
 from .process_map import ProcessMap
 from .queue_tab import QueueTab
-from .shell import NavRail, StatusHeader
+from .shell import StatusHeader
 from .tray_alerts import (
     AlertEvent,
     AlertSeverity,
@@ -66,7 +66,7 @@ class MainWindow(QtWidgets.QMainWindow):
     Finestra principale dell'app Edge Agent.
 
     Contiene:
-        - una barra di navigazione laterale (Cattura, Dati estratti, Coda, Debug LLM con --debug);
+        - una barra di navigazione in alto (Cattura, Dati estratti, Coda, Mappa, Debug LLM con --debug);
         - una barra di stato sempre visibile con Avvia/Ferma e riduzione in system tray;
         - la tab "Cattura" per gestire job e worker di screenshot BPER;
         - la tab "Dati estratti" con una riga per pratica consolidata;
@@ -156,9 +156,9 @@ class MainWindow(QtWidgets.QMainWindow):
             workbook_export=self.workbook_export,
         )
 
-        self.nav = NavRail(self)
         self.header = StatusHeader(self)
         self.header.set_tray_available(self.tray.is_active)
+        self.nav = self.header.nav
         self.stack = QtWidgets.QStackedWidget(self)
 
         self.stack.addWidget(self.capture_tab)
@@ -175,34 +175,29 @@ class MainWindow(QtWidgets.QMainWindow):
         self.stack.addWidget(self.process_map)
         self.nav.add_page("Mappa", "search")
 
-        right = QtWidgets.QVBoxLayout()
-        right.setContentsMargins(0, 0, 0, 0)
-        right.setSpacing(0)
-        right.addWidget(self.header)
+        root = QtWidgets.QWidget(self)
+        layout = QtWidgets.QVBoxLayout(root)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self.header)
         self.recovery_notice = QtWidgets.QLabel(self)
         self.recovery_notice.setTextFormat(QtCore.Qt.TextFormat.PlainText)
         self.recovery_notice.setWordWrap(True)
         self.recovery_notice.setMargin(10)
         self.recovery_notice.hide()
-        right.addWidget(self.recovery_notice)
+        layout.addWidget(self.recovery_notice)
         # Shown while the declared operator is missing: the pages below are locked (ADR 0060).
         self.operator_notice = QtWidgets.QLabel(OPERATOR_MISSING_NOTICE, self)
         self.operator_notice.setTextFormat(QtCore.Qt.TextFormat.PlainText)
         self.operator_notice.setWordWrap(True)
         self.operator_notice.setMargin(10)
         self.operator_notice.hide()
-        right.addWidget(self.operator_notice)
-        right.addWidget(self.stack, stretch=1)
-
-        root = QtWidgets.QWidget(self)
-        layout = QtWidgets.QHBoxLayout(root)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        layout.addWidget(self.nav)
-        layout.addLayout(right, stretch=1)
+        layout.addWidget(self.operator_notice)
+        layout.addWidget(self.stack, stretch=1)
         self.setCentralWidget(root)
 
         self.nav.page_selected.connect(self._on_page_selected)
+        self.data_tab.capture_requested.connect(self._show_capture)
         self.header.toggle_requested.connect(self._toggle_capture)
         self.header.tray_requested.connect(self.hide_to_tray)
         self.header.operator_change_requested.connect(self.change_operator)
@@ -463,6 +458,9 @@ class MainWindow(QtWidgets.QMainWindow):
     def _on_scheme_changed(self, _scheme: QtCore.Qt.ColorScheme) -> None:
         self._apply_window_effects()
 
+    def _show_capture(self) -> None:
+        self.nav.set_current(0)
+
     def showEvent(self, event: QtGui.QShowEvent) -> None:  # type: ignore[override]
         super().showEvent(event)
         self.tray.set_window_visible(True)
@@ -520,6 +518,7 @@ class MainWindow(QtWidgets.QMainWindow):
         practices = self.extraction_client.practice_count(job_id) if job_id else 0
         session = self.extraction_client.session_label(job_id) if job_id else ""
         self.header.set_counters(queued, done, practices, session)
+        self.capture_tab.set_summary(queued, done, practices)
         self.tray.set_counters(queued, done, practices)
         self._sync_tray_export()
 

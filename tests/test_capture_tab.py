@@ -75,6 +75,17 @@ def test_capture_pause_displays_the_verification_step_before_resuming() -> None:
     assert "testata PEF" in text and "numero pratica" in text
 
 
+def test_operator_has_no_technical_capture_controls(tab: CaptureTab) -> None:
+    tab.show()
+    try:
+        for control in tab.findChildren((QtWidgets.QAbstractSpinBox, QtWidgets.QLineEdit)):
+            assert not control.isVisible()
+        for combo in tab.findChildren(QtWidgets.QComboBox):
+            assert not combo.isVisible() or combo.findText("Generico") < 0
+    finally:
+        tab.hide()
+
+
 def test_export_marks_the_session_as_exported(tab: CaptureTab, qapp, tmp_path, monkeypatch) -> None:
     client = tab.api_client
     job = client.start_job()
@@ -133,6 +144,46 @@ class FakeWorker(QtCore.QObject):
 class BrokenPipeline:
     def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
         raise RuntimeError("VLM down")
+
+
+def test_start_uses_the_configured_capture_parameters_without_ui_limits(
+    tab: CaptureTab, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(capture_tab_module, "BPERCaptureWorker", FakeWorker)
+    tab.config.show_capture_border = False
+    tab.config.fps = 12
+    tab.config.window_title_contains = "Portale PEF"
+    tab.start_capture()
+    try:
+        assert (tab.config.fps, tab.config.window_title_contains) == (12, "Portale PEF")
+    finally:
+        tab.stop_capture()
+
+
+def test_manual_capture_is_shown_only_while_available(tab: CaptureTab, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(capture_tab_module, "BPERCaptureWorker", FakeWorker)
+    tab.config.show_capture_border = False
+    tab.show()
+    try:
+        assert not tab.force_capture_button.isVisible()
+        tab.start_capture()
+        assert tab.force_capture_button.isVisible() and tab.force_page_combo.isEnabled()
+        tab.stop_capture()
+        assert not tab.force_capture_button.isVisible()
+    finally:
+        tab.hide()
+
+
+def test_worker_details_stay_inside_the_activity_log(tab: CaptureTab) -> None:
+    tab._on_worker_tick("[Worker] Avviato (FPS=3)")
+    assert "FPS=3" in tab.log_text.toPlainText()
+    assert "FPS" not in tab.log_panel.summary_label.text()
+
+
+def test_missing_window_warning_tells_the_operator_how_to_resume(tab: CaptureTab) -> None:
+    tab._on_worker_tick("⚠️ Inquadratura non normalizzata (unchanged): il frame resta 1920x1080.")
+    summary = tab.log_panel.summary_label.text()
+    assert "sospesa" in summary and "PEF" in summary
 
 
 def test_manual_shot_on_the_captured_monitor_gives_time_to_expose_pef(

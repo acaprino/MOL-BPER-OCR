@@ -31,6 +31,7 @@
 
 ## Cattura e navigazione per pratica
 
+- [0062 · Separare la configurazione della postazione dal lavoro sulla pratica](0062-cattura-per-operatore.md)
 - [0014 · Acquisire per visita e confermare l'esito dell'estrazione](0014-acquisizione-per-visita-con-esito.md)
 - [0015 · Eseguire lo scatto manuale nel thread di cattura](0015-scatto-manuale-nel-thread-di-cattura.md)
 - [0046 · Isolare il lettore in un processo con concorrenza limitata](0046-processo-locale-di-estrazione.md)

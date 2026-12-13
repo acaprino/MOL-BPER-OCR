@@ -118,8 +118,8 @@ class QueueTab(QtWidgets.QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().hide()
         header = self.table.horizontalHeader()
-        header.resizeSection(0, 165)
-        header.resizeSection(1, 70)
+        for column in (0, 1):
+            header.setSectionResizeMode(column, QtWidgets.QHeaderView.ResizeMode.ResizeToContents)
         header.resizeSection(4, 155)
         for column in (2, 3):
             header.setSectionResizeMode(column, QtWidgets.QHeaderView.ResizeMode.Stretch)

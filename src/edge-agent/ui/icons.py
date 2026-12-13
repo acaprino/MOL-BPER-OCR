@@ -1,4 +1,4 @@
-"""Bundled SVG icons (Lucide, ISC licence), tinted at render time.
+"""Bundled SVG artwork, tinted at render time.
 
 One style for the whole app: an icon is a file in `assets/icons/` drawn with
 `currentColor`, so a theme change only needs another colour, not other files.
@@ -9,14 +9,20 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Final, Tuple
 
-from PyQt6 import QtCore, QtGui
+from PyQt6 import QtCore, QtGui, QtWidgets
 from PyQt6.QtSvg import QSvgRenderer
 
 import app_paths
 import theme
 
-# The names Lucide gives the files; `assets/icons/LICENSE-lucide.txt` is the licence.
+# Original artwork followed by Lucide icons (assets/icons/LICENSE-lucide.txt).
 ICON_NAMES: Final[Tuple[str, ...]] = (
+    "edge-mark",
+    "capture-guide",
+    "sheets",
+    "clock",
+    "guide",
+    "monitor",
     "play",
     "square",
     "download",
@@ -78,3 +84,26 @@ class _IconBinder(QtCore.QObject):
 def bind_icon(target: QtCore.QObject, name: str, token: str = "text", size: int = 20) -> None:
     """Give a button or an action the icon `name` in the colour of `token`, kept in step with the theme."""
     _IconBinder(target, name, token, size)
+
+
+class Illustration(QtWidgets.QWidget):
+    """Render a decorative SVG at the size and pixel density of the window."""
+
+    def __init__(self, name: str, width: int, height: int, token: str = "primary") -> None:
+        super().__init__()
+        self._source = _svg_source(name)
+        self._token = token
+        self._renderer = QSvgRenderer(self)
+        self.setFixedSize(width, height)
+        theme.notifier().changed.connect(self._retint)
+        self._retint()
+
+    def _retint(self) -> None:
+        color = getattr(theme.current_tokens(), self._token)
+        self._renderer.load(QtCore.QByteArray(self._source.replace("currentColor", color).encode()))
+        self.update()
+
+    def paintEvent(self, event: QtGui.QPaintEvent) -> None:
+        painter = QtGui.QPainter(self)
+        self._renderer.render(painter)
+        painter.end()

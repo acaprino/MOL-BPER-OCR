@@ -196,6 +196,85 @@ def test_search_hides_rows_that_do_not_match_ndg_or_denominazione(tab: DataTable
     assert (tab.table.isRowHidden(first), tab.table.isRowHidden(second)) == (False, False)
 
 
+def test_frozen_column_fits_the_full_eight_digit_ndg(
+    client: lec.LocalExtractionClient, qapp: QtWidgets.QApplication,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    theme.apply_theme(qapp)
+    tab = DataTableTab(extraction_client=client)
+    monkeypatch.setitem(PRACTICES, "p6", {"ndg": "90000001", "denominazione": "Esempio"})
+    tab.set_job_id(_publish(client, qapp, "p6"))
+    tab.show()
+    try:
+        qapp.processEvents()
+        view = tab.table.frozen_view
+        assert view.columnWidth(0) >= view.sizeHintForColumn(0)
+    finally:
+        tab.hide()
+        tab.deleteLater()
+
+
+def test_no_search_match_offers_a_way_back_to_all_practices(
+    tab: DataTableTab, client: lec.LocalExtractionClient, qapp: QtWidgets.QApplication,
+) -> None:
+    tab.set_job_id(_publish(client, qapp, "p1", "p2"))
+    tab.search_box.setText("inesistente")
+    assert tab.stack.currentWidget() is tab.empty_state
+    assert "Nessun risultato" in tab.empty_title.text()
+    tab.clear_filter_button.click()
+    assert tab.search_box.text() == "" and tab.stack.currentWidget() is tab.table
+    assert not tab.table.isRowHidden(1) and not tab.table.isRowHidden(2)
+
+
+def test_filter_count_updates_when_a_matching_practice_arrives(
+    tab: DataTableTab, client: lec.LocalExtractionClient, qapp: QtWidgets.QApplication,
+) -> None:
+    job = _publish(client, qapp, "p1")
+    tab.set_job_id(job)
+    tab.search_box.setText("Beta")
+    tab.show()
+    try:
+        client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="p2")
+        deadline = time.monotonic() + 5
+        while tab.stack.currentWidget() is not tab.table and time.monotonic() < deadline:
+            QTest.qWait(10)
+        assert tab.stack.currentWidget() is tab.table
+        assert "1 di 2" in tab.result_count.text()
+    finally:
+        tab.hide()
+
+
+def test_jump_to_a_renamed_field_keeps_the_selected_practice(
+    tab: DataTableTab, client: lec.LocalExtractionClient, qapp: QtWidgets.QApplication,
+) -> None:
+    tab.set_job_id(_publish(client, qapp, "p1", "p2"))
+    tab._apply_column_label("note_scheda_privati", "Annotazioni")
+    tab.resize(1000, 620)
+    tab.show()
+    try:
+        qapp.processEvents()
+        tab.table.setCurrentCell(2, 0)
+        menu = tab.field_button.menu()
+        group = next(action.menu() for action in menu.actions() if action.text() == "Scheda Privati")
+        next(action for action in group.actions() if action.text() == "Annotazioni").trigger()
+        qapp.processEvents()
+        table = tab.table
+        assert table.currentRow() == 2
+        assert table.horizontalHeaderItem(table.currentColumn()).text() == "Annotazioni"
+        rect = table.visualRect(table.currentIndex())
+        assert table.frozen_view.width() <= rect.left() < table.viewport().width()
+    finally:
+        tab.hide()
+
+
+def test_column_groups_identify_the_source_page_used_to_find_the_field(
+    tab: DataTableTab, client: lec.LocalExtractionClient, qapp: QtWidgets.QApplication,
+) -> None:
+    tab.set_job_id(_publish(client, qapp, "p1"))
+    start = _locate(tab, "111", "dal")[1]
+    assert tab.table.item(0, start).text() == "Scheda Privati"
+
+
 def test_renaming_a_column_updates_the_shared_labels_for_every_export(tab: DataTableTab, client, qapp) -> None:
     tab.set_job_id(_publish(client, qapp, "p1"))
     tab._apply_column_label("tipo", "Tipo pratica")

@@ -655,7 +655,7 @@ Si parte dalla riga della pratica in **Elenco Pratiche** e si termina confrontan
 
 ### 7.1 Dalla ricerca alle note
 
-Nell’edge-agent apri **Cattura** e premi **Avvia** (puoi poi ridurre la finestra in system tray con `X` o **Riduci in tray** mentre lavori sul gestionale). In BSpace apri **PEF 3.0 - Pratica Elettronica di Fido** da «Le mie procedure». Nel gestionale entra in **Ricerca Pratica**, inserisci l’NDG richiedente o il numero pratica e scegli **Ricerca**. Nell’elenco verifica numero pratica, NDG e denominazione sulla *stessa riga*. Mantieni stabile ogni vista finché il testo è leggibile e la cattura viene accodata. Poi puoi cambiare pagina mentre l’estrazione prosegue.
+Nell’edge-agent apri **Cattura**. Per iniziare lascia **Nuova sessione** e premi **Avvia**. Per continuare una sessione salvata selezionala e premi **Riprendi**. Puoi poi scegliere **Riduci in tray** mentre lavori sul gestionale. In BSpace apri **PEF 3.0 - Pratica Elettronica di Fido** da «Le mie procedure». Nel gestionale entra in **Ricerca Pratica**, inserisci l’NDG richiedente o il numero pratica e scegli **Ricerca**. Nell’elenco verifica numero pratica, NDG e denominazione sulla *stessa riga*. Mantieni stabile ogni vista finché il testo è leggibile e la cattura viene accodata. Poi puoi cambiare pagina mentre l’estrazione prosegue.
 
 | Vista | Cosa fare nel gestionale | Cosa leggere e come proseguire |
 |---|---|---|
@@ -691,7 +691,7 @@ Con la Scheda Privati aperta, confronta l’NDG della sua testata con il soggett
 | **Note da Richiesta · 1** | Note della richiesta, dal riquadro omonimo della PEF. |
 | **Scheda Privati · 13** | **Testata** — ultima validazione scheda. **Redditi da lavoro/pensione** — professione principale, Dal della professione, numero mensilità, retribuzione annua netta, tipo contratto. **Datore di lavoro** — anagrafica, rating ufficiale, Score CGS (CRIBIS Class). **Situazione familiare** — numero altri componenti del nucleo, di cui percepiscono reddito, importo totale annuo degli altri componenti. **Note conclusive** — Note Scheda Privati. |
 
-Le nove viste PEF del riconoscitore coprono quattro pagine sorgenti. Scheda Privati è la quinta sorgente dei campi e rimane fuori da queste nove viste. I suoi 13 campi sono presenti sotto **Note da Richiesta** nei quattro gruppi di colonne di **Dati estratti** ed Excel. Sono facoltativi: nella fase Checklist restano vuoti, e una riga senza di loro è completa. Se li compili, controlla il titolare e riporta i valori leggibili nella riga corretta.
+Le nove viste PEF del riconoscitore coprono quattro pagine sorgenti. Scheda Privati è la quinta sorgente dei campi e rimane fuori da queste nove viste. In **Dati estratti** seleziona la pratica e usa **Vai al campo → Scheda Privati** per raggiungere uno dei 13 campi. In Excel questi campi restano nel gruppo **Note da Richiesta**. Sono facoltativi: nella fase Checklist restano vuoti, e una riga senza di loro è completa. Se li compili, controlla il titolare e riporta i valori leggibili nella riga corretta.
 
 ### 7.3 Quale pagina aprire adesso
 

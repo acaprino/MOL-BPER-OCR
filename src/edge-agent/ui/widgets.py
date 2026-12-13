@@ -29,6 +29,13 @@ def default_export_name() -> str:
     return f"pratiche_{datetime.now():%Y%m%d_%H%M}.xlsx"
 
 
+def session_picker(parent: QtWidgets.QWidget) -> QtWidgets.QComboBox:
+    """Reserve room for the session number, date and time, including the drop-down arrow."""
+    picker = QtWidgets.QComboBox(parent)
+    picker.setMinimumWidth(picker.fontMetrics().horizontalAdvance("Sessione 999 · 31/12/2026 23:59") + 56)
+    return picker
+
+
 class Card(QtWidgets.QFrame):
     """A rounded panel grouping related controls, with an optional title."""
 
@@ -36,8 +43,8 @@ class Card(QtWidgets.QFrame):
         super().__init__(parent)
         self.setObjectName("card")
         self.content = QtWidgets.QVBoxLayout(self)
-        self.content.setContentsMargins(16, 14, 16, 16)
-        self.content.setSpacing(10)
+        self.content.setContentsMargins(24, 22, 24, 22)
+        self.content.setSpacing(12)
         if title:
             label = QtWidgets.QLabel(title, self)
             label.setObjectName("cardTitle")
@@ -60,6 +67,8 @@ class CollapsiblePanel(QtWidgets.QFrame):
         self.toggle_button.setCheckable(True)
         self.toggle_button.setToolTip("Mostra o nascondi il registro")
         self.summary_label = QtWidgets.QLabel(self)
+        self.summary_label.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+        self.summary_label.setWordWrap(True)
         self.summary_label.setProperty("muted", True)
 
         header = QtWidgets.QHBoxLayout()
@@ -67,7 +76,7 @@ class CollapsiblePanel(QtWidgets.QFrame):
         header.addWidget(self.summary_label, stretch=1)
 
         layout = QtWidgets.QVBoxLayout(self)
-        layout.setContentsMargins(12, 8, 12, 12)
+        layout.setContentsMargins(16, 14, 16, 14)
         layout.setSpacing(8)
         layout.addLayout(header)
         layout.addWidget(content, stretch=1)

@@ -15,7 +15,7 @@ Guida operativa all'uso quotidiano del **BPER Edge Agent** (cattura dello scherm
    - [3.1 Avviare l'Edge Agent](#31-avviare-ledge-agent)
    - [3.2 Ridurre a icona o chiudere l'applicazione](#32-ridurre-a-icona-o-chiudere-lapplicazione)
 4. [Guida all'interfaccia BPER Edge Agent](#4-guida-allinterfaccia-bper-edge-agent)
-   - [4.1 Barra di stato, navigazione laterale e scorciatoie da tastiera](#41-barra-di-stato-navigazione-laterale-e-scorciatoie-da-tastiera)
+   - [4.1 Barra di stato, navigazione e scorciatoie da tastiera](#41-barra-di-stato-navigazione-laterale-e-scorciatoie-da-tastiera)
    - [4.2 Scheda «Cattura» e «Guida alla pratica»](#42-scheda-cattura-e-guida-alla-pratica)
    - [4.3 Scheda «Dati estratti»: ricerca, correzioni e bozze](#43-scheda-dati-estratti-ricerca-correzioni-e-bozze)
    - [4.4 Esportare una pratica: versioni, pratica non completa e storico](#44-esportare-una-pratica-versioni-pratica-non-completa-e-storico)
@@ -55,7 +55,7 @@ Il sistema estrae automaticamente fino a 45 campi strutturati dalle schermate de
 Per acquisire le pratiche dal vivo mentre lavori in BPER PEF bastano cinque passaggi:
 
 1. **Apri l'Edge Agent e scrivi il tuo nome:** fai doppio clic sull'icona **Edge Agent** predisposta sulla postazione (oppure su `EdgeAgent.exe` nella cartella dell'applicazione). Nella finestra **EdgeAgent · Operatore** scrivi nome e cognome e premi **Inizia**.
-2. **Avvia la cattura:** clicca sul pulsante blu **Avvia** in alto a destra (oppure premi il tasto `F9`). Un bordo rosso sottile incornicia il monitor osservato per confermare che l'acquisizione è attiva.
+2. **Avvia la cattura:** clicca sul pulsante **Avvia** in alto a destra (oppure premi il tasto `F9`). Un bordo rosso sottile incornicia il monitor osservato per confermare che l'acquisizione è attiva.
 3. **Naviga la pratica in BPER PEF:** tieni la finestra del browser o della VDI dentro il monitor incorniciato di rosso, cerca la pratica in **Nuova PEF 3.0** e soffermati per circa 2 secondi senza scorrere su ciascuna schermata utile (*Elenco Pratiche*, *Colonne estese*, poi nel dettaglio *Elenco Soggetti*, *Gestione Fidi e Garanzie*, eventuali *Tooltip* e *Note da Richiesta*). Il riquadro **Guida alla pratica** indica sempre la prossima vista da mostrare.
 4. **Controlla la riga in Dati estratti.** Confronta **Numero pratica** e **NDG** con la testata PEF. Per correggere una cella modificabile fai doppio clic e conferma con `Invio`.
 5. **Esporta la pratica.** Controlla il numero sul pulsante **Esporta pratica N** prima di premerlo. Scegli la cartella aziendale. L'agent salva `pratica-N_v1.xlsx`, poi `_v2`, `_v3` a ogni nuova esportazione. Se manca qualcosa, la pratica resta in lavorazione.
@@ -64,7 +64,7 @@ Per acquisire le pratiche dal vivo mentre lavori in BPER PEF bastano cinque pass
 
 ![Finestra iniziale di BPER Edge Agent pronta all'avvio](img/manuale-utente/01-cattura-avvio.png)
 
-*La scheda **Cattura** all'apertura: barra di stato in alto con il pulsante **Avvia** (`F9`), selettore della sessione, velocità di acquisizione (fps) e registro attività.*
+*La scheda **Cattura** all'apertura: barra di stato in alto con il pulsante **Avvia** (`F9`), selettore della sessione, riepilogo e registro attività.*
 
 ---
 
@@ -95,13 +95,13 @@ L'applicazione viene consegnata già pronta all'uso sulla postazione Windows: fu
 
 ## 4. Guida all'interfaccia BPER Edge Agent
 
-### 4.1 Barra di stato, navigazione laterale e scorciatoie da tastiera
+### 4.1 Barra di stato, navigazione e scorciatoie da tastiera
 
 La finestra dell'Edge Agent è divisa in due aree fisse sempre accessibili:
 
-- **Barra laterale sinistra:** permette di passare in ogni momento tra **Cattura**, **Dati estratti**, **Coda** e **Mappa** senza interrompere l'acquisizione in corso.
+- Le **schede in alto** permettono di passare in ogni momento tra **Cattura**, **Dati estratti**, **Coda** e **Mappa** senza interrompere l'acquisizione in corso.
 - **Barra di stato superiore:** mostra sempre:
-  - lo stato attuale (`○ Cattura ferma`, `● Cattura in corso`, `Arresto della cattura in corso`);
+  - lo stato attuale (`○ Cattura ferma`, `● Cattura in corso`, `Arresto in corso`);
   - i contatori della sessione attiva (`Sessione 1 · 15:19 · 3 elaborati su 3 · 3 pratiche`);
   - chi sta lavorando (`Operatore: Mario Rossi`, oppure `Operatore: non registrato`) con il pulsante **Cambia operatore**, da usare al cambio turno: da quel momento acquisizioni, correzioni ed export sono firmati dal nuovo nome;
   - il pulsante **Riduci in tray** per liberare spazio sullo schermo lasciando attivo il lavoro in background;
@@ -127,14 +127,12 @@ La scheda **Cattura** governa l'acquisizione dal monitor e ti accompagna scherma
 
 ![Scheda Cattura durante l'acquisizione con Guida alla pratica attiva](img/manuale-utente/02-cattura-attiva-guida.png)
 
-*La scheda **Cattura** durante una sessione attiva: le impostazioni si chiudono automaticamente per lasciare spazio alla **Guida alla pratica**.*
+*Durante la cattura, la **Guida alla pratica** indica il prossimo passo. Il **Riepilogo sessione** mostra quante schermate hai acquisito, quante sono in elaborazione e quante pratiche hai raccolto.*
 
-#### Impostazioni di cattura (modificabili direttamente nella finestra a cattura ferma)
+#### Scelta della sessione e dell’operatore
 - **Sessione di cattura:** all'apertura è proposta **Nuova sessione**; per continuare una sessione precedente recuperata dal disco selezionala nell'elenco (il pulsante in alto diventa **Riprendi**). Una pratica si può riprendere anche da una sessione nuova: i dati delle sessioni si uniscono per numero pratica.
 - **Nome dell'operatore a ogni cattura:** la prima cattura dopo l'apertura usa il nome appena scritto. Ogni avvio successivo chiede di nuovo il nome; senza nome la cattura non parte.
 - **Operatore non indicato:** se l'agent viene lanciato di nuovo mentre è aperto e alla domanda sul nome rispondi **Annulla**, l'intestazione mostra «Operatore: non indicato» e le pagine sono disattivate. Premi **Cambia operatore** e scrivi nome e cognome per riprendere: fino ad allora non si cattura, non si corregge, non si decide e non si esporta.
-- **Velocità di acquisizione (`1`–`10 fps`):** numero di fotogrammi controllati ogni secondo (valore predefinito: `3 fps`). Digita il numero o usa le frecce Su/Giù della tastiera; la scelta viene memorizzata automaticamente all'avvio della cattura.
-- **Filtro titolo finestra (opzionale):** lascialo vuoto (impostazione consigliata) per permettere all'agent di inquadrare automaticamente la finestra attiva sul monitor (Chrome, Edge, VDI / desktop remoto). Compilalo solo se vuoi restringere l'osservazione a una finestra il cui titolo contiene una parola specifica.
 
 > **Dimensione della finestra e riavvio automatico:** il riconoscimento delle pagine funziona a qualsiasi dimensione di finestra; su monitor panoramici molto larghi, mantieni la larghezza della finestra del browser o della VDI entro circa `2800 px` per non ridurre la precisione nella lettura dei caratteri. Se il servizio interno di cattura si interrompe in modo imprevisto, l'agent tenta fino a 3 riavvii automatici (dopo 2, 5 e 10 secondi) e mostra un avviso nell'area di notifica.
 
@@ -166,7 +164,7 @@ L'acquisizione automatica scatta dopo 2 secondi di immagine stabile. Se una pagi
 3. Se l'Edge Agent si trova sullo stesso monitor di BPER, la finestra dell'agent si riduce automaticamente a icona e attende 3 secondi: porta subito in primo piano la finestra BPER intera e attendi lo scatto. Quando riapri l'agent trovi la conferma sotto il pulsante.
 
 #### Registro attività
-Il pannello pieghevole in basso mostra sulla riga chiusa l'ultimo evento registrato e l'eventuale conteggio degli errori distinti. Clicca su **Registro attività** per espandere le ultime 1.000 righe tecniche con orario.
+Il pannello pieghevole in basso mostra sulla riga chiusa l’ultimo aggiornamento utile e l'eventuale conteggio degli errori distinti. Clicca su **Registro attività** per espandere le ultime 1.000 righe tecniche con orario.
 
 ---
 
@@ -187,7 +185,7 @@ Se stai guardando una sessione diversa da quella in cui la cattura sta scrivendo
 - **Colonne bloccate a sinistra:** scorrendo verso destra lungo i 45 campi, `NDG`, `DENOMINAZIONE` e `Numero pratica` restano sempre fissi e visibili.
 - **Selettore `Sessione`:** passa tra la sessione attiva e le sessioni precedenti salvate sul PC.
 - **Casella di ricerca (`Ctrl+F`):** filtra all'istante le righe digitando parte del numero pratica, dell'NDG o del nome del cliente.
-- **Menu `Vai a un gruppo di campi`:** salta direttamente con lo scorrimento orizzontale a *Risultato ricerca*, *Elenco Soggetti*, *Gestione Fidi e Garanzie* o *Note da Richiesta*.
+- Seleziona una riga e apri **Vai al campo**. Scegli la pagina di origine e poi il campo da controllare. La tabella mantiene selezionata la stessa pratica. Se la ricerca non restituisce righe, premi **Azzera filtro**.
 - **Rinomina colonne:** fai doppio clic sull'intestazione di una colonna per personalizzarne l'etichetta (usata anche nell'export Excel). Lascia il testo vuoto e conferma per ripristinare il nome predefinito.
 
 #### Correggere una cella e gestire le bozze salvate
@@ -311,7 +309,7 @@ La scheda **Mappa** rappresenta graficamente il percorso BPER PEF e la sequenza 
 *La scheda **Mappa**: in alto la vista attualmente sul monitor con numero pratica, stato e fase PEF; a sinistra il diagramma dei passi obbligatori e facoltativi; a destra la **Cronologia** oraria di ogni visita.*
 
 - **Schermata sul monitor:** mostra a caratteri grandi la vista riconosciuta in questo istante, accompagnata da `Pratica <N>`, stato della vista (`Acquisita`, `Da acquisire`, ecc.) e ultimi valori di `Stato PEF` e `Fase` rilevati.
-- **Diagramma BPER PEF:** raggruppa le viste di *Risultato ricerca* (colonna sinistra) e del dettaglio *Gestione Fidi e Garanzie / Soggetti / Note* (colonna destra). Il nodo attualmente a schermo è evidenziato con bordo blu; i pallini pieni blu indicano le viste già acquisite.
+- **Diagramma BPER PEF:** raggruppa le viste di *Risultato ricerca* (colonna sinistra) e del dettaglio *Gestione Fidi e Garanzie / Soggetti / Note* (colonna destra). Il nodo attualmente a schermo è evidenziato con un bordo colorato. I pallini pieni indicano le viste già acquisite.
 - **Cronologia:** registra l'ora esatta di ogni passaggio tra le schermate. Ogni ritorno su una pagina già vista aggiunge una nuova riga cronologica; se apri un tooltip in *Gestione Fidi*, l'agent aggiorna la voce con il nome specifico del tooltip riconosciuto dal testo.
 
 ---
@@ -522,8 +520,7 @@ Quando il numero è illeggibile, l'agent può confrontare l'aspetto della testat
 - **Soluzione immediata:** sposta la finestra del browser o della VDI con BPER PEF dentro il monitor incorniciato dal bordo rosso e tieni la finestra dell'Edge Agent sull'altro schermo (oppure riducila in tray). Se sulla tua postazione serve spostare stabilmente la cornice rossa sul secondo monitor, apri una richiesta al supporto IT senza modificare file nella cartella del programma.
 
 #### 2. La Guida alla pratica mostra «Finestra applicativa non inquadrata» o resta «In pausa»
-- **Causa:** il browser è ridotto a icona, è coperto parzialmente da un'altra finestra, esce dai bordi dello schermo, oppure nel campo `Filtro titolo finestra (opzionale)` è rimasta scritta una parola che non compare nel titolo della finestra BPER/VDI.
-- **Soluzione:** ferma la cattura (`F9`), svuota il campo **Filtro titolo finestra (opzionale)** nelle *Impostazioni di cattura*, porta la finestra del browser/VDI con PEF interamente dentro il monitor e premi **Avvia** (`F9`).
+Porta la finestra PEF in primo piano e spostala interamente dentro il monitor con il bordo rosso. La cattura automatica riprende quando la finestra torna visibile. Se l’avviso rimane, contatta il supporto IT.
 
 #### 3. La pagina BPER è ferma ma l'acquisizione automatica non scatta
 - **Causa:** un elemento animato sullo schermo impedisce il raggiungimento dei 2 secondi di pixel stabili, oppure stai lavorando su un tooltip sottile o una finestra VDI ridimensionata con margine sotto soglia.
@@ -566,7 +563,7 @@ Il supporto IT può personalizzare `config.ini` prima del rilascio o su postazio
 
 ```ini
 [agent]
-fps = 3                        # Fotogrammi al secondo predefiniti (1-10)
+fps = 3                        # Fotogrammi al secondo
 window_title_contains =        # Vuoto = inquadra automaticamente la finestra attiva sul monitor
 router = ml                    # Fisso su 'ml' (riconoscimento locale offline DINOv3)
 monitor_index = 1              # Monitor da osservare (1 = primario, 2 = secondario...)
