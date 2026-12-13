@@ -1103,7 +1103,7 @@ class LocalExtractionClient(QtCore.QObject):
                     result = published[seq]
                     state = self._assigned_state(result)
                     self._queue.mark_assigned(job, seq, state, practice)
-                    if state == "incomplete":
+                    if state in {"incomplete", "note_conflict"}:
                         unresolved[seq] = _reading_view(result, practice)
                     else:
                         unresolved.pop(seq, None)
@@ -1123,6 +1123,8 @@ class LocalExtractionClient(QtCore.QObject):
                 practice = assigned.get(i)
                 if practice:
                     state = self._assigned_state(result)
+                elif result.get("_note_digit_conflict") and not result.get("_practice_view"):
+                    state = "note_conflict"
                 elif result.get("_practice_view") and state not in {"failed", "ignored"}:
                     state = "conflict" if i in excluded else "unassigned"
                     if state == "unassigned" and result.get("_practice_view") == "list" and not result.get("_practice_number"):
@@ -1131,7 +1133,8 @@ class LocalExtractionClient(QtCore.QObject):
                     state = "timed_out"
                 if state in REVIEW_STATES:
                     owner = result.get("_capture_practice") if state in {"failed", "timed_out"} else practice
-                    unresolved[i] = _reading_view(result, owner) if state in {"failed", "timed_out", "incomplete"} else None
+                    replaceable = state in {"failed", "timed_out", "incomplete", "note_conflict"}
+                    unresolved[i] = _reading_view(result, owner) if replaceable else None
                     # A reading to review belongs to the practice it was captured for, when known.
                     captured_for = result.get("_capture_practice")
                     if not practice and captured_for:
@@ -1155,6 +1158,8 @@ class LocalExtractionClient(QtCore.QObject):
 
     @staticmethod
     def _assigned_state(result: dict[str, Any]) -> str:
+        if result.get("_note_digit_conflict"):
+            return "note_conflict"
         if result.get("_missing_required_fields") or result.get("_unresolved_view"):
             return "accepted" if result.get("_operator_accepted") else "incomplete"
         return "uncertain" if result.get("_status") == "ANCHOR_UNCERTAIN" else "done"

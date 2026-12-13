@@ -968,6 +968,7 @@ _IN_FLIGHT_STATES = frozenset({"queued", "preparing", "reading", "retrying", "sa
 _GRAB_OUTCOMES = {
     "done": "inclusa", "uncertain": "inclusa",
     "incomplete": "da rivedere", "unassigned": "da rivedere", "conflict": "da rivedere",
+    "note_conflict": "cifre della nota da verificare",
     "failed": "non riuscita", "timed_out": "non riuscita",
     "excluded": "esclusa dall'operatore", "replaced": "sostituita", "accepted": "inclusa, accettata incompleta",
 }

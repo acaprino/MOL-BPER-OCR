@@ -49,6 +49,16 @@ def test_incomplete_request_note_prompts_the_operator_to_expand_it() -> None:
     assert "Espandi" in state["action"] and "Nota della richiesta" in state["action"]
 
 
+def test_note_digit_conflict_gives_specific_recapture_instructions() -> None:
+    navigation = _navigation()
+    conflict = dict(_shot(1, "detail", "31", NOTES), _note_digit_conflict=True,
+                    _missing_required_fields=["note_della_richiesta"])
+    navigation.update([_session_frames()[0], conflict])
+    state = navigation.snapshot(NOTES, "captured", 1)
+    assert state["status"] == "review" and state["next_page"] == NOTES
+    assert "cifre" in state["action"].lower() and "riacquisisci" in state["action"].lower()
+
+
 def test_counts_as_view_capture_rejects_an_unresolved_view() -> None:
     assert counts_as_view_capture({"_page_type": CREDIT, "_unresolved_view": True}) is False
 

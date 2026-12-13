@@ -7,7 +7,11 @@ from dataclasses import dataclass, replace
 
 
 RECENT_LIMIT = 100
-REVIEW_STATES = frozenset({"failed", "timed_out", "unassigned", "conflict", "incomplete"})
+REVIEW_STATES = frozenset({"failed", "timed_out", "unassigned", "conflict", "incomplete", "note_conflict"})
+NOTE_CONFLICT_ACTION = (
+    "Le cifre della nota non coincidono nelle due letture. "
+    "Verifica l’originale in PEF e riacquisisci la nota intera cambiando lo zoom."
+)
 # Readings to review the operator may close: excluded when they give nothing, accepted when incomplete.
 EXCLUDABLE_STATES = frozenset({"unassigned", "conflict", "failed", "timed_out"})
 _TERMINAL_STATES = REVIEW_STATES | {"done", "uncertain", "ignored", "browsing", "excluded", "accepted"}

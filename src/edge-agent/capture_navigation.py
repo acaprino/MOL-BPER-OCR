@@ -9,6 +9,7 @@ from typing import Any, Callable, Literal, Sequence
 from page_registry import PageDef
 from practice_consolidation import SelectedPracticeFlow, frame_ndg
 from screen_workflow import WorkflowDefinition, WorkflowState, WorkflowStateMachine, WorkflowStep, load_installed_workflow
+from work_queue import NOTE_CONFLICT_ACTION
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,6 +23,7 @@ def counts_as_view_capture(row: dict) -> bool:
     """Whether an accepted reading captures its view: a page, a resolved view and every required field,
     unless the operator accepted the reading without them."""
     return (bool(row.get("_page_type")) and not row.get("_unresolved_view")
+            and not row.get("_note_digit_conflict")
             and (not row.get("_missing_required_fields") or bool(row.get("_operator_accepted"))))
 
 
@@ -108,6 +110,7 @@ class CaptureNavigation:
         self.published = 0
         self._latest_missing: tuple[str, ...] = ()
         self._latest_unresolved_view = False
+        self._latest_note_conflict = False
         self.ndg: str | None = None
         self.identity_source = "unidentified"
         self._flow = SelectedPracticeFlow(log_refusals=False)
@@ -238,6 +241,7 @@ class CaptureNavigation:
             result = results[sequence - offset]
             self._latest_missing = tuple(result.get("_missing_required_fields", ()))
             self._latest_unresolved_view = bool(result.get("_unresolved_view"))
+            self._latest_note_conflict = bool(result.get("_note_digit_conflict"))
             if result.get("_status") == "NOT_BPER":
                 continue
             if result.get("_practice_view"):
@@ -249,7 +253,7 @@ class CaptureNavigation:
                         self._case_ndgs[key] = identifier
                     if counts_as_view_capture(row):
                         self._mark_seen(key, row["_page_type"], seq)
-                    elif row.get("_missing_required_fields") or row.get("_unresolved_view"):
+                    elif row.get("_missing_required_fields") or row.get("_unresolved_view") or row.get("_note_digit_conflict"):
                         self._states.setdefault(key, self._initial_state)
                 self._key = f"pef:{self._flow.number}" if self._flow.number else None
                 self.ndg = self._case_ndgs.get(self._key) if self._key else None
@@ -399,6 +403,9 @@ class CaptureNavigation:
                          action="Seleziona un risultato e apri il dettaglio della pratica.")
             return state
         if status != "captured":
+            return state
+        if self._latest_note_conflict:
+            state.update(status="review", incomplete_read=True, next_page=page_name, action=NOTE_CONFLICT_ACTION)
             return state
         if self._latest_unresolved_view:
             state.update(status="review", incomplete_read=True, next_page=page_name,

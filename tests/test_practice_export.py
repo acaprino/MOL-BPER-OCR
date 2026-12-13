@@ -66,6 +66,7 @@ class PracticeReader:
         self.ndg = "123"
         self.values: dict[str, str] = {}
         self.unverified = False
+        self.note_conflict = False
         self.failing: set[str] = set()
         self.timing_out: set[str] = set()
         self.held: set[str] = set()
@@ -89,6 +90,9 @@ class PracticeReader:
         read.update({key: value for key, value in self.values.items() if key in DEFAULTS[screen_id]})
         reply: dict[str, Any] = {"_status": "OK", "fields": {key: {"value": value, "confidence": 1.0}
                                                              for key, value in read.items()}}
+        if self.note_conflict and screen_id == NOTES:
+            reply["_note_digit_conflict"] = True
+            reply["fields"]["note_della_richiesta"]["value"] = None
         if self.unverified:
             reply["_practice_identity_unverified"] = True
         else:
@@ -1336,6 +1340,50 @@ def test_exclusion_of_a_failed_reading_is_signed_in_the_history(client: lec.Loca
 
     assert [(entry.decision, entry.reason, entry.operator) for entry in client.practice_history(NUMBER).decisions] == [
         ("Lettura esclusa", "Schermata illeggibile", OPERATOR)]
+
+
+def conflicting_note(client: lec.LocalExtractionClient, reader: PracticeReader, job: str) -> int:
+    reader.note_conflict = True
+    try:
+        return capture(client, reader, job, (CREDIT, SEARCH, SEARCH_WIDE, NOTES))[-1]
+    finally:
+        reader.note_conflict = False
+
+
+@pytest.mark.parametrize("recovery_only", [False, True])
+def test_note_digit_conflict_blocks_export_after_restart(
+    clients: Clients, reader: PracticeReader, out: Path, recovery_only: bool,
+) -> None:
+    job = clients.current.start_job()
+    sequence = conflicting_note(clients.current, reader, job)
+    restored = clients.reopen(export_only=recovery_only)
+    assert queue_state(restored, job, sequence) == "note_conflict"
+    with pytest.raises(lec.PracticeExportBlocked):
+        restored.export_practice(NUMBER, out, emergency=recovery_only)
+    assert not list(out.iterdir())
+
+
+def test_note_digit_conflict_cannot_be_accepted_as_an_empty_field(
+    client: lec.LocalExtractionClient, reader: PracticeReader,
+) -> None:
+    job = client.start_job()
+    sequence = conflicting_note(client, reader, job)
+    with pytest.raises(ValueError):
+        client.accept_reading(job, sequence, "Campo vuoto")
+    assert client.practice_export_status(NUMBER).unresolved == 1
+
+
+def test_only_a_verified_recapture_replaces_the_conflicting_note(
+    client: lec.LocalExtractionClient, reader: PracticeReader, out: Path,
+) -> None:
+    job = client.start_job()
+    sequence = conflicting_note(client, reader, job)
+    capture(client, reader, job, (NOTES,), number="32", note_della_richiesta="Altro 5")
+    assert queue_state(client, job, sequence) == "note_conflict"
+    capture(client, reader, job, (NOTES,), note_della_richiesta="Importo 125")
+    assert queue_state(client, job, sequence) == "replaced"
+    path = client.export_practice(NUMBER, out).path
+    assert data_rows(path)[0]["note_della_richiesta"] == "Importo 125"
 
 
 def test_incomplete_reading_cannot_be_excluded(client: lec.LocalExtractionClient, reader: PracticeReader) -> None:

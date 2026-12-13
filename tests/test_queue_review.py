@@ -93,7 +93,7 @@ def test_exclude_reading_records_the_reason_from_the_confirmation(
 # ============================================================
 
 import local_extraction_client as lec  # noqa: E402
-from test_practice_export import OPERATOR, PracticeReader, failed_reading, incomplete_reading  # noqa: E402
+from test_practice_export import OPERATOR, PracticeReader, conflicting_note, failed_reading, incomplete_reading  # noqa: E402
 
 
 @pytest.fixture
@@ -149,6 +149,16 @@ def test_failed_reading_is_excluded_with_the_reason_given(
     queue.exclude_button.click()
 
     assert (_state(queue), client.practice_export_status("31").complete) == ("Esclusa dall’operatore", True)
+
+
+def test_queue_warns_about_conflicting_digits_without_ordinary_acceptance(
+        practice_queue: tuple[lec.LocalExtractionClient, PracticeReader, QueueTab]) -> None:
+    client, reader, queue = practice_queue
+    job = client.start_job()
+    _select(queue, job, conflicting_note(client, reader, job))
+    assert "cifre" in _state(queue).lower()
+    assert "riacquisisci" in queue.next_action.text().lower()
+    assert _buttons(queue) == []
 
 
 def test_incomplete_reading_offers_only_the_acceptance(

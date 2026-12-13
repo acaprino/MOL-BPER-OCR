@@ -8,7 +8,7 @@ from collections.abc import Callable
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 from local_extraction_client import LocalExtractionClient
-from work_queue import EXCLUDABLE_STATES, RECENT_LIMIT, QueueRow, QueueSnapshot
+from work_queue import EXCLUDABLE_STATES, NOTE_CONFLICT_ACTION, RECENT_LIMIT, QueueRow, QueueSnapshot
 
 
 _STATES = {
@@ -23,6 +23,7 @@ _STATES = {
     "ignored": "Ignorata · schermata non BPER",
     "browsing": "Navigazione · nessuna pratica individuata",
     "incomplete": "Lettura incompleta · da riacquisire",
+    "note_conflict": "Cifre discordanti nella nota",
     "unassigned": "Letta · pratica da associare",
     "conflict": "Conflitto · pratica diversa allo scatto",
     "uncertain": "Elaborata · identificazione incerta",
@@ -34,6 +35,7 @@ _STATES = {
     "storage_error": "Archivio non disponibile",
 }
 _NEXT_ACTIONS = {
+    "note_conflict": NOTE_CONFLICT_ACTION,
     "unassigned": "Mostra la testata PEF del fascicolo per associare la lettura.",
     "conflict": "Verifica numero pratica e NDG sulla stessa testata PEF. Riapri la pratica corretta e riacquisisci la vista.",
     "uncertain": "Verifica numero pratica e NDG sulla testata PEF prima di esportare.",
