@@ -134,7 +134,7 @@ Il [confronto a parità di riconoscitore](https://modal.com/apps/alfio-caprino/m
 
 Nell’ultima prova abbiamo mantenuto il rilevamento sul fotogramma trattato e riportato le coordinate su quello originale, arrotondandole e aggiungendo due pixel di margine per lato. Abbiamo conservato la preparazione della singola riga a 32 pixel. Questa prova cambia insieme scala, filtri e margine effettivo. Resta «corsO» a 2560 × 1160. Contando anche gli spazi, le righe diverse dall’originale passano da 32 a 26.
 
-**Conclusione** — Il riconoscitore produce gli errori e risente del ritaglio e del trattamento dell’immagine. I dati non isolano un unico responsabile fra questi fattori. Prima di intervenire sul client, confrontare i due percorsi sul corpus HD verificando anche cifre, segni e altre viste. I [166 test del lettore e dell’export](https://modal.com/apps/alfio-caprino/main/ap-s4MHhBJbgKzMvtLwznrc94) sono passati durante la diagnosi. EA-14 resta aperto.
+**Conclusione sulle 85 righe** — Il riconoscitore produce gli errori e risente del ritaglio e del trattamento dell’immagine. I dati non isolano un unico responsabile fra questi fattori. I [166 test del lettore e dell’export](https://modal.com/apps/alfio-caprino/main/ap-s4MHhBJbgKzMvtLwznrc94) sono passati durante la diagnosi. EA-14 resta aperto.
 
 #### Cifre nel campo restituito
 
@@ -148,6 +148,10 @@ Il [controllo a 1912 × 1012](https://modal.com/apps/alfio-caprino/main/ap-zjuSE
 | 3619 × 1410 | 10 | 231 |
 
 Il conteggio delle cifre in meno è la differenza di lunghezza fra le due sequenze. Può coesistere con sostituzioni. Le ultime tre schermate ricadono anche in [EA-16](#ea-16).
+
+#### Confronto con RapidOCR
+
+Il [confronto dei lettori](confronto-ocr-note.md) sconsiglia di sostituire direttamente OCRia-nano. Nella [prova con rilevamento comune e margini adattati](confronto-ocr-note.md#prova-esplorativa-con-rilevamento-comune) su 290 schermate di 14 pratiche, Nano sui pixel originali sbaglia la sequenza di cifre in una nota, RapidOCR Small in 13 con un pixel di margine e Medium in 39 senza margine. A 2845 × 1966 Nano sull’originale restituisce una cifra in più. Verificare anche questo caso prima di adottare il trattamento alternativo.
 
 ### EA-16
 
