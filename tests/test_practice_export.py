@@ -866,6 +866,36 @@ def test_emergency_export_refuses_an_incomplete_practice(clients: Clients, reade
     assert list(out.iterdir()) == []
 
 
+def test_note_preview_blocks_export_across_restart_until_a_complete_recapture(
+    clients: Clients, reader: PracticeReader, out: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from test_offline_extraction import read_request_note
+
+    client = clients.current
+    job = client.start_job()
+    capture(client, reader, job, (CREDIT, SEARCH, SEARCH_WIDE))
+    key = "note_della_richiesta"
+    preview = read_request_note(monkeypatch, expanded=False)
+    reader.values = {key: preview["fields"][key]["value"] or ""}
+    sequence = ingest(client, job, NOTES)
+
+    assert queue_state(client, job, sequence) == "incomplete"
+    with pytest.raises(lec.PracticeExportBlocked):
+        client.export_practice(NUMBER, out)
+    offline = clients.reopen(export_only=True)
+    with pytest.raises(lec.PracticeExportBlocked):
+        offline.export_practice(NUMBER, out, emergency=True)
+    assert list(out.iterdir()) == []
+
+    restored = clients.reopen()
+    expanded = read_request_note(monkeypatch, expanded=True, rows=3, labeled=False)
+    reader.values = {key: expanded["fields"][key]["value"]}
+    ingest(restored, job, NOTES)
+    assert queue_state(restored, job, sequence) == "replaced"
+    [row] = data_rows(restored.export_practice(NUMBER, out).path)
+    assert row[key] == "Riga0\nRiga1\nRiga2"
+
+
 def test_emergency_export_of_a_complete_practice_is_a_complete_version(clients: Clients, reader: PracticeReader,
                                                                        out: Path) -> None:
     capture(clients.current, reader, clients.current.start_job())

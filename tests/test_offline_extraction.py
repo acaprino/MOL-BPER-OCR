@@ -459,9 +459,10 @@ def test_offline_pipeline_extract_from_image_end_to_end(monkeypatch: pytest.Monk
     assert result["_meta_agg"]["estimated_cost_usd"] == 0.0
 
 
-def _read_note(monkeypatch: pytest.MonkeyPatch, *, expanded: bool, rows: int = 2,
-               clipped: bool = False, labeled: bool = True, thick_border: bool = False,
-               title: str = "Nota della richiesta") -> dict[str, Any]:
+def read_request_note(
+    monkeypatch: pytest.MonkeyPatch, *, expanded: bool, rows: int = 2, clipped: bool = False,
+    labeled: bool = True, thick_border: bool = False, title: str = "Nota della richiesta",
+) -> dict[str, Any]:
     """Same OCR text in a folded preview and a complete note, even with the scrollbar hidden."""
     bottom = 72 + rows * 14
     image = Image.new("RGB", (580, bottom if clipped else bottom + 12), "white")
@@ -493,13 +494,13 @@ def _read_note(monkeypatch: pytest.MonkeyPatch, *, expanded: bool, rows: int = 2
 
 
 def test_offline_reader_withholds_two_line_preview_even_if_lilt_is_confident(monkeypatch: pytest.MonkeyPatch) -> None:
-    result = _read_note(monkeypatch, expanded=False)
+    result = read_request_note(monkeypatch, expanded=False)
 
     assert result["fields"]["note_della_richiesta"]["value"] is None
 
 
 def test_offline_reader_withholds_an_expanded_note_cut_by_the_window(monkeypatch: pytest.MonkeyPatch) -> None:
-    result = _read_note(monkeypatch, expanded=True, rows=4, clipped=True)
+    result = read_request_note(monkeypatch, expanded=True, rows=4, clipped=True)
 
     assert result["fields"]["note_della_richiesta"]["value"] is None
 
@@ -508,7 +509,7 @@ def test_offline_reader_withholds_an_expanded_note_cut_by_the_window(monkeypatch
 def test_visible_short_note_survives_missing_lilt_labels(
     monkeypatch: pytest.MonkeyPatch, expanded: bool, rows: int,
 ) -> None:
-    result = _read_note(monkeypatch, expanded=expanded, rows=rows, labeled=False)
+    result = read_request_note(monkeypatch, expanded=expanded, rows=rows, labeled=False)
 
     field = result["fields"]["note_della_richiesta"]
     assert field["value"] == "\n".join("Riga" + str(i) for i in range(rows))
@@ -520,7 +521,7 @@ def test_visible_short_note_survives_missing_lilt_labels(
 def test_offline_reader_recognizes_the_panel_across_renderings(
     monkeypatch: pytest.MonkeyPatch, options: dict[str, Any],
 ) -> None:
-    result = _read_note(monkeypatch, expanded=True, **options)
+    result = read_request_note(monkeypatch, expanded=True, **options)
 
     assert result["fields"]["note_della_richiesta"]["value"] is not None
 
@@ -530,13 +531,13 @@ def test_damaged_note_title_alone_cannot_identify_a_bper_screen() -> None:
 
 
 def test_offline_reader_withholds_an_empty_note(monkeypatch: pytest.MonkeyPatch) -> None:
-    result = _read_note(monkeypatch, expanded=True, rows=0)
+    result = read_request_note(monkeypatch, expanded=True, rows=0)
 
     assert result["fields"]["note_della_richiesta"]["value"] is None
 
 
 def test_offline_reader_keeps_a_complete_expanded_note(monkeypatch: pytest.MonkeyPatch) -> None:
-    result = _read_note(monkeypatch, expanded=True, rows=4)
+    result = read_request_note(monkeypatch, expanded=True, rows=4)
 
     assert result["fields"]["note_della_richiesta"]["value"].split() == ["Riga0", "Riga1", "Riga2", "Riga3"]
 

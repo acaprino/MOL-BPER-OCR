@@ -122,7 +122,7 @@ Il secondo giro ha aggiunto [24 viste](https://modal.com/apps/alfio-caprino/main
 
 Nella [prova del client con archivio cifrato](https://modal.com/apps/alfio-caprino/main/ap-uNC5gFC43SGikGRSR6uGwD) le altre viste obbligatorie erano predisposte con dati sintetici. Le note provenivano dal lettore reale. A 1912 × 1012 l’anteprima con e senza barra e il testo oltre la finestra sono rimasti incompleti. In tutti e tre i casi l’export ordinario e quello di recupero hanno rifiutato il file. Dopo la riapertura e lo scatto valido nella stessa sessione, la Coda ha segnato la prima lettura come sostituita. Le sei celle prodotte dai due percorsi coincidevano con il testo del lettore. A 860 × 625 la nota tagliata era anche senza attribuzione ed entrambi gli export erano bloccati.
 
-Le [prime sei regressioni](https://modal.com/apps/alfio-caprino/main/ap-e7jAWn02Gvmz9mhlAzwZI6) sono fallite prima della correzione. La [prova mirata finale](https://modal.com/apps/alfio-caprino/main/ap-NSnTLxaNmgt1A6vOZN9z2H) ha superato 404 test. Il pacchetto Windows riparato del 13 dicembre non contiene queste modifiche.
+Le [prime sei regressioni](https://modal.com/apps/alfio-caprino/main/ap-e7jAWn02Gvmz9mhlAzwZI6) sono fallite prima della correzione. Il [test di riavvio e riacquisizione](../tests/test_practice_export.py) riproduce il passaggio dall’anteprima alla cella Excel. Con il [lettore di `4589ceb`](https://modal.com/apps/alfio-caprino/main/ap-SSmP5LxqI6j1k5HnAw50VG) la Coda dava per conclusa l’anteprima. Con il lettore corretto [passano tutti e 405 i test mirati](https://modal.com/apps/alfio-caprino/main/ap-uEhrUgYhmb1aqvBIda0qTN). Il pacchetto Windows riparato del 13 dicembre non contiene queste modifiche.
 
 ### EA-09
 
