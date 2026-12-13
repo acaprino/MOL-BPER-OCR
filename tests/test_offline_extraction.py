@@ -517,7 +517,10 @@ def test_visible_short_note_survives_missing_lilt_labels(
     assert result["_field_sources"]["note_della_richiesta"] == "OFFLINE_OCR_NOTE"
 
 
-@pytest.mark.parametrize("options", [{"thick_border": True}, {"title": "Nota della richie sta"}])
+@pytest.mark.parametrize("options", [
+    {"thick_border": True}, {"title": "Nota della richie sta"},
+    {"title": "Nota della rchiesta"}, {"title": "Nota della richlesta"},
+])
 def test_offline_reader_recognizes_the_panel_across_renderings(
     monkeypatch: pytest.MonkeyPatch, options: dict[str, Any],
 ) -> None:
@@ -526,8 +529,15 @@ def test_offline_reader_recognizes_the_panel_across_renderings(
     assert result["fields"]["note_della_richiesta"]["value"] is not None
 
 
-def test_damaged_note_title_alone_cannot_identify_a_bper_screen() -> None:
-    assert not oe.is_bper_ocr_screen([{"text": "Nota della richie sta"}])
+@pytest.mark.parametrize("title", ["Nota della richie sta", "Nota della rchiesta", "Nota della richlesta"])
+def test_damaged_note_title_alone_cannot_identify_a_bper_screen(title: str) -> None:
+    assert not oe.is_bper_ocr_screen([{"text": title}])
+
+
+def test_offline_reader_rejects_another_note_even_with_the_same_panel_geometry(monkeypatch: pytest.MonkeyPatch) -> None:
+    result = read_request_note(monkeypatch, expanded=True, title="Nota della richiesta precedente")
+
+    assert result["fields"]["note_della_richiesta"]["value"] is None
 
 
 def test_offline_reader_withholds_an_empty_note(monkeypatch: pytest.MonkeyPatch) -> None:

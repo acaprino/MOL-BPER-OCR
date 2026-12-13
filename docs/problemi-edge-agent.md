@@ -13,7 +13,8 @@ Prima rilevazione del 13 dicembre 2026 su Windows, ramo `develop`, base `ce961d4
 | P0 · Nessuna acquisizione o mancato avviso | [EA-01 · ZIP incompleto](#ea-01) · [EA-02 · Falsa partenza](#ea-02) |
 | P0 · Dati persi o presentati come completi | [EA-11 · Nota troncata](#ea-11) · [EA-09 · Messaggio di successo](#ea-09) |
 | P0 · Vista errata o pratica bloccata | [EA-04 · Elenco e tooltip](#ea-04) · [EA-05 · Numero coperto](#ea-05) |
-| Lettura da verificare prima del rilascio | [EA-03 · Finestra estranea](#ea-03) · [EA-10 · Tooltip senza valore](#ea-10) · [EA-12 · Campi assenti](#ea-12) · [EA-13 · Nota breve](#ea-13) · [EA-14 · Testo OCR diverso dall’originale](#ea-14) |
+| Lettura da verificare prima del rilascio | [EA-03 · Finestra estranea](#ea-03) · [EA-10 · Tooltip senza valore](#ea-10) · [EA-12 · Campi assenti](#ea-12) |
+| Testo e riconoscimento del pannello | [EA-13 · Nota breve](#ea-13) · [EA-14 · Testo OCR diverso dall’originale](#ea-14) · [EA-15 · Titolo letto male](#ea-15) |
 | Avvio e diagnostica | [EA-06 · Attesa](#ea-06) · [EA-07 · Secondo avvio](#ea-07) · [EA-08 · Sequenze lunghe](#ea-08) |
 
 Per i casi **P0** la raccomandazione è sospendere il rilascio fino alla prova di chiusura. Ogni scheda indica cosa è stato osservato e cosa resta da dimostrare.
@@ -102,6 +103,15 @@ Nella [prova sul simulatore](#prova-delle-note-sul-simulatore) tutte le cinque n
 
 - **Lezione** — Un pannello interamente visibile e una copia fedele del campo in Excel non garantiscono la correttezza del testo. La lunghezza può restare identica anche quando cambia una lettera. Evitare sostituzioni automatiche basate sugli esempi di una pratica.
 - **Prova di chiusura** — Confrontare originale sintetico, righe OCR, campo e cella. Registrare separatamente omissioni, sostituzioni, cifre, segni, separatori e spazi. Ripetere su più pratiche e dimensioni. Per confrontare modelli usare il [corpus HD versionato](../src/training/README.md).
+
+### EA-15
+
+**Nota intera scartata per un errore nel titolo** · Riprodotto il 13 dicembre 2026 con `511fe2d`.
+
+Su [18 viste native aggiuntive](https://modal.com/apps/alfio-caprino/main/ap-oJc8RDqZ0d3TMf8pyoJH4I) di `sim-005`, Chrome ha mantenuto la stessa area di 1912 × 1012 pixel CSS con tre valori di `deviceScaleFactor` (0,8, 1,25 e 1,5). A 0,8 il [lettore](https://modal.com/apps/alfio-caprino/main/ap-sDK9vC2bXd32voH7bMeX8y) ha letto «Nota della rchiesta». Il campo era vuoto nonostante la presenza di 14 righe leggibili. [Correggendo solo il titolo nella prova](https://modal.com/apps/alfio-caprino/main/ap-8spIePiFyBu0OG0JDvpppt) il controllo ha ritrovato le 14 righe. Le altre densità non presentavano questo scarto.
+
+- **Lezione** — La dimensione della finestra da sola non copre gli effetti della densità di pixel. Il confronto esatto perde un titolo danneggiato, mentre la ricerca per sottostringa accetta anche un titolo più lungo con un significato diverso. I [tre test falliti prima della modifica](https://modal.com/apps/alfio-caprino/main/ap-36LTBrfp29dRIL3GC53Y7g) distinguono i due rischi. Il titolo più lungo è un caso sintetico di controllo.
+- **Prova di chiusura** — Ripetere alle tre densità la nota originale chiusa e aperta, una riga chiusa e aperta, due righe chiuse e il testo oltre la finestra. Verificare che soltanto i tre casi interamente visibili e non ambigui producano testo. Un titolo alterato da solo non deve identificare PEF.
 
 ### Prova delle note sul simulatore
 

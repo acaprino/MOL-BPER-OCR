@@ -438,15 +438,15 @@ def _detail_practice_number(
         return header_number
     # A header far from every tab read is no misread of one: the active
     # practice's own tab was cut or unread, and the tabs read may be others.
-    if header_number and all(_digit_edits(header_number, tab) > _MAX_MISREAD_EDITS for tab in tab_numbers):
+    if header_number and all(_edit_distance(header_number, tab) > _MAX_MISREAD_EDITS for tab in tab_numbers):
         return header_number
     # OCR text alone cannot tell whether a tab is active, even when it reads
     # only one. Neither that tab nor an ambiguous near-match proves ownership.
     return None
 
 
-def _digit_edits(first: str, second: str) -> int:
-    """Levenshtein distance between two digit strings (substitutions, drops, additions)."""
+def _edit_distance(first: str, second: str) -> int:
+    """Levenshtein distance between two strings (substitutions, drops, additions)."""
     previous = list(range(len(second) + 1))
     for index, char in enumerate(first, 1):
         current = [index]
@@ -592,9 +592,16 @@ def _note_expanded(grey: np.ndarray, x: int, y: int, height: int) -> bool:
     return bool(center.any() and not center.all() and rows[center].mean() < rows[~center].mean())
 
 
+def _is_request_note_title(text: str) -> bool:
+    """Allow one OCR error in the whole title only after the independent BPER check."""
+    title = "".join(_folded_text(text).split())
+    expected = "notadellarichiesta"
+    return abs(len(title) - len(expected)) <= 1 and _edit_distance(title, expected) <= 1
+
+
 def _request_note_lines(grey: np.ndarray, lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Only trust text between the boxed author row and the visible bottom edge of the note card."""
-    heading = next((line for line in lines if "notadellarichiesta" in "".join(_folded_text(line["text"]).split())), None)
+    heading = next((line for line in lines if _is_request_note_title(line["text"])), None)
     if heading is None:
         return []
 

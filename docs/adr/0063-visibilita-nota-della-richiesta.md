@@ -16,8 +16,11 @@ confidenza del classificatore non distinguono i due casi.
 Il [lettore offline](../../src/edge-agent/offline_extraction.py) controlla la nota
 dopo il riconoscimento di PEF, prima che il risultato entri nel consolidamento.
 Individua il titolo «Nota della richiesta», la riga incorniciata dell’autore e il
-bordo inferiore del riquadro. Usa l’altezza della riga dell’autore come riferimento
-per misurare il corpo e trovare la freccia di espansione.
+bordo inferiore del riquadro. Per il solo titolo confronta l’intera stringa senza
+spazi e ammette una lettera omessa, aggiunta o sostituita
+([EA-15](../problemi-edge-agent.md#ea-15)). Questa tolleranza non identifica PEF
+e non corregge il testo della nota. Il lettore usa l’altezza della riga dell’autore
+come riferimento per misurare il corpo e trovare la freccia di espansione.
 
 Una riga interamente visibile può bastare. Per due o più righe occorre il pannello
 espanso. Due righe esatte in un pannello chiuso possono apparire identiche a un

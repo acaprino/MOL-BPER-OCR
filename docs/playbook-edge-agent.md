@@ -42,7 +42,7 @@ Avvia l’[emulatore locale](../bper-emulator/README.md). Con `sim-005` percorri
 2. **Prova un testo parziale.** Acquisisci l’anteprima di `sim-005` con e senza barra di scorrimento. Ripeti con il pannello aperto e l’ultima riga fuori finestra. Per ogni prova verifica che la lettura risulti incompleta e che nessuno dei due export crei il file.
 3. **Prova il recupero.** Riapri la stessa sessione. Mostra titolo, autore, corpo e bordo inferiore. Espandi e acquisisci di nuovo. La prima lettura deve risultare sostituita. Verifica la nuova cella dopo entrambi gli export.
 4. **Prova le note brevi.** Nell’emulatore di prova varia solo il testo sintetico di `#pd-request-note`. Usa un campo vuoto, una riga, due e tre righe. Lascia vuoto il primo caso. Una riga deve passare anche a pannello chiuso. Con due righe chiuse la guida deve chiedere l’espansione. A pannello aperto devono comparire tutte le righe, senza titolo, autore o pulsanti.
-5. **Verifica il testo.** Confronta la cella con il testo originale del simulatore e con **Dati estratti**. Verifica inizio, fine, cifre, segni, separatori, lettere e accenti. Ripeti dalle [dimensioni di controllo](problemi-edge-agent.md#prova-delle-note-sul-simulatore) e registra le differenze per finestra.
+5. **Verifica il testo.** Confronta la cella con il testo originale del simulatore e con **Dati estratti**. Verifica inizio, fine, cifre, segni, separatori, lettere e accenti. Ripeti alle [dimensioni di controllo](problemi-edge-agent.md#prova-delle-note-sul-simulatore) e a [densità diverse](problemi-edge-agent.md#ea-15). Se il corpo è visibile ma il campo è vuoto, controlla anche come l’OCR legge il titolo.
 
 ## Come registrare il risultato
 
