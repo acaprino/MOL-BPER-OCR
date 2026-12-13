@@ -106,11 +106,12 @@ Nella [prova sul simulatore](#prova-delle-note-sul-simulatore) tutte le cinque n
 
 ### EA-15
 
-**Nota intera scartata per un errore nel titolo** · Riprodotto il 13 dicembre 2026 con `511fe2d`.
+**Nota intera scartata per un errore nel titolo** · Riprodotto il 13 dicembre 2026 con `511fe2d`. Sorgenti corretti in `9e46e03`, collaudo sullo ZIP in sospeso.
 
 Su [18 viste native aggiuntive](https://modal.com/apps/alfio-caprino/main/ap-oJc8RDqZ0d3TMf8pyoJH4I) di `sim-005`, Chrome ha mantenuto la stessa area di 1912 × 1012 pixel CSS con tre valori di `deviceScaleFactor` (0,8, 1,25 e 1,5). A 0,8 il [lettore](https://modal.com/apps/alfio-caprino/main/ap-sDK9vC2bXd32voH7bMeX8y) ha letto «Nota della rchiesta». Il campo era vuoto nonostante la presenza di 14 righe leggibili. [Correggendo solo il titolo nella prova](https://modal.com/apps/alfio-caprino/main/ap-8spIePiFyBu0OG0JDvpppt) il controllo ha ritrovato le 14 righe. Le altre densità non presentavano questo scarto.
 
 - **Lezione** — La dimensione della finestra da sola non copre gli effetti della densità di pixel. Il confronto esatto perde un titolo danneggiato, mentre la ricerca per sottostringa accetta anche un titolo più lungo con un significato diverso. I [tre test falliti prima della modifica](https://modal.com/apps/alfio-caprino/main/ap-36LTBrfp29dRIL3GC53Y7g) distinguono i due rischi. Il titolo più lungo è un caso sintetico di controllo.
+- **Correzione** — Il [controllo del titolo](../src/edge-agent/offline_extraction.py) ammette un solo errore sull’intera dicitura dopo il riconoscimento di PEF. Nella [ripetizione sulle 78 viste](https://modal.com/apps/alfio-caprino/main/ap-bxtEWP5jauN2RN2pvLwS5f) le prime 60 hanno conservato lo stesso risultato. Le 18 nuove hanno prodotto 9 note e 9 campi vuoti come previsto, comprese le 14 righe recuperate a densità 0,8. Totale di 38 note e 40 campi vuoti. Questo controllo misura la visibilità, mentre [EA-14](#ea-14) rimane aperto per l’esattezza dei caratteri.
 - **Prova di chiusura** — Ripetere alle tre densità la nota originale chiusa e aperta, una riga chiusa e aperta, due righe chiuse e il testo oltre la finestra. Verificare che soltanto i tre casi interamente visibili e non ambigui producano testo. Un titolo alterato da solo non deve identificare PEF.
 
 ### Prova delle note sul simulatore
@@ -262,6 +263,7 @@ Lo [spec di PyInstaller](../edge_agent.spec) ora raccoglie i binari di TorchVisi
 | Correzione del pacchetto e dell’avvio della cattura, `2755cb4` | [Suite completa](https://modal.com/apps/alfio-caprino/main/ap-E45Yz5QJOA8pSSsgwB0INk) | 2.730 superati, 28 saltati, 5 avvisi. |
 | Compresa la correzione del secondo avvio, `f836628` | [Suite rapida](https://modal.com/apps/alfio-caprino/main/ap-DW3gXa6xSmnWAcqZfprTFZ) | 2.670 superati, 28 saltati, 61 esclusi, 2 avvisi. |
 | Compresa la correzione dei messaggi, `6eb8f42` | [Suite rapida](https://modal.com/apps/alfio-caprino/main/ap-LAfTcU2qcU10XqEtYkJAJK) e [prove lente mirate](https://modal.com/apps/alfio-caprino/main/ap-UDXhsAZscCrod7wYyPtzo7) | 2.672 superati, 28 saltati, 61 esclusi, 2 avvisi e copertura UI del 91%. Dei 61 lenti, ripetuti i 9 relativi a replay, monitor e finestra tagliata. Passati tutti e 9, con 3 avvisi. |
+| Note e riconoscimento del titolo, `9e46e03` | [Test mirati](https://modal.com/apps/alfio-caprino/main/ap-LYiOrF6CwM00W7zrVFs9o2), [suite rapida](https://modal.com/apps/alfio-caprino/main/ap-OaxAImCjrO9gFJ6Ov2twSW) e [prove lente mirate](https://modal.com/apps/alfio-caprino/main/ap-3ShB5S3eidViuShCVIO2cB) | 410 test mirati superati, copertura complessiva del 91% sui due moduli modificati. La suite rapida comprende quei test e ne ha superati 2.690, con 28 saltati, 61 esclusi e 2 avvisi. Dei 61 lenti, superati i 9 su replay, monitor e finestra tagliata, con 3 avvisi. |
 
 Gli avvisi riguardano due variabili d’ambiente in dismissione nei test dei provider e la libreria opzionale xFormers nel replay DINOv2. Su Windows è stato provato l’eseguibile già presente sul PC con le librerie ripristinate. Le modifiche successive nei sorgenti non sono incluse in quel file.
 
