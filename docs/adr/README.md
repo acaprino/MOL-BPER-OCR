@@ -67,6 +67,7 @@
 
 ## Identità, decodifica OCR e LiLT
 
+- [0063 · Verificare la visibilità del riquadro della nota prima di usarne il testo](0063-visibilita-nota-della-richiesta.md)
 - [0017 · Identità NDG condivisa tra valutazione e consolidamento](0017-identita-ndg-condivisa-tra-valutazione-e-consolidamento.md)
 - [0024 · L'NDG del Fondo di garanzia non è un'identità](0024-ndg-del-fondo-di-garanzia-non-e-identita.md)
 - [0026 · Celle Fidi lette per colonna sotto la testata della tabella](0026-celle-fidi-lette-per-colonna.md)

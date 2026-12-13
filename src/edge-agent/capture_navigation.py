@@ -405,8 +405,11 @@ class CaptureNavigation:
                          action="Vista di Gestione Fidi da verificare. Mostra il riquadro e acquisiscilo di nuovo.")
             return state
         if self._latest_missing:
+            action = "Lettura incompleta. Mostra tutti i campi della vista e acquisiscila di nuovo."
+            if "note_della_richiesta" in self._latest_missing:
+                action = "Espandi «Nota della richiesta», mostra il testo fino all’ultima riga e acquisisci di nuovo."
             state.update(status="review", incomplete_read=True, next_page=page_name,
-                         action="Lettura incompleta. Mostra tutti i campi della vista e acquisiscila di nuovo.")
+                         action=action)
             return state
         if page_name and page_name not in seen:
             state["status"] = "review"

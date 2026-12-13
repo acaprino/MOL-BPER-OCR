@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 
 import offline_extraction as oe
 import extraction_service
@@ -457,6 +457,88 @@ def test_offline_pipeline_extract_from_image_end_to_end(monkeypatch: pytest.Monk
     assert result["_practice_number"] == "51350695"
     assert result["_practice_number_source"] == "dettaglio"
     assert result["_meta_agg"]["estimated_cost_usd"] == 0.0
+
+
+def _read_note(monkeypatch: pytest.MonkeyPatch, *, expanded: bool, rows: int = 2,
+               clipped: bool = False, labeled: bool = True, thick_border: bool = False,
+               title: str = "Nota della richiesta") -> dict[str, Any]:
+    """Same OCR text in a folded preview and a complete note, even with the scrollbar hidden."""
+    bottom = 72 + rows * 14
+    image = Image.new("RGB", (580, bottom if clipped else bottom + 12), "white")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((8, 26, 570, bottom), outline="#c6c4c2")
+    draw.rectangle((12, 30, 566, 53), fill="#a0a0a0")
+    draw.rectangle((12, 53, 566, 69), outline="#cecbc8", width=2 if thick_border else 1)
+    tip, ends = (38, 44) if expanded else (44, 38)
+    draw.line([(24, ends), (29, tip), (34, ends)], fill="white", width=3)
+    texts = ["PEF 2.0", title, "Autore", *["Riga" + str(i) for i in range(rows)]]
+    boxes = []
+    for text, y in zip(texts, [12, 42, 61, *(78 + i * 14 for i in range(rows))]):
+        draw.text((45, y - 6), text, fill="white" if y == 42 else "black")
+        boxes.append([[44, y - 6], [200, y - 6], [200, y + 6], [44, y + 6]])
+
+    def predict(model: object, tokenizer: object, example: dict, roles: list[str]) -> tuple[list[str], list[float]]:
+        labels = ["note_della_richiesta" if labeled and w["text"].startswith("Riga") else "O"
+                  for w in example["words"]]
+        return labels, [0.99] * len(labels)
+
+    monkeypatch.setattr(oe, "lilt_predict", predict)
+    chars = sorted(set("".join(texts)))
+    pipeline = oe.OfflineExtractionPipeline(
+        detector=lambda rgb, **kwargs: SimpleNamespace(boxes=boxes),
+        rec_session=_StubRecSession(chars, texts), lilt_model=object(), tokenizer=object(),
+        roles=["O", "note_della_richiesta"], chars=chars,
+    )
+    return pipeline.extract_from_image(image, "Note da Richiesta")
+
+
+def test_offline_reader_withholds_two_line_preview_even_if_lilt_is_confident(monkeypatch: pytest.MonkeyPatch) -> None:
+    result = _read_note(monkeypatch, expanded=False)
+
+    assert result["fields"]["note_della_richiesta"]["value"] is None
+
+
+def test_offline_reader_withholds_an_expanded_note_cut_by_the_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    result = _read_note(monkeypatch, expanded=True, rows=4, clipped=True)
+
+    assert result["fields"]["note_della_richiesta"]["value"] is None
+
+
+@pytest.mark.parametrize(("expanded", "rows"), [(False, 1), (True, 1), (True, 2), (True, 3)])
+def test_visible_short_note_survives_missing_lilt_labels(
+    monkeypatch: pytest.MonkeyPatch, expanded: bool, rows: int,
+) -> None:
+    result = _read_note(monkeypatch, expanded=expanded, rows=rows, labeled=False)
+
+    field = result["fields"]["note_della_richiesta"]
+    assert field["value"] == "\n".join("Riga" + str(i) for i in range(rows))
+    assert field["section"] == "offline_ocr_note"
+    assert result["_field_sources"]["note_della_richiesta"] == "OFFLINE_OCR_NOTE"
+
+
+@pytest.mark.parametrize("options", [{"thick_border": True}, {"title": "Nota della richie sta"}])
+def test_offline_reader_recognizes_the_panel_across_renderings(
+    monkeypatch: pytest.MonkeyPatch, options: dict[str, Any],
+) -> None:
+    result = _read_note(monkeypatch, expanded=True, **options)
+
+    assert result["fields"]["note_della_richiesta"]["value"] is not None
+
+
+def test_damaged_note_title_alone_cannot_identify_a_bper_screen() -> None:
+    assert not oe.is_bper_ocr_screen([{"text": "Nota della richie sta"}])
+
+
+def test_offline_reader_withholds_an_empty_note(monkeypatch: pytest.MonkeyPatch) -> None:
+    result = _read_note(monkeypatch, expanded=True, rows=0)
+
+    assert result["fields"]["note_della_richiesta"]["value"] is None
+
+
+def test_offline_reader_keeps_a_complete_expanded_note(monkeypatch: pytest.MonkeyPatch) -> None:
+    result = _read_note(monkeypatch, expanded=True, rows=4)
+
+    assert result["fields"]["note_della_richiesta"]["value"].split() == ["Riga0", "Riga1", "Riga2", "Riga3"]
 
 
 def test_offline_pipeline_reports_the_fidi_view_its_text_shows(monkeypatch: pytest.MonkeyPatch) -> None:

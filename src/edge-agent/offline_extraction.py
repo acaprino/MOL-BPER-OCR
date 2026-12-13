@@ -576,6 +576,62 @@ def extract_practice_number(
 
 
 # ============================================================
+# Request note visibility (EA-11, EA-13)
+# ============================================================
+
+
+def _note_expanded(grey: np.ndarray, x: int, y: int, height: int) -> bool:
+    """The white chevron above the author row points up only on an expanded note."""
+    icon = grey[max(0, y - round(1.15 * height)):y - height // 4,
+                x + height // 2:x + round(1.55 * height)]
+    rows, cols = np.nonzero(icon > 225)
+    if not len(cols):
+        return False
+    middle = (cols.min() + cols.max()) / 2
+    center = np.abs(cols - middle) <= (cols.max() - cols.min()) / 4
+    return bool(center.any() and not center.all() and rows[center].mean() < rows[~center].mean())
+
+
+def _request_note_lines(grey: np.ndarray, lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Only trust text between the boxed author row and the visible bottom edge of the note card."""
+    heading = next((line for line in lines if "notadellarichiesta" in "".join(_folded_text(line["text"]).split())), None)
+    if heading is None:
+        return []
+
+    import cv2
+
+    points = np.asarray(heading["box"])
+    cx, cy = points.mean(axis=0)
+    title_width, title_height = np.ptp(points, axis=0)
+    # The author row is a thin, closed rectangle immediately under the grey title bar.
+    ink = cv2.threshold(grey, 225, 255, cv2.THRESH_BINARY_INV)[1]
+    contours, _ = cv2.findContours(ink, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    for contour in contours:
+        x, y, w, h = cv2.boundingRect(contour)
+        if not (x < cx < x + w and cy < y < cy + 2 * title_height and w > 2 * title_width
+                and title_height / 2 < h < 2 * title_height and cv2.contourArea(contour) > 0.8 * w * h):
+            continue
+        top = y + h
+        # A scaled author border can extend below its inner contour by a few pixels.
+        margin = max(1, h // 8)
+        body = ink[top + margin:, x:x + w]
+        borders = np.flatnonzero(np.count_nonzero(body, axis=1) >= 0.9 * w)
+        if not len(borders):
+            return []
+        depth = margin + int(borders[0])
+        # A folded note can occupy two lines even when the browser hides its scrollbar.
+        if depth >= 1.4 * h and not _note_expanded(grey, x, y, h):
+            return []
+        visible = []
+        for line in lines:
+            line_x, line_y = np.mean(line["box"], axis=0)
+            if x < line_x < x + w and top < line_y < top + depth:
+                visible.append((line_y, line_x, line))
+        return [line for _, _, line in sorted(visible, key=lambda item: item[:2])]
+    return []
+
+
+# ============================================================
 # Result assembly (ExtractionPipeline contract)
 # ============================================================
 
@@ -622,6 +678,7 @@ def build_extraction_result(
     lilt_ms: int = 0,
     model_name: str = MODEL_LABEL,
     status: str | None = None,
+    note_from_ocr: bool = False,
 ) -> dict[str, Any]:
     """Format decoded LiLT fields into the exact dict contract expected by LocalExtractionClient."""
     fields: dict[str, dict[str, Any]] = {}
@@ -635,14 +692,14 @@ def build_extraction_result(
             role = field_role(key)
             conf = float(role_confidences.get(role, DEFAULT_DECODED_CONFIDENCE))
             conf = max(0.0, min(1.0, conf)) if math.isfinite(conf) else DEFAULT_DECODED_CONFIDENCE
-            field_sources[key] = "OFFLINE_LILT"
+            field_sources[key] = "OFFLINE_OCR_NOTE" if note_from_ocr and key == "note_della_richiesta" else "OFFLINE_LILT"
         else:
             conf = 0.0
         fields[key] = {
             "value": value,
             "confidence": conf,
             "evidence_text": None,
-            "section": "offline_lilt" if value is not None else None,
+            "section": field_sources[key].lower() if value is not None else None,
         }
 
     _apply_coherence(fields)
@@ -896,17 +953,30 @@ class OfflineExtractionPipeline:
             decoded = decode_fields(example, predicted_roles, probabilities)
             lilt_ms = round((time.perf_counter() - lilt_started) * 1000)
 
+        confidences = _role_confidences(predicted_roles, probabilities)
+        note = "note_della_richiesta"
+        visible = _request_note_lines(grey, lines)
+        note_text = "\n".join(line["text"] for line in visible)
+        note_from_ocr = bool(visible) and "".join(note_text.split()) != "".join(decoded.get(note, "").split())
+        if not visible:
+            decoded.pop(note, None)
+        elif note_from_ocr:
+            # LiLT can miss whole lines of a short note or label text outside the body.
+            decoded[note] = note_text
+            confidences[note] = min(line["score"] for line in visible)
+
         total_ms = round((time.perf_counter() - started) * 1000)
         result = build_extraction_result(
             screen_id,
             decoded,
-            _role_confidences(predicted_roles, probabilities),
+            confidences,
             practice_number=practice_number,
             practice_source=practice_source,
             latency_ms=total_ms,
             ocr_ms=ocr_ms,
             lilt_ms=lilt_ms,
             model_name=self._model_name,
+            note_from_ocr=note_from_ocr,
         )
         # The client reads it only for a frame captured as Gestione Fidi (ADR 0050).
         result["_fidi_view"] = fidi_screen(lines)

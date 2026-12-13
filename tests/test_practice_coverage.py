@@ -38,6 +38,17 @@ def test_counts_as_view_capture_rejects_missing_required_fields() -> None:
     assert counts_as_view_capture({"_page_type": NOTES, "_missing_required_fields": ["note_della_richiesta"]}) is False
 
 
+def test_incomplete_request_note_prompts_the_operator_to_expand_it() -> None:
+    navigation = _navigation()
+    navigation.update([*_session_frames()[:1], dict(_shot(1, "detail", "31", NOTES),
+                                                   _missing_required_fields=["note_della_richiesta"])])
+
+    state = navigation.snapshot(NOTES, "captured", 1)
+
+    assert state["status"] == "review" and state["next_page"] == NOTES
+    assert "Espandi" in state["action"] and "Nota della richiesta" in state["action"]
+
+
 def test_counts_as_view_capture_rejects_an_unresolved_view() -> None:
     assert counts_as_view_capture({"_page_type": CREDIT, "_unresolved_view": True}) is False
 
