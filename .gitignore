@@ -21,6 +21,10 @@ test_no_gt/
 
 # Runtime log
 src/edge-agent/edge-agent.log
+debug.log
+
+# Screen recordings of real PEF sessions (may contain banking PII; source material stays local)
+*.mp4
 /src/edge-agent/backup/
 
 # Generated extraction outputs (may contain banking PII)
