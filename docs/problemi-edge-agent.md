@@ -58,6 +58,8 @@ Chrome massimizzato sullo stesso monitor. Nelle sole copie di prova, bordo disat
 
 In entrambi i file, controllati il numero PEF, i fogli «Dati Estratti» e «Versioni», i quattro gruppi di intestazioni, le 45 colonne e una sola riga. Rispetto ai [valori attesi](../bper-emulator/bper_simulator_truth.py) della pratica intera, 26 campi coincidono esattamente, 3 sono vuoti in entrambi, 15 sono assenti e 1 differisce. Le prove sono controlli funzionali del client. Non costituiscono un benchmark del modello e non giustificano una dimensione o uno zoom obbligatori.
 
+**Totale dei cinque giri dopo la riparazione** — 46 letture, comprese le ripetizioni, 36 registrate sulla pratica sintetica attesa. Delle altre 10, 4 sono state verificate in Coda come navigazione e 6 non hanno uno stato verificato. Nessuna registrazione su una pratica diversa. La [procedura di recupero](navigazione-edge.md#se-una-lettura-non-compare-nella-pratica) è stata provata con una sola pratica sintetica per archivio.
+
 Controllare la vista visibile prima di confrontarla con l’etichetta del client. Con «Note a Istruttoria» aperta l’indirizzo è rimasto su `#5`. Il [simulatore](../bper-emulator/site/detail.js) mantiene intenzionalmente l’ultima vista di cattura. Nella [Coda](../src/edge-agent/ui/queue_tab.py) distinguere «Navigazione · nessuna pratica individuata» da «Letta · pratica da associare» e «Lettura incompleta · da riacquisire».
 
 ## Riparazione e prove di regressione
@@ -71,5 +73,15 @@ Il 13 dicembre su Modal, per EA-01 e EA-02, la prova iniziale ha prodotto i tre 
 Per EA-07 il [test del secondo avvio](../tests/test_daemon_services.py) ha confermato su Modal che la risposta arrivava ma la connessione restava aperta per tutta la durata del dialogo. Dopo la modifica sono passati 50 test di avvio e operatore, con copertura del 93% di `single_instance.py`.
 
 Per EA-09 i tre casi del [registro](../tests/test_capture_tab.py) e della [guida](../tests/test_capture_navigation_ui.py) fallivano prima della modifica. Dopo la correzione sono passati 185 test mirati. Il registro usa l’esito di Coda per sessione e numero di cattura. L’esito tecnico dell’OCR rimane nel log diagnostico.
+
+### Verifiche su Modal del 13 dicembre
+
+| Codice verificato | Esecuzione | Risultato |
+|---|---|---|
+| Correzione del pacchetto e dell’avvio della cattura, `2755cb4` | [Suite completa](https://modal.com/apps/alfio-caprino/main/ap-E45Yz5QJOA8pSSsgwB0INk) | 2.730 superati, 28 saltati, 5 avvisi. |
+| Compresa la correzione del secondo avvio, `f836628` | [Suite rapida](https://modal.com/apps/alfio-caprino/main/ap-DW3gXa6xSmnWAcqZfprTFZ) | 2.670 superati, 28 saltati, 61 esclusi, 2 avvisi. |
+| Compresa la correzione dei messaggi, `6eb8f42` | [Suite rapida](https://modal.com/apps/alfio-caprino/main/ap-LAfTcU2qcU10XqEtYkJAJK) e [prove lente mirate](https://modal.com/apps/alfio-caprino/main/ap-UDXhsAZscCrod7wYyPtzo7) | 2.672 superati, 28 saltati, 61 esclusi, 2 avvisi e copertura UI del 91%. Dei 61 lenti, ripetuti i 9 relativi a replay, monitor e finestra tagliata. Passati tutti e 9, con 3 avvisi. |
+
+Gli avvisi riguardano due variabili d’ambiente in dismissione nei test dei provider e la libreria opzionale xFormers nel replay DINOv2. Su Windows è stato provato l’eseguibile già presente sul PC con le librerie ripristinate. Le modifiche successive nei sorgenti non sono incluse in quel file.
 
 Per il collaudo delle pratiche seguire il [piano di correzione e collaudo](piano-correzioni-ocr.md) e le [regole di attribuzione](navigazione-edge.md). Conservare qui gli esiti aggregati, senza nominativi, schermate o dati delle pratiche.

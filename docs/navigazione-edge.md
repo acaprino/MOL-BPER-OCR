@@ -4,6 +4,14 @@ La scheda **Cattura → Guida alla pratica** risponde a tre domande. Quale vista
 
 Apri **Mappa** per vedere i collegamenti tra le viste, la schermata sul monitor e la **Cronologia**. Ogni ritorno crea una visita. Se l’OCR identifica un tooltip di Gestione Fidi, aggiorna il nome della visita esistente. Accanto a un dettaglio verificato compaiono il numero pratica e gli ultimi stato e fase PEF disponibili.
 
+## Se una lettura non compare nella pratica
+
+1. Apri **Coda** e controlla la riga della cattura. «Navigazione · nessuna pratica individuata» indica che la lettura dell’elenco non identifica un fascicolo. La sola fine dell’OCR non conferma l’attribuzione.
+2. Se manca **Colonne estese**, mostra una sola riga con il numero nella colonna **N°** e la data di creazione entrambi leggibili. Allarga la finestra o riduci lo zoom se le colonne fisse coprono parte del numero. Se la guida indica la vista base mentre vedi anche le colonne finali, scegli **Risultato ricerca - Colonne estese** e premi **Acquisisci ora**. Riporta PEF in primo piano entro 3 secondi.
+3. Apri il dettaglio della stessa pratica. Verifica in **Coda** il numero assegnato alla lettura. Se resta «Navigazione», controlla di nuovo che il numero sia visibile per intero.
+
+**Prima di esportare, controlla la nota.** In **Note da Richiesta**, espandi **Nota della richiesta** per mostrare il testo oltre le prime due righe. Se hai acquisito l’anteprima, ripeti lo scatto con il pannello aperto. Confronta in **Dati estratti** anche l’ultima riga e gli importi. La pratica può risultare pronta per l’export anche con una nota troncata. Vedi la [prova con le due versioni dell’Excel](problemi-edge-agent.md#ripetizione-con-verifica-della-coda-e-dei-file).
+
 ## Riprendere dopo un blocco
 
 Durante una pratica attiva, un cambio incompatibile di finestra o applicativo, una vista imprevista, un salto con viste obbligatorie mancanti o un conflitto di identità può aprire **Cattura in pausa** a schermo intero. I tooltip sono facoltativi. Da Gestione Fidi puoi passare direttamente a Note da Richiesta.
