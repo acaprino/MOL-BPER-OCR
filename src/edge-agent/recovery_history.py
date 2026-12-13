@@ -165,6 +165,10 @@ class RecoveryHistory:
     def close(self) -> None:
         self._stop.set()
         self._dirty.set()
+        # Let the cancelled copy release the history lock before a manual snapshot.
+        # A stalled backup disk must not prevent the desktop from exiting.
+        if self._worker is not threading.current_thread():
+            self._worker.join(timeout=1.0)
 
     def _run(self) -> None:
         deadline = 0.0

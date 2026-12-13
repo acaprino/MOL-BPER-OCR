@@ -1281,8 +1281,6 @@ class LocalExtractionClient(QtCore.QObject):
             if self._closed:
                 return
             self._closed = True
-            if self._history is not None:
-                self._history.close()
             if self._pool is not None:
                 self._pool.stop()
             with self._lock:
@@ -1295,6 +1293,9 @@ class LocalExtractionClient(QtCore.QObject):
                 self._service.close()
             if self._store is not None:
                 self._store.close()
+        # A history warning takes _writer. Release it before waiting for the worker.
+        if self._history is not None:
+            self._history.close()
 
     # ------------------------------------------------------------------ Data access
 
