@@ -22,10 +22,10 @@ test_no_gt/
 # Runtime log
 src/edge-agent/edge-agent.log
 debug.log
+/src/edge-agent/backup/
 
 # Screen recordings of real PEF sessions (may contain banking PII; source material stays local)
 *.mp4
-/src/edge-agent/backup/
 
 # Generated extraction outputs (may contain banking PII)
 poc_outputs*.json
@@ -37,6 +37,11 @@ poc_debug*.csv
 .deep-dive/
 .team-review/
 .superpowers/
+.scratch/
+
+# Local tool settings and state
+.claude/settings.local.json
+.tritech/
 
 # Python
 __pycache__/
@@ -46,7 +51,6 @@ __pycache__/
 
 .pytest_cache/
 .ruff_cache/
-.tritech/local/
 .jcode/local/
 # Retrained model weights under models/ are versioned through Git LFS (.gitattributes)
 !/models/**/*.safetensors

@@ -99,7 +99,6 @@ poc-data-extraction/
                                # valori.csv, schermate.csv, pratiche.csv
 
   docs/                  # Questa documentazione narrativa in italiano (indice, guide operative e ADR)
-  .claude/                     # Impostazioni locali Claude Code (solo settings.local.json)
   .idea/                       # File di progetto PyCharm
   .venv/                       # Virtualenv locale (in gitignore; creato da run_edge_agent.bat)
 ```
@@ -130,12 +129,12 @@ poc-data-extraction/
 
 ### Editor / IDE
 
-- **`.claude/settings.local.json`** -- solo impostazioni di permesso locali di Claude Code.
+- **`.claude/settings.local.json`** -- impostazioni di permesso locali di Claude Code, in gitignore e non versionate.
 - **`.idea/`** -- metadati di progetto PyCharm; `.idea/.gitignore` esclude le parti volatili.
 
 ### Committato vs. gitignore
 
-Committati: `.env.example`, `src/edge-agent/config.ini`, il catalogo delle pagine e i JSON dei prompt, `requirements.txt`, `data/` per intero, salvo i pesi dei modelli. In gitignore (`.gitignore`): `.env` e varianti, `*.safetensors`, `/outputs/` (risultati della CLI), `.venv/`, `__pycache__/`, `build/`, `dist/`, `*.spec` (salvo `edge_agent.spec`), `temp_uploads/`, `test_no_gt/`, `.tritech/local/`.
+Committati: `.env.example`, `src/edge-agent/config.ini`, il catalogo delle pagine e i JSON dei prompt, `requirements.txt`, `data/` per intero, salvo i pesi dei modelli. In gitignore (`.gitignore`): `.env` e varianti, `*.safetensors`, `/outputs/` (risultati della CLI), `.venv/`, `__pycache__/`, `build/`, `dist/`, `*.spec` (salvo `edge_agent.spec`), `temp_uploads/`, `test_no_gt/`, `debug.log`, `*.mp4` (registrazioni della PEF), `.scratch/`, `.claude/settings.local.json`, `.tritech/` (stato locale degli strumenti e database del simulatore).
 
 ## Variabili d'ambiente
 
