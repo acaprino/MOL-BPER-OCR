@@ -13,7 +13,7 @@ Prima rilevazione del 13 dicembre 2026 su Windows, ramo `develop`, base `ce961d4
 | P0 · Nessuna acquisizione o mancato avviso | [EA-01 · ZIP incompleto](#ea-01) · [EA-02 · Falsa partenza](#ea-02) |
 | P0 · Dati persi o presentati come completi | [EA-11 · Nota troncata](#ea-11) · [EA-09 · Messaggio di successo](#ea-09) |
 | P0 · Vista errata o pratica bloccata | [EA-04 · Elenco e tooltip](#ea-04) · [EA-05 · Numero coperto](#ea-05) |
-| Lettura da verificare prima del rilascio | [EA-03 · Finestra estranea](#ea-03) · [EA-10 · Tooltip senza valore](#ea-10) · [EA-12 · Campi assenti](#ea-12) · [EA-13 · Nota breve](#ea-13) |
+| Lettura da verificare prima del rilascio | [EA-03 · Finestra estranea](#ea-03) · [EA-10 · Tooltip senza valore](#ea-10) · [EA-12 · Campi assenti](#ea-12) · [EA-13 · Nota breve](#ea-13) · [EA-14 · Testo OCR diverso dall’originale](#ea-14) |
 | Avvio e diagnostica | [EA-06 · Attesa](#ea-06) · [EA-07 · Secondo avvio](#ea-07) · [EA-08 · Sequenze lunghe](#ea-08) |
 
 Per i casi **P0** la raccomandazione è sospendere il rilascio fino alla prova di chiusura. Ogni scheda indica cosa è stato osservato e cosa resta da dimostrare.
@@ -67,6 +67,8 @@ In Edge massimizzato le viste 1, 2 e 3 sono state tutte chiamate «Colonne estes
 
 Nei giri C e D le colonne fisse coprivano il numero PEF nelle viste 2 e 3. Dopo il dettaglio le letture restavano «Navigazione · nessuna pratica individuata» e la vista 2 obbligatoria restava mancante. Nel giro D il numero e la data erano entrambi leggibili all’80% di zoom. È una condizione di quella prova.
 
+Il [controllo di identità durante EA-11](#prova-delle-note-sul-simulatore) ha rilevato anche una testata tagliata a destra nel dettaglio a 860 × 625. In 10 schermate su 10 il lettore ha lasciato il numero non verificato. Il numero leggibile nella scheda del browser e la presenza dell’NDG non dimostrano quale pratica sia attiva. In questo caso il rifiuto è corretto.
+
 - **Lezione** — Mantenere la [protezione dell’identità](../tests/test_selected_practice_flow.py). Guidare alla riacquisizione con numero visibile. NDG e vicinanza temporale da soli non autorizzano ad attribuire la riga.
 - **Prova di chiusura** — Ripetere con numero coperto e poi leggibile, una e più righe, due pratiche dello stesso cliente. Prima la vista deve restare mancante e l’export bloccato. Dopo lo scatto valido e il dettaglio, solo il fascicolo corretto deve ricevere «Creazione» e la copertura della vista 2. Controllare anche la guida e l’Excel a più dimensioni.
 
@@ -74,27 +76,53 @@ Nei giri C e D le colonne fisse coprivano il numero PEF nelle viste 2 e 3. Dopo 
 
 ### EA-11
 
-**Nota troncata accettata come completa** · Bloccante, riprodotto.
+**Nota troncata accettata come completa** · Bloccante, sorgenti corretti in `787b50a`. Collaudo sullo ZIP in sospeso.
 
 Nel giro D la versione v1 di `sim-005` conteneva 70 caratteri su 818. Il [pannello compresso](../bper-emulator/site/detail.css) mostrava due righe. Il [controllo dei campi obbligatori](../src/edge-agent/screen_workflow.py) rileva valori assenti, quindi il testo parziale soddisfaceva il requisito. Nel giro E, a pannello espanso, v2 conteneva 794 caratteri con lettere e cifre nella sequenza attesa. Restavano differenze di spaziatura e punteggiatura.
 
 - **Lezione** — Un valore presente può essere solo l’anteprima. I [test di copertura](../tests/test_practice_coverage.py) distinguono una nota segnalata come mancante da una lettura completa. Qui il dato si perde prima di quella decisione. Controllare anche la porzione visibile al momento dello scatto.
+- **Correzione** — Il [lettore](../src/edge-agent/offline_extraction.py) trattiene il testo se manca il bordo inferiore o il pannello mostra una possibile anteprima. La guida chiede di espandere la nota. La regola e i limiti sono nell’[ADR 0063](adr/0063-visibilita-nota-della-richiesta.md).
 - **Prova di chiusura** — A parità di pratica e altre viste complete, confrontare anteprima ed espansione. Senza decisioni manuali, una nota parziale deve restare da verificare e bloccare l’export della pratica, sia dalla [GUI](../tests/test_workbook_export_coverage.py) sia dal [recupero](../tests/test_practice_export.py). Una nota breve interamente visibile deve passare. Provare anche un testo più alto della finestra. Verificare in Excel inizio, fine, separatori, numeri e segni. La sola lunghezza non basta.
 
 ### EA-13
 
-**Nota breve visibile ma campo vuoto** · Riprodotto il 13 dicembre 2026 su `f877374` durante le prove di EA-11.
+**Nota breve visibile ma campo vuoto** · Riprodotto il 13 dicembre 2026 su `f877374` durante le prove di EA-11. Sorgenti corretti in `787b50a`, collaudo sullo ZIP in sospeso.
 
 Su Modal, a parità di vista 9, l’OCR leggeva le parole della nota sintetica breve. Il campo dopo la classificazione LiLT rimaneva vuoto in 3 dimensioni su 6 con una riga di testo, sia a pannello chiuso sia a pannello aperto. Con due righe a pannello chiuso era vuoto in 6 casi su 6. Il campo mancante richiede una verifica e può bloccare la pratica.
 
 - **Lezione** — Verificare separatamente il testo che l’OCR ha visto, il campo prodotto dal lettore e la completezza del riquadro. Un limite minimo di caratteri penalizzerebbe proprio le note brevi.
+- **Correzione** — Se LiLT perde del testo, il lettore recupera le righe OCR dentro il corpo verificato. I [test del lettore](../tests/test_offline_extraction.py) coprono anche un bordo di due pixel e uno spazio spurio nel titolo. La prima versione del controllo scambiava il bordo dell’autore per la fine del testo e pretendeva un titolo senza errori.
 - **Prova di chiusura** — Acquisire una nota intera di una riga e una di due righe espansa. Confrontare il testo, escludendo titolo, autore e pulsanti. Verificare anche la nota davvero vuota e la stessa quantità di testo con il seguito nascosto.
+
+### EA-14
+
+**Caratteri errati in una nota interamente visibile** · Aperto, riprodotto il 13 dicembre 2026 con `787b50a`.
+
+Nella [prova sul simulatore](#prova-delle-note-sul-simulatore) tutte le cinque note lunghe visibili hanno conservato la sequenza delle cifre. In quattro casi su cinque mancava una lettera, cambiava una maiuscola o si verificavano entrambi gli errori. Il testo delle 14 righe OCR, tolti gli spazi, coincideva in ogni caso con quello del campo. A 1920 × 1060 la seconda riga di una nota breve conteneva «Secondà» al posto di «Seconda». L’errore era già presente all’uscita dell’OCR.
+
+- **Lezione** — Un pannello interamente visibile e una copia fedele del campo in Excel non garantiscono la correttezza del testo. La lunghezza può restare identica anche quando cambia una lettera. Evitare sostituzioni automatiche basate sugli esempi di una pratica.
+- **Prova di chiusura** — Confrontare originale sintetico, righe OCR, campo e cella. Registrare separatamente omissioni, sostituzioni, cifre, segni, separatori e spazi. Ripetere su più pratiche e dimensioni. Per confrontare modelli usare il [corpus HD versionato](../src/training/README.md).
 
 ### Prova delle note sul simulatore
 
 Il 13 dicembre su Modal, [Chrome e simulatore](https://modal.com/apps/alfio-caprino/main/ap-v59aDvRqh03VGLQBleobRG) hanno prodotto 36 viste native. Dimensioni di pagina in pixel 1912 × 1012, 1920 × 1060, 1280 × 897, 1366 × 650, 860 × 625 e 2560 × 1160. Per ciascuna, due stati della nota originale di `sim-005` e quattro varianti di sola prova nel browser con testo sintetico di una riga (chiusa e aperta), due righe (chiusa) e 60 righe (aperta).
 
 Il [lettore offline prima della modifica](https://modal.com/apps/alfio-caprino/main/ap-0DgvZV73uqqafTYuZx2aNQ) restituiva testo per 6 anteprime su 6 (da 68 a 72 caratteri) e 4 note fuori finestra su 6. A 860 × 625 restituiva 565 caratteri anche con il pannello espanso ma tagliato. Le altre cinque note originali espanse producevano da 795 a 797 caratteri. Si tratta di un controllo funzionale del lettore dopo il trattamento dell’immagine, distinto dal collaudo del pacchetto Windows e dalle misure dei modelli sul corpus versionato.
+
+Il secondo giro ha aggiunto [24 viste](https://modal.com/apps/alfio-caprino/main/ap-fLYRJ5fVc9DKiPFpK0JxzY) con due righe espanse, tre righe espanse, pannello vuoto e anteprima senza barra di scorrimento. Sul [lettore corretto](https://modal.com/apps/alfio-caprino/main/ap-2vM77bsrmbh8Lkmy7eBCkU) il campo è rimasto vuoto nei 31 casi previsti. Comprendono 12 anteprime, 6 note di due righe chiuse indistinguibili da un’anteprima, 6 note vuote e 7 note tagliate. Le 29 note visibili hanno prodotto testo. Il conteggio riguarda il campo prima dell’attribuzione alla pratica.
+
+| Finestra | Nota originale espansa su 818 caratteri | Note brevi identiche su 4 | Differenza nelle lettere e cifre della nota originale |
+|---|---:|---:|---|
+| 1912 × 1012 | 796 | 4 | Nessuna |
+| 1920 × 1060 | 796 | 3 | Una lettera omessa e una maiuscola |
+| 1280 × 897 | 795 | 4 | Una lettera omessa |
+| 1366 × 650 | 795 | 4 | Una lettera omessa |
+| 860 × 625 | Campo vuoto | 4 | Ultima riga fuori finestra, identità non verificata |
+| 2560 × 1160 | 797 | 4 | Una maiuscola |
+
+Nella [prova del client con archivio cifrato](https://modal.com/apps/alfio-caprino/main/ap-uNC5gFC43SGikGRSR6uGwD) le altre viste obbligatorie erano predisposte con dati sintetici. Le note provenivano dal lettore reale. A 1912 × 1012 l’anteprima con e senza barra e il testo oltre la finestra sono rimasti incompleti. In tutti e tre i casi l’export ordinario e quello di recupero hanno rifiutato il file. Dopo la riapertura e lo scatto valido nella stessa sessione, la Coda ha segnato la prima lettura come sostituita. Le sei celle prodotte dai due percorsi coincidevano con il testo del lettore. A 860 × 625 la nota tagliata era anche senza attribuzione ed entrambi gli export erano bloccati.
+
+Le [prime sei regressioni](https://modal.com/apps/alfio-caprino/main/ap-e7jAWn02Gvmz9mhlAzwZI6) sono fallite prima della correzione. La [prova mirata finale](https://modal.com/apps/alfio-caprino/main/ap-NSnTLxaNmgt1A6vOZN9z2H) ha superato 404 test. Il pacchetto Windows riparato del 13 dicembre non contiene queste modifiche.
 
 ### EA-09
 
