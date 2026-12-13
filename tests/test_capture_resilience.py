@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Iterator
@@ -198,6 +199,32 @@ def test_mss_import_error_emits_critical_and_stops_cleanly_without_watchdog(
     assert rw.worker._stop_requested is True
     assert rw.worker.unexpected_exit is False
     assert any(code == "mss_missing" and sev == "critical" for code, sev, _t, _m in rw.alerts)
+
+
+@pytest.mark.parametrize("missing", ["torchvision", "dinov3_router"])
+def test_unavailable_page_recognition_stops_before_capture_with_a_critical_alert(
+    qapp: QtWidgets.QApplication, monkeypatch: pytest.MonkeyPatch, missing: str,
+) -> None:
+    monkeypatch.setitem(sys.modules, missing, None)
+    worker = BPERCaptureWorker(AgentConfig(config_path=None), lambda: "job")
+    camera = FakeCamera()
+    monkeypatch.setattr(worker, "_create_mss_context", lambda: camera)
+    alerts = []
+    worker.alert.connect(lambda *args: alerts.append(args))
+
+    worker.start_capture()
+    try:
+        assert worker.wait(10_000), "The worker kept capturing without page recognition"
+        qapp.processEvents()
+    finally:
+        worker.stop()
+        worker.wait()
+
+    assert not camera.grabbed
+    assert not worker.unexpected_exit
+    assert len(alerts) == 1
+    assert alerts[0][1] == "critical"
+    assert "riconoscimento" in alerts[0][2].lower()
 
 
 def test_offline_router_errors_never_emit_remote_auth_alerts_and_log_without_spam(

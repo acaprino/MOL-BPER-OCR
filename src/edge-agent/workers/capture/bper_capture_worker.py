@@ -225,27 +225,26 @@ class BPERCaptureWorker(BaseCaptureWorker):
             min_reject_margin = None if raw_margin is None else max(0.0, float(raw_margin))
             self.router = MLPageRouter(templates_dir, min_reject_margin=min_reject_margin)
             self.classifier = self.router.classifier
-            if self.classifier is not None:
-                try:
-                    info = self.classifier.info()
-                    self.tick.emit(
-                        "[BPER-ML] classifier init: "
-                        f"disabled={info['disabled']} "
-                        f"model={info.get('model', 'ML')} "
-                        f"num_prototypes={info['num_prototypes']} "
-                        f"templates_dir={info['templates_dir']}"
-                    )
-                    if info.get("import_error"):
-                        self.tick.emit(f"[BPER-ML] import_error: {info['import_error']}")
-                except Exception:
-                    pass
+            info = self.classifier.info()
+            if info.get("disabled") is True:
+                raise RuntimeError(info.get("import_error") or "Classificatore locale disabilitato.")
+            self.tick.emit(
+                "[BPER-ML] classifier init: "
+                f"disabled={info.get('disabled')} "
+                f"model={info.get('model', 'ML')} "
+                f"num_prototypes={info.get('num_prototypes')} "
+                f"templates_dir={templates_dir}"
+            )
         except Exception as exc:  # noqa: BLE001
-            # Se qualcosa va storto (es. torch non disponibile), il worker rimane operativo
-            # ma senza riconoscimento pagina.
             self.classifier = None
             self.router = None
+            logger.exception("Inizializzazione del riconoscimento BPER non riuscita")
             self.on_error(exc)
-            self.tick.emit("[BPER] Router disabilitato.")
+            self.alert.emit(
+                "router_unavailable", "critical", "Riconoscimento pagine non disponibile",
+                "Cattura interrotta. Ripristina il pacchetto completo di Edge Agent e riavvia l’app.",
+            )
+            self.stop()
 
     # ------------------------------------------------------------------ lifecycle
 
@@ -257,6 +256,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
             if not self._router_ready:
                 self.tick.emit("[Worker] Inizializzazione riconoscimento in corso...")
                 self._init_router()
+                if self._stop_requested:
+                    return
                 self._load_registry()
                 self._router_ready = True
             super().run()

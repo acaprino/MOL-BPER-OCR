@@ -121,6 +121,37 @@ def test_clean_portable_keeps_the_standard_build_root(tmp_path: Path) -> None:
     assert portable_build_root(dist) == dist
 
 
+def test_release_refuses_missing_torchvision_ops_before_replacing_a_working_zip(tmp_path: Path) -> None:
+    from tools.package_portable import package_portable
+
+    dist = tmp_path / "EdgeAgent"
+    vision = dist / "_internal" / "torchvision"
+    vision.mkdir(parents=True)
+    (vision / "image_stable.pyd").write_bytes(b"image decoder")
+    package = tmp_path / "release.zip"
+    package.write_bytes(b"previous release")
+
+    with pytest.raises(ValueError, match="torchvision"):
+        package_portable(dist, package)
+    assert package.read_bytes() == b"previous release"
+
+
+@pytest.mark.parametrize("extension", ["_C_stable.pyd", "_C.pyd"])
+def test_release_includes_native_torchvision_ops(tmp_path: Path, extension: str) -> None:
+    from tools.package_portable import package_portable
+
+    dist = tmp_path / "EdgeAgent"
+    vision = dist / "_internal" / "torchvision"
+    vision.mkdir(parents=True)
+    (vision / extension).write_bytes(b"native ops")
+    package = tmp_path / "release.zip"
+
+    package_portable(dist, package)
+
+    with ZipFile(package) as archive:
+        assert archive.read(f"EdgeAgent/_internal/torchvision/{extension}") == b"native ops"
+
+
 def test_release_zip_stores_trained_model_weights_uncompressed_and_deflates_config(tmp_path: Path) -> None:
     from zipfile import ZIP_DEFLATED, ZIP_STORED
 

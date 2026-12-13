@@ -58,6 +58,8 @@ datas += _safe_copy_metadata([
 
 # Librerie native di onnxruntime (CPU provider DLLs).
 binaries = collect_dynamic_libs("onnxruntime")
+# TorchVision carica _C_stable.pyd per percorso. Il solo hook per _C non lo include.
+binaries += collect_dynamic_libs("torchvision", search_patterns=["*.pyd", "*.dll"])
 
 # Le icone sono SVG (assets/icons, già nei datas): QtSvg e QtNetwork (single-instance) vanno nel pacchetto.
 hiddenimports = [

@@ -40,6 +40,9 @@ def _compression_for(path: Path) -> int:
 
 def package_portable(directory: Path, destination: Path) -> None:
     directory = directory.resolve(strict=True)
+    internal = directory / "_internal"
+    if internal.is_dir() and not any(lib.is_file() for lib in internal.glob("torchvision/_C*.pyd")):
+        raise ValueError("Pacchetto incompleto. Manca l'estensione nativa di torchvision per il riconoscimento pagine.")
     (directory / "backup").mkdir(exist_ok=True)
     fd, name = tempfile.mkstemp(dir=destination.parent, suffix=".zip")
     os.close(fd)
