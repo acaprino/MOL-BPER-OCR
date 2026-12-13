@@ -57,8 +57,10 @@ Per acquisire le pratiche dal vivo mentre lavori in BPER PEF bastano cinque pass
 1. **Apri l'Edge Agent e scrivi il tuo nome:** fai doppio clic sull'icona **Edge Agent** predisposta sulla postazione (oppure su `EdgeAgent.exe` nella cartella dell'applicazione). Nella finestra **EdgeAgent · Operatore** scrivi nome e cognome e premi **Inizia**.
 2. **Avvia la cattura:** clicca sul pulsante blu **Avvia** in alto a destra (oppure premi il tasto `F9`). Un bordo rosso sottile incornicia il monitor osservato per confermare che l'acquisizione è attiva.
 3. **Naviga la pratica in BPER PEF:** tieni la finestra del browser o della VDI dentro il monitor incorniciato di rosso, cerca la pratica in **Nuova PEF 3.0** e soffermati per circa 2 secondi senza scorrere su ciascuna schermata utile (*Elenco Pratiche*, *Colonne estese*, poi nel dettaglio *Elenco Soggetti*, *Gestione Fidi e Garanzie*, eventuali *Tooltip* e *Note da Richiesta*). Il riquadro **Guida alla pratica** indica sempre la prossima vista da mostrare.
-4. **Controlla o correggi i dati:** apri la scheda **Dati estratti** nella barra a sinistra. Trovi una sola riga per ogni pratica; fai doppio clic su qualunque cella per integrare o correggere un valore a mano.
-5. **Esporta la pratica:** quando la pratica è completa, premi **Esporta pratica N** (oppure `Ctrl+E`) e scegli la cartella aziendale. L'agent salva `pratica-N_v1.xlsx`, poi `_v2`, `_v3` a ogni nuova esportazione. Una pratica non completa non si esporta: resta in lavorazione e la riprendi quando vuoi.
+4. **Controlla la riga in Dati estratti.** Confronta **Numero pratica** e **NDG** con la testata PEF. Per correggere una cella modificabile fai doppio clic e conferma con `Invio`.
+5. **Esporta la pratica.** Controlla il numero sul pulsante **Esporta pratica N** prima di premerlo. Scegli la cartella aziendale. L'agent salva `pratica-N_v1.xlsx`, poi `_v2`, `_v3` a ogni nuova esportazione. Se manca qualcosa, la pratica resta in lavorazione.
+
+> **Hai aperto la pratica sbagliata?** Prima di proseguire, riapri il dettaglio corretto e confronta il numero in testata con la **Guida alla pratica**. Se vedi **Cattura in pausa**, premi prima **Verifica e riprendi**. Poi controlla **Coda → Mostra solo da verificare**. Trovi i passaggi nella [sezione 4.7](#47-blocco-di-sicurezza-cattura-in-pausa).
 
 ![Finestra iniziale di BPER Edge Agent pronta all'avvio](img/manuale-utente/01-cattura-avvio.png)
 
@@ -145,6 +147,17 @@ Appena la cattura parte, compare il riquadro **Guida alla pratica**, che si aggi
    - **`Ripristina`**: rimette tra le viste disponibili un tooltip precedentemente segnato come *Non applicabile*.
    - **`Da riacquisire`** *(su una vista già acquisita)*: riapre quella vista nella checklist del fascicolo se ti accorgi di averla catturata mentre la pagina non era nella posizione desiderata.
 4. **Pratica in più sessioni:** sotto la riga di stato la guida ricorda dove altro compare la pratica (`Pratica 99000001 presente anche in Sessione 2 · 10/12 09:14`) e cosa manca ancora per l'export completo (`Per l'export completo mancano: Note da Richiesta`), contando le viste acquisite in tutte le sessioni.
+
+#### Come distinguere un cambio di pagina da un cambio di pratica
+
+**Il numero pratica identifica il fascicolo. L'NDG identifica il cliente.** Un cliente può avere più fascicoli. Se cambi scheda per errore, l'agent vede la schermata che hai aperto e può riconoscere una seconda pratica anche senza mostrarti un avviso.
+
+| Cosa fai in PEF | Cosa controllare |
+|---|---|
+| Scorri una tabella o apri un tooltip. | Attendi che la vista sia in coda. Durante il riconoscimento, **ultimo NDG** si riferisce alla lettura precedente. |
+| Passi da **Soggetti** a **Fidi**. | Se la testata conferma lo stesso numero, i dati aggiornano la stessa pratica. Una vista **rilevata** deve ancora essere letta. |
+| Torni in **Elenco Pratiche**. | Puoi scorrere più risultati. Apri il dettaglio della riga voluta e verifica il numero nella testata. |
+| Apri un dettaglio con un altro numero. | Controlla quale pratica compare nella guida. Ogni numero ha la sua riga e le sue viste mancanti, anche a parità di NDG. |
 
 #### Acquisizione manuale (`Acquisisci ora`)
 L'acquisizione automatica scatta dopo 2 secondi di immagine stabile. Se una pagina contiene animazioni continue, oppure se lavori su una finestra VDI con proporzioni insolite in cui una variante di tooltip non scatta da sola:
@@ -264,7 +277,7 @@ La scheda **Coda** mostra in tempo reale lo stato di lavorazione di ogni singolo
 
 *La scheda **Coda**: selezionando una lettura che richiede attenzione, in basso compaiono l'istruzione operativa e il pulsante che la chiude: **Escludi questa lettura** per le letture non associabili, fallite o scadute, **Accetta così** per quelle incomplete.*
 
-- **Riepilogo in alto:** indica quante schermate sono attualmente `In lettura`, `In coda` o `In attesa delle precedenti` (l'agent pubblica i risultati nell'ordine di cattura, così una nota senza intestazione non finisce mai nella pratica sbagliata).
+- **Riepilogo in alto.** Indica quante schermate sono `In lettura`, `In coda` o `In attesa delle precedenti`. Ogni scatto conserva il contesto in cui è stato acquisito. Se intanto apri un'altra pratica, controlla la colonna **Pratica** della lettura appena conclusa.
 - **Filtro `Mostra solo da verificare (N)`:** spuntalo prima di esportare per isolare subito eventuali catture rimaste in sospeso o in conflitto. Una lettura da verificare blocca l'export della sua pratica finché non è risolta.
 
 #### Cosa significano gli stati in Coda e cosa fare
@@ -277,9 +290,10 @@ La scheda **Coda** mostra in tempo reale lo stato di lavorazione di ogni singolo
 | `Elaborata` | I campi estratti sono stati consolidati nella riga della pratica in *Dati estratti*. | Nessuna. |
 | `Ignorata · schermata non BPER` / `Navigazione` | Pagina di cortesia o ricerca senza una pratica aperta. | Nessuna (non entra nell'Excel). |
 | `Lettura incompleta · da riacquisire` | Nella vista mancavano i campi minimi leggibili (es. tabella coperta o tagliata). | Torna sulla vista in PEF scoprendo tutta la finestra e lasciala riacquisire. Se in banca il campo è davvero vuoto, premi **Accetta così** e indica il motivo: i campi letti valgono e quelli vuoti li correggi a mano in *Dati estratti*. |
-| `Letta · pratica da associare` | Hai acquisito una vista priva di numero pratica leggibile prima che la testata del fascicolo fosse confermata. | Mostra una pagina di dettaglio PEF della pratica con la testata blu leggibile. |
-| `Letta · da riacquisire` | Hai cambiato pratica prima che una lettura anonima potesse essere associata. | Riapri il fascicolo corretto in PEF e riacquisisci quella vista (oppure usa **Escludi questa lettura**). |
-| `Conflitto · pratica diversa allo scatto` | La testata letta nello screenshot appartiene a un numero pratica diverso da quello del contesto attivo (o presenta un NDG discordante). | Verifica testata e pratica; riapri la pratica desiderata oppure seleziona la riga e premi **Escludi questa lettura** indicando il motivo. |
+| `Letta · pratica da associare` | L'agent attende la conferma del fascicolo. | Resta nella stessa pratica. Mostra un dettaglio con il numero e l'NDG leggibili nella testata blu. Poi ricontrolla la colonna **Pratica**. |
+| `Letta · da riacquisire` | La lettura è rimasta senza un fascicolo verificato dopo il cambio di contesto. | Riapri il fascicolo corretto, verifica la testata e mostra di nuovo la vista. Controlla l'esito in **Coda**. |
+| `Conflitto · pratica diversa allo scatto` | Il numero pratica o l'NDG della schermata discordano dai dati già riconosciuti. | Confronta entrambi sulla stessa testata PEF. Riapri il fascicolo desiderato e ripeti lo scatto. Se la vecchia lettura è estranea, selezionala e scegli **Escludi questa lettura** indicando il motivo. |
+| `Elaborata · identificazione incerta` | Il riconoscimento richiede un controllo. | Confronta numero pratica e NDG nella testata PEF con la riga in **Dati estratti** prima di esportare. |
 | `Lettura fallita` / `Tempo di lettura scaduto` | Il lettore OCR non è riuscito a completare lo scatto entro la scadenza. | Riapri la schermata in PEF per sostituire automaticamente la lettura fallita. Se la vista è già acquisita o non si riesce a rileggere, premi **Escludi questa lettura** e indica il motivo. |
 | `Accettata incompleta dall’operatore` | Hai accettato una lettura incompleta con **Accetta così**. Selezionandola vedi il motivo. | Nessuna: correggi a mano i campi vuoti, se servono. |
 | `Esclusa dall’operatore` | Hai escluso la lettura con **Escludi questa lettura**. Selezionandola vedi il motivo. | Nessuna. |
@@ -304,15 +318,20 @@ La scheda **Mappa** rappresenta graficamente il percorso BPER PEF e la sequenza 
 
 ### 4.7 Blocco di sicurezza «Cattura in pausa»
 
-Se mentre stai lavorando una pratica aperta passa in primo piano un altro applicativo (es. Outlook, Teams, Excel, Q-Task), oppure si verifica un salto anomalo con conflitto di identità, l'Edge Agent protegge il fascicolo da contaminazioni aprendo a schermo intero l'avviso **`Cattura in pausa`**.
+Con una pratica aperta, l'agent può sospendere i nuovi scatti se passi a un altro programma, salti una vista obbligatoria o la testata mostra dati incompatibili. L'avviso **Cattura in pausa** indica il motivo. Le letture già in coda proseguono.
 
 ![Avviso di protezione Cattura in pausa](img/manuale-utente/07-cattura-in-pausa.png)
 
 *Il blocco di sicurezza **Cattura in pausa**: impedisce di attribuire per errore i testi di un altro programma alla pratica BPER aperta.*
 
-Come procedere in 2 secondi:
-1. Clicca **`Verifica e riprendi`** (oppure **`Ferma cattura`** se hai terminato il lavoro).
-2. Porta in primo piano la finestra di dettaglio **PEF 2.0** con la testata della pratica ben visibile (`NDG: ... | N° Pratica: ...`): non appena l'agent rilegge il numero pratica, l'avviso `Verifica in corso` scompare e la cattura riprende esattamente da dove eri rimasto. Tutte le estrazioni già messe in coda prima della pausa continuano senza perdere dati.
+#### Ho aperto la pratica sbagliata. Cosa faccio?
+
+1. **Leggi l'avviso.** Se la cattura è in pausa, premi **Verifica e riprendi**. Se hai finito, scegli **Ferma cattura**. Se non è comparso alcun avviso, passa al punto 2.
+2. **Riapri il fascicolo giusto.** Mostra tutto il dettaglio PEF sul monitor di cattura. Controlla **N° Pratica** e **NDG** nella stessa testata. Attendi che la **Guida alla pratica** mostri il numero atteso prima di aprire altre viste.
+3. **Controlla gli scatti fatti durante il cambio.** In **Coda** confronta **Schermata**, **Stato** e **Pratica**. Attiva **Mostra solo da verificare** e seleziona ogni lettura rimasta in sospeso. Segui l'azione indicata sotto la tabella, come descritto nella [sezione 4.5](#45-scheda-coda-stato-letture-e-gestione-conflitti).
+4. **Verifica la riga da esportare.** In **Dati estratti** seleziona il numero corretto. Se l'altro fascicolo ha già una riga propria, puoi lasciarla lì. Il comando **Esporta pratica N** salva la sola pratica indicata sul pulsante.
+
+> **Se il numero coincide ma l'NDG cambia, fermati e verifica la testata.** Una nuova sessione può aggiungere dati allo stesso numero pratica. Se compare **Pratica non completa**, usa **Escludi Sessione N…** solo dopo aver verificato quale sessione appartiene a un altro fascicolo. L'esclusione riguarda tutti i dati di quella sessione per la pratica selezionata.
 
 > **Suggerimento:** se devi consultare un altro programma per qualche minuto, premi `F9` per fermare temporaneamente la cattura (o riduci a icona il browser BPER: in quel caso il processo va in pausa silenziosa senza bloccare lo schermo) e ripremi `F9` quando torni su PEF.
 
@@ -406,7 +425,9 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 
 ### Passo 4: «Gestione Fidi e Garanzie» e relativi tooltip (viste 5, 6, 7 e 8)
 1. Nel **Navigatore** a sinistra clicca su **`Gestione Fidi e Garanzie`**.
-2. **Vista 5 (`Gestione Fidi e Garanzie`):** fermati 2 secondi senza il mouse sopra le tabelle. L'agent acquisisce i dati della prima riga della tabella **FIDI** (`N° Fido`, `Rapporto`, `Descrizione`, `Scadenza`, `Importo(€)`, `Tipo Op.`) e vede le righe della tabella **GARANZIE**.
+2. **Vista 5 (`Gestione Fidi e Garanzie`).** Riporta la tabella **FIDI** in alto, sposta il puntatore fuori dalle tabelle e lascia la prima riga visibile per circa 2 secondi. Controlla sulla stessa riga `N° Fido`, `Rapporto`, `Descrizione`, `Scadenza`, `Importo(€)` e `Tipo Op.`.
+
+> **Hai scorso la tabella per errore?** Confronta il numero del fido, il rapporto e l'importo in **Dati estratti** con la prima riga in PEF. L'agent tiene separati i dati di fidi con numeri o rapporti diversi. Se ha letto per prima la riga sbagliata, verifica e correggi i valori nella pratica giusta. Seleziona **Da riacquisire** nella guida per ripetere una vista incompleta.
 
 ![Esempio sintetico di PEF 2.0: Gestione Fidi e Garanzie](img/manuale-utente/10-pef-fidi-sintetico.png)
 
@@ -426,7 +447,7 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 ### Passo 5: «Note da Richiesta» (vista 9)
 1. Restando in *Gestione Fidi e Garanzie*, guarda la striscia di linguette grigie subito sopra le tabelle (`Gestione Fidi e Garanzie | Note a Istruttoria | Note da Richiesta | ...`) e clicca su **`Note da Richiesta`**.
    > **Attenzione:** apri **`Note da Richiesta`**, non `Note a Istruttoria` (che è una pagina diversa fuori catalogo).
-2. **Vista 9 (`Note da Richiesta`):** fermati 2 secondi con il riquadro delle note leggibile. L'agent estrae il testo integrale di `Note della richiesta`.
+2. **Vista 9 (`Note da Richiesta`).** Mostra il riquadro con il testo leggibile e attendi che la vista sia in coda. Se la nota è lunga, scorri dentro il riquadro. Confronta l'inizio, i passaggi tra le schermate e la fine con **Dati estratti**. Una vista acquisita può contenere solo la parte di testo visibile. Integra i passaggi mancanti e premi `Invio`.
 
 ![Scheda interna Note da Richiesta](img/guida-pef/note-da-richiesta.png)
 
@@ -436,7 +457,7 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 
 ### Passo 6: revisione finale ed esportazione Excel (`.xlsx`)
 1. Riapri la finestra dell'Edge Agent, premi **`Ferma`** (`F9`) se hai concluso le pratiche della sessione, e controlla in alto che il contatore indichi tutti i fotogrammi elaborati (es. `6 elaborati su 6`).
-2. Passa alla scheda **`Dati estratti`**, seleziona la riga della pratica, verifica i valori ed eventualmente correggi qualsiasi cella con un doppio clic + `Invio`. Il riepilogo accanto al pulsante dice se la pratica è `pronta per la v1` o cosa manca.
+2. In **Coda** controlla le letture da verificare. In **Dati estratti** seleziona la riga con il numero pratica e l'NDG attesi. Confronta **Stato** e **Fase** con la stessa riga dell'elenco PEF, i ruoli con i rispettivi soggetti, il rapporto con l'importo del primo fido e il testo delle note con l'originale. Correggi le celle modificabili con un doppio clic e `Invio`.
 3. Premi **`Esporta pratica N`** (`Ctrl+E`; per le righe senza numero PEF il pulsante è **`Esporta Excel`**):
    - Se la pratica è completa (viste obbligatorie acquisite o dichiarate non disponibili, nessuna lettura in sospeso o da verificare), scegli la cartella e l'agent salva `pratica-N_vK.xlsx`, con il messaggio *Pratica N esportata come versione K*.
    - Se la pratica non è completa, la finestra **`Pratica non completa`** elenca cosa manca e non salva nulla. Puoi dichiarare una vista non disponibile o escludere una sessione, con un motivo. Non esiste un export parziale: la pratica resta in lavorazione e la riprendi quando vuoi, anche in un'altra sessione. Vedi [4.4](#44-esportare-una-pratica-versioni-pratica-non-completa-e-storico).
@@ -457,6 +478,16 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 **Scenario:** lo stesso cliente (`NDG 90000001`) ha due pratiche distinte in elenco: la `99000001` (mutuo in istruttoria) e la `99000055` (fido deliberato).
 - **Come si comporta l'agent:** quando apri il dettaglio della `99000001` e poi quello della `99000055`, il numero pratica nella testata PEF distingue i due fascicoli.
 - **Cosa vedi:** in **Dati estratti** compaiono due righe separate, entrambe con `NDG = 90000001`, distinguibili tramite la terza colonna bloccata `Numero pratica` (`99000001` e `99000055`). Anche le correzioni manuali e le checklist delle viste mancanti restano indipendenti tra le due pratiche.
+
+**E se hai aperto la seconda pratica mentre l'agent leggeva una nota della prima?**
+
+| Cosa vedi in Coda | Cosa fare |
+|---|---|
+| La nota riporta la pratica `99000001`, anche se ora vedi la `99000055`. | Lo scatto ha conservato il numero della prima pratica. Verifica il testo nella riga `99000001`. |
+| Compare **Da verificare · contesto N** al posto del numero. | L'agent non ha ancora confermato il fascicolo. Leggi lo **Stato**. Il numero del contesto serve a raggruppare gli scatti in verifica. |
+| Compare **Letta · da riacquisire**. | Riapri la `99000001`, attendi la conferma della testata e mostra di nuovo **Note da Richiesta**. Controlla l'esito prima di esportare. |
+
+Quando il numero è illeggibile, l'agent può confrontare l'aspetto della testata con quello di una schermata già verificata. Se la nota è in dubbio, confrontala con il testo originale in PEF prima di confermare una correzione.
 
 #### Esempio 2: passare a un'altra pratica e tornare alla precedente
 **Scenario:** mentre lavori la pratica `99000001` ti mancano ancora le *Note da Richiesta*, ma passi subito ad aprire la pratica `99000002`; dieci minuti dopo riapri la `99000001`.

@@ -56,7 +56,7 @@ from practice_versions import (
     OUTCOME_WRITTEN, contradicted_corrections,
     GrabSlot, Planned, PracticeExportStatus, PracticeHistory, PracticeLedger, PracticeSession, ReadingExclusion,
     SessionRef, UtcClock, ViewDecision, build_history, correction_log_line, effective_corrections,
-    exclusion_log_line, grab_log_line, grab_outcome, migration_log_line, operator_log_line, outcome_log_line,
+    exclusion_log_line, grab_log_line, grab_outcome, is_practice_number, migration_log_line, operator_log_line, outcome_log_line,
     parse_ledger_key, parse_stamp, practice_file_name, practice_fingerprint, readmission_log_line, restore_log_line,
     reservation_log_line, row_values, utc_text, version_sheet,
 )
@@ -103,15 +103,26 @@ MAX_CORRECTION_LENGTH = 32767
 
 def _checked_result(result: dict) -> dict:
     """Reject unusable field payloads before they can enter the ordered merge."""
-    fields = result.get("fields") or {}
+    fields = result.get("fields", {})
     try:
+        number = result.get("_practice_number")
+        if number is not None and not is_practice_number(number):
+            raise ValueError("Numero pratica non valido.")
         if not isinstance(fields, dict):
             raise ValueError("Formato dei campi non valido.")
         for key in fields.keys() & FIELD_KEYS:
-            if not math.isfinite(safe_field(fields, key)["confidence"]):
+            field = fields[key]
+            if not isinstance(field, dict):
+                raise ValueError("Formato del campo non valido.")
+            value = field.get("value")
+            if value is not None and (type(value) not in (str, int, float)
+                                      or isinstance(value, float) and not math.isfinite(value)):
+                raise ValueError("Valore del campo non valido.")
+            confidence = field.get("confidence", 0.0)
+            if isinstance(confidence, bool) or not 0.0 <= float(confidence) <= 1.0:
                 raise ValueError("Confidenza del campo non valida.")
     except (TypeError, ValueError, OverflowError) as exc:
-        return {**result, "fields": {}, "_status": "ERROR", "_error": str(exc)}
+        return {**result, "fields": {}, "_practice_number": None, "_status": "ERROR", "_error": str(exc)}
     return result
 
 

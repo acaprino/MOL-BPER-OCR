@@ -128,12 +128,12 @@ def clean_reason(text: str) -> str:
     return reason
 
 
-def _is_practice_number(number: Any) -> bool:
+def is_practice_number(number: Any) -> bool:
     return isinstance(number, str) and number.isascii() and number.isdigit()
 
 
 def _checked_number(number: str) -> str:
-    if not _is_practice_number(number):
+    if not is_practice_number(number):
         raise ValueError("Numero pratica non valido.")
     return number
 
@@ -313,7 +313,7 @@ def ledger_key(number: str, index: int) -> str:
 def parse_ledger_key(key: str) -> tuple[str, int]:
     """(practice number, index) of a ledger key; ValueError for any other key."""
     head, number, index = key.split("/") if key.count("/") == 2 else ("", "", "")
-    if f"{head}/" != LEDGER_PREFIX or not _is_practice_number(number) or len(index) != 6 or not index.isdigit():
+    if f"{head}/" != LEDGER_PREFIX or not is_practice_number(number) or len(index) != 6 or not index.isdigit():
         raise ValueError("Chiave del registro delle versioni non valida.")
     return number, int(index)
 

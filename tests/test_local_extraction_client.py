@@ -132,11 +132,19 @@ def _field(value: str) -> dict[str, Any]:
     return {"value": value, "confidence": 1.0}
 
 
+@pytest.mark.parametrize("bad_field", [
+    {"value": "123", "confidence": "unreadable"},
+    {"value": "123", "confidence": 1.01},
+    {"value": "123", "confidence": -0.01},
+    {"value": "123", "confidence": True},
+    {"value": ["123"], "confidence": 1.0},
+    {"value": {"ndg": "123"}, "confidence": 1.0},
+])
 def test_unusable_reader_fields_leave_the_slot_recoverable_without_blocking_the_next_page(
-    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication,
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, bad_field: dict,
 ) -> None:
     pipeline = ScriptedPipeline({
-        "bad": {"ndg": {"value": "123", "confidence": "unreadable"}},
+        "bad": {"ndg": bad_field},
         "next": {"ndg": _field("456")},
     })
     directory = tmp_path / "session"
@@ -847,6 +855,22 @@ def _read_fidi_frame(pipeline: Any, *, view_from_text: bool = True) -> tuple[str
 
 def test_a_fidi_frame_takes_the_view_its_text_shows() -> None:
     assert _read_fidi_frame(TextViewPipeline({"_fidi_view": "screen 8"})) == (PAGE_NAMES[8], 8)
+
+
+@pytest.mark.parametrize("number", ["3I", ["31"], "３１"])
+def test_invalid_practice_identity_fails_before_it_can_enter_the_ledger(number: object) -> None:
+    reader = TextViewPipeline({"_practice_number": number, "_practice_number_source": "dettaglio"})
+    client = lec.LocalExtractionClient(pipeline=reader)
+    try:
+        client.ingest_frame("job", Image.new("L", (2, 2)), page_no=4, page_type=PAGE_NAMES[4],
+                            practice_view="selection")
+        _wait_for(lambda: client.get_results("job"), _app())
+        [result] = client.get_results("job")
+        assert result["_status"] == "ERROR"
+        assert not result.get("_practice_number")
+        assert not client.get_practices("job")
+    finally:
+        client.shutdown()
 
 
 def test_a_manual_fidi_capture_keeps_the_chosen_view() -> None:

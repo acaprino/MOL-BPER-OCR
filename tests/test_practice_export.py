@@ -241,6 +241,22 @@ def test_practice_read_in_two_sessions_exports_one_row(client: lec.LocalExtracti
         ("Nota della prima sessione", "Tipo della seconda sessione")]
 
 
+def test_new_credit_keeps_its_own_fields_in_the_workbook_after_recovery(
+    clients: Clients, reader: PracticeReader, out: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(DEFAULTS[CREDIT], "rapporto", None)
+    client = clients.current
+    first = client.start_job()
+    capture(client, reader, first, n_fido="F1", importo_euro="100", rapporto="00001")
+    assert client.get_practices(first)[0].fields["rapporto"]["value"] == "00001"
+    capture(client, reader, client.start_job(), n_fido="F2", importo_euro="200")
+
+    restored = clients.reopen(export_only=True)
+    [row] = data_rows(restored.export_practice(NUMBER, out).path)
+
+    assert (row["n_fido"], row["rapporto"], row["importo_euro"]) == ("F2", None, "200")
+
+
 def test_get_practices_shows_cross_session_row_everywhere(client: lec.LocalExtractionClient,
                                                           reader: PracticeReader) -> None:
     first, second = client.start_job(), client.start_job()

@@ -49,6 +49,7 @@
 - [0058 · Nessun export parziale: una pratica incompleta resta in lavorazione](0058-nessun-export-parziale.md) · completata dalla [0059](0059-chiusura-letture-da-verificare.md)
 - [0059 · Una lettura da verificare si chiude in Coda con un motivo](0059-chiusura-letture-da-verificare.md) · completata dalla [0060](0060-operatore-mancante-e-decisioni-sigillate.md)
 - [0060 · Senza operatore non si firma, e ogni versione sigilla le decisioni che l’hanno resa completa](0060-operatore-mancante-e-decisioni-sigillate.md)
+- [0061 · Conservare insieme i dati dello stesso fido](0061-identita-fido.md)
 - [0020 · Separare la pagina sorgente dal gruppo di esportazione](0020-pagina-sorgente-separata-dal-gruppo-export.md)
 - [0040 · Assistente daemon in system tray, notifiche non invasive e resilienza di cattura](0040-daemon-system-tray-e-notifiche.md)
 - [0045 · Applicare il tema Qt prima del preflight](0045-tema-desktop.md)
