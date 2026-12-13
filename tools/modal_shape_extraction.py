@@ -130,7 +130,7 @@ def _prepared(root: str, screen: ShapeScreen) -> Any:
         frame = source.convert("RGB")
     return preprocess_for_ocr(frame, scale=config.image_scale, unsharp_amount=config.unsharp_amount,
                               unsharp_radius=config.unsharp_radius, unsharp_threshold=config.unsharp_threshold,
-                              contrast_stretch=True)
+                              contrast_stretch=True, keep_note_source=screen.label == "9")
 
 
 @app.function(image=image, cpu=float(THREADS), memory=8192, timeout=3600, retries=1, volumes={"/recvol": volume})

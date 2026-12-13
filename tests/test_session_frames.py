@@ -22,6 +22,21 @@ def _pixels() -> bytes:
     return encode_pixels(Image.new("L", (3, 2), 7))
 
 
+def test_pending_note_preserves_both_pixel_sources_for_the_second_reading() -> None:
+    from image_ops import note_source, preprocess_for_ocr
+
+    original = Image.new("RGB", (81, 31), "white")
+    original.putpixel((17, 7), (180, 90, 0))
+    prepared = preprocess_for_ocr(original, keep_note_source=True)
+    data = pack_pending(encode_pixels(prepared), 9, "Note da Richiesta", 1, "detail", 0, "31")
+    recovered, *_ = unpack_pending(data)
+    for frame in [prepared.copy(), recovered]:
+        assert frame.tobytes() == prepared.tobytes()
+        source = note_source(frame)
+        assert source is not None and source.size == original.size
+        assert source.tobytes() == original.convert("L").tobytes()
+
+
 def test_header_signature_survives_the_pending_round_trip() -> None:
     data = pack_pending(_pixels(), 5, "Fidi", 0.9, "detail", 3, "31", SIGNATURE)
 

@@ -757,7 +757,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             if not self._window_partial and candidate is not None and self._tracker.candidate == candidate:
                 if self._tracker.confirm(time.time()) is not None:
                     self._frame_header = self._header_of(raw)
-                    self._handle_stable_view(job_id, self._preprocess(raw))
+                    self._handle_stable_view(job_id, raw)
                 return
 
             now_ts = time.time()
@@ -813,7 +813,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
         if ready is not None:
             self._frame_header = self._header_of(raw)
-            self._handle_stable_view(job_id, self._preprocess(raw))
+            self._handle_stable_view(job_id, raw)
 
     def _wait_for_bper_window(self) -> None:
         """A monitor frame without the BPER window, or a blank one, is never routed (ADR 0050): capture pauses.
@@ -851,7 +851,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             return self._last_routed_page.name
         return self._OUTSIDE_WORKFLOW if self._last_route_reason == self._OUTSIDE_WORKFLOW else None
 
-    def _handle_stable_view(self, job_id: str, img: Image.Image) -> None:
+    def _handle_stable_view(self, job_id: str, raw: Image.Image) -> None:
         if self._stop_requested or self._capture_lock is not None:
             return
         page = self._last_routed_page
@@ -860,7 +860,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         if page is None:
             self._ignored_visit_sequence = self._visit_sequence
             return
-        self._acquire(job_id, img, page, self._last_route_score, self._last_route_fields)
+        self._acquire(job_id, raw, page, self._last_route_score, self._last_route_fields)
 
     def _check_workflow_transition(self, page: PageDef | None) -> bool:
         if self._alerted_workflow_visit == self._visit_sequence:
@@ -876,7 +876,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self.alert.emit(code, "warning", title, message)
         return False
 
-    def _acquire(self, job_id: str, img: Image.Image, page: PageDef, score: float, fields: dict) -> int | None:
+    def _acquire(self, job_id: str, raw: Image.Image, page: PageDef, score: float, fields: dict) -> int | None:
         """Record acceptance; only the matching completion confirms extraction."""
         # The header belongs to this frame only: a later call must not reuse it.
         header, self._frame_header = self._frame_header, None
@@ -908,6 +908,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             # Only a header proven to be the one already acquired keeps the context
             # across unrecognized frames; "different" or "not comparable" opens a selection.
             view = "selection"
+        img = self._preprocess(raw, page)
         sequence = self._upload_page(job_id, img, page, score, fields, view, header)
         if sequence is None:
             self._visit_status = "error"
@@ -1334,8 +1335,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
         except Exception:  # noqa: BLE001
             return None
 
-    def _preprocess(self, img: Image.Image) -> Image.Image:
-        """Applica il preprocess OCR (scala, unsharp, contrasto); best-effort."""
+    def _preprocess(self, img: Image.Image, page: PageDef) -> Image.Image:
+        """A new note capture needs both readings even after recovery."""
+        note = page.template == "screen 9"
         try:
             return preprocess_for_ocr(
                 img,
@@ -1344,8 +1346,11 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 unsharp_radius=self.config.unsharp_radius,
                 unsharp_threshold=self.config.unsharp_threshold,
                 contrast_stretch=True,
+                keep_note_source=note,
             )
         except Exception:  # noqa: BLE001
+            if note:
+                raise
             return img
 
     def _is_duplicate_frame(self, img: Image.Image) -> bool:
@@ -1528,7 +1533,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._last_route_result = None
             self._manual_route = True
             self._frame_header = self._header_of(raw)
-            sequence = self._acquire(job_id, self._preprocess(raw), page, 0.0, {})
+            sequence = self._acquire(job_id, raw, page, 0.0, {})
             if sequence is None:
                 return "Scatto non salvato. Controlla lo stato della cattura e riprova."
             return f"Scatto accodato · {page.name}"

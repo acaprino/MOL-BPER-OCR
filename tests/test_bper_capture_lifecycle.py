@@ -1004,6 +1004,25 @@ def test_a_gestione_fidi_view_is_submitted_as_its_page_for_the_reader(guided: Si
     assert (frame["page_type"], frame["page_no"], frame.get("view_from_text")) == (guided.names[5], 5, True)
 
 
+@pytest.mark.parametrize("manual", [False, True])
+def test_note_capture_retains_the_original_greyscale_before_enlargement(
+    guided: SimpleNamespace, manual: bool,
+) -> None:
+    from image_ops import note_source
+
+    if manual:
+        guided.worker.force_capture(guided.names[9])
+        guided.worker._capture_once()
+    else:
+        visit(guided, 9)
+
+    [frame] = guided.client.frames
+    source = note_source(frame["img"])
+    assert source is not None and source.size == guided.camera.image.size
+    assert frame["img"].width > source.width
+    assert source.tobytes() == guided.camera.image.convert("L").tobytes()
+
+
 def test_a_view_outside_gestione_fidi_is_submitted_as_the_router_names_it(guided: SimpleNamespace) -> None:
     visit(guided, 4)
 

@@ -34,6 +34,7 @@ import numpy as np
 from PIL import Image
 
 import app_paths
+from image_ops import note_source
 
 _SRC_DIR = str(app_paths.src_dir())
 if not app_paths.is_frozen() and _SRC_DIR not in sys.path:
@@ -599,6 +600,15 @@ def _is_request_note_title(text: str) -> bool:
     return abs(len(title) - len(expected)) <= 1 and _edit_distance(title, expected) <= 1
 
 
+def _note_numbers(lines: list[dict[str, Any]]) -> list[list[str]]:
+    """Keep number boundaries, signs and separators, even when OCR inserts spaces around punctuation."""
+    numbers = []
+    for line in lines:
+        text = re.sub(r"\s+(?=[,./])|(?<=[+,./−-])\s+", "", line["text"])
+        numbers.append(re.findall(r"[+−-]?\d+(?:[.,/]\d+)*", text))
+    return numbers
+
+
 def _request_note_lines(grey: np.ndarray, lines: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Only trust text between the boxed author row and the visible bottom edge of the note card."""
     heading = next((line for line in lines if _is_request_note_title(line["text"])), None)
@@ -870,7 +880,9 @@ class OfflineExtractionPipeline:
         return list(boxes)
 
     def _recognize_lines(self, rgb: np.ndarray, grey: np.ndarray) -> list[dict[str, Any]]:
-        boxes = self._detect_boxes(rgb)
+        return self._recognize_boxes(self._detect_boxes(rgb), grey)
+
+    def _recognize_boxes(self, boxes: list[Any], grey: np.ndarray) -> list[dict[str, Any]]:
         if not boxes:
             return []
 
@@ -907,16 +919,40 @@ class OfflineExtractionPipeline:
 
         return [item for item in recognized if item is not None and item["text"].strip()]
 
+    def _read_note(
+        self, grey: np.ndarray, lines: list[dict[str, Any]], source: Image.Image | None,
+    ) -> tuple[list[dict[str, Any]], bool]:
+        visible = _request_note_lines(grey, lines)
+        if not visible or source is None:
+            return visible, False
+        # Map only complete body lines back to the native viewport, before the 2 px crop margin.
+        scale = np.array([grey.shape[1] / source.width, grey.shape[0] / source.height])
+        boxes = [np.rint(np.asarray(line["box"]) / scale) for line in visible]
+        original = self._recognize_boxes(boxes, np.asarray(source))
+        if _note_numbers(original) != _note_numbers(visible):
+            return [], True
+        return original, False
+
     def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
         """Run offline OCRia-nano + LiLT extraction on a single PIL image."""
         started = time.perf_counter()
         rgb_img = img.convert("RGB")
         rgb = np.asarray(rgb_img)
         grey = np.asarray(rgb_img.convert("L"))
+        source = note_source(img)
 
         with self._infer_lock:
             ocr_started = time.perf_counter()
-            lines = self._recognize_lines(rgb, grey)
+            if source is not None and source.width >= 2800:
+                # The default 2000 px cap loses note lines on wide windows (ADR 0064).
+                previous = self._detector.max_side_len
+                try:
+                    self._detector.max_side_len = 4096
+                    lines = self._recognize_lines(rgb, grey)
+                finally:
+                    self._detector.max_side_len = previous
+            else:
+                lines = self._recognize_lines(rgb, grey)
             ocr_ms = round((time.perf_counter() - ocr_started) * 1000)
 
             words = build_ocr_words(lines, rgb)
@@ -952,6 +988,9 @@ class OfflineExtractionPipeline:
 
             practice_number, practice_source = extract_practice_number(words, lines)
 
+            note_started = time.perf_counter()
+            visible, conflict = self._read_note(grey, lines, source)
+            ocr_ms += round((time.perf_counter() - note_started) * 1000)
             lilt_started = time.perf_counter()
             example = {"image_size": [rgb_img.width, rgb_img.height], "words": words}
             predicted_roles, probabilities = lilt_predict(
@@ -962,9 +1001,10 @@ class OfflineExtractionPipeline:
 
         confidences = _role_confidences(predicted_roles, probabilities)
         note = "note_della_richiesta"
-        visible = _request_note_lines(grey, lines)
         note_text = "\n".join(line["text"] for line in visible)
-        note_from_ocr = bool(visible) and "".join(note_text.split()) != "".join(decoded.get(note, "").split())
+        note_from_ocr = bool(visible) and (
+            source is not None or "".join(note_text.split()) != "".join(decoded.get(note, "").split())
+        )
         if not visible:
             decoded.pop(note, None)
         elif note_from_ocr:
@@ -987,4 +1027,6 @@ class OfflineExtractionPipeline:
         )
         # The client reads it only for a frame captured as Gestione Fidi (ADR 0050).
         result["_fidi_view"] = fidi_screen(lines)
+        if conflict:
+            result["_note_digit_conflict"] = True
         return result

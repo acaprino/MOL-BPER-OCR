@@ -1,8 +1,29 @@
 from __future__ import annotations
 
+import io
 from typing import Optional
 
 from PIL import Image, ImageFilter, ImageOps
+
+# Image.copy() and the reader process both preserve immutable image metadata.
+NOTE_SOURCE_PNG = "bper_note_source_png"
+
+
+def png_bytes(image: Image.Image) -> bytes:
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG", compress_level=1)
+    return buffer.getvalue()
+
+
+def note_source(image: Image.Image) -> Image.Image | None:
+    """Return the native grey viewport attached only to a request note capture."""
+    data = image.info.get(NOTE_SOURCE_PNG)
+    if data is None:
+        return None
+    with Image.open(io.BytesIO(data), formats=["PNG"]) as source:
+        if source.mode != "L":
+            raise ValueError("Immagine originale della nota non valida.")
+        return source.copy()
 
 
 def _auto_scale_factor(img: Image.Image, min_dpi: int = 120) -> float:
@@ -26,6 +47,7 @@ def preprocess_for_ocr(
     unsharp_radius: float = 1.2,
     unsharp_threshold: int = 2,
     contrast_stretch: bool = True,
+    keep_note_source: bool = False,
 ) -> Image.Image:
     """Preprocessing leggero per migliorare l'OCR su GUI/Citrix.
 
@@ -52,20 +74,22 @@ def preprocess_for_ocr(
         except Exception:
             pass
 
+    if keep_note_source:
+        if out is img:
+            out = img.copy()
+        out.info[NOTE_SOURCE_PNG] = png_bytes(img.convert("L"))
     return out
 
 
 def to_png8(img: Image.Image) -> bytes:
     """Converte in PNG8 (palette) per testi: riduce dimensione mantenendo qualità alta."""
     pal = img.convert("P", palette=Image.Palette.ADAPTIVE, colors=256)
-    import io
     buf = io.BytesIO()
     pal.save(buf, format="PNG", optimize=True)
     return buf.getvalue()
 
 
 def to_webp_lossless(img: Image.Image) -> bytes:
-    import io
     buf = io.BytesIO()
     img.save(buf, format="WEBP", lossless=True, quality=100, method=6)
     return buf.getvalue()

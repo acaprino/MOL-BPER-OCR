@@ -462,17 +462,18 @@ def test_offline_pipeline_extract_from_image_end_to_end(monkeypatch: pytest.Monk
 def read_request_note(
     monkeypatch: pytest.MonkeyPatch, *, expanded: bool, rows: int = 2, clipped: bool = False,
     labeled: bool = True, thick_border: bool = False, title: str = "Nota della richiesta",
+    prepared_text: list[str] | None = None, original_text: list[str] | None = None, wide: bool = False,
 ) -> dict[str, Any]:
     """Same OCR text in a folded preview and a complete note, even with the scrollbar hidden."""
     bottom = 72 + rows * 14
-    image = Image.new("RGB", (580, bottom if clipped else bottom + 12), "white")
+    image = Image.new("RGB", (3840 if wide else 580, bottom if clipped else bottom + 12), "white")
     draw = ImageDraw.Draw(image)
     draw.rectangle((8, 26, 570, bottom), outline="#c6c4c2")
     draw.rectangle((12, 30, 566, 53), fill="#a0a0a0")
     draw.rectangle((12, 53, 566, 69), outline="#cecbc8", width=2 if thick_border else 1)
     tip, ends = (38, 44) if expanded else (44, 38)
     draw.line([(24, ends), (29, tip), (34, ends)], fill="white", width=3)
-    texts = ["PEF 2.0", title, "Autore", *["Riga" + str(i) for i in range(rows)]]
+    texts = ["PEF 2.0", title, "Autore", *(prepared_text or ["Riga" + str(i) for i in range(rows)])]
     boxes = []
     for text, y in zip(texts, [12, 42, 61, *(78 + i * 14 for i in range(rows))]):
         draw.text((45, y - 6), text, fill="white" if y == 42 else "black")
@@ -484,13 +485,45 @@ def read_request_note(
         return labels, [0.99] * len(labels)
 
     monkeypatch.setattr(oe, "lilt_predict", predict)
-    chars = sorted(set("".join(texts)))
+    class Detector:
+        max_side_len = 2000
+
+        def __call__(self, rgb: np.ndarray, **kwargs: Any) -> SimpleNamespace:
+            return SimpleNamespace(boxes=boxes if rgb.shape[1] <= self.max_side_len else boxes[:1])
+
+    if original_text is not None:
+        from image_ops import preprocess_for_ocr
+
+        image = preprocess_for_ocr(image, scale=1, unsharp_amount=0, contrast_stretch=False, keep_note_source=True)
+    outputs = texts + (original_text or [])
+    chars = sorted(set("".join(outputs)))
     pipeline = oe.OfflineExtractionPipeline(
-        detector=lambda rgb, **kwargs: SimpleNamespace(boxes=boxes),
-        rec_session=_StubRecSession(chars, texts), lilt_model=object(), tokenizer=object(),
+        detector=Detector(),
+        rec_session=_StubRecSession(chars, outputs), lilt_model=object(), tokenizer=object(),
         roles=["O", "note_della_richiesta"], chars=chars,
     )
     return pipeline.extract_from_image(image, "Note da Richiesta")
+
+
+@pytest.mark.parametrize(("prepared", "original"), [
+    ("Riga 12", "Riga 123"), ("Riga 123", "Riga 12"), ("Riga 123", "Riga 128"),
+    ("Riga 12,50", "Riga 1250"), ("Riga -12", "Riga 12"),
+])
+def test_disputed_note_numbers_never_reach_the_field(
+    monkeypatch: pytest.MonkeyPatch, prepared: str, original: str,
+) -> None:
+    result = read_request_note(monkeypatch, expanded=True, rows=1, prepared_text=[prepared], original_text=[original])
+    assert result["fields"]["note_della_richiesta"]["value"] is None
+    assert result["_note_digit_conflict"] is True
+
+
+@pytest.mark.parametrize("wide", [False, True])
+def test_note_with_agreeing_numbers_uses_the_original_pixels(
+    monkeypatch: pytest.MonkeyPatch, wide: bool,
+) -> None:
+    result = read_request_note(monkeypatch, expanded=True, original_text=["Riga 0", "Riga 1"], wide=wide)
+    assert result["fields"]["note_della_richiesta"]["value"] == "Riga 0\nRiga 1"
+    assert not result.get("_note_digit_conflict")
 
 
 def test_offline_reader_withholds_two_line_preview_even_if_lilt_is_confident(monkeypatch: pytest.MonkeyPatch) -> None:

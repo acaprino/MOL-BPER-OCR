@@ -9,6 +9,8 @@ from typing import Any, NamedTuple
 
 from PIL import Image
 
+from image_ops import NOTE_SOURCE_PNG, png_bytes
+
 
 class CaptureStamp(NamedTuple):
     process_id: str
@@ -31,10 +33,12 @@ def json_bytes(value: Any) -> bytes:
 
 
 def encode_pixels(image: Image.Image) -> bytes:
-    # PNG preserves the exact preprocessed pixels, including small identifiers.
-    buffer = io.BytesIO()
-    image.save(buffer, format="PNG", compress_level=1)
-    return buffer.getvalue()
+    """Keep the P1 header and single PNG for ordinary shots. N1 frames contain two PNGs."""
+    pixels = png_bytes(image)
+    original = image.info.get(NOTE_SOURCE_PNG)
+    if original is None:
+        return pixels
+    return b"N1\n" + len(original).to_bytes(4, "big") + original + pixels
 
 
 def pack_pending(pixels: bytes, page_no: int, page_type: str, confidence: float,
@@ -125,5 +129,14 @@ def unpack_pending(
 ) -> tuple[Image.Image, *PendingHeader]:
     with io.BytesIO(data) as source:
         header, _ = _read_header(source)
-        with Image.open(io.BytesIO(source.read())) as image:
+        pixels = source.read()
+        original = None
+        if pixels.startswith(b"N1\n"):
+            end = 7 + int.from_bytes(pixels[3:7], "big")
+            if not 7 < end < len(pixels):
+                raise ValueError("Cattura della nota incompleta.")
+            original, pixels = pixels[7:end], pixels[end:]
+        with Image.open(io.BytesIO(pixels), formats=["PNG"]) as image:
+            if original is not None:
+                image.info[NOTE_SOURCE_PNG] = original
             return (image.copy(), *header)
