@@ -13,7 +13,7 @@ Prima rilevazione del 13 dicembre 2026 su Windows, ramo `develop`, base `ce961d4
 | P0 · Nessuna acquisizione o mancato avviso | [EA-01 · ZIP incompleto](#ea-01) · [EA-02 · Falsa partenza](#ea-02) |
 | P0 · Dati persi o presentati come completi | [EA-11 · Nota troncata](#ea-11) · [EA-09 · Messaggio di successo](#ea-09) |
 | P0 · Vista errata o pratica bloccata | [EA-04 · Elenco e tooltip](#ea-04) · [EA-05 · Numero coperto](#ea-05) |
-| Rischio da accertare prima del rilascio | [EA-03 · Finestra estranea](#ea-03) · [EA-10 · Tooltip senza valore](#ea-10) · [EA-12 · Campi assenti](#ea-12) |
+| Lettura da verificare prima del rilascio | [EA-03 · Finestra estranea](#ea-03) · [EA-10 · Tooltip senza valore](#ea-10) · [EA-12 · Campi assenti](#ea-12) · [EA-13 · Nota breve](#ea-13) |
 | Avvio e diagnostica | [EA-06 · Attesa](#ea-06) · [EA-07 · Secondo avvio](#ea-07) · [EA-08 · Sequenze lunghe](#ea-08) |
 
 Per i casi **P0** la raccomandazione è sospendere il rilascio fino alla prova di chiusura. Ogni scheda indica cosa è stato osservato e cosa resta da dimostrare.
@@ -80,6 +80,21 @@ Nel giro D la versione v1 di `sim-005` conteneva 70 caratteri su 818. Il [pannel
 
 - **Lezione** — Un valore presente può essere solo l’anteprima. I [test di copertura](../tests/test_practice_coverage.py) distinguono una nota segnalata come mancante da una lettura completa. Qui il dato si perde prima di quella decisione. Controllare anche la porzione visibile al momento dello scatto.
 - **Prova di chiusura** — A parità di pratica e altre viste complete, confrontare anteprima ed espansione. Senza decisioni manuali, una nota parziale deve restare da verificare e bloccare l’export della pratica, sia dalla [GUI](../tests/test_workbook_export_coverage.py) sia dal [recupero](../tests/test_practice_export.py). Una nota breve interamente visibile deve passare. Provare anche un testo più alto della finestra. Verificare in Excel inizio, fine, separatori, numeri e segni. La sola lunghezza non basta.
+
+### EA-13
+
+**Nota breve visibile ma campo vuoto** · Riprodotto il 13 dicembre 2026 su `f877374` durante le prove di EA-11.
+
+Su Modal, a parità di vista 9, l’OCR leggeva le parole della nota sintetica breve. Il campo dopo la classificazione LiLT rimaneva vuoto in 3 dimensioni su 6 con una riga di testo, sia a pannello chiuso sia a pannello aperto. Con due righe a pannello chiuso era vuoto in 6 casi su 6. Il campo mancante richiede una verifica e può bloccare la pratica.
+
+- **Lezione** — Verificare separatamente il testo che l’OCR ha visto, il campo prodotto dal lettore e la completezza del riquadro. Un limite minimo di caratteri penalizzerebbe proprio le note brevi.
+- **Prova di chiusura** — Acquisire una nota intera di una riga e una di due righe espansa. Confrontare il testo, escludendo titolo, autore e pulsanti. Verificare anche la nota davvero vuota e la stessa quantità di testo con il seguito nascosto.
+
+### Prova delle note sul simulatore
+
+Il 13 dicembre su Modal, [Chrome e simulatore](https://modal.com/apps/alfio-caprino/main/ap-v59aDvRqh03VGLQBleobRG) hanno prodotto 36 viste native. Dimensioni di pagina in pixel 1912 × 1012, 1920 × 1060, 1280 × 897, 1366 × 650, 860 × 625 e 2560 × 1160. Per ciascuna, due stati della nota originale di `sim-005` e quattro varianti di sola prova nel browser con testo sintetico di una riga (chiusa e aperta), due righe (chiusa) e 60 righe (aperta).
+
+Il [lettore offline prima della modifica](https://modal.com/apps/alfio-caprino/main/ap-0DgvZV73uqqafTYuZx2aNQ) restituiva testo per 6 anteprime su 6 (da 68 a 72 caratteri) e 4 note fuori finestra su 6. A 860 × 625 restituiva 565 caratteri anche con il pannello espanso ma tagliato. Le altre cinque note originali espanse producevano da 795 a 797 caratteri. Si tratta di un controllo funzionale del lettore dopo il trattamento dell’immagine, distinto dal collaudo del pacchetto Windows e dalle misure dei modelli sul corpus versionato.
 
 ### EA-09
 
