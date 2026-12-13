@@ -135,11 +135,14 @@ class SingleInstanceGuard(QtCore.QObject):
                 return
             handled[0] = True
             idle_timer.stop()
-            if bytes(buffer).strip() == b"SHOW":
+            activate = bytes(buffer).strip() == b"SHOW"
+            if activate:
                 client.write(_ACK_REPLY)
                 client.flush()
-                self.activation_requested.emit()
+            # The operator dialog runs a nested event loop that can delete the socket.
             client.disconnectFromServer()
+            if activate:
+                self.activation_requested.emit()
 
         client.readyRead.connect(handle_read)
         client.disconnected.connect(idle_timer.stop)

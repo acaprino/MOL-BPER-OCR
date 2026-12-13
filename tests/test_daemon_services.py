@@ -15,8 +15,8 @@ pytest.importorskip("PyQt6.QtWidgets")
 
 os.environ.setdefault("LLM_API_KEY", "test-key")
 
-from PyQt6 import QtCore, QtWidgets
-from PyQt6.QtTest import QTest
+from PyQt6 import QtCore, QtNetwork, QtWidgets
+from PyQt6.QtTest import QSignalSpy, QTest
 
 import bootstrap
 import edge_agent
@@ -157,6 +157,41 @@ def test_single_instance_guard_wakes_running_instance_and_exits_cleanly(
         assert third.try_acquire() is True
     finally:
         third.close()
+
+
+def test_relaunch_finishes_the_wake_exchange_while_the_operator_dialog_is_open(
+    qapp: QtWidgets.QApplication, tmp_path: Path,
+) -> None:
+    primary = single_instance.SingleInstanceGuard(str(tmp_path / "recovery"))
+    peer = QtNetwork.QLocalSocket()
+    dialog = QtWidgets.QDialog()
+    reply = bytearray()
+    closed_during_dialog: list[bool] = []
+    timeout = QtCore.QTimer(dialog)
+    timeout.setSingleShot(True)
+    timeout.timeout.connect(dialog.reject)
+
+    def ask_operator() -> None:
+        timeout.start(2_000)
+        closed_during_dialog.append(dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted)
+        timeout.stop()
+
+    primary.activation_requested.connect(ask_operator)
+    activated = QSignalSpy(primary.activation_requested)
+    peer.readyRead.connect(lambda: reply.extend(bytes(peer.readAll())))
+    peer.disconnected.connect(dialog.accept)
+    assert primary.try_acquire()
+    try:
+        peer.connectToServer(primary.server_name)
+        assert peer.waitForConnected(2_000)
+        peer.write(b"SHOW\n")
+        peer.flush()
+        assert activated.wait(3_000)
+        assert reply == b"OK\n"
+        assert closed_during_dialog == [True]
+    finally:
+        peer.abort()
+        primary.close()
 
 
 def test_single_instance_normalizes_equivalent_paths(tmp_path: Path) -> None:
