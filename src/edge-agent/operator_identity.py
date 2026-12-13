@@ -5,6 +5,7 @@ Stdlib only: the startup dialog and the emergency CLI read it before anything el
 
 from __future__ import annotations
 
+import getpass
 import unicodedata
 
 # ============================================================
@@ -38,6 +39,15 @@ def clean_operator_name(text: str) -> str:
     if not 1 <= len(name) <= MAX_NAME_LENGTH or not any(char.isalpha() for char in name):
         raise ValueError(_INVALID_NAME)
     return name
+
+
+def windows_account() -> str | None:
+    """The account logged on to the workstation, recorded next to the declared operator; None when unknown."""
+    try:
+        account = clean_text(getpass.getuser())
+    except (OSError, KeyError, ImportError):
+        return None
+    return account[:MAX_NAME_LENGTH] or None
 
 
 def display_operator(name: str | None) -> str:

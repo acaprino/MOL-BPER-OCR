@@ -4,7 +4,7 @@
 
 | Obiettivo | Documento |
 |---|---|
-| Usare l'Edge Agent, la GUI Tkinter e la CLI con quickstart, screenshot, tutorial ed esempi | [Manuale utente](manuale-utente.md) |
+| Usare l'Edge Agent, la GUI Tkinter e la CLI con quickstart, screenshot, tutorial ed esempi | [Manuale utente](manuale-utente.md) · [Pratica sbagliata e ripresa](manuale-utente.md#47-blocco-di-sicurezza-cattura-in-pausa) |
 | Capire PEF 3.0 e PEF 2.0, i tipi di pratica e le varianti, e raccogliere i 45 campi | [Guida a PEF: realtà di interesse e uso](guida-pef.md) · [Confronto con la registrazione del 26/11/2026](registrazione-pef-2026-11-26.md) |
 | Capire prossima vista, ritorni, errori e viste mancanti per pratica | [Navigazione dell’edge-agent](navigazione-edge.md) |
 | Riprendere una sessione, una bozza o una copia di sicurezza | [Recupero dopo un arresto](recupero-sessioni.md) |
@@ -22,4 +22,5 @@
 | Struttura del codice | [Architettura](04-architecture.md) · [Mappa](mappa-codice.md) · [Directory e moduli](09-project-anatomy.md) · [Tecnologie](03-tech-stack.md) |
 | Campi e interfacce | [Modello dati](06-data-model.md) · [API Python](12-python-api.md) · [Glossario](11-glossary.md) |
 | Flussi tecnici di estrazione | [Workflow](05-workflows.md) · [Riferimento in inglese](how-it-works.md) |
+| Verificare le correzioni prima del rilascio | [Piano per cattura, OCR e integrità delle pratiche](piano-correzioni-ocr.md) |
 | Decisioni e storia | [ADR](adr/README.md) · [Domande aperte](08-open-questions.md) · [Piano storico degli esperimenti](next-ver-plan.md) |

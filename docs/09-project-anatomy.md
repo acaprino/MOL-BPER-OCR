@@ -76,13 +76,13 @@ poc-data-extraction/
       frame_normalize.py       # normalize_frame(): dal monitor intero alla finestra applicativa
       theme.py                 # Token di colore, stylesheet, chiaro/scuro come Windows (top-level: non importa ui né extraction)
       ui/
-        main_window.py         # Navigazione laterale, barra di stato (Avvia/Ferma), pagine Cattura e Dati (+ Debug LLM con --debug), avviso alla chiusura
-        shell.py               # NavRail e StatusHeader
+        main_window.py         # Navigazione in alto, barra di stato (Avvia/Ferma), pagine Cattura, Dati estratti, Coda e Mappa (+ Debug con --debug), avviso alla chiusura
+        shell.py               # NavBar e StatusHeader
         widgets.py             # Card, CollapsiblePanel, nome file di export
-        icons.py               # Icone SVG (Lucide) colorate al momento del disegno
-        capture_tab.py         # Impostazioni, scatto manuale accodato, export, registro richiudibile
+        icons.py               # Icone e illustrazioni SVG adattate al tema
+        capture_tab.py         # Scelta e riepilogo della sessione, guida alla pratica, scatto manuale, export, registro richiudibile
         data_table_tab.py      # Vista a foglio: righe = pratiche, colonne = campi canonici, ricerca, correzione dei valori
-        frozen_table.py        # Tabella con le prime colonne fisse (NDG e denominazione)
+        frozen_table.py        # Tabella con le prime colonne fisse (NDG, denominazione e numero pratica)
         debug_tab.py           # Visualizzatore prompt/risposta del router LLM
         overlay.py             # Bordo rosso sul monitor catturato
       workers/capture/

@@ -279,7 +279,9 @@ def _version_sheet(
         last = version == len(rows)
         version_kind = kind if last else KIND_COMPLETE
         ledger.apply(ledger.plan_export(
-            kind=version_kind, file=practice_file_name("31", version, partial=version_kind != KIND_COMPLETE),
+            kind=version_kind,
+            file=(practice_file_name("31", version) if version_kind == KIND_COMPLETE
+                  else f"pratica-31_v{version}-PARZIALE.xlsx"),
             row=row, labels=labels, fingerprint=practice_fingerprint(columns, row), sessions=(SESSION,), grabs=(1,),
             blockers=(), at=EXPORTED, operator=OPERATOR))
         if not last:
@@ -351,8 +353,18 @@ def test_versioni_sheet_lists_sections(tmp_path: Path) -> None:
 
     titles = {row[0] for row in _versioni_rows(path) if len(row) == 1}
 
-    assert titles >= {"Versioni export", "Campi modificati", "Acquisizioni incluse", "Correzioni dell'operatore",
-                      "Decisioni sulle viste", "Sessioni"}
+    assert titles >= {"Versioni export", "Campi modificati", "Acquisizioni incluse", "Decisioni sulle viste",
+                      "Sessioni"}
+
+
+def test_versioni_sheet_has_no_intermediate_corrections(tmp_path: Path) -> None:
+    # Final specification, point 7: the sheet holds only the differences between exported versions.
+    path = tmp_path / "pratica-31_v1.xlsx"
+    _write_version(path, _version_sheet(correction="Valore intermedio"))
+
+    cells = {cell for row in _versioni_rows(path) for cell in row}
+
+    assert "Correzioni dell'operatore" not in cells and "Valore intermedio" not in cells
 
 
 def test_versioni_sheet_lists_declared_unavailable_views(tmp_path: Path) -> None:
@@ -400,8 +412,8 @@ def test_emergency_version_is_marked_partial_in_properties(tmp_path: Path) -> No
 
 
 def test_versioni_cells_are_inert_text(tmp_path: Path) -> None:
-    path = tmp_path / "pratica-31_v1.xlsx"
-    _write_version(path, _version_sheet(correction="=1+1"))
+    path = tmp_path / "pratica-31_v2.xlsx"
+    _write_version(path, _version_sheet([{"importo_euro": "1.000,00"}, {"importo_euro": "=1+1"}]))
 
     cells = [cell for row in load_workbook(path)["Versioni"].iter_rows() for cell in row if cell.value == "=1+1"]
 
@@ -458,9 +470,17 @@ def test_notice_details_keep_the_missing_views_table(tmp_path: Path) -> None:
 
 
 def test_unregistered_copy_is_marked_in_status_sheet(tmp_path: Path) -> None:
-    path = tmp_path / "pratica-31_non-registrata_20261211-160212-PARZIALE.xlsx"
+    path = tmp_path / "pratica-31_non-registrata_20261211-160212.xlsx"
     write_workbook(consolidate([_frame("12345")]), build_columns(), str(path), ExportNotice(unregistered=True),
                    overwrite=False)
+
+    assert "Excel NON REGISTRATA" in _status_cells(path)
+
+
+def test_incomplete_unregistered_copy_is_marked_partial_too(tmp_path: Path) -> None:
+    path = tmp_path / "pratica-31_non-registrata_20261211-160212-PARZIALE.xlsx"
+    write_workbook(consolidate([_frame("12345")]), build_columns(), str(path),
+                   ExportNotice(pending=1, unregistered=True), overwrite=False)
 
     assert "Excel PARZIALE / NON REGISTRATA" in _status_cells(path)
 

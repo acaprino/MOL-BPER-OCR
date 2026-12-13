@@ -13,6 +13,7 @@ pytest.importorskip("PyQt6.QtWidgets")
 os.environ.setdefault("LLM_API_KEY", "test-key")
 
 from PyQt6 import QtCore, QtWidgets
+import theme
 from config import AgentConfig
 from local_extraction_client import ExportStatus
 from ui import capture_tab
@@ -39,6 +40,9 @@ class CaptureSource(BaseCaptureWorker):
 
     def start_capture(self) -> None:
         pass
+
+    def force_capture(self, page: str) -> None:
+        self.manual_page = page
 
     def set_page_available(self, ndg: str, page: str, available: bool) -> None:
         self.choices.append((ndg, page, available))
@@ -187,6 +191,25 @@ def test_skipped_views_stay_actionable_only_if_optional(tab: capture_tab.Capture
     assert tab.worker.choices == [("100", "Tooltip garanzia", False)]
 
 
+def test_long_directions_are_readable_in_a_short_window(
+    tab: capture_tab.CaptureTab, qapp: QtWidgets.QApplication,
+) -> None:
+    theme.apply_theme(qapp)
+    progress = snapshot("100")
+    progress.update(
+        current_page="Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 1)",
+        next_page="Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga 2)",
+        action="Apri il tooltip sulla Descrizione della garanzia ipotecaria, se presente.",
+    )
+    tab.show()
+    tab.worker.navigation_changed.emit("current", progress)
+    tab.resize(900, 480)
+    qapp.processEvents()
+    step = tab.navigation_card.next_step
+    assert tab.height() <= 480
+    assert step.height() >= step.heightForWidth(step.width())
+
+
 def test_optional_view_choice_is_bound_to_the_practice_on_screen(tab: capture_tab.CaptureTab) -> None:
     tab.worker.navigation_changed.emit("current", snapshot("100"))
     guide = tab.navigation_card
@@ -199,6 +222,33 @@ def test_optional_view_choice_is_bound_to_the_practice_on_screen(tab: capture_ta
     guide.views.setCurrentIndex(guide.views.findText("Non applicabile · Tooltip garanzia"))
     guide.availability_button.click()
     assert tab.worker.choices[-1] == ("100", "Tooltip garanzia", True)
+
+
+def test_list_of_optional_views_can_show_which_guarantee_the_operator_is_excluding(
+    tab: capture_tab.CaptureTab, qapp: QtWidgets.QApplication,
+) -> None:
+    progress = snapshot("100")
+    progress["optional"] = [
+        f"Gestione Fidi e Garanzie - Tooltip Descrizione Garanzie (riga {row})" for row in (1, 2)
+    ]
+    tab.resize(900, 600)
+    tab.show()
+    tab.worker.navigation_changed.emit("current", progress)
+    views = tab.navigation_card.views
+    views.setCurrentIndex(1)
+    qapp.processEvents()
+    views.showPopup()
+    try:
+        assert views.view().viewport().width() >= views.fontMetrics().horizontalAdvance(views.currentText())
+    finally:
+        views.hidePopup()
+
+
+def test_exclusion_action_names_the_selected_view(tab: capture_tab.CaptureTab) -> None:
+    progress = snapshot("100")
+    tab.worker.navigation_changed.emit("current", progress)
+    tab.navigation_card.views.setCurrentIndex(1)
+    assert progress["optional"][0] in tab.navigation_card.availability_button.toolTip()
 
 
 def test_an_old_job_cannot_replace_the_visible_checklist(tab: capture_tab.CaptureTab) -> None:

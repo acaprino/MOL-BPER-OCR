@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Callable, Optional
+from typing import Any, Optional
 
 from PyQt6 import QtCore, QtGui
 from PyQt6 import QtWidgets
@@ -11,15 +11,11 @@ from PyQt6.QtWidgets import (
     QWidget,
     QVBoxLayout,
     QHBoxLayout,
-    QGridLayout,
     QLabel,
-    QLineEdit,
     QPushButton,
     QTextEdit,
-    QSpinBox,
     QComboBox,
     QMessageBox,
-    QAbstractSpinBox,
 )
 from config import AgentConfig
 from workers.capture import (
@@ -31,23 +27,12 @@ from . import icons
 from .navigation_card import NavigationCard
 from .overlay import CaptureBorderOverlay, CaptureLockOverlay
 from .tray_alerts import AlertEvent, AlertSeverity
-from .widgets import CollapsiblePanel
-from .workbook_export import WorkbookExport
+from .widgets import Card, CollapsiblePanel, session_picker
+from .workbook_export import WorkbookExport, practice_of_session
 
 
 class CaptureTab(QWidget):
-    """
-    Tab di controllo per la cattura degli screenshot BPER.
-
-    - configurazione FPS e filtro finestra
-    - avvio/arresto worker di cattura con watchdog di ripristino
-    - export Excel
-    - forza scatto manuale
-    - log testuale in tempo reale
-
-    Avvia/Ferma vive nella barra di stato della finestra: la tab possiede il
-    worker ed espone start_capture()/stop_capture()/is_running() più i segnali.
-    """
+    """Run the selected session with the installation's capture settings."""
 
     MAX_WATCHDOG_RESTARTS = 3
     WATCHDOG_BACKOFF_MS = (2000, 5000, 10000)
@@ -103,11 +88,12 @@ class CaptureTab(QWidget):
         self._export.changed.connect(self._update_export_controls)
         self._update_export_controls()
         if getattr(self.api_client, "has_recovery", False):
+            # Recovered sessions are listed with their date; a launch starts a new one unless
+            # the operator picks one to resume (ADR 0056).
             for job_id in self.api_client.recovered_jobs:
                 self.session_combo.addItem(self.api_client.session_label(job_id), job_id)
-            self.session_combo.setCurrentIndex(self.session_combo.count() - 1)
-        # Settings are read when a capture starts: they are locked while it runs.
-        self.running_changed.connect(self._update_settings_visibility)
+        # A running capture keeps its original session.
+        self.running_changed.connect(self.settings_card.setDisabled)
         self.running_changed.connect(self.navigation_card.set_live)
 
         # Connessioni uniche al client (vive quanto la finestra): i contatori
@@ -120,121 +106,158 @@ class CaptureTab(QWidget):
     # ------------------------------------------------------------------ UI setup
 
     def _init_ui(self) -> None:
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 16, 20, 16)
-        layout.setSpacing(14)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QtWidgets.QScrollArea(self)
+        scroll.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
+        scroll.setWidgetResizable(True)
+        outer.addWidget(scroll)
+        body = QWidget()
+        scroll.setWidget(body)
+        layout = QVBoxLayout(body)
+        layout.setContentsMargins(28, 24, 28, 24)
+        layout.setSpacing(18)
+
+        heading = QHBoxLayout()
+        title = QLabel("Cattura pratiche", self)
+        title.setObjectName("pageTitle")
+        heading.addWidget(title)
+        heading.addStretch(1)
+
+        self.settings_card = QWidget(self)
+        controls = QHBoxLayout(self.settings_card)
+        controls.setContentsMargins(0, 0, 0, 0)
+        controls.setSpacing(12)
+        self.session_combo = session_picker(self.settings_card)
+        self.session_combo.addItem("Nuova sessione", None)
+        self.session_combo.currentIndexChanged.connect(self._select_capture_session)
+        session_label = QLabel("Sessione", self.settings_card)
+        session_label.setBuddy(self.session_combo)
+        controls.addWidget(session_label)
+        controls.addWidget(self.session_combo)
+        if not getattr(self.api_client, "has_recovery", False):
+            session_label.hide()
+            self.session_combo.hide()
+        heading.addWidget(self.settings_card)
+        layout.addLayout(heading)
+
+        workspace = QHBoxLayout()
+        workspace.setSpacing(18)
+        self.intro = Card(parent=self)
+        self.intro.content.addStretch()
+        center = QtCore.Qt.AlignmentFlag.AlignCenter
+        self.intro.content.addWidget(icons.Illustration("capture-guide", 270, 153), 0, center)
+        self.intro_title = QLabel(self.intro)
+        self.intro_title.setObjectName("introTitle")
+        self.intro_hint = QLabel(self.intro)
+        self.intro_hint.setProperty("muted", True)
+        for label in (self.intro_title, self.intro_hint):
+            label.setWordWrap(True)
+            label.setAlignment(center)
+            self.intro.content.addWidget(label)
+        self.intro.content.addStretch()
+        workspace.addWidget(self.intro, 3)
 
         self.navigation_card = NavigationCard(self)
         self.navigation_card.hide()
         self.navigation_card.availability_requested.connect(self._set_view_available)
         self.navigation_card.reopen_requested.connect(self._reopen_view)
-        layout.addWidget(self.navigation_card)
-
+        workspace.addWidget(self.navigation_card, 3)
+        workspace.addWidget(self._summary_card(), 2)
+        layout.addLayout(workspace, 3)
         self.verification_notice = QLabel("Verifica in corso. Tieni visibile la testata PEF con il numero pratica.", self)
         self.verification_notice.setWordWrap(True)
         self.verification_notice.hide()
         layout.addWidget(self.verification_notice)
+        self._show_intro()
 
-        self.settings_card = QWidget(self)
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(16)
-        grid.setVerticalSpacing(10)
-        grid.setColumnStretch(1, 1)
-
-        # FPS: no up/down buttons (hard to read); type the number or use the arrow keys
-        self.fps_spin = QSpinBox(self.settings_card)
-        self.fps_spin.setRange(1, 10)
-        self.fps_spin.setValue(self.config.fps)
-        self.fps_spin.setSuffix(" fps")
-        self.fps_spin.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
-        self.fps_spin.setToolTip("Fotogrammi al secondo da acquisire (1-10). Digita il numero o usa le frecce su/giù.")
-
-        # Filtro finestra opzionale (vuoto = finestra attiva sul monitor)
-        self.window_filter_edit = QLineEdit(self.settings_card)
-        self.window_filter_edit.setText(self.config.window_title_contains)
-        self.window_filter_edit.setPlaceholderText("Opzionale (vuoto = finestra attiva sul monitor)")
-        self.window_filter_edit.setToolTip(
-            "Lascia vuoto per inquadrare automaticamente la finestra attiva sul monitor "
-            "(Chrome, Edge, Desktop remoto, ecc.). Compila solo per limitare la cattura a un titolo specifico."
-        )
-
-        settings = [
-            ("Velocità di acquisizione", self.fps_spin),
-            ("Filtro titolo finestra (opzionale)", self.window_filter_edit),
-        ]
-        self.session_combo = QComboBox(self.settings_card)
-        self.session_combo.addItem("Nuova sessione", None)
-        self.session_combo.currentIndexChanged.connect(self._select_capture_session)
-        if getattr(self.api_client, "has_recovery", False):
-            settings.insert(0, ("Sessione di cattura", self.session_combo))
-        else:
-            self.session_combo.hide()
-        for row, (text, field) in enumerate(settings):
-            label = QLabel(text, self.settings_card)
-            label.setBuddy(field)
-            grid.addWidget(label, row, 0)
-            grid.addWidget(field, row, 1)
-        self.settings_card.setLayout(grid)
-        self.settings_panel = CollapsiblePanel("Impostazioni di cattura", self.settings_card, self)
-        self.settings_panel.toggle_button.setToolTip("Mostra o nascondi le impostazioni di cattura")
-        self.settings_panel.set_expanded(True)
-        layout.addWidget(self.settings_panel)
-
-        # --- Azioni: acquisizione manuale a sinistra, export a destra ---
+        self.manual = Card(parent=self)
         actions = QHBoxLayout()
-        actions.setSpacing(10)
-
-        manual_label = QLabel("Acquisizione manuale", self)
-        manual_label.setProperty("muted", True)
-        self.force_page_combo = QComboBox(self)
-        self.force_page_combo.setEditable(False)
-        self.force_page_combo.setEnabled(False)
-        self.force_page_combo.setMinimumWidth(220)
+        actions.setSpacing(12)
+        self.manual.content.addLayout(actions)
+        self.force_page_combo = QComboBox(self.manual)
         self.force_page_combo.setAccessibleName("Vista da acquisire manualmente")
+        self.force_page_combo.setEnabled(False)
+        self.force_page_combo.setMinimumContentsLength(16)
+        self.force_page_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.force_page_combo.setToolTip("Pagina da acquisire subito")
-        self.force_capture_button = QPushButton("Acquisisci ora", self)
+        manual_label = QLabel("Acquisizione manuale", self.manual)
+        manual_label.setBuddy(self.force_page_combo)
+        self.force_capture_button = QPushButton("Acquisisci ora", self.manual)
         icons.bind_icon(self.force_capture_button, "camera", "text", 18)
-        self.force_capture_button.setToolTip("Se l’agent copre il monitor di cattura, si riduce a icona e lascia tre secondi per mostrare la pagina BPER.")
-        self.force_capture_button.setEnabled(False)
-
-        self.export_button = QPushButton("Esporta Excel", self)
-        icons.bind_icon(self.export_button, "download", "text", 18)
-        self.export_button.setShortcut(QtGui.QKeySequence("Ctrl+E"))
-        self.export_button.setToolTip("Esporta tutte le pratiche della sessione di cattura in Excel (Ctrl+E)")
-
+        self.force_capture_button.setToolTip("Se l’app copre la pagina, si riduce a icona. Hai tre secondi per mostrare PEF.")
+        self.force_capture_button.clicked.connect(self._on_force_capture)
         actions.addWidget(manual_label)
-        actions.addWidget(self.force_page_combo)
+        actions.addWidget(self.force_page_combo, 1)
         actions.addWidget(self.force_capture_button)
-        actions.addStretch(1)
-        actions.addWidget(self.export_button)
-        layout.addLayout(actions)
-
-        feedback = QHBoxLayout()
-        self.manual_feedback = QLabel(self)
+        self.force_capture_button.setEnabled(False)
+        self.manual_feedback = QLabel(self.manual)
         self.manual_feedback.setProperty("muted", True)
         self.manual_feedback.setWordWrap(True)
         self.manual_feedback.hide()
-        self.export_summary = QLabel(self)
-        self.export_summary.setProperty("muted", True)
-        self.export_summary.setWordWrap(True)
-        self.export_summary.setAlignment(QtCore.Qt.AlignmentFlag.AlignRight)
-        feedback.addWidget(self.manual_feedback, 1)
-        feedback.addWidget(self.export_summary, 1)
-        layout.addLayout(feedback)
+        self.manual.content.addWidget(self.manual_feedback)
+        layout.addWidget(self.manual)
+        self.manual.hide()
 
-        # --- Log: closed, showing its last line and the error count ---
         self.log_text = QTextEdit(self)
         self.log_text.setReadOnly(True)
         self.log_text.document().setMaximumBlockCount(1000)
         self.log_text.setLineWrapMode(QTextEdit.LineWrapMode.NoWrap)
         self.log_text.setFont(QtGui.QFont("Consolas", 9))
         self.log_panel = CollapsiblePanel("Registro attività", self.log_text, self)
-        layout.addWidget(self.log_panel, stretch=1)
-        layout.addStretch(0)
+        self.log_panel.set_summary("Nessuna attività")
+        layout.addWidget(self.log_panel, 2)
 
-        # Collegamenti segnali UI
+    def _summary_card(self) -> Card:
+        card = Card("Riepilogo sessione", self)
+        card.content.addStretch()
+        self._totals: list[QLabel] = []
+        for icon, name in (("monitor", "Schermate acquisite"), ("clock", "In elaborazione"),
+                           ("sheets", "Pratiche estratte")):
+            row = QHBoxLayout()
+            row.setSpacing(14)
+            tile = QtWidgets.QFrame(card)
+            tile.setObjectName("statIcon")
+            inset = QHBoxLayout(tile)
+            inset.setContentsMargins(10, 10, 10, 10)
+            inset.addWidget(icons.Illustration(icon, 22, 22))
+            row.addWidget(tile, 0, QtCore.Qt.AlignmentFlag.AlignVCenter)
+            row.addWidget(QLabel(name, card), 1)
+            count = QLabel("0", card)
+            count.setAccessibleName(name)
+            count.setObjectName("statValue")
+            self._totals.append(count)
+            row.addWidget(count)
+            card.content.addLayout(row)
+            card.content.addStretch()
+
+        self.export_button = QPushButton("Esporta Excel", card)
+        icons.bind_icon(self.export_button, "download", "text", 18)
+        self._export.bind_shortcut(self.export_button)
+        self.export_button.setToolTip("Esporta in Excel (Ctrl+E)")
         self.export_button.clicked.connect(self._on_export_excel)
-        self.force_capture_button.clicked.connect(self._on_force_capture)
+        self.export_summary = QLabel(card)
+        self.export_summary.setProperty("muted", True)
+        self.export_summary.setWordWrap(True)
+        card.content.addWidget(self.export_summary)
+        card.content.addWidget(self.export_button)
+        self.set_summary(0, 0, 0)
+        return card
+
+    def set_summary(self, queued: int, done: int, practices: int) -> None:
+        for label, value in zip(self._totals, (queued, max(0, queued - done), practices)):
+            label.setText(str(value))
+
+    def _show_intro(self) -> None:
+        self.navigation_card.hide()
+        self.intro.show()
+        resume = self.session_combo.currentData() is not None
+        self.intro_title.setText("Continua la sessione" if resume else "Apri una pratica in PEF")
+        action = "Riprendi" if resume else "Avvia"
+        self.intro_hint.setText(
+            f"Premi {action} o F9, poi porta PEF in primo piano.\n"
+            "Qui vedrai quale schermata aprire a ogni passo."
+        )
 
     # ------------------------------------------------------------------ Helpers
 
@@ -246,12 +269,6 @@ class CaptureTab(QWidget):
     def job_id(self, value: Optional[str]) -> None:
         self._job_id = value
         self._update_export_controls()
-
-    @QtCore.pyqtSlot(bool)
-    def _update_settings_visibility(self, running: bool) -> None:
-        self.settings_card.setEnabled(not running)
-        self.settings_panel.set_expanded(not running)
-        self.settings_panel.set_summary("Impostazioni bloccate durante la cattura" if running else "")
 
     @staticmethod
     def _load_bper_page_names(router_mode: str) -> list:
@@ -272,7 +289,8 @@ class CaptureTab(QWidget):
         if "[ERROR]" in message or message.startswith("[WORKER ERROR]"):
             # Distinct messages: a failing backend repeats itself every loop.
             self._error_messages.add(message)
-        self.log_panel.set_summary(self._summary_line(message if summary is None else summary))
+        if summary != "":
+            self.log_panel.set_summary(self._summary_line(message if summary is None else summary))
 
     def _summary_line(self, text: str) -> str:
         line = text if len(text) <= 90 else text[:87] + "…"
@@ -293,12 +311,12 @@ class CaptureTab(QWidget):
         if not job_id:
             self._log("[ERROR] Impossibile creare un nuovo job.")
             return None
-        self._log(f"Nuovo job avviato: {job_id}")
+        self._log(f"Nuovo job avviato: {job_id}", summary="Nuova sessione avviata.")
         return job_id
 
     def _select_capture_session(self, _index: int) -> None:
         self.job_id = self.session_combo.currentData()
-        self.navigation_card.hide()
+        self._show_intro()
         self.resume_selected.emit(self.job_id is not None)
         self.refresh_counters()
 
@@ -399,9 +417,6 @@ class CaptureTab(QWidget):
         if isinstance(self.worker, BPERCaptureWorker):
             self.worker.reopen_page(ndg, name)
 
-    def _make_job_id_getter(self) -> Callable[[], Optional[str]]:
-        return lambda: self.job_id
-
     # ------------------------------------------------------------------ Gestione worker
 
     def start_capture(self, *, from_watchdog: bool = False, silent_errors: bool = False) -> None:
@@ -446,15 +461,13 @@ class CaptureTab(QWidget):
             self._n_queued = self._n_results = 0
             self.counters_changed.emit(0, 0)
 
-        # Aggiorna la config dai controlli UI
-        self.config.update_from_ui(
-            fps=self.fps_spin.value(),
-            window_filter=self.window_filter_edit.text(),
-        )
-
+        self.intro.hide()
         self.navigation_card.show_progress({"status": "recognizing", "action": "Porta in primo piano la schermata PEF da acquisire."})
         self.navigation_card.setVisible(True)
-        job_id_getter = self._make_job_id_getter()
+
+        # A worker belongs to one session. Avoid retaining the tab during deferred deletion.
+        def job_id_getter() -> str:
+            return job_id
 
         worker: BaseCaptureWorker = BPERCaptureWorker(
             config=self.config,
@@ -475,6 +488,7 @@ class CaptureTab(QWidget):
         self.force_capture_button.setEnabled(can_force)
         self.manual_feedback.setText("Sullo stesso monitor hai 3 secondi per mostrare PEF dopo aver premuto Acquisisci ora.")
         self.manual_feedback.setVisible(can_force)
+        self.manual.setVisible(can_force)
 
         # Collega segnali del worker
         worker.tick.connect(self._on_worker_tick)
@@ -543,6 +557,7 @@ class CaptureTab(QWidget):
         self.navigation_card.set_live(False)
         self.force_page_combo.setEnabled(False)
         self.force_capture_button.setEnabled(False)
+        self.manual.hide()
         self.stopping.emit()
         self.worker.stop()
 
@@ -564,8 +579,9 @@ class CaptureTab(QWidget):
         self.navigation_card.finish_capture()
         worker.deleteLater()
         self._stopping = False
-        self.force_page_combo.setEnabled(False)
+        self.manual.hide()
         self.force_capture_button.setEnabled(False)
+        self.force_page_combo.setEnabled(False)
         if self._overlay is not None:
             self._overlay.hide()
             self._overlay.deleteLater()
@@ -582,7 +598,7 @@ class CaptureTab(QWidget):
             return
         in_flight = self._n_queued - self._n_results
         if in_flight > 0:
-            self._log(f"Cattura arrestata. Estrazioni ancora in corso: {in_flight} (proseguono in background).")
+            self._log("Cattura terminata. Attendi la fine delle elaborazioni prima di esportare.")
         else:
             self._log("Cattura arrestata.")
         self.running_changed.emit(False)
@@ -662,7 +678,15 @@ class CaptureTab(QWidget):
             self._emit_alert(code, severity, title, message, target_tab=target_tab)
 
     def _on_worker_tick(self, message: str) -> None:
-        self._log(message)
+        # Keep diagnostics in the expanded log. A warning still needs attention.
+        summary = ""
+        if "Inquadratura non normalizzata" in message:
+            summary = "Cattura automatica sospesa. Porta la finestra PEF in primo piano sul monitor selezionato."
+        elif message.startswith("[BPER] Forza scatto"):
+            summary = "Acquisizione manuale non riuscita. Mostra la schermata e riprova."
+        elif message.startswith(("⚠", "[ERRORE]", "[ERROR]", "[Router] Errore", "[Cattura] Errore")):
+            summary = "Controlla il registro attività."
+        self._log(message, summary=summary)
 
     def _on_worker_error(self, exc: Exception) -> None:
         # Technical line in the log; whoever keeps it closed reads a plain sentence.
@@ -674,13 +698,28 @@ class CaptureTab(QWidget):
 
     # ------------------------------------------------------------------ Azioni backend
 
+    def _guided_practice(self) -> Optional[str]:
+        if not hasattr(self.api_client, "practice_export_status"):
+            return None
+        return practice_of_session(self.api_client, self.job_id)
+
     def _on_export_excel(self) -> None:
-        self._export.start(self, self.job_id, self._log)
+        number = self._guided_practice()
+        if number is not None:
+            self._export.start_practice(self, number, self._log)
+        else:
+            self._export.start(self, self.job_id, self._log)
 
     @QtCore.pyqtSlot(str)
     def _update_export_controls(self, changed_job: str = "") -> None:
-        if not changed_job or changed_job == self.job_id:
+        if changed_job and changed_job != self.job_id:
+            return
+        number = self._guided_practice()
+        if number is not None:
+            self._export.update_practice_controls(self.export_button, self.export_summary, number, self.job_id)
+        else:
             self._export.update_controls(self.export_button, self.export_summary, self.job_id)
+        self.export_button.setVisible(self.job_id is not None)
 
     def _on_frame_queued(self, job_id: str, _page_type: str) -> None:
         if job_id == self.job_id:
@@ -694,7 +733,8 @@ class CaptureTab(QWidget):
     def _on_result_ready_count(self, job_id: str, page: str, status: str) -> None:
         if job_id == self.job_id:
             self.refresh_counters()
-            self._log(f"Elaborazione terminata: «{page}» (stato: {status})")
+            outcome = "Schermata da riprovare" if status == "ERROR" else "Schermata elaborata"
+            self._log(f"Elaborazione terminata: «{page}» (stato: {status})", summary=f"{outcome} · {page}")
 
     # ------------------------------------------------------------------ API pubblica
 

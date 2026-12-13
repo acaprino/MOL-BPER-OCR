@@ -132,11 +132,19 @@ def _field(value: str) -> dict[str, Any]:
     return {"value": value, "confidence": 1.0}
 
 
+@pytest.mark.parametrize("bad_field", [
+    {"value": "123", "confidence": "unreadable"},
+    {"value": "123", "confidence": 1.01},
+    {"value": "123", "confidence": -0.01},
+    {"value": "123", "confidence": True},
+    {"value": ["123"], "confidence": 1.0},
+    {"value": {"ndg": "123"}, "confidence": 1.0},
+])
 def test_unusable_reader_fields_leave_the_slot_recoverable_without_blocking_the_next_page(
-    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication,
+    tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, bad_field: dict,
 ) -> None:
     pipeline = ScriptedPipeline({
-        "bad": {"ndg": {"value": "123", "confidence": "unreadable"}},
+        "bad": {"ndg": bad_field},
         "next": {"ndg": _field("456")},
     })
     directory = tmp_path / "session"
@@ -444,16 +452,24 @@ def test_export_workbook_writes_corrections_and_shared_labels(tmp_path) -> None:
 
 
 def test_complete_export_recovers_after_a_verified_retry_of_the_same_view(tmp_path: Path) -> None:
+    # The views the installed workflow requires, each with the fields it requires (ADR 0056).
+    required = {
+        "Elenco Soggetti": {"ndg_1": "123", "denominazione_1": "Cliente", "ruolo_1": "Intestatario"},
+        "Gestione Fidi e Garanzie": {"n_fido": "1", "descrizione": "Mutuo", "importo_euro": "100000"},
+        "Note da Richiesta": {"note_della_richiesta": "Nota recuperata"},
+        "Risultato ricerca": {"denominazione": "Cliente", "tipo": "BPI Mutui", "stato": "Aperta"},
+        "Risultato ricerca - Colonne estese": {"creazione": "01/12/2026"},
+    }
+
     class Reader:
         def extract_from_image(self, img: Image.Image, screen_id: str) -> dict[str, Any]:
             value = img.getpixel((0, 0))
             if value == 0:
                 raise TimeoutError("synthetic timeout")
-            fields = {"ndg": _field("123")}
-            if screen_id == "notes":
-                fields["note_della_richiesta"] = _field("Nota recuperata")
+            fields = {"ndg": _field("123"), **{key: _field(text) for key, text in required[screen_id].items()}}
+            source = "elenco" if screen_id.startswith("Risultato ricerca") else "dettaglio"
             return {"_status": "OK", "_practice_number": str(value),
-                    "_practice_number_source": "dettaglio", "fields": fields}
+                    "_practice_number_source": source, "fields": fields}
 
     app = _app()
     client = lec.LocalExtractionClient(pipeline=Reader())
@@ -465,24 +481,28 @@ def test_complete_export_recovers_after_a_verified_retry_of_the_same_view(tmp_pa
             _wait_for(lambda: len(client.get_results(job)) > sequence, app)
             assert len(client.get_results(job)) > sequence
 
-        read("header", 31, "selection")
-        read("notes", 0, "detail")
-        read("notes", 42, "selection")
-        read("header", 31, "selection")
-        output = str(tmp_path / "complete.xlsx")
-        with pytest.raises(lec.ExportPendingError):
-            client.export_workbook(job, output, allow_pending=False)
+        read("Elenco Soggetti", 31, "selection")
+        read("Note da Richiesta", 0, "detail")
+        read("Elenco Soggetti", 42, "selection")
+        read("Elenco Soggetti", 31, "selection")
+        read("Gestione Fidi e Garanzie", 31, "detail")
+        read("Risultato ricerca", 31, "list")
+        read("Risultato ricerca - Colonne estese", 31, "list")
+        with pytest.raises(lec.PracticeExportBlocked) as blocked:
+            client.export_practice("31", tmp_path)
+        assert blocked.value.status.unresolved == 1
 
-        read("notes", 31, "detail")
+        read("Note da Richiesta", 31, "detail")
 
-        assert client.export_workbook(job, output, allow_pending=False) == 2
-        assert not client.unexported_jobs()
-        assert _cell(output, "note_della_richiesta").value == "Nota recuperata"
+        receipt = client.export_practice("31", tmp_path)
+        assert receipt.path.name == "pratica-31_v1.xlsx"
+        assert "31" not in client.unexported_practices()
+        assert _cell(str(receipt.path), "note_della_richiesta").value == "Nota recuperata"
     finally:
         client.shutdown()
 
 
-def test_a_partial_export_states_its_pending_readings_inside_the_workbook(tmp_path: Path) -> None:
+def test_the_session_export_refuses_pending_readings(tmp_path: Path) -> None:
     app = _app()
     pipeline = ControlledPipeline({"first": {"ndg": _field("123")}, "second": {"ndg": _field("456")}})
     client = lec.LocalExtractionClient(pipeline=pipeline)
@@ -492,16 +512,11 @@ def test_a_partial_export_states_its_pending_readings_inside_the_workbook(tmp_pa
         client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="second")
         pipeline.release["first"].set()
         _wait_for(lambda: client.get_results(job), app)
-        output = tmp_path / "parziale.xlsx"
+        output = tmp_path / "sessione.xlsx"
 
-        assert client.export_workbook_with_status(job, str(output), allow_pending=True).partial
-
-        book = load_workbook(output)
-        assert book.sheetnames == ["Dati Estratti", "Stato export"]
-        status = [[cell for cell in row if cell is not None] for row in book["Stato export"].values]
-        assert ["Excel PARZIALE"] in status
-        assert ["Letture in sospeso", 1] in status
-        assert "PARZIALE" in book.properties.keywords
+        with pytest.raises(lec.ExportPendingError):
+            client.export_workbook_with_status(job, str(output))
+        assert not output.exists()
     finally:
         pipeline.release_all()
         client.shutdown()
@@ -512,7 +527,7 @@ def test_a_complete_export_holds_only_the_data_sheet(tmp_path: Path) -> None:
     client, job = _client_with_practice(app)
     output = tmp_path / "completa.xlsx"
     try:
-        client.export_workbook(job, str(output), allow_pending=False)
+        client.export_workbook(job, str(output))
 
         assert load_workbook(output).sheetnames == ["Dati Estratti"]
     finally:
@@ -712,7 +727,7 @@ def test_session_labels_number_sessions_in_order_of_their_first_frame() -> None:
     first, second = client.start_job(), client.start_job()
     _ingest(client, first, "p1", app)
     _ingest(client, second, "p1", app)
-    assert re.fullmatch(r"Sessione 1 · \d\d:\d\d", client.session_label(first))
+    assert re.fullmatch(r"Sessione 1 · \d\d/\d\d/\d{4} \d\d:\d\d", client.session_label(first))
     assert client.session_label(second).startswith("Sessione 2 · ")
     client.shutdown()
 
@@ -790,7 +805,7 @@ def test_a_start_without_frames_does_not_consume_a_session_number() -> None:
     client.start_job()  # Avvia then Ferma with no frame in between
     real = client.start_job()
     _ingest(client, real, "p1", app)
-    assert re.fullmatch(r"Sessione 1 · \d\d:\d\d", client.session_label(real))
+    assert re.fullmatch(r"Sessione 1 · \d\d/\d\d/\d{4} \d\d:\d\d", client.session_label(real))
     client.shutdown()
 
 
@@ -840,6 +855,22 @@ def _read_fidi_frame(pipeline: Any, *, view_from_text: bool = True) -> tuple[str
 
 def test_a_fidi_frame_takes_the_view_its_text_shows() -> None:
     assert _read_fidi_frame(TextViewPipeline({"_fidi_view": "screen 8"})) == (PAGE_NAMES[8], 8)
+
+
+@pytest.mark.parametrize("number", ["3I", ["31"], "３１"])
+def test_invalid_practice_identity_fails_before_it_can_enter_the_ledger(number: object) -> None:
+    reader = TextViewPipeline({"_practice_number": number, "_practice_number_source": "dettaglio"})
+    client = lec.LocalExtractionClient(pipeline=reader)
+    try:
+        client.ingest_frame("job", Image.new("L", (2, 2)), page_no=4, page_type=PAGE_NAMES[4],
+                            practice_view="selection")
+        _wait_for(lambda: client.get_results("job"), _app())
+        [result] = client.get_results("job")
+        assert result["_status"] == "ERROR"
+        assert not result.get("_practice_number")
+        assert not client.get_practices("job")
+    finally:
+        client.shutdown()
 
 
 def test_a_manual_fidi_capture_keeps_the_chosen_view() -> None:
@@ -1149,7 +1180,13 @@ def test_live_ram_capture_isolates_pixels_when_caller_mutates_image(
 def test_ram_disk_fallback_and_replay_deliver_identical_pixels_and_metadata(
     tmp_path: Path, isolated_edge_backup: Path, qapp: QCoreApplication, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from datetime import datetime, timezone
+
+    from practice_versions import UtcClock
     from recovery_store import RecoveryStore
+
+    # Every path gets the same clock, so the capture origin must match too.
+    moment = datetime(2026, 12, 11, 9, 14, tzinfo=timezone.utc)
 
     monkeypatch.setattr(lec, "PARALLEL_WORKERS", 1)
     monkeypatch.setenv("EDGE_AGENT_MAX_JOBS", "1")
@@ -1205,6 +1242,7 @@ def test_ram_disk_fallback_and_replay_deliver_identical_pixels_and_metadata(
         reader = RecordingPipeline()
         client = lec.LocalExtractionClient(
             pipeline=reader, recovery_dir=tmp_path / name, max_ram_frames=max_ram_frames,
+            clock=UtcClock(lambda: moment),
         )
         try:
             client.ingest_frame(
@@ -1228,7 +1266,8 @@ def test_ram_disk_fallback_and_replay_deliver_identical_pixels_and_metadata(
     replay_dir = tmp_path / "replay"
     monkeypatch.setenv("EDGE_AGENT_BACKUP_DIR", str(tmp_path / "backup_replay"))
     blocker = RecordingPipeline(hold_second=True)
-    first_owner = lec.LocalExtractionClient(pipeline=blocker, recovery_dir=replay_dir, max_ram_frames=1)
+    first_owner = lec.LocalExtractionClient(pipeline=blocker, recovery_dir=replay_dir, max_ram_frames=1,
+                                            clock=UtcClock(lambda: moment))
     try:
         first_owner.ingest_frame(
             "job", opening_img.copy(), page_no=4, page_type="Elenco Soggetti",
@@ -1246,7 +1285,8 @@ def test_ram_disk_fallback_and_replay_deliver_identical_pixels_and_metadata(
 
     frame_reads.clear()
     replayer = RecordingPipeline()
-    resumed = lec.LocalExtractionClient(pipeline=replayer, recovery_dir=replay_dir, max_ram_frames=1)
+    resumed = lec.LocalExtractionClient(pipeline=replayer, recovery_dir=replay_dir, max_ram_frames=1,
+                                        clock=UtcClock(lambda: moment))
     try:
         _wait_for(lambda: len(resumed.get_results("job")) == 2, qapp)
         replay_pixels = replayer.pixels[0]

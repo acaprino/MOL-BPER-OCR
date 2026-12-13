@@ -1,4 +1,4 @@
-"""Window chrome: the side navigation and the status header."""
+"""Window chrome: page navigation and capture status."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from typing import List
 from PyQt6 import QtCore, QtGui, QtWidgets
 
 import theme
+from operator_identity import display_operator
 
 from . import icons
 
@@ -15,20 +16,16 @@ from . import icons
 # ============================================================
 
 
-class NavRail(QtWidgets.QFrame):
-    """Vertical list of pages; one is always selected."""
+class NavBar(QtWidgets.QFrame):
+    """Horizontal list of pages; one is always selected."""
 
     page_selected = QtCore.pyqtSignal(int)
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setObjectName("navRail")
-        self.setFixedWidth(176)
-
-        self._layout = QtWidgets.QVBoxLayout(self)
-        self._layout.setContentsMargins(8, 12, 8, 12)
-        self._layout.setSpacing(4)
-        self._layout.addStretch(1)
+        self._layout = QtWidgets.QHBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.setSpacing(6)
 
         self._group = QtWidgets.QButtonGroup(self)
         self._group.setExclusive(True)
@@ -39,10 +36,10 @@ class NavRail(QtWidgets.QFrame):
         index = len(self._buttons)
         button = QtWidgets.QToolButton(self)
         button.setText(label)
-        icons.bind_icon(button, icon_name, "text", 20)
-        button.setIconSize(QtCore.QSize(20, 20))
+        icons.bind_icon(button, icon_name, "text", 18)
+        button.setIconSize(QtCore.QSize(18, 18))
         button.setToolButtonStyle(QtCore.Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        button.setSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed)
+        button.setSizePolicy(QtWidgets.QSizePolicy.Policy.Preferred, QtWidgets.QSizePolicy.Policy.Expanding)
         button.setCheckable(True)
         button.setProperty("nav", True)
         self._group.addButton(button, index)
@@ -68,19 +65,41 @@ class StatusHeader(QtWidgets.QFrame):
 
     toggle_requested = QtCore.pyqtSignal()
     tray_requested = QtCore.pyqtSignal()
+    operator_change_requested = QtCore.pyqtSignal()
 
     def __init__(self, parent: QtWidgets.QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("statusHeader")
 
-        layout = QtWidgets.QHBoxLayout(self)
-        layout.setContentsMargins(20, 10, 20, 10)
+        rows = QtWidgets.QVBoxLayout(self)
+        rows.setContentsMargins(28, 12, 28, 0)
+        rows.setSpacing(4)
+        layout = QtWidgets.QHBoxLayout()
         layout.setSpacing(16)
+        rows.addLayout(layout)
+
+        mark = QtWidgets.QFrame(self)
+        mark.setObjectName("brandMark")
+        inset = QtWidgets.QHBoxLayout(mark)
+        inset.setContentsMargins(6, 6, 6, 6)
+        inset.addWidget(icons.Illustration("edge-mark", 24, 24, "on_primary"))
+        layout.addWidget(mark, 0, QtCore.Qt.AlignmentFlag.AlignVCenter)
+        brand = QtWidgets.QLabel("Edge Agent", self)
+        brand.setObjectName("brand")
+        layout.addWidget(brand)
+        layout.addStretch(1)
 
         self.state_label = QtWidgets.QLabel(self)
         self.state_label.setObjectName("headerState")
         self.counters_label = QtWidgets.QLabel(self)
         self.counters_label.setProperty("muted", True)
+        # Who signs captures, corrections and exports: always visible (ADR 0057).
+        self.operator_label = QtWidgets.QLabel(self)
+        self.operator_label.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+        self.operator_label.setWordWrap(True)
+        self.operator_button = QtWidgets.QPushButton("Cambia operatore", self)
+        self.operator_button.setToolTip("Indica chi lavora ora su questa postazione")
+        self.operator_button.clicked.connect(self.operator_change_requested)
         self.tray_button = QtWidgets.QPushButton("Riduci in tray", self)
         self.tray_button.setAccessibleName("Riduci nell'area di notifica")
         self.tray_button.setToolTip("Riduci nell'area di notifica mantenendo attiva la cattura")
@@ -94,17 +113,31 @@ class StatusHeader(QtWidgets.QFrame):
         QtGui.QShortcut(QtGui.QKeySequence("F9"), self, activated=self.toggle_button.click)
         self.toggle_button.clicked.connect(self.toggle_requested)
 
-        layout.addWidget(self.state_label)
-        layout.addWidget(self.counters_label)
-        layout.addStretch(1)
-        layout.addWidget(self.tray_button)
+        status = QtWidgets.QVBoxLayout()
+        status.setSpacing(2)
+        status.setAlignment(QtCore.Qt.AlignmentFlag.AlignVCenter)
+        status.addWidget(self.state_label, 0, QtCore.Qt.AlignmentFlag.AlignRight)
+        status.addWidget(self.counters_label, 0, QtCore.Qt.AlignmentFlag.AlignRight)
+        layout.addLayout(status)
+        self.toggle_button.setMinimumWidth(118)
         layout.addWidget(self.toggle_button)
+        layout.addWidget(self.tray_button)
+
+        navigation = QtWidgets.QHBoxLayout()
+        self.nav = NavBar(self)
+        self.nav.setMinimumHeight(50)
+        navigation.addWidget(self.nav)
+        navigation.addStretch()
+        navigation.addWidget(self.operator_label)
+        navigation.addWidget(self.operator_button)
+        rows.addLayout(navigation)
 
         self._running = False
         self._resume = False
         theme.notifier().changed.connect(self._retint)
         self.set_running(False)
         self.set_counters(0, 0, 0)
+        self.set_operator(None)
 
     def _retint(self) -> None:
         self.toggle_button.setIcon(
@@ -112,7 +145,7 @@ class StatusHeader(QtWidgets.QFrame):
         )
 
     def set_stopping(self) -> None:
-        self.state_label.setText("Arresto della cattura in corso")
+        self.state_label.setText("Arresto in corso")
         self.toggle_button.setEnabled(False)
         self.toggle_button.setText("Arresto…")
         self.toggle_button.setToolTip("Attendi il termine della cattura")
@@ -121,19 +154,28 @@ class StatusHeader(QtWidgets.QFrame):
         self._running = running
         self.toggle_button.setEnabled(True)
         # State is spelled out in words, never carried by the glyph alone.
-        self.state_label.setText("● Cattura in corso" if running else "○ Cattura ferma")
+        self.state_label.setText("●  Cattura in corso" if running else "○  Cattura ferma")
+        self.state_label.setProperty("active", running)
+        self.state_label.style().polish(self.state_label)
         self.toggle_button.setText("Ferma" if running else ("Riprendi" if self._resume else "Avvia"))
         self._retint()
-        self.toggle_button.setToolTip("Ferma la cattura (F9)" if running else "Avvia la cattura (F9)")
+        self.toggle_button.setToolTip(f"{self.toggle_button.text()} la cattura (F9)")
 
     def set_resume_selected(self, selected: bool) -> None:
         self._resume = selected
         if not self._running:
             self.toggle_button.setText("Riprendi" if selected else "Avvia")
+            self.toggle_button.setToolTip(f"{self.toggle_button.text()} la cattura (F9)")
 
     def set_counters(self, queued: int, done: int, practices: int, session: str = "") -> None:
-        counts = f"{done} elaborati su {queued} · {practices} pratiche"
+        total = "1 pratica" if practices == 1 else f"{practices} pratiche"
+        counts = f"{done} elaborati su {queued} · {total}"
+        self.counters_label.setVisible(bool(queued or session))
         self.counters_label.setText(f"{session} · {counts}" if session else counts)
+
+    def set_operator(self, name: str | None, *, missing: bool = False) -> None:
+        """The name that signs; "non indicato" while a declared operator is missing (ADR 0060)."""
+        self.operator_label.setText("Operatore: non indicato" if missing else f"Operatore: {display_operator(name)}")
 
     def set_tray_available(self, available: bool) -> None:
         self.tray_button.setVisible(available)

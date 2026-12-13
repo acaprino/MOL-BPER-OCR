@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext, ttk
 import os
 from pathlib import Path
+from queue import Empty, SimpleQueue
 import sys
 import threading
 from dotenv import load_dotenv
@@ -23,6 +24,7 @@ from gui_run import RunRequest, RunResult, run_request
 
 # Each run saves into its own directory here (outputs/ is gitignored).
 OUTPUT_ROOT = Path(__file__).resolve().parent / "outputs" / "gui"
+RunUpdates = SimpleQueue[str | RunResult | Exception]
 
 class App(tk.Tk):
     def __init__(self) -> None:
@@ -249,27 +251,43 @@ class App(tk.Tk):
         self.log_area.delete(1.0, tk.END)
         self.show_log_guide()
 
-        thread = threading.Thread(target=self.run_process, args=(request,))
+        updates = RunUpdates()
+        thread = threading.Thread(target=self.run_process, args=(request, updates))
         thread.start()
+        self.after(20, self._drain_updates, updates)
 
     def _set_running(self, running: bool) -> None:
         state = tk.DISABLED if running else tk.NORMAL
         for button in (self.btn_run, self.btn_images, self.btn_csv):
             button.config(state=state)
 
-    def run_process(self, request: RunRequest) -> None:
-        """Worker thread: runs the snapshot and hands every widget update to the Tk thread."""
-        def log(message: str) -> None:
-            self.after(0, self.log, message)
-
+    @staticmethod
+    def run_process(request: RunRequest, updates: RunUpdates) -> None:
+        """Never call Tk from the worker, even to schedule a timer."""
         try:
-            result = run_request(request, OUTPUT_ROOT, log)
+            result = run_request(request, OUTPUT_ROOT, updates.put)
         except Exception as e:
-            log(f"ERRORE GENERALE: {str(e)}")
-            self.after(0, self._fail_run, str(e))
+            updates.put(e)
         else:
-            log("PROCESSO COMPLETATO!")
-            self.after(0, self._finish_run, result)
+            updates.put(result)
+
+    def _drain_updates(self, updates: RunUpdates) -> None:
+        """Deliver progress in order and stop polling after the one terminal event."""
+        for _ in range(100):
+            try:
+                event = updates.get_nowait()
+            except Empty:
+                break
+            if isinstance(event, Exception):
+                self.log(f"ERRORE GENERALE: {event}")
+                self._fail_run(str(event))
+                return
+            if isinstance(event, RunResult):
+                self.log("PROCESSO COMPLETATO!")
+                self._finish_run(event)
+                return
+            self.log(event)
+        self.after(20, self._drain_updates, updates)
 
     def _finish_run(self, result: RunResult) -> None:
         self._set_running(False)

@@ -19,8 +19,10 @@ class PracticeCoverage:
 
 
 def counts_as_view_capture(row: dict) -> bool:
-    """Whether an accepted reading captures its view: a page, every required field, a resolved view."""
-    return bool(row.get("_page_type")) and not row.get("_missing_required_fields") and not row.get("_unresolved_view")
+    """Whether an accepted reading captures its view: a page, a resolved view and every required field,
+    unless the operator accepted the reading without them."""
+    return (bool(row.get("_page_type")) and not row.get("_unresolved_view")
+            and (not row.get("_missing_required_fields") or bool(row.get("_operator_accepted"))))
 
 
 # ============================================================

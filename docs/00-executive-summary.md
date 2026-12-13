@@ -1,6 +1,6 @@
 # Cosa fa il progetto
 
-Il data entrista legge le schermate della pratica di credito BPER. L’edge-agent riconosce la vista aperta, acquisisce i dati e li raggruppa in una riga per NDG. L’operatore può controllare e correggere i valori nella scheda **Dati estratti** prima di esportarli in Excel.
+Il data entrista legge le schermate della pratica di credito BPER. L’edge-agent riconosce la vista aperta, acquisisce i dati e li raggruppa in una riga per pratica PEF, anche quando la pratica è letta in più sessioni o in più giorni. L’operatore si identifica a ogni avvio, controlla e corregge i valori nella scheda **Dati estratti** ed esporta la pratica completa in un Excel versionato (`pratica-N_vK.xlsx`). Una pratica incompleta non produce file: resta in lavorazione e si riprende in seguito.
 
 **Esempio.** Una pratica ha due garanzie. L’operatore può leggere la prima descrizione, passare alle note e tornare sulla seconda garanzia. La navigazione deve conservare quanto raccolto per quella pratica e rendere visibile la vista ancora da acquisire. La [guida al data entry](guida-pef.md) descrive le azioni e i campi di ogni schermata.
 

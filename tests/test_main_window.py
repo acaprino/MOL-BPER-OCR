@@ -227,6 +227,23 @@ def test_header_button_toggles_capture(window: MainWindow) -> None:
     assert calls == ["start", "stop"]
 
 
+def test_export_shortcut_still_works_after_cancelling_the_save_dialog(
+    reopened_window: tuple[MainWindow, list[str]], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    win, jobs = reopened_window
+    combo = win.capture_tab.session_combo
+    combo.setCurrentIndex(combo.findData(jobs[-1]))
+    opened = []
+    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *_: opened.append(True) or ("", ""))
+    win.show()
+    win.activateWindow()
+    assert QTest.qWaitForWindowActive(win, 2000)
+    win.capture_tab.export_button.click()
+    win.nav.set_current(1)
+    QTest.keyClick(win, QtCore.Qt.Key.Key_E, QtCore.Qt.KeyboardModifier.ControlModifier)
+    assert len(opened) == 2
+
+
 def test_capture_signals_drive_the_header(window: MainWindow) -> None:
     window.capture_tab.running_changed.emit(True)
     assert window.header.toggle_button.text() == "Ferma"
@@ -338,7 +355,7 @@ def test_leave_message_without_unexported_data_still_warns_about_frames_in_fligh
     assert "dati non ancora esportati" not in message
 
 
-def test_export_with_pending_readings_defaults_to_waiting(
+def test_export_with_pending_readings_only_offers_waiting(
     blocking_window: tuple[MainWindow, BlockingPipeline], qapp: QtWidgets.QApplication,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -352,7 +369,7 @@ def test_export_with_pending_readings_defaults_to_waiting(
 
     def wait_in_dialog(box: QtWidgets.QMessageBox) -> int:
         default = box.defaultButton()
-        prompts.append((box.text(), default.text() if default else ""))
+        prompts.append((box.text(), [button.text() for button in box.buttons()]))
         QtCore.QTimer.singleShot(0, default.click if default else box.reject)
         return original_exec(box)
 
@@ -363,11 +380,11 @@ def test_export_with_pending_readings_defaults_to_waiting(
 
     assert len(prompts) == 1
     assert win.extraction_client.session_label(job) in prompts[0][0]
-    assert prompts[0][1] == "Attendi"
+    assert prompts[0][1] == ["Attendi"]
     assert destinations == []
 
 
-def test_timed_out_reading_requires_explicit_partial_export(
+def test_timed_out_reading_blocks_the_session_export(
     qapp: QtWidgets.QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class TimeoutPipeline(ScriptedPipeline):
@@ -387,117 +404,25 @@ def test_timed_out_reading_requires_explicit_partial_export(
             QTest.qWait(10)
         assert any(row.state == "timed_out" for row in client.queue_snapshot().rows)
 
-        output = tmp_path / "partial.xlsx"
-        prompts, notices = [], []
+        prompts, destinations = [], []
         original_exec = QtWidgets.QMessageBox.exec
 
-        def choose_partial(box: QtWidgets.QMessageBox) -> int:
-            prompts.append(box.text())
-            partial = next(button for button in box.buttons() if button.text() == "Esporta parziale")
-            QtCore.QTimer.singleShot(0, partial.click)
+        def read_and_close(box: QtWidgets.QMessageBox) -> int:
+            prompts.append((box.text(), [button.text() for button in box.buttons()]))
+            QtCore.QTimer.singleShot(0, box.buttons()[0].click)
             return original_exec(box)
 
-        monkeypatch.setattr(QtWidgets.QMessageBox, "exec", choose_partial)
-        monkeypatch.setattr(QtWidgets.QMessageBox, "information", lambda _, title, body: notices.append(title))
-        monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *_: (str(output), ""))
+        monkeypatch.setattr(QtWidgets.QMessageBox, "exec", read_and_close)
+        monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName",
+                            lambda *_: destinations.append(True) or (str(tmp_path / "x.xlsx"), ""))
         win.data_tab.export_button.click()
-        deadline = time.monotonic() + 5
-        while not notices and time.monotonic() < deadline:
-            QTest.qWait(10)
 
-        assert prompts and "1 lettura da verificare" in prompts[0]
-        assert notices == ["Excel parziale salvato"]
-        assert load_workbook(output).active.max_row == 3
+        assert prompts and "1 lettura da verificare" in prompts[0][0]
+        assert prompts[0][1] == ["Torna ai dati"]
+        assert destinations == []
         assert job in client.unexported_jobs()
     finally:
         client.shutdown()
-
-
-def test_partial_export_indicates_when_later_readings_require_a_new_file(
-    blocking_window: tuple[MainWindow, BlockingPipeline], qapp: QtWidgets.QApplication,
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    win, pipeline = blocking_window
-    pipeline.slow_ndg = "456"
-    job = _publish_a_practice(win, qapp)
-    win.data_tab.set_job_id(job)
-    win.extraction_client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="slow")
-    assert pipeline.started.wait(2)
-    output = tmp_path / "partial.xlsx"
-    notice = []
-    original_exec = QtWidgets.QMessageBox.exec
-
-    def choose_partial(box: QtWidgets.QMessageBox) -> int:
-        partial = next(button for button in box.buttons() if button.text() == "Esporta parziale")
-        QtCore.QTimer.singleShot(0, partial.click)
-        return original_exec(box)
-
-    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", choose_partial)
-    monkeypatch.setattr(QtWidgets.QMessageBox, "information", lambda _, title, text: notice.append((title, text)))
-    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *_: (str(output), ""))
-    win.data_tab.export_button.click()
-    deadline = time.monotonic() + 4
-    while not notice and time.monotonic() < deadline:
-        QTest.qWait(10)
-    assert notice and "parziale" in notice[0][0].lower()
-    assert load_workbook(output).active.max_row == 3
-
-    pipeline.release.set()
-    deadline = time.monotonic() + 5
-    while "Excel da aggiornare" not in win.data_tab.export_summary.text() and time.monotonic() < deadline:
-        QTest.qWait(10)
-    assert "Excel da aggiornare" in win.data_tab.export_summary.text()
-
-
-def test_partial_export_reports_the_snapshot_even_if_the_last_read_finishes_during_save(
-    blocking_window: tuple[MainWindow, BlockingPipeline], qapp: QtWidgets.QApplication,
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    win, pipeline = blocking_window
-    pipeline.slow_ndg = "456"
-    client = win.extraction_client
-    job = _publish_a_practice(win, qapp)
-    win.data_tab.set_job_id(job)
-    client.ingest_frame(job, Image.new("RGB", (10, 10)), page_type="slow")
-    assert pipeline.started.wait(2)
-
-    output = tmp_path / "snapshot.xlsx"
-    notices = []
-    entered, continue_save = threading.Event(), threading.Event()
-    original_exec = QtWidgets.QMessageBox.exec
-    fsync = os.fsync
-
-    def choose_partial(box: QtWidgets.QMessageBox) -> int:
-        partial = next(button for button in box.buttons() if button.text() == "Esporta parziale")
-        QtCore.QTimer.singleShot(0, partial.click)
-        return original_exec(box)
-
-    def hold_save(fd: int) -> None:
-        entered.set()
-        continue_save.wait(4)
-        fsync(fd)
-
-    monkeypatch.setattr(QtWidgets.QMessageBox, "exec", choose_partial)
-    monkeypatch.setattr(QtWidgets.QMessageBox, "information", lambda _, title, body: notices.append((title, body)))
-    monkeypatch.setattr(QtWidgets.QFileDialog, "getSaveFileName", lambda *_: (str(output), ""))
-    monkeypatch.setattr(os, "fsync", hold_save)
-    win.data_tab.export_button.click()
-    try:
-        assert entered.wait(2)
-        pipeline.release.set()
-        deadline = time.monotonic() + 3
-        while client.frames_in_progress() and time.monotonic() < deadline:
-            QTest.qWait(10)
-        assert client.frames_in_progress() == 0
-    finally:
-        continue_save.set()
-    deadline = time.monotonic() + 5
-    while not notices and time.monotonic() < deadline:
-        QTest.qWait(10)
-
-    assert notices and notices[0][0] == "Excel parziale salvato"
-    assert "Esporta di nuovo" in notices[0][1]
-    assert load_workbook(output).active.max_row == 3
 
 
 def test_complete_export_defers_saving_if_a_reading_starts_while_choosing_the_path(
@@ -766,7 +691,9 @@ def reopened_window(
 def test_reopening_lists_every_session_before_another_capture(reopened_window: tuple[MainWindow, list[str]]) -> None:
     win, jobs = reopened_window
     assert not win.capture_tab.is_running()
-    assert win.capture_tab.get_current_job_id() == jobs[-1]
+    combo = win.capture_tab.session_combo
+    assert (combo.currentText(), win.capture_tab.get_current_job_id()) == ("Nuova sessione", None)
+    combo.setCurrentIndex(combo.findData(jobs[-1]))
     assert "1 elaborati su 1" in win.header.counters_label.text()
     win.nav.set_current(1)
     combo = win.data_tab.job_combo
@@ -899,6 +826,8 @@ def test_pending_only_session_is_selectable_while_its_replay_is_running(
         assert pipeline.started.wait(3)
         win = MainWindow(AgentConfig(config_path=tmp_path / "config.ini"), extraction_client=client)
         assert win.data_tab.job_combo.currentData() == job
+        sessions = win.capture_tab.session_combo
+        sessions.setCurrentIndex(sessions.findData(job))
         assert win.header.toggle_button.text() == "Riprendi"
         assert "0 elaborati su 1" in win.header.counters_label.text()
         pipeline.release.set()

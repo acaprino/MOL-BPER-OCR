@@ -12,10 +12,11 @@ Funzionalità: Risoluzione delle letture da verificare prima di esportare
     Quando l'operatore esclude la prima lettura indicando un motivo
     Allora resta da verificare la seconda lettura
 
-  Scenario: Dopo il riavvio l'Excel ordinario contiene la nota verificata
+  Scenario: Dopo il riavvio l'Excel della pratica contiene la nota verificata
     Dato che l'operatore ha acquisito una nota priva di una pratica verificabile
+    E ha acquisito le altre viste obbligatorie della pratica
     E ha riacquisito la nota della pratica con la testata leggibile
     Quando l'operatore esclude la prima lettura indicando un motivo
     E riapre la sessione
     Allora la lettura esclusa e il motivo sono recuperabili
-    E l'Excel ordinario contiene soltanto la nota verificata
+    E l'Excel della pratica contiene soltanto la nota verificata

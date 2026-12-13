@@ -384,6 +384,71 @@ class PracticeCounter:
 # session, or (capture time or session start, session ordinal, sequence) across sessions.
 ReadingRank = int | Tuple[str, int, int]
 
+_CREDIT_IDS = ("n_fido", "rapporto")
+_CREDIT_KEYS = frozenset((*_CREDIT_IDS, "descrizione", "scadenza", "importo_euro", "tipo_op"))
+
+
+def _same_credit(left: dict, right: dict) -> bool:
+    """Require a shared identifier and no disagreement, retaining leading zeros."""
+    matched = False
+    for key in _CREDIT_IDS:
+        if key in left and key in right:
+            if norm_text(left[key]["value"]) != norm_text(right[key]["value"]):
+                return False
+            matched = True
+    return matched
+
+
+def _credit_rank(row: dict) -> tuple[int, int]:
+    """Keep the first complete screen 5 row even if a different one has more optional cells."""
+    if {"n_fido", "descrizione", "importo_euro"} <= row.keys():
+        return 3, 0
+    if "n_fido" in row:
+        return 2, len(row)
+    if "rapporto" in row:
+        return 1, len(row)
+    return 0, len(row)
+
+
+class _CreditRow:
+    """Keep the six cells of a single credit together as the table scrolls."""
+
+    def __init__(self) -> None:
+        self.cells: dict[str, dict] = {}
+        self.latest: dict[str, ReadingRank] = {}
+
+    def absorb(self, raw: Mapping[str, Any], rank: ReadingRank) -> None:
+        row = {key: safe_field(raw, key) for key in _CREDIT_KEYS if not is_nullish(_value_of(raw.get(key)))}
+        if not row:
+            return
+        if not _same_credit(self.cells, row):
+            if _credit_rank(row) > _credit_rank(self.cells):
+                self.cells = row
+                self.latest = dict.fromkeys(row, rank)
+            return
+        for key, cell in row.items():
+            self.cells[key] = pick_best(self.cells[key], cell) if key in self.cells else cell
+            self.latest[key] = max(rank, self.latest.get(key, rank))
+
+    @classmethod
+    def across_sessions(cls, rows: Iterable[_CreditRow]) -> _CreditRow:
+        """Start from the most recent identified credit. Only matching sessions may fill it."""
+        merged = cls()
+        available = [row for row in rows if row.cells]
+
+        def recency(row: _CreditRow) -> tuple[bool, ReadingRank]:
+            return any(key in row.cells for key in _CREDIT_IDS), max(row.latest.values())
+
+        for row in sorted(available, key=recency, reverse=True):
+            if merged.cells and not _same_credit(merged.cells, row.cells):
+                continue
+            for key, rank in row.latest.items():
+                if key not in merged.latest or rank > merged.latest[key]:
+                    merged.cells[key] = row.cells[key]
+                    merged.latest[key] = rank
+        return merged
+
+
 # A subject row is (ndg_i, denominazione_i, ruolo_i): its three cells describe one
 # person only when they belong to the same subject (ADR 0053).
 _SUBJECT_SLOTS = 4
@@ -428,6 +493,7 @@ class _Group:
         self.source_pages: List[str] = []
         self.frame_count = 0
         self._list_state_sequence: dict[str, ReadingRank] = {}
+        self._credit = _CreditRow()
         # Subject rows in first-seen order; rows without an NDG by slot, published
         # only while no subject NDG has been read.
         self._subjects: list[SubjectRow] = []
@@ -435,8 +501,10 @@ class _Group:
 
     def absorb(self, result: Dict[str, Any], sequence: ReadingRank | None = None) -> None:
         raw = result.get("fields") or {}
+        if self.practice_number is not None and sequence is not None:
+            self._credit.absorb(raw, sequence)
         for key in FIELD_KEYS:
-            if key in _SUBJECT_KEYS:
+            if key in _SUBJECT_KEYS or (self.practice_number is not None and key in _CREDIT_KEYS):
                 continue
             # safe_field() returns a fresh dict, so pick_best never aliases the
             # caller's payload and a later frame cannot mutate an earlier choice.
@@ -502,6 +570,7 @@ class _Group:
     def to_record(self, corrections: Optional[Mapping[str, Optional[str]]] = None) -> PracticeRecord:
         # Each published row keeps its own field choices across later captures.
         fields = dict(self.fields)
+        fields.update(self._credit.cells)
         rows = list(self._subjects) or [self._anonymous_subjects[slot] for slot in sorted(self._anonymous_subjects)]
         for slot, row in enumerate(rows[:_SUBJECT_SLOTS], start=1):
             for column, field in zip(_SUBJECT_COLUMNS, row):
@@ -603,17 +672,38 @@ def consolidate_practice(
     """One PEF practice merged from the readings of every session that captured it (ADR 0056).
 
     `readings` come session by session in ordinal order, each session in the order its
-    engine absorbed them, so pick_best() keeps the older session's value on ties. Each
-    carries its acquisition rank (capture time or session start, session ordinal,
-    sequence): verified list readings of stato and fase follow it, not the list order.
-    With a single session the record equals that session's PracticeEngine row.
+    engine absorbed them. Each carries its acquisition rank (capture time or session
+    start, session ordinal, sequence). Within a session pick_best() chooses each field,
+    as in PracticeEngine; across sessions the session that read the field most recently
+    wins, not the higher confidence, because the practice can change between sessions
+    (final specification, point 4). Verified list readings of stato and fase follow the
+    acquisition rank, subject rows merge per subject (ADR 0053) and credit cells
+    only merge within the same credit (ADR 0061). With a single session the record
+    equals that session's PracticeEngine row.
     """
     if not readings:
         return None
     group = _Group(None, number)
+    sessions: dict[int, _Group] = {}
+    latest: dict[tuple[int, str], ReadingRank] = {}
     for rank, row in readings:
         group.absorb(row, rank)
-        group.ndg = normalize_ndg(_value_of(group.fields["ndg"]))
+        ordinal = rank[1] if isinstance(rank, tuple) else 0
+        session = sessions.setdefault(ordinal, _Group(None, number))
+        session.absorb(row, rank)
+        raw = row.get("fields") or {}
+        for key in FIELD_KEYS:
+            if key not in _SUBJECT_KEYS and key not in _CREDIT_KEYS and not is_nullish(safe_field(raw, key)["value"]):
+                latest[ordinal, key] = max(latest.get((ordinal, key), rank), rank)
+    if len(sessions) > 1:
+        group._credit = _CreditRow.across_sessions(session._credit for session in sessions.values())
+        for key in FIELD_KEYS:
+            if key in _SUBJECT_KEYS or key in _CREDIT_KEYS or key in group._list_state_sequence:
+                continue
+            read = [(latest[ordinal, key], ordinal) for ordinal in sessions if (ordinal, key) in latest]
+            if read:
+                group.fields[key] = sessions[max(read)[1]].fields[key]
+    group.ndg = normalize_ndg(_value_of(group.fields["ndg"]))
     return group.to_record(corrections)
 
 

@@ -6,6 +6,7 @@ from typing import Any
 
 from PyQt6 import QtCore, QtWidgets
 
+from . import icons
 from .widgets import Card, VIEW_STATUS_LABELS
 
 
@@ -21,7 +22,14 @@ class NavigationCard(Card):
     reopen_requested = QtCore.pyqtSignal(str, str)
 
     def __init__(self, parent: QtWidgets.QWidget) -> None:
-        super().__init__("Guida alla pratica", parent)
+        super().__init__(parent=parent)
+        heading = QtWidgets.QHBoxLayout()
+        heading.addWidget(icons.Illustration("guide", 22, 22))
+        title = QtWidgets.QLabel("Guida alla pratica", self)
+        title.setObjectName("cardTitle")
+        heading.addWidget(title, 1)
+        self.content.addLayout(heading)
+        self.content.addStretch()
         self._ndg: str | None = None
         self._decision_key: str | None = None
         self._choices: list[tuple[str, str]] = []
@@ -29,21 +37,27 @@ class NavigationCard(Card):
         self._pending_view: str | None = None
         self._live = False
         self.current = QtWidgets.QLabel(self)
+        self.current.setObjectName("currentView")
         self.next_step = QtWidgets.QLabel(self)
-        self.next_step.setObjectName("cardTitle")
-        for label in (self.current, self.next_step):
+        self.next_step.setObjectName("nextStep")
+        # The practice across sessions: where else it was read, what its complete export lacks.
+        self.practice_note = QtWidgets.QLabel(self)
+        self.practice_note.setProperty("muted", True)
+        for label in (self.current, self.next_step, self.practice_note):
             label.setTextFormat(QtCore.Qt.TextFormat.PlainText)
             label.setWordWrap(True)
             self.content.addWidget(label)
+        self.content.addStretch()
 
         row = QtWidgets.QHBoxLayout()
         self.view_count = QtWidgets.QLabel(self)
+        self.view_count.setProperty("muted", True)
+        self.content.addWidget(self.view_count)
         self.views = QtWidgets.QComboBox(self)
         self.views.setAccessibleName("Stato delle viste della pratica")
         self.views.setMinimumContentsLength(12)
         self.views.setSizeAdjustPolicy(QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.availability_button = QtWidgets.QPushButton(self)
-        row.addWidget(self.view_count)
         row.addWidget(self.views, 1)
         row.addWidget(self.availability_button)
         self.content.addLayout(row)
@@ -82,8 +96,18 @@ class NavigationCard(Card):
         self.current.setText(" · ".join(filter(None, (identity, page, status.lower()))))
         target = progress.get("next_page")
         action = progress.get("action") or ""
+        if not progress:
+            action = "Porta in primo piano la finestra PEF con la pratica aperta."
         self.next_step.setText(f"Prossima vista · {target}\n{action}".rstrip() if target else action)
         self.next_step.setVisible(bool(self.next_step.text()))
+        number = progress.get("screen_practice_number")
+        notes = []
+        if number and progress.get("other_sessions"):
+            notes.append(f"Pratica {number} presente anche in {', '.join(progress['other_sessions'])}")
+        if number and progress.get("practice_missing"):
+            notes.append(f"Per l'export completo mancano: {', '.join(progress['practice_missing'])}")
+        self.practice_note.setText("\n".join(notes))
+        self.practice_note.setVisible(bool(notes))
         coverage_ndg = progress.get("coverage_ndg") or ndg
         if progress and not coverage_ndg and self._ndg and not (
             progress.get("new_selection") or "decision_key" in progress
@@ -121,6 +145,8 @@ class NavigationCard(Card):
             self._skipped = skipped
             self._pending_view = pending
         self.views.setEnabled(bool(self.views.count()))
+        self.view_count.setVisible(bool(choices))
+        self.views.setVisible(bool(choices))
         self._update_choice()
 
     def set_live(self, live: bool) -> None:
@@ -141,6 +167,7 @@ class NavigationCard(Card):
         self.availability_button.setVisible(editable)
         self.availability_button.setEnabled(editable)
         self.availability_button.setText(action)
+        self.availability_button.setToolTip(f"{action} · {choice[1]}" if editable else "")
         self.views.setToolTip(self.views.currentText())
 
     def _change_availability(self) -> None:

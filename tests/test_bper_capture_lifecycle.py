@@ -1754,3 +1754,32 @@ def test_a_gap_without_the_bper_window_opens_a_selection_when_another_header_fol
     show_archive_view(guided, 5, CREDIT_Y)
 
     assert sent_views(guided) == ["selection", "selection"]
+
+
+class CrossSessionCaptureClient(PracticeCaptureClient):
+    """A client that also knows the practice from other sessions (ADR 0056)."""
+
+    def practice_sessions(self, number: str) -> tuple[SimpleNamespace, ...]:
+        return (SimpleNamespace(ref=SimpleNamespace(job="older", label="Sessione 1 · 09/12/2026 09:14")),
+                SimpleNamespace(ref=SimpleNamespace(job="job", label="Sessione 2 · 11/12/2026 09:14")))
+
+    def practice_missing_views(self, number: str) -> tuple[str, ...]:
+        return ("Gestione Fidi e Garanzie",)
+
+
+@pytest.mark.parametrize("capture", [CrossSessionCaptureClient], indirect=True)
+def test_worker_state_carries_other_sessions(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+
+    state = verify_practice(guided, 0)
+
+    assert state["other_sessions"] == ["Sessione 1 · 09/12/2026 09:14"]
+
+
+@pytest.mark.parametrize("capture", [CrossSessionCaptureClient], indirect=True)
+def test_worker_state_carries_missing_views_of_the_practice(guided: SimpleNamespace) -> None:
+    visit(guided, 4)
+
+    state = verify_practice(guided, 0)
+
+    assert state["practice_missing"] == ["Gestione Fidi e Garanzie"]

@@ -26,6 +26,10 @@ _FORMAT = 1
 _DATABASE_ID = 0x42504552  # BPER
 _WITNESS_ID = 0x42505754  # BPWT
 _UPSERT = "INSERT OR REPLACE INTO {}.records (key, payload, checksum) VALUES (?, ?, ?)"
+# The practice ledger is append-only (ADR 0057): an entry is inserted once and never replaced
+# or deleted. Same prefix as practice_versions.LEDGER_PREFIX, which this module cannot import.
+APPEND_ONLY_PREFIX = "practice/"
+_INSERT = "INSERT INTO {}.records (key, payload, checksum) VALUES (?, ?, ?)"
 _CONNECTION_TIMEOUT = 1.0
 _MOVEFILE_REPLACE_EXISTING = 0x1
 _MOVEFILE_WRITE_THROUGH = 0x8
@@ -363,6 +367,8 @@ class RecoveryStore:
         """Store every payload and delete every None key as one generation of both copies."""
         if not changes:
             return
+        if any(payload is None and key.startswith(APPEND_ONLY_PREFIX) for key, payload in changes.items()):
+            raise RecoveryError("Le voci del registro della pratica non si cancellano.")
         with self._mutex:
             db = self._connection()
             try:
@@ -376,11 +382,25 @@ class RecoveryStore:
                             if value is None:
                                 db.execute(f"DELETE FROM {schema}.records WHERE key=?", (key,))
                             else:
-                                db.execute(_UPSERT.format(schema), (key, value, hashlib.sha256(value).digest()))
+                                # A plain INSERT fails on an existing ledger key: nothing is replaced.
+                                statement = _INSERT if key.startswith(APPEND_ONLY_PREFIX) else _UPSERT
+                                db.execute(statement.format(schema), (key, value, hashlib.sha256(value).digest()))
                     for schema in ("main", "replica", "witness"):
                         db.execute(f"UPDATE {schema}.state SET revision=?, number=number+1", (revision,))
             except Exception as exc:
                 raise RecoveryError(f"Could not commit local recovery: {exc}") from exc
+
+    @property
+    def identity(self) -> str:
+        """The archive's identity: fixed at creation, shared by its copies, written with each export (ADR 0057)."""
+        with self._mutex:
+            try:
+                row = self._connection().execute("SELECT identity FROM main.state").fetchone()
+            except sqlite3.Error as exc:
+                raise RecoveryError(f"Could not read the recovery identity: {exc}") from exc
+        if row is None:
+            raise RecoveryError("The recovery store has no identity.")
+        return str(row[0])
 
     def put(self, key: str, payload: bytes) -> None:
         self.commit({key: payload})

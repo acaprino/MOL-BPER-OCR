@@ -15,6 +15,8 @@ PAIRS = [
     ("text_muted", "surface", 4.5),
     ("text_muted", "background", 4.5),
     ("on_primary", "primary", 4.5),
+    ("primary", "selection_bg", 4.5),
+    ("text", "selection_bg", 4.5),
     ("danger", "surface", 4.5),
     ("text", "corrected_bg", 4.5),
     ("corrected_icon", "corrected_bg", 3.0),

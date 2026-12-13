@@ -56,8 +56,50 @@ def parse_launch_options(argv: Sequence[str]) -> LaunchOptions:
     )
 
 
+_RECOVERY_USAGE = ("Uso: --recovery-snapshot | --recovery-restore COPIA CARTELLA_NUOVA "
+                   "| --recovery-export CARTELLA_NUOVA --operatore \"NOME COGNOME\"")
+
+
+def _export_arguments(args: list[str]) -> tuple[str | None, str | None]:
+    """(destination, operator) of --recovery-export DEST --operatore NAME, in either order."""
+    destination = operator = None
+    rest = list(args)
+    while rest:
+        flag = rest.pop(0)
+        if not rest or flag not in ("--recovery-export", "--operatore"):
+            return None, None
+        value = rest.pop(0)
+        if flag == "--recovery-export" and destination is None:
+            destination = value
+        elif flag == "--operatore" and operator is None:
+            operator = value
+        else:
+            return None, None
+    return destination, operator
+
+
 def _recovery_command(args: list[str]) -> int:
     """Run offline administration, including in the windowed executable."""
+    if "--recovery-export" in args:
+        from operator_identity import clean_operator_name
+
+        destination, typed = _export_arguments(args)
+        try:
+            operator = clean_operator_name(typed) if typed is not None else None
+        except ValueError:
+            operator = None
+        if destination is None or operator is None:
+            print(_RECOVERY_USAGE, file=sys.stderr)
+            print('Indica l\'operatore con --operatore "Nome Cognome".', file=sys.stderr, flush=True)
+            return 2
+        try:
+            from recovery_export import export_recovery
+
+            export_recovery(app_paths.recovery_dir(), Path(destination), operator=operator)
+        except Exception as exc:
+            print(f"Operazione di recupero non riuscita. {exc}", file=sys.stderr, flush=True)
+            return 1
+        return 0
     try:
         if args == ["--recovery-snapshot"]:
             from recovery_history import create_snapshot
@@ -70,13 +112,8 @@ def _recovery_command(args: list[str]) -> int:
 
             restore_snapshot(Path(args[1]), Path(args[2]))
             print(f"Sessioni ripristinate in {args[2]}", flush=True)
-        elif args[0] == "--recovery-export" and len(args) == 2:
-            from recovery_export import export_recovery
-
-            export_recovery(app_paths.recovery_dir(), Path(args[1]))
         else:
-            print("Uso: --recovery-snapshot | --recovery-restore COPIA CARTELLA_NUOVA "
-                  "| --recovery-export CARTELLA_NUOVA", file=sys.stderr)
+            print(_RECOVERY_USAGE, file=sys.stderr)
             return 2
     except Exception as exc:
         print(f"Operazione di recupero non riuscita. {exc}", file=sys.stderr, flush=True)
@@ -144,8 +181,20 @@ def main() -> int:
             )
             return 1
 
+        # Who works at the workstation, at every launch, also --tray --autostart (ADR 0057).
+        # Asked before the recovery store opens: leaving here changes nothing on disk.
+        if os.getenv("EDGE_AGENT_SMOKE") == "1":
+            from operator_identity import SMOKE_OPERATOR
+            operator = SMOKE_OPERATOR
+        else:
+            import operator_dialog
+            operator = operator_dialog.ask_operator_name(activation_signal=guard.activation_requested)
+        if operator is None:
+            print("[OPERATORE] avvio annullato", flush=True)
+            return 0
+
         try:
-            window = MainWindow(config, show_debug=options.show_debug)
+            window = MainWindow(config, show_debug=options.show_debug, operator=operator)
         except OSError as exc:
             print(f"[RECOVERY] {exc}", file=sys.stderr)
             QtWidgets.QMessageBox.critical(
@@ -163,7 +212,7 @@ def main() -> int:
             )
             return 1
 
-        guard.activation_requested.connect(window.restore_from_tray)
+        guard.activation_requested.connect(window.handle_relaunch)
         error_report.set_presenter(window.report_unexpected_error)
         app.commitDataRequest.connect(window.handle_session_commit)
         app.aboutToQuit.connect(window.prepare_shutdown)

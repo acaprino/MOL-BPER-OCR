@@ -53,9 +53,23 @@ def test_two_sessions_fill_complementary_fields() -> None:
     assert (_value(record, "note_della_richiesta"), _value(record, "n_fido"), record.frame_count) == ("Nota", "7", 2)
 
 
-def test_older_session_wins_pick_best_ties() -> None:
+def test_most_recent_session_wins_over_an_equally_confident_older_one() -> None:
     readings = [((START_1, 1, 0), _shot(0, "selection", "31", "Note da Richiesta", 0.9, ndg="100", tipo="A")),
                 ((START_2, 2, 0), _shot(0, "selection", "31", "Note da Richiesta", 0.9, ndg="100", tipo="B"))]
+
+    assert _value(consolidate_practice("31", readings, {}), "tipo") == "B"
+
+
+def test_most_recent_session_wins_over_a_more_confident_older_one() -> None:
+    readings = [((START_1, 1, 0), _shot(0, "selection", "31", "Note da Richiesta", 0.99, ndg="100", tipo="A")),
+                ((START_2, 2, 0), _shot(0, "selection", "31", "Note da Richiesta", 0.6, ndg="100", tipo="B"))]
+
+    assert _value(consolidate_practice("31", readings, {}), "tipo") == "B"
+
+
+def test_within_a_session_pick_best_still_chooses() -> None:
+    readings = [((START_1, 1, 0), _shot(0, "selection", "31", "Note da Richiesta", 0.99, ndg="100", tipo="A")),
+                ((START_1, 1, 1), _shot(1, "selection", "31", "Note da Richiesta", 0.6, ndg="100", tipo="B"))]
 
     assert _value(consolidate_practice("31", readings, {}), "tipo") == "A"
 
@@ -95,3 +109,57 @@ def test_cross_session_record_is_not_excluded() -> None:
     readings = [((START_1, 1, 0), _shot(0, "selection", "31", "Note da Richiesta", ndg="100"))]
 
     assert consolidate_practice("31", readings, {}).excluded_reason is None
+
+
+def test_scrolling_to_another_credit_does_not_replace_the_amount_of_the_first() -> None:
+    first = _shot(0, "selection", "31", "Gestione Fidi e Garanzie", ndg="100",
+                  n_fido="F1", rapporto="00001", descrizione="Mutuo", importo_euro="100")
+    first["fields"]["importo_euro"]["confidence"] = 0.8
+    second = _shot(1, "detail", "31", "Gestione Fidi e Garanzie", n_fido="F2", rapporto="00002",
+                   descrizione="Prestito", importo_euro="900")
+    engine = PracticeEngine()
+    engine.merge([first, second], {})
+    (record,) = engine.records()
+
+    assert (_value(record, "n_fido"), _value(record, "importo_euro")) == ("F1", "100")
+    assert record == consolidate_practice("31", [((START_1, 1, 0), first), ((START_1, 1, 1), second)], {})
+
+
+def test_same_credit_number_with_a_different_account_cannot_supply_a_missing_cell() -> None:
+    first = _shot(0, "selection", "31", "Fidi", n_fido="F1", rapporto="001", descrizione="Mutuo", importo_euro="100")
+    second = _shot(1, "detail", "31", "Fidi", n_fido="F1", rapporto="01", scadenza="2030")
+    record = consolidate_practice("31", [((START_1, 1, 0), first), ((START_1, 1, 1), second)], {})
+
+    assert (_value(record, "rapporto"), _value(record, "scadenza")) == ("001", None)
+
+
+def test_new_session_with_a_different_credit_cannot_inherit_the_previous_accounts_fields() -> None:
+    first = _shot(0, "selection", "31", "Fidi", n_fido="F1", rapporto="001", importo_euro="100")
+    second = _shot(0, "selection", "31", "Fidi", n_fido="F2", importo_euro="500")
+    record = consolidate_practice("31", [((START_1, 1, 0), first), ((START_2, 2, 0), second)], {})
+
+    assert (_value(record, "n_fido"), _value(record, "rapporto"), _value(record, "importo_euro")) == ("F2", None, "500")
+
+
+def test_same_credit_keeps_complementary_fields_and_latest_amount_across_sessions() -> None:
+    first = _shot(0, "selection", "31", "Fidi", n_fido="F1", rapporto="001", importo_euro="100")
+    second = _shot(0, "selection", "31", "Fidi", 0.6, n_fido="F1", importo_euro="500")
+    record = consolidate_practice("31", [((START_1, 1, 0), first), ((START_2, 2, 0), second)], {})
+
+    assert (_value(record, "rapporto"), _value(record, "importo_euro")) == ("001", "500")
+
+
+def test_complete_credit_reading_replaces_an_incomplete_row_of_another_credit() -> None:
+    first = _shot(0, "selection", "31", "Fidi", n_fido="F1", rapporto="001")
+    second = _shot(1, "detail", "31", "Fidi", n_fido="F2", descrizione="Mutuo", importo_euro="500")
+    record = consolidate_practice("31", [((START_1, 1, 0), first), ((START_1, 1, 1), second)], {})
+
+    assert (_value(record, "n_fido"), _value(record, "rapporto"), _value(record, "importo_euro")) == ("F2", None, "500")
+
+
+def test_extra_columns_of_a_different_credit_cannot_displace_the_complete_first_credit() -> None:
+    first = _shot(0, "selection", "31", "Fidi", n_fido="F1", descrizione="Mutuo", importo_euro="100")
+    second = _shot(1, "detail", "31", "Fidi", n_fido="F2", rapporto="02", descrizione="Prestito", importo_euro="500")
+    record = consolidate_practice("31", [((START_1, 1, 0), first), ((START_1, 1, 1), second)], {})
+
+    assert (_value(record, "n_fido"), _value(record, "rapporto"), _value(record, "importo_euro")) == ("F1", None, "100")

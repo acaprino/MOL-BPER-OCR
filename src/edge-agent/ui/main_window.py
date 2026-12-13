@@ -6,6 +6,7 @@ from typing import List, Optional, Sequence
 
 from PyQt6 import QtCore, QtGui, QtWidgets
 import app_paths
+import operator_dialog
 import theme
 import win_startup
 from config import AgentConfig
@@ -16,7 +17,7 @@ from .data_table_tab import DataTableTab
 from .debug_tab import DebugTab
 from .process_map import ProcessMap
 from .queue_tab import QueueTab
-from .shell import NavRail, StatusHeader
+from .shell import StatusHeader
 from .tray_alerts import (
     AlertEvent,
     AlertSeverity,
@@ -56,13 +57,16 @@ def leave_message(labels: Sequence[str], pending: int, *, recoverable: bool = Fa
 # Window
 # ============================================================
 
+OPERATOR_MISSING_NOTICE = ("Operatore non indicato. Premi «Cambia operatore» e inserisci nome e cognome: "
+                           "fino ad allora cattura, correzioni, decisioni ed export sono sospesi.")
+
 
 class MainWindow(QtWidgets.QMainWindow):
     """
     Finestra principale dell'app Edge Agent.
 
     Contiene:
-        - una barra di navigazione laterale (Cattura, Dati estratti, Coda, Debug LLM con --debug);
+        - una barra di navigazione in alto (Cattura, Dati estratti, Coda, Mappa, Debug LLM con --debug);
         - una barra di stato sempre visibile con Avvia/Ferma e riduzione in system tray;
         - la tab "Cattura" per gestire job e worker di screenshot BPER;
         - la tab "Dati estratti" con una riga per pratica consolidata;
@@ -80,8 +84,12 @@ class MainWindow(QtWidgets.QMainWindow):
         extraction_client: Optional[LocalExtractionClient] = None,
         tray_backend: Optional[TrayBackend] = None,
         startup_controller: Optional[StartupController] = None,
+        *,
+        operator: Optional[str] = None,
     ) -> None:
         super().__init__(parent)
+        if extraction_client is None and operator is None:
+            raise ValueError("L'operatore è obbligatorio: chiedilo prima di aprire la finestra.")
 
         self.config = config
         self._show_debug = show_debug
@@ -94,8 +102,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self._recovery_failed = False
         self._resume_selected = False
         self._queue_tab_index = 2
+        # The name given at launch covers the first capture; every later capture asks again (ADR 0057).
+        self._operator_confirmed = True
         self.extraction_client = extraction_client or LocalExtractionClient(
-            parent=self, recovery_dir=app_paths.recovery_dir(),
+            parent=self, recovery_dir=app_paths.recovery_dir(), operator=operator,
         )
         self.workbook_export = WorkbookExport(self.extraction_client, self)
         self.workbook_export.settled.connect(self._after_export)
@@ -146,9 +156,9 @@ class MainWindow(QtWidgets.QMainWindow):
             workbook_export=self.workbook_export,
         )
 
-        self.nav = NavRail(self)
         self.header = StatusHeader(self)
         self.header.set_tray_available(self.tray.is_active)
+        self.nav = self.header.nav
         self.stack = QtWidgets.QStackedWidget(self)
 
         self.stack.addWidget(self.capture_tab)
@@ -165,29 +175,33 @@ class MainWindow(QtWidgets.QMainWindow):
         self.stack.addWidget(self.process_map)
         self.nav.add_page("Mappa", "search")
 
-        right = QtWidgets.QVBoxLayout()
-        right.setContentsMargins(0, 0, 0, 0)
-        right.setSpacing(0)
-        right.addWidget(self.header)
+        root = QtWidgets.QWidget(self)
+        layout = QtWidgets.QVBoxLayout(root)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self.header)
         self.recovery_notice = QtWidgets.QLabel(self)
         self.recovery_notice.setTextFormat(QtCore.Qt.TextFormat.PlainText)
         self.recovery_notice.setWordWrap(True)
         self.recovery_notice.setMargin(10)
         self.recovery_notice.hide()
-        right.addWidget(self.recovery_notice)
-        right.addWidget(self.stack, stretch=1)
-
-        root = QtWidgets.QWidget(self)
-        layout = QtWidgets.QHBoxLayout(root)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        layout.addWidget(self.nav)
-        layout.addLayout(right, stretch=1)
+        layout.addWidget(self.recovery_notice)
+        # Shown while the declared operator is missing: the pages below are locked (ADR 0060).
+        self.operator_notice = QtWidgets.QLabel(OPERATOR_MISSING_NOTICE, self)
+        self.operator_notice.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+        self.operator_notice.setWordWrap(True)
+        self.operator_notice.setMargin(10)
+        self.operator_notice.hide()
+        layout.addWidget(self.operator_notice)
+        layout.addWidget(self.stack, stretch=1)
         self.setCentralWidget(root)
 
         self.nav.page_selected.connect(self._on_page_selected)
+        self.data_tab.capture_requested.connect(self._show_capture)
         self.header.toggle_requested.connect(self._toggle_capture)
         self.header.tray_requested.connect(self.hide_to_tray)
+        self.header.operator_change_requested.connect(self.change_operator)
+        self._sync_operator()
         self.capture_tab.running_changed.connect(self._on_running_changed)
         self.capture_tab.running_changed.connect(self.process_map.set_running)
         self.capture_tab.process_updated.connect(self.process_map.show_progress)
@@ -244,10 +258,67 @@ class MainWindow(QtWidgets.QMainWindow):
         win_effects.flash_taskbar(self, count=3)
         self.tray.set_window_visible(True)
 
+    # ------------------------------------------------------------------ Operator (ADR 0057)
+
+    def _ask_operator(self) -> Optional[str]:
+        if (not self.isVisible() or self.isMinimized()) and self.tray.is_active:
+            self.restore_from_tray()
+        return operator_dialog.ask_operator_name(self, exit_label="Annulla")
+
+    def _set_operator(self, name: Optional[str]) -> None:
+        self.extraction_client.set_operator(name)
+        self._sync_operator()
+
+    def _sync_operator(self) -> None:
+        """Show who signs. While the declared operator is missing the pages are locked: nothing is signed
+        "non registrato" by someone who did not give a name (ADR 0060)."""
+        missing = self.extraction_client.operator_missing
+        self.header.set_operator(self.extraction_client.operator, missing=missing)
+        self.stack.setEnabled(not missing)
+        self.operator_notice.setVisible(missing)
+
+    def change_operator(self) -> None:
+        """«Cambia operatore»: from now on captures, corrections and exports are signed by the new name."""
+        name = self._ask_operator()
+        if name is not None:
+            self._set_operator(name)
+            self._operator_confirmed = True
+
+    def handle_relaunch(self) -> None:
+        """The app launched again while open: show it and ask who is working now.
+
+        Leaving the question unanswered clears the operator, stops the capture and locks the pages
+        until «Cambia operatore» gives a name: nothing is captured, corrected, decided or exported
+        without one (ADR 0060).
+        """
+        self.restore_from_tray()
+        name = self._ask_operator()
+        if name is None:
+            self._set_operator(None)
+            self._operator_confirmed = False
+            if self.capture_tab.is_running():
+                self.capture_tab.stop_capture()
+            return
+        self._set_operator(name)
+        self._operator_confirmed = True
+
+    def _confirm_operator_for_capture(self) -> bool:
+        """Each capture after the first asks the name again; without a name the capture does not start."""
+        if self._operator_confirmed and self.extraction_client.operator is not None:
+            return True
+        name = self._ask_operator()
+        if name is None:
+            return False
+        self._set_operator(name)
+        return True
+
     def auto_start_capture(self) -> None:
         """Start capture automatically on daemon launch unless recovery is halted."""
         if self._recovery_failed or self.capture_tab.is_running():
             return
+        if not self._confirm_operator_for_capture():
+            return
+        self._operator_confirmed = False
         self.capture_tab.start_capture(silent_errors=True)
 
     @QtCore.pyqtSlot(object)
@@ -319,6 +390,10 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _export_from_tray(self) -> None:
         self.restore_from_tray()
+        if self.extraction_client.operator_missing:
+            self.change_operator()
+            if self.extraction_client.operator_missing:
+                return
         self.capture_tab._on_export_excel()
 
     @QtCore.pyqtSlot()
@@ -383,6 +458,9 @@ class MainWindow(QtWidgets.QMainWindow):
     def _on_scheme_changed(self, _scheme: QtCore.Qt.ColorScheme) -> None:
         self._apply_window_effects()
 
+    def _show_capture(self) -> None:
+        self.nav.set_current(0)
+
     def showEvent(self, event: QtGui.QShowEvent) -> None:  # type: ignore[override]
         super().showEvent(event)
         self.tray.set_window_visible(True)
@@ -408,7 +486,8 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if self.capture_tab.is_running():
             self.capture_tab.stop_capture()
-        else:
+        elif self._confirm_operator_for_capture():
+            self._operator_confirmed = False
             self.capture_tab.start_capture()
 
     def _on_capture_stopping(self) -> None:
@@ -422,6 +501,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _on_running_changed(self, running: bool) -> None:
         self.header.set_running(running)
+        self.data_tab.set_capture_job(self.capture_tab.get_current_job_id() if running else None)
         if running and not self._recovery_failed:
             self.tray.clear_recoverable_alerts()
             self.recovery_notice.hide()
@@ -438,6 +518,7 @@ class MainWindow(QtWidgets.QMainWindow):
         practices = self.extraction_client.practice_count(job_id) if job_id else 0
         session = self.extraction_client.session_label(job_id) if job_id else ""
         self.header.set_counters(queued, done, practices, session)
+        self.capture_tab.set_summary(queued, done, practices)
         self.tray.set_counters(queued, done, practices)
         self._sync_tray_export()
 
@@ -508,10 +589,12 @@ class MainWindow(QtWidgets.QMainWindow):
             # A frame that finishes during the export check must appear in at least one count.
             pending = self.extraction_client.frames_in_progress()
             unexported = self.extraction_client.unexported_jobs()
-            if unexported or pending > 0:
+            practices = self.extraction_client.unexported_practices()
+            if unexported or practices or pending > 0:
                 if (not self.isVisible() or self.isMinimized()) and self.tray.is_active:
                     self.restore_from_tray()
-                labels = [self.extraction_client.session_label(job_id) for job_id in unexported]
+                labels = [f"Pratica {number}" for number in practices]
+                labels += [self.extraction_client.session_label(job_id) for job_id in unexported]
                 if not self._ask_leave_unexported(labels, pending):
                     self._quit_requested = False
                     event.ignore()
