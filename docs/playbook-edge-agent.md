@@ -52,6 +52,12 @@ Avvia l’[emulatore locale](../bper-emulator/README.md). Con `sim-005` percorri
 4. **Confronta i lettori.** Sul [corpus HD versionato](../src/training/README.md) riproduci prima il controllo a 1912 × 1012. Usa gli stessi riquadri per tutti i riconoscitori. Separa le note complete dai campi vuoti, assenti o parziali. Conta una nota una volta per schermata. Riporta anche il numero di pratiche distinte.
 5. **Verifica le cifre.** Per ogni dimensione confronta la sequenza di cifre e, separatamente, segni e separatori. Distingui il campo vuoto da un valore presente e sbagliato. Controlla il numero nel suo contesto originale fino alla cella Excel. Una sequenza di cifre identica può nascondere una virgola spostata. Conserva solo conteggi, versione e condizioni di prova.
 
+### Se la nota sparisce in una finestra larga
+
+1. **Ripeti [EA-16](problemi-edge-agent.md#ea-16).** Confronta le stesse pratiche a 1912 × 1012 e a 3840 × 2025, poi le finestre casuali. Registra le dimensioni della pagina, del fotogramma preparato e dell’immagine che arriva al rilevatore.
+2. **Individua la perdita.** Verifica in ordine il riconoscimento di PEF, il titolo della nota, il numero di riquadri nel corpo e il campo restituito. Esamina anche i campi presenti con righe mancanti. Evita di accettare la nota in base al solo riconoscimento di PEF.
+3. **Isola il ridimensionamento.** Nel collaudo ripeti a parità di fotogramma e pesi, variando soltanto il lato massimo di RapidOCR da 2000 a 4096 pixel. Verifica anche le finestre piccole e il controllo. Controlla la qualità delle cifre oltre al recupero del testo, la memoria e i tempi.
+
 ## Come registrare il risultato
 
 Aggiungi alla cronologia della scheda una riga per versione provata. Se più schede condividono una prova, registra i dati comuni una sola volta nel registro e collega le singole schede. La riga di esempio riprende i [giri D ed E](problemi-edge-agent.md#ripetizione-con-verifica-della-coda-e-dei-file).

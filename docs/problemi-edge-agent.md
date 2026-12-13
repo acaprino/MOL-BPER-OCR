@@ -11,7 +11,7 @@ Prima rilevazione del 13 dicembre 2026 su Windows, ramo `develop`, base `ce961d4
 | Rischio | Schede |
 |---|---|
 | P0 · Nessuna acquisizione o mancato avviso | [EA-01 · ZIP incompleto](#ea-01) · [EA-02 · Falsa partenza](#ea-02) |
-| P0 · Dati persi o presentati come completi | [EA-11 · Nota troncata](#ea-11) · [EA-14 · Cifre e lettere errate nella nota](#ea-14) · [EA-09 · Messaggio di successo](#ea-09) |
+| P0 · Dati persi o presentati come completi | [EA-11 · Nota troncata](#ea-11) · [EA-14 · Cifre e lettere errate nella nota](#ea-14) · [EA-16 · Righe perse su finestre larghe](#ea-16) · [EA-09 · Messaggio di successo](#ea-09) |
 | P0 · Vista errata o pratica bloccata | [EA-04 · Elenco e tooltip](#ea-04) · [EA-05 · Numero coperto](#ea-05) |
 | Lettura da verificare prima del rilascio | [EA-03 · Finestra estranea](#ea-03) · [EA-10 · Tooltip senza valore](#ea-10) · [EA-12 · Campi assenti](#ea-12) |
 | Testo e riconoscimento del pannello | [EA-13 · Nota breve](#ea-13) · [EA-15 · Titolo letto male](#ea-15) |
@@ -135,6 +135,41 @@ Il [confronto a parità di riconoscitore](https://modal.com/apps/alfio-caprino/m
 Nell’ultima prova abbiamo mantenuto il rilevamento sul fotogramma trattato e riportato le coordinate su quello originale, arrotondandole e aggiungendo due pixel di margine per lato. Abbiamo conservato la preparazione della singola riga a 32 pixel. Questa prova cambia insieme scala, filtri e margine effettivo. Resta «corsO» a 2560 × 1160. Contando anche gli spazi, le righe diverse dall’originale passano da 32 a 26.
 
 **Conclusione** — Il riconoscitore produce gli errori e risente del ritaglio e del trattamento dell’immagine. I dati non isolano un unico responsabile fra questi fattori. Prima di intervenire sul client, confrontare i due percorsi sul corpus HD verificando anche cifre, segni e altre viste. I [166 test del lettore e dell’export](https://modal.com/apps/alfio-caprino/main/ap-s4MHhBJbgKzMvtLwznrc94) sono passati durante la diagnosi. EA-14 resta aperto.
+
+#### Cifre nel campo restituito
+
+Il [controllo a 1912 × 1012](https://modal.com/apps/alfio-caprino/main/ap-zjuSEBjgNJTW2BpF7cC0pC) e le [altre dimensioni](https://modal.com/apps/alfio-caprino/main/ap-JyHSCheU2QKfP8oBkEFUsF) coprono 211 schermate con nota completa di 14 pratiche sintetiche. Con `baa0eec`, il campo contiene testo in 193 casi. In tutti e 193 coincide con le righe OCR, tolti gli spazi. In 4 casi su 193, su tre pratiche distinte, la sequenza delle cifre è diversa dall’originale. Le altre 18 schermate restituiscono un campo vuoto. La prova si ferma al lettore offline.
+
+| Finestra in pixel | Cifre in meno nel campo | Differenze di caratteri, spazi esclusi |
+|---|---:|---:|
+| 1912 × 1012 | 1 | 3 |
+| 3357 × 1816 | 7 | 24 |
+| 3406 × 1944 | 6 | 40 |
+| 3619 × 1410 | 10 | 231 |
+
+Il conteggio delle cifre in meno è la differenza di lunghezza fra le due sequenze. Può coesistere con sostituzioni. Le ultime tre schermate ricadono anche in [EA-16](#ea-16).
+
+### EA-16
+
+**Righe perse o nota vuota su finestre larghe** · Aperto, riprodotto il 13 dicembre 2026 con `baa0eec`.
+
+Su 26 schermate larghe almeno 2800 pixel con nota interamente visibile, il lettore lascia 18 campi vuoti. Degli 8 compilati, 3 hanno una sequenza di cifre errata. A 3840 × 2025 tutte le 14 note restano vuote. Il rilevatore trova nel corpo di queste note 75 riquadri in totale, contro 173 sulle stesse pratiche a 1912 × 1012. In due schermate a 3840 × 2025 manca ogni riquadro nel corpo. Il limite di 2800 pixel distingue le fasce del corpus, senza indicare una soglia di funzionamento.
+
+La [prova su 40 schermate](https://modal.com/apps/alfio-caprino/main/ap-bgiKCnZSQFuhYRFr7D6hZ5) modifica soltanto il lato massimo di ingresso di RapidOCR prima del rilevamento (`max_side_len`). Nel gruppo delle 26 finestre larghe, il controllo PEF passa sempre. Con il limite di 2000 pixel, in tutti e 18 i casi con campo vuoto il titolo non supera il [controllo del lettore](../src/edge-agent/offline_extraction.py). Portando il limite a 4096 pixel i titoli passano in 26 casi su 26. Il tempo mediano di estrazione completa su queste finestre passa da 2,26 a 3,46 secondi su Modal.
+
+| Finestra | Limite | Righe lette nel corpo | Campi vuoti | Note esatte senza spazi | Campi presenti con cifre errate |
+|---|---:|---:|---:|---:|---:|
+| 1912 × 1012 · 14 prove | 2000 | 173 | 0 | 10 | 1 |
+| 1912 × 1012 · 14 prove | 4096 | 173 | 0 | 2 | 0 |
+| 3840 × 2025 · 14 prove | 2000 | 75 | 14 | 0 | 0 |
+| 3840 × 2025 · 14 prove | 4096 | 173 | 0 | 3 | 0 |
+| Larghezze casuali ≥ 2800 · 12 prove | 2000 | 154 | 4 | 1 | 3 |
+| Larghezze casuali ≥ 2800 · 12 prove | 4096 | 166 | 0 | 5 | 0 |
+
+Il limite riguarda l’immagine già preparata. A 1912 × 1012 il client la porta a 2390 × 1265, quindi il limite di 2000 pixel interviene anche nel controllo. Un aumento generalizzato recupera le 18 note vuote, ma peggiora il testo del controllo. La configurazione del client resta invariata.
+
+- **Lezione** — Misurare il rilevamento prima del riconoscitore. Un nuovo riconoscitore non riceve i caratteri di una riga priva di ritaglio. Un pannello interamente visibile può comunque restituire testo incompleto.
+- **Prova di chiusura** — Ripetere il controllo, le finestre larghe e le altre forme del [corpus HD](../src/training/README.md). Contare riquadri, titoli leggibili, note vuote, note incomplete e cifre errate. Verificare anche PEF, identità della pratica, altre viste, tempo e memoria su una macchina di destinazione. Ripetere la cattura Windows e confrontare il file esportato con l’originale.
 
 ### EA-15
 
