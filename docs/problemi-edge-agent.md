@@ -11,10 +11,10 @@ Prima rilevazione del 13 dicembre 2026 su Windows, ramo `develop`, base `ce961d4
 | Rischio | Schede |
 |---|---|
 | P0 · Nessuna acquisizione o mancato avviso | [EA-01 · ZIP incompleto](#ea-01) · [EA-02 · Falsa partenza](#ea-02) |
-| P0 · Dati persi o presentati come completi | [EA-11 · Nota troncata](#ea-11) · [EA-09 · Messaggio di successo](#ea-09) |
+| P0 · Dati persi o presentati come completi | [EA-11 · Nota troncata](#ea-11) · [EA-14 · Cifre e lettere errate nella nota](#ea-14) · [EA-09 · Messaggio di successo](#ea-09) |
 | P0 · Vista errata o pratica bloccata | [EA-04 · Elenco e tooltip](#ea-04) · [EA-05 · Numero coperto](#ea-05) |
 | Lettura da verificare prima del rilascio | [EA-03 · Finestra estranea](#ea-03) · [EA-10 · Tooltip senza valore](#ea-10) · [EA-12 · Campi assenti](#ea-12) |
-| Testo e riconoscimento del pannello | [EA-13 · Nota breve](#ea-13) · [EA-14 · Testo OCR diverso dall’originale](#ea-14) · [EA-15 · Titolo letto male](#ea-15) |
+| Testo e riconoscimento del pannello | [EA-13 · Nota breve](#ea-13) · [EA-15 · Titolo letto male](#ea-15) |
 | Avvio e diagnostica | [EA-06 · Attesa](#ea-06) · [EA-07 · Secondo avvio](#ea-07) · [EA-08 · Sequenze lunghe](#ea-08) |
 
 Per i casi **P0** la raccomandazione è sospendere il rilascio fino alla prova di chiusura. Ogni scheda indica cosa è stato osservato e cosa resta da dimostrare.
@@ -98,6 +98,10 @@ Su Modal, a parità di vista 9, l’OCR leggeva le parole della nota sintetica b
 ### EA-14
 
 **Caratteri errati in una nota interamente visibile** · Aperto, riprodotto il 13 dicembre 2026 con `787b50a`.
+
+**P0 consigliato.** Nel [controllo HD a 1912 × 1012](https://modal.com/apps/alfio-caprino/main/ap-zjuSEBjgNJTW2BpF7cC0pC) su `baa0eec`, una delle 14 note complete ha una cifra in meno già all’uscita di OCRia-nano. La differenza arriva al campo restituito dal lettore offline. Il controllo riguarda dati sintetici. Prima della consegna verificare anche importi, codici, segni e separatori sul testo originale.
+
+Il [riscontro storico](https://modal.com/apps/alfio-caprino/main/ap-8Qr2cprBEWWBtXgCFPljSl) con il lettore di `65cbff4` riproduce 20 esiti corretti su 29 per `note_della_richiesta`. Le 15 pagine «Note a Istruttoria» valgono altrettanti campi correttamente vuoti. Sulle 14 note complete di controllo il risultato passa da 5 a 7 con il lettore di `baa0eec`, secondo `training.evaluation.classify_value`. Ignorando tutti gli spazi e preservando maiuscole e punteggiatura, il lettore di `baa0eec` riproduce 10 testi su 14. Tenere separate le due metriche.
 
 Nella [prova sul simulatore](#prova-delle-note-sul-simulatore) tutte le cinque note lunghe visibili hanno conservato la sequenza delle cifre. In quattro casi su cinque mancava una lettera, cambiava una maiuscola o si verificavano entrambi gli errori. Il testo delle 14 righe OCR, tolti gli spazi, coincideva in ogni caso con quello del campo. A 1920 × 1060 la seconda riga di una nota breve conteneva «Secondà» al posto di «Seconda». L’errore era già presente all’uscita dell’OCR.
 
