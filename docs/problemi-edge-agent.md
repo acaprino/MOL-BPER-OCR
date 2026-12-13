@@ -1,37 +1,163 @@
 # Registro problemi Edge Agent
 
-Prima rilevazione del 13 dicembre 2026 su Windows, ramo `develop`, base `ce961d4`. Le priorità indicano l’ordine di intervento proposto. Per chiudere una voce, registrare la versione provata, la data e l’esito della verifica indicata.
+Prima rilevazione del 13 dicembre 2026 su Windows, ramo `develop`, base `ce961d4`. Le schede distinguono il danno osservato dalla sua possibile causa. I [cinque giri con l’emulatore](#come-ripetere-il-collaudo) e le [prove sui sorgenti](#riparazione-e-prove-di-regressione) sono le evidenze di partenza.
 
-**Il pacchetto del 13 dicembre non è pronto per la distribuzione.** La copia installata è stata riparata. Lo ZIP originale contiene ancora il difetto EA-01. Le correzioni nei sorgenti attendono la verifica su un nuovo eseguibile.
+**Non distribuire lo ZIP del 13 dicembre identificato in [EA-01](#ea-01).** La riparazione della cartella installata ha ripristinato le acquisizioni. Le correzioni nei sorgenti attendono la verifica su un nuovo eseguibile.
 
-**Rischio di dati incompleti anche con export riuscito.** In `sim-005` l’Excel v1 riportava solo l’anteprima della nota. Aprire il pannello «Nota della richiesta» prima dello scatto e confrontare anche l’ultima riga con il testo originale. Se la nota è già stata acquisita compressa, acquisirla di nuovo espansa e verificare la versione successiva. Dettagli in EA-11.
+**Prima di consegnare un Excel, confrontare la nota con il testo originale fino all’ultima riga.** In `sim-005` è bastata l’anteprima per far risultare la pratica completa. Espandere «Nota della richiesta», riacquisirla e controllare la nuova versione come indicato nella [guida operativa](navigazione-edge.md#se-una-lettura-non-compare-nella-pratica).
+
+## Priorità di intervento
+
+| Rischio | Schede |
+|---|---|
+| P0 · Nessuna acquisizione o mancato avviso | [EA-01 · ZIP incompleto](#ea-01) · [EA-02 · Falsa partenza](#ea-02) |
+| P0 · Dati persi o presentati come completi | [EA-11 · Nota troncata](#ea-11) · [EA-09 · Messaggio di successo](#ea-09) |
+| P0 · Vista errata o pratica bloccata | [EA-04 · Elenco e tooltip](#ea-04) · [EA-05 · Numero coperto](#ea-05) |
+| Rischio da accertare prima del rilascio | [EA-03 · Finestra estranea](#ea-03) · [EA-10 · Tooltip senza valore](#ea-10) · [EA-12 · Campi assenti](#ea-12) |
+| Avvio e diagnostica | [EA-06 · Attesa](#ea-06) · [EA-07 · Secondo avvio](#ea-07) · [EA-08 · Sequenze lunghe](#ea-08) |
+
+Per i casi **P0** la raccomandazione è sospendere il rilascio fino alla prova di chiusura. Ogni scheda indica cosa è stato osservato e cosa resta da dimostrare.
 
 ## Prima del prossimo rilascio
 
-| ID e stato | Problema e riscontro | Verifica per chiuderlo |
-|---|---|---|
-| EA-01 · Riparato in locale | **Zero acquisizioni in due sessioni.** Mancano le estensioni native di TorchVision nella cartella e nello ZIP. Il registro mostra `operator torchvision::nms does not exist`, `disabled=True` e zero prototipi. | Estrarre il nuovo ZIP su Windows senza ambiente Python. Verificare che il riconoscimento carichi 9 viste, che una schermata PEF entri in coda e che il risultato sia registrato sulla pratica attesa. |
-| EA-02 · Corretto nei sorgenti | **Cattura apparentemente attiva senza riconoscimento.** Il ciclo indicava 3 fotogrammi al secondo anche dopo l’errore. La causa era visibile solo espandendo il Registro attività. | In una copia di prova senza estensione, verificare avviso critico, causa in `edge-agent.log`, cattura ferma e nessun riavvio automatico. Ripetere con il pacchetto integro. |
-| EA-03 · Aperto | **Possibile falso positivo fuori da PEF.** Durante il passaggio dal terminale al browser sono comparsi candidati «Colonne estese» su una finestra di circa 1129 × 635. Nessuno è entrato in coda in quell’intervallo. | Ripetere con finestre estranee a contenuto sintetico, ferme oltre la soglia di stabilità. Correlare finestra, area letta e decisione. Verificare che nessuna immagine estranea venga accodata o attribuita. |
-| EA-04 · Aperto | **L’Elenco cambia etichetta con l’inquadratura.** In Edge massimizzato le viste 1, 2 e 3 sono state tutte chiamate «Colonne estese». Durante una prova a schermo intero l’elenco scorso è stato classificato «Gestione Fidi e Garanzie». | Provare le tre viste ferme, controllando posizione della barra e presenza del tooltip. Incrociare finestra normale, massimizzata e F11 con bordo acceso e spento. Controllare vista salvata e copertura. Ripetere sulle dimensioni native del [corpus HD](../src/training/README.md). |
-| EA-05 · Riprodotto | **L’elenco scorso può impedire il completamento della pratica.** Nei giri C e D il numero PEF era coperto dalle colonne fisse. Anche dopo il dettaglio, le letture 2 e 3 restavano «Navigazione · nessuna pratica individuata» in Coda. È corretto impedire l’attribuzione senza identità certa. La vista obbligatoria «Colonne estese» restava mancante. | Provare il recupero descritto nel giro D con una riga, più righe e due pratiche dello stesso cliente. Verificare la guida e l’export a più dimensioni. Non dedurre il numero dal solo NDG o dalla vicinanza temporale. |
+### EA-01
+
+**Nessuno scatto dal pacchetto Windows** · Riparato in locale, sorgenti corretti in `2755cb4`.
+
+Due sessioni con zero letture. Nel registro comparivano `operator torchvision::nms does not exist`, `disabled=True` e zero prototipi. Mancavano sette binari nativi di TorchVision sia nella cartella sia nello ZIP. Il loro [ripristino a parità di eseguibile](#riparazione-e-prove-di-regressione) ha riattivato la cattura.
+
+| File del 13 dicembre 2026 | SHA-256 |
+|---|---|
+| `EdgeAgent_2026-12-13_OFFLINE.zip` difettoso | `3c56fd90f266c1be4345bb10099abdca389c13446321111a09ec0b9e9b40bbdb` |
+| `EdgeAgent.exe` nella cartella riparata | `366eb86a7d435356b94cde7f20f086700fed378c77f0557cf9af6be876215ba1` |
+
+- **Lezione** — PyInstaller può includere il codice Python e omettere le librerie caricate a runtime. Il [test dello ZIP](../tests/test_portable_backup.py) verifica il rifiuto se manca `_C*.pyd`, la conservazione del vecchio archivio e l’inclusione delle due varianti note. Usa file di prova e non ne verifica il caricamento.
+- **Prova di chiusura** — Estrarre lo ZIP candidato in una cartella vuota su Windows senza ambiente Python. Usare i modelli inclusi. Devono caricarsi le nove viste e un dettaglio PEF deve entrare in Coda e comparire sulla pratica attesa senza aggiunte manuali.
+
+### EA-02
+
+**Cattura apparentemente attiva senza riconoscimento** · Sorgenti corretti in `2755cb4`.
+
+Dopo l’errore EA-01 il ciclo annunciava ancora 3 fotogrammi al secondo. Solo il Registro attività espanso mostrava la causa. Il worker accettava un classificatore costruito ma disabilitato.
+
+- **Lezione** — Verificare che il riconoscimento sia utilizzabile prima di avviare gli scatti. Il [test di avvio](../tests/test_capture_resilience.py) rende indisponibile a turno TorchVision e il router. Richiede un unico avviso critico, zero scatti e arresto atteso.
+- **Prova di chiusura** — Avviare una seconda copia di prova priva dell’estensione. Con il registro chiuso deve apparire «Riconoscimento pagine non disponibile». Verificare la causa in `edge-agent.log`. La cattura deve restare ferma senza riavvii. Ripetere EA-01 sulla copia integra.
+
+### EA-03
+
+**Possibile riconoscimento fuori da PEF** · Da confermare.
+
+Nel passaggio dal terminale al browser sono comparsi candidati «Colonne estese» su un’area di circa 1129 × 635. La finestra esatta al momento della decisione resta da accertare. Nessuna immagine è entrata in Coda in quell’intervallo.
+
+- **Lezione** — Distinguere candidato, scatto ammesso e registrazione. I [test del router](../tests/test_dinov3_router.py) coprono monitor vuoto e pagine fuori catalogo. Il cambio di primo piano con contenuto estraneo richiede una prova dedicata.
+- **Prova di chiusura** — Alternare PEF e finestre con solo contenuto sintetico, tenendole ferme oltre la soglia di stabilità. Correlare orario, tipo di finestra, area letta e decisione. Zero immagini estranee accodate o attribuite. Se ne entra una, interrompere la prova e registrare il caso come P0.
+
+### EA-04
+
+**Vista dell’Elenco errata al cambio di inquadratura** · Riprodotto, causa aperta.
+
+In Edge massimizzato le viste 1, 2 e 3 sono state tutte chiamate «Colonne estese». In F11 l’elenco scorso è stato classificato una volta «Gestione Fidi e Garanzie». Nei giri C e D la vista 3 con tooltip è stata salvata come 2. Il ruolo del bordo resta da isolare.
+
+- **Lezione** — Le [misure del router per dimensione](../tests/test_dinov3_router.py) aggregano più pagine. Controllare anche ogni variante dell’Elenco a parità di contenuto. L’indirizzo del browser può conservare il numero della vista precedente.
+- **Prova di chiusura** — Mostrare in sequenza elenco iniziale, colonne finali e tooltip Evidenze. Verificare 1 → 2 → 3 su schermata, Coda e copertura dopo il dettaglio con numero leggibile. Incrociare finestra normale, massimizzata e F11 con bordo acceso e spento. Per le misure del modello usare il [corpus HD nativo](../src/training/README.md).
+
+### EA-05
+
+**Colonne estese mancanti anche dopo lo scatto** · Riprodotto, recupero manuale verificato su una pratica.
+
+Nei giri C e D le colonne fisse coprivano il numero PEF nelle viste 2 e 3. Dopo il dettaglio le letture restavano «Navigazione · nessuna pratica individuata» e la vista 2 obbligatoria restava mancante. Nel giro D il numero e la data erano entrambi leggibili all’80% di zoom. È una condizione di quella prova.
+
+- **Lezione** — Mantenere la [protezione dell’identità](../tests/test_selected_practice_flow.py). Guidare alla riacquisizione con numero visibile. NDG e vicinanza temporale da soli non autorizzano ad attribuire la riga.
+- **Prova di chiusura** — Ripetere con numero coperto e poi leggibile, una e più righe, due pratiche dello stesso cliente. Prima la vista deve restare mancante e l’export bloccato. Dopo lo scatto valido e il dettaglio, solo il fascicolo corretto deve ricevere «Creazione» e la copertura della vista 2. Controllare anche la guida e l’Excel a più dimensioni.
 
 ## Integrità dei dati e messaggi all’operatore
 
-| ID e stato | Problema e riscontro | Verifica per chiuderlo |
-|---|---|---|
-| EA-11 · Bloccante | **Nota troncata accettata come completa.** Il [simulatore](../bper-emulator/site/detail.css) mostra inizialmente due righe. Nel giro D la nota in v1 conteneva 70 caratteri su 818. Il controllo dei campi obbligatori ha accettato il testo presente. A pannello espanso, v2 riporta 794 caratteri e tutte le lettere e cifre nella sequenza attesa. Restano scarti di spaziatura e punteggiatura. | Confrontare anteprima, testo espanso, nota realmente breve e nota più lunga della finestra. Verificare che una porzione visibile non passi come nota completa. Controllare anche inizio, fine, separatori, numeri e segni nel file esportato. |
-| EA-09 · Corretto nei sorgenti | **Registro e Coda davano messaggi discordanti.** Nel giro C il registro ha mostrato «Estrazione completata» e `OK` anche per le letture di sola navigazione e le letture incomplete. Dopo l’arresto indicava che la coda proseguiva anche a coda vuota. | Verificare nel prossimo eseguibile che registro aperto e chiuso riportino lo stato della stessa lettura in Coda. Includere risultati tardivi, sessioni diverse e arresto con e senza lavoro residuo. |
-| EA-10 · Profilo di prova | **Tooltip Fidi del profilo demo.** La vista 6 ha un popup ma il profilo dichiara `tooltipField = null`. È rimasta incompleta in finestra e in F11. Il profilo `sim-005` ha invece il campo atteso ed è stato letto. | Distinguere il caso senza valore applicabile da un campo atteso e perso. Verificare la gestione della vista facoltativa senza riempire un campo con il testo di un altro prodotto. |
-| EA-12 · Verifica parziale | **Copertura effettiva del file.** In entrambe le versioni di `sim-005` mancano i due tooltip dell’Elenco e i 13 campi di Scheda Privati rispetto alla pratica intera. Il tooltip Tipo e la Scheda Privati non sono stati aperti. Il tooltip Evidenze è stato aperto ma la lettura è rimasta in navigazione. | Provare separatamente il Tipo e le Evidenze con il numero in vista. Verificare il supporto di Scheda Privati nel processo installato prima di misurare quei 13 campi. Separare i campi mai mostrati dagli errori di lettura. |
+### EA-11
+
+**Nota troncata accettata come completa** · Bloccante, riprodotto.
+
+Nel giro D la versione v1 di `sim-005` conteneva 70 caratteri su 818. Il [pannello compresso](../bper-emulator/site/detail.css) mostrava due righe. Il [controllo dei campi obbligatori](../src/edge-agent/screen_workflow.py) rileva valori assenti, quindi il testo parziale soddisfaceva il requisito. Nel giro E, a pannello espanso, v2 conteneva 794 caratteri con lettere e cifre nella sequenza attesa. Restavano differenze di spaziatura e punteggiatura.
+
+- **Lezione** — Un valore presente può essere solo l’anteprima. I [test di copertura](../tests/test_practice_coverage.py) distinguono una nota segnalata come mancante da una lettura completa. Qui il dato si perde prima di quella decisione. Controllare anche la porzione visibile al momento dello scatto.
+- **Prova di chiusura** — A parità di pratica e altre viste complete, confrontare anteprima ed espansione. Senza decisioni manuali, una nota parziale deve restare da verificare e bloccare l’export della pratica, sia dalla [GUI](../tests/test_workbook_export_coverage.py) sia dal [recupero](../tests/test_practice_export.py). Una nota breve interamente visibile deve passare. Provare anche un testo più alto della finestra. Verificare in Excel inizio, fine, separatori, numeri e segni. La sola lunghezza non basta.
+
+### EA-09
+
+**Registro attività e Coda discordanti** · Sorgenti corretti in `6eb8f42`.
+
+Nel giro C il registro mostrava «Estrazione completata» e `OK` anche per le letture di navigazione e quelle incomplete. Riportava l’esito tecnico dell’OCR. Dopo l’arresto indicava che il lavoro proseguiva anche a coda vuota.
+
+- **Lezione** — Confrontare lo stesso evento tramite sessione e progressivo. Il [test del registro](../tests/test_capture_tab.py) conserva `OK` nel risultato tecnico e verifica i due esiti operativi nel riepilogo e nel testo esteso. Il [test della guida](../tests/test_capture_navigation_ui.py) controlla le indicazioni dopo l’arresto.
+- **Prova di chiusura** — Provare una riga di sola navigazione, una incompleta e una registrata. Confrontare registro aperto e chiuso con la Coda al momento dell’esito. Includere due sessioni con lo stesso progressivo, risposte tardive e arresto con e senza lavoro residuo.
+
+### EA-10
+
+**Tooltip Fidi visibile ma senza valore applicabile** · Differenza fra profili, gestione da verificare.
+
+Nel giro C la vista 6 di `demo` è risultata incompleta in finestra e in F11. Il profilo ha un popup ma dichiara `tooltipField = null`. In `sim-005` il campo era previsto ed è stato letto.
+
+- **Lezione** — Una [vista facoltativa](../src/edge-agent/assets/workflow.json) può richiedere un campo quando viene acquisita. I [test sul testo dei tooltip](../tests/test_text_views.py) distinguono i tipi di vista. Controllare a parte se quel prodotto ha un valore applicabile.
+- **Prova di chiusura** — Ripetere la vista 6 con i due profili. Verificare che il caso senza valore sia distinguibile da un campo atteso ma perso e che il tooltip di un altro prodotto non venga usato per riempirlo. Per `sim-005` controllare il valore sul fido giusto in Excel.
+
+### EA-12
+
+**Copertura delle 45 colonne** · Verifica parziale.
+
+In v1 e v2 di `sim-005` mancavano 15 valori rispetto alla pratica intera. Il tooltip Tipo e i 13 campi di Scheda Privati non erano stati mostrati. Il tooltip Evidenze era stato aperto, ma la vista era rimasta in navigazione. La [Scheda Privati](../processes/README.md) appartiene a un altro applicativo e resta fuori dalle nove viste PEF del processo provato.
+
+- **Lezione** — I [test dei metadati](../tests/test_page_metadata.py) verificano la pagina di origine. Per ogni vuoto distinguere campo non applicabile, mai mostrato, non attribuito o perso durante la lettura o l’export.
+- **Prova di chiusura** — Aprire separatamente Tipo ed Evidenze con il numero in vista. Seguire entrambi i valori fino all’Excel. Verificare il supporto di Scheda Privati nel processo installato prima di misurarne i 13 campi. Rendere conto di tutte le 45 colonne rispetto ai [valori della pratica sintetica](../bper-emulator/bper_simulator_truth.py), comprese quelle fuori dal percorso provato.
 
 ## Altri problemi da affrontare
 
-| ID e stato | Problema e riscontro | Verifica per chiuderlo |
-|---|---|---|
-| EA-06 · Aperto | **Attesa alla prima lettura.** Dall’ingresso in coda al primo esito sono passati 59 s in A, 71 s in B e 85 s in C. In C il lettore segnalava 12,1 s. Con limiti temporanei ai thread sono stati osservati 26 s in D e 23 s in E. Pratica, ordine e stato delle cache differiscono. | Separare avvio del processo, caricamento dei modelli, attesa, inferenza e pubblicazione. Misurare a freddo e a caldo sulla stessa macchina. Verificare che l’operatore distingua preparazione, attesa e arresto. |
-| EA-07 · Corretto nei sorgenti | **Errore al secondo avvio.** Alle 16:18:42 il log riporta `RuntimeError: wrapped C/C++ object of type QLocalSocket has been deleted` in [single_instance.py](../src/edge-agent/single_instance.py). Il dialogo operatore poteva far eliminare la connessione prima dell’ultima chiamata. Ora la chiusura precede il dialogo. La prima sessione aveva già fallito prima del rilancio. | Con il prossimo eseguibile Windows avviare due volte l’app e lasciare aperto il dialogo operatore mentre il secondo processo si chiude. Provare conferma e annullamento. Verificare una sola istanza, una richiesta operatore e nessuna eccezione. |
-| EA-08 · Da verificare | **Avvisi oltre il limite di 512 token.** Osservati 727, 517 e 572 token durante i giri. [Il lettore divide la sequenza](../src/training/model.py) prima dell’inferenza. Nessuna prova che questi avvisi abbiano causato perdita di dati. La nota troncata in EA-11 corrispondeva all’anteprima visibile. | Con un esempio sintetico lungo controllare tutte le porzioni passate al modello, le parole al confine e i campi finali rispetto ai valori attesi. Distinguere il conteggio iniziale da un effettivo superamento del limite. |
+### EA-06
+
+**Attesa alla prima lettura** · Riprodotto, causa aperta.
+
+Dall’ingresso in coda al primo esito sono passati 59 s in A, 71 s in B e 85 s in C. In C il lettore segnalava 12,1 s. Con limiti temporanei ai thread si sono osservati 26 s in D e 23 s in E. Sono cambiati anche pratica, ordine e stato delle cache.
+
+- **Lezione** — Misurare l’attesa percepita dall’operatore. I [test della Coda](../tests/test_edge_work_queue.py) verificano attesa, errori e recupero dopo un timeout. Per attribuire un effetto ai thread occorre variare solo quel parametro.
+- **Prova di chiusura** — Ripetere lo stesso primo scatto sulla stessa macchina a freddo e a caldo. Separare avvio, caricamento modelli, coda, inferenza e pubblicazione. Confrontare con la stessa sequenza prima della modifica. Verificare che siano distinguibili preparazione, attesa e arresto.
+
+### EA-07
+
+**Errore al secondo avvio** · Sorgenti corretti in `f836628`.
+
+Alle 16:18:42 il log riporta `RuntimeError: wrapped C/C++ object of type QLocalSocket has been deleted` in [single_instance.py](../src/edge-agent/single_instance.py). Il dialogo operatore poteva far eliminare la connessione prima dell’ultima chiamata. Il primo episodio di zero scatti precede il rilancio.
+
+- **Lezione** — Terminare lo scambio fra istanze prima di aprire un dialogo modale. Il [test del secondo avvio](../tests/test_daemon_services.py) richiede sia la risposta sia la disconnessione mentre il dialogo è ancora aperto.
+- **Prova di chiusura** — Con il pacchetto Windows avviare due volte la stessa copia di prova sullo stesso archivio sintetico. Lasciare aperto il dialogo mentre il secondo processo si chiude. Provare conferma e annullamento. Verificare una sola istanza, una richiesta operatore per rilancio e nessuna eccezione.
+
+### EA-08
+
+**Avvisi oltre il limite di 512 token** · Effetto sui dati da accertare.
+
+Osservati 727, 517 e 572 token. Il [lettore](../src/training/model.py) divide la sequenza prima dell’inferenza. Nessuna prova lega gli avvisi alla nota troncata di EA-11, che corrispondeva all’anteprima visibile.
+
+- **Lezione** — Distinguere il conteggio iniziale dalle porzioni effettivamente inviate al modello. I [test di suddivisione](../tests/test_training_model.py) controllano la conservazione delle parole di una riga lunga con una finestra ridotta.
+- **Prova di chiusura** — Usare testo sintetico interamente visibile con parole riconoscibili ai lati di un confine tra porzioni. Controllare dimensione di ciascuna porzione, ordine delle parole, assenze o duplicati e valore finale rispetto all’atteso. Registrare anche l’esito se l’avviso si rivela innocuo.
+
+## Come aggiornare il registro
+
+Alla prima segnalazione cercare il sintomo tra le schede. Per una ricomparsa riaprire lo stesso ID e aggiungere data, versione e controllo che non ha intercettato il difetto. Conservare la prova precedente. Per una causa indipendente usare il primo numero libero successivo al più alto e collegare le schede, come per EA-01 ed EA-02.
+
+Copiare lo schema qui sotto nella sezione pertinente, aggiungere il collegamento nelle priorità e sostituire i segnaposto. Usare solo profili sintetici, passaggi ripetibili e conteggi. Tenere fuori dal repository log integrali, immagini, Excel, nominativi e identificativi reali.
+
+```markdown
+### EA-NN
+
+**Sintomo e impatto** · Priorità motivata · Stato · Data e versione della prima osservazione.
+
+Profilo sintetico, ambiente, passi minimi, risultato atteso e osservato.
+Causa dimostrata e relativa prova, oppure ipotesi e prova che potrebbe smentirla.
+Rimedio temporaneo, limiti e collegamento alla guida, se esiste.
+
+- **Lezione** — Perché il problema è sfuggito, regola da conservare e test che la protegge.
+- **Prova di chiusura** — Caso che riproduce il difetto, caso valido da preservare e criterio osservabile.
+- **Cronologia** — Data, commit, esito prima/dopo, versione e SHA-256 dello ZIP provato, esito sul client e rischio residuo.
+```
+
+Usare **da confermare** per un sospetto, **riprodotto** per un effetto osservabile e **corretto nei sorgenti** dopo la prova di regressione. Una riparazione locale va indicata a parte. Registrare **verificato sul pacchetto** solo dopo la prova di chiusura sulla versione candidata. Per un falso allarme documentare la verifica che lo ha escluso. Conservare la lezione e il controllo anche a problema chiuso.
 
 ## Come ripetere il collaudo
 
