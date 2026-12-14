@@ -8,7 +8,9 @@
 2. **Apri o riapri la [scheda EA](problemi-edge-agent.md#come-aggiornare-il-registro).** Annota subito l’effetto osservato, la versione e le condizioni. Lascia la causa aperta finché non hai una prova. Una ricomparsa conserva l’ID e lo storico.
 3. **Trova il primo passaggio che fallisce.** Riproduci il caso con l’[emulatore](../bper-emulator/README.md) su dati sintetici. Segui una lettura attraverso la tabella qui sotto. Cambia una condizione alla volta e conserva anche un caso valido di confronto.
 4. **Scrivi il test di regressione prima della correzione.** Verifica che fallisca per il motivo osservato. Dopo la modifica ripetilo insieme al caso valido. Collega alla scheda il test, il commit e gli esiti. Se una parte richiede il desktop reale, indica quale e descrivi la prova manuale ripetibile.
-5. **Aggiorna il controllo permanente.** Se la causa introduce un rischio nuovo, aggiungi il caso al collaudo pertinente qui sotto. Se cambia il modo di recuperare una lettura, aggiorna la [guida operativa](navigazione-edge.md#se-una-lettura-non-compare-nella-pratica). Spiega nella scheda perché il problema era sfuggito.
+5. **Aggiorna il controllo permanente.** Aggiungi al collaudo il caso che mancava e spiega nella scheda perché era sfuggito. Se cambia il recupero, aggiorna la [guida operativa](navigazione-edge.md#se-una-lettura-non-compare-nella-pratica) e il [manuale utente](manuale-utente.md). Se cambia il comportamento del client, collega la decisione negli [ADR](adr/README.md).
+
+**Registra i progressi sulla stessa scheda EA.** Fai commit e push su `develop` per ogni passaggio verificabile, dalla riproduzione alla correzione con test e istruzioni. Collega ogni esito alla versione provata. Tieni distinti il risultato sui sorgenti, la prova con l’emulatore e il collaudo dello ZIP candidato. Se manca una prova, indica quale resta da fare.
 
 Quando cambia la preparazione OCR, prova anche [lo scatto senza classificazione](../tests/test_bper_live_simple.py) e [l’emulatore con il worker completo](../tests/test_bper_live_harness.py). Il primo salva il PNG anche quando la pagina è sconosciuta. Il secondo segue le regole del client. Controlla in entrambi i casi che il desktop resti fuori dall’immagine. Vedi [EA-18](problemi-edge-agent.md#ea-18).
 
@@ -40,6 +42,17 @@ Avvia l’[emulatore locale](../bper-emulator/README.md). Con `sim-005` percorri
 
 ## Come collaudare la nota
 
+**Parti dal sintomo osservato sulla stessa pratica.** Un campo vuoto può avere cause diverse. Controlla prima lo stato in Coda, poi il risultato di quello scatto. La riga consolidata può mostrare ancora una nota valida precedente.
+
+| Osservazione | Prova da ripetere | Scheda |
+|---|---|---|
+| Anteprima chiusa o ultima riga fuori finestra | Espandi il pannello e ripeti nella stessa sessione. Controlla che la lettura parziale sia sostituita. | [EA-11](problemi-edge-agent.md#ea-11) |
+| Riquadro intero e avviso «Nota · verifica cifre e segni» | Segui la [procedura dell’operatore](manuale-utente.md#doppia-lettura-della-nota). Verifica il blocco e il recupero in [entrambi gli export](#se-la-coda-chiede-di-verificare-cifre-e-segni). | [EA-14](problemi-edge-agent.md#ea-14) |
+| Nota presente senza avvisi ma testo diverso dal riferimento | Individua [dove cambia il carattere](#se-cambia-una-lettera-o-una-cifra). Conta separatamente cifre, segni e testo intero. | [EA-14](problemi-edge-agent.md#ea-14) |
+| Riquadro intero ma nota assente | Controlla prima il titolo. Se mancano righe nelle finestre larghe, [ripeti a dimensioni native diverse](#se-la-nota-sparisce-in-una-finestra-larga). | [EA-15](problemi-edge-agent.md#ea-15) · [EA-16](problemi-edge-agent.md#ea-16) |
+
+### Prova di visibilità e completezza
+
 1. **Isola il blocco.** Completa prima le altre viste obbligatorie. In [vista 9](http://127.0.0.1:8765/?practice=sim-005#9) verifica che il numero PEF nella testata sia intero. Se manca «Colonne estese» o il dettaglio resta senza attribuzione, l’export può fermarsi per un altro motivo. Evita esclusioni, accettazioni e correzioni manuali.
 2. **Prova un testo parziale.** Acquisisci l’anteprima di `sim-005` con e senza barra di scorrimento. Ripeti con il pannello aperto e l’ultima riga fuori finestra. Per ogni prova verifica che la lettura risulti incompleta e che nessuno dei due export crei il file.
 3. **Prova il recupero.** Riapri la stessa sessione. Mostra titolo, autore, corpo e bordo inferiore. Espandi e acquisisci di nuovo. La prima lettura deve risultare sostituita. Verifica la nuova cella dopo entrambi gli export.
@@ -58,7 +71,7 @@ Avvia l’[emulatore locale](../bper-emulator/README.md). Con `sim-005` percorri
 
 1. **Ripeti le due discordanze sul corpus.** Nella [prova con due sorgenti](confronto-ocr-note.md#prova-esplorativa-con-rilevamento-comune) Nano perde una cifra a 1912 × 1012 sui pixel preparati. A 2845 × 1966 la sequenza ha una cifra in più sui pixel originali. Verifica prima il controllo, poi l’altra finestra. Controlla il testo restituito dal lettore completo, dopo il passaggio nell’archivio.
 2. **Controlla il rifiuto.** Con la pratica attribuita e le altre viste complete, verifica che quello scatto lasci vuota la nota e compaia in **Coda → Mostra solo da verificare**. La guida deve indicare come riacquisire. La singola lettura non deve offrire accettazione o esclusione. Prova entrambi gli export, anche dopo la riapertura. Non deve apparire alcun file.
-3. **Prova il recupero.** Una nota di un’altra pratica deve lasciare aperto il problema. Torna nella sessione originale e [riacquisisci la nota intera](navigazione-edge.md#se-la-coda-indica-nota--verifica-cifre-e-segni) con uno zoom diverso. Controlla lo stato di sostituzione, la cella e le correzioni già confermate.
+3. **Prova il recupero.** Verifica che il blocco resti con una nota di un’altra pratica, con la stessa pratica in una nuova sessione o dopo una correzione manuale. Torna nella sessione e nella revisione del processo originali. [Riacquisisci la nota intera](navigazione-edge.md#se-la-coda-indica-nota--verifica-cifre-e-segni) con uno zoom diverso. Controlla la sostituzione in Coda e confronta la cella in entrambi gli Excel con il valore atteso, comprese le correzioni confermate.
 4. **Cerca gli errori a cifre uguali.** I [test con letture discordanti](../tests/test_offline_extraction.py) includono `12,50` e `1250`, `-12` e `12`, `12%` e `12`, `1 23` e `12 3`. Verifica anche le note senza avvisi sul riferimento. Due letture identiche possono avere lo stesso errore.
 5. **Conta gli scatti da ripetere.** Nella [prova su 290 schermate](confronto-ocr-note.md#verifica-del-client-con-doppia-lettura) la protezione ha bloccato 13 note. In dieci casi i gruppi numerici letti sui pixel originali erano giusti. In tre di questi anche l’intero testo coincideva a spazi rimossi. Misura sia gli errori sfuggiti sia i nuovi scatti richiesti.
 

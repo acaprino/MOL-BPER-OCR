@@ -1,12 +1,13 @@
 # Decisioni architetturali
 
-**Versione di riferimento:** `33c88e6`, 3 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati.
+L’indice include le decisioni fino alla [0064](0064-doppia-lettura-nota.md) del 13 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati. Il [collaudo del pacchetto Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) verifica le funzioni presenti nell’eseguibile distribuito.
 
 | Domanda | Da dove partire |
 |---|---|
 | Quale motore legge la schermata? | [Desktop offline](0041-edge-agent-solo-offline.md) · [CLI e GUI Tkinter](0004-budget-retry-derivato-dalle-aree.md) |
 | Perché un frame viene ignorato o rimane in attesa? | [Ammissione BPER](0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) · [Visita e stabilità](0014-acquisizione-per-visita-con-esito.md) |
 | A quale fascicolo finiscono le Note se l’operatore cambia pratica? | [Contesto PEF](0043-stato-pratica-e-blocco-cattura.md) · [Ordine delle catture](0013-risultati-nell-ordine-di-acquisizione.md) |
+| Perché una nota visibile può bloccare l’export? | [Visibilità del riquadro](0063-visibilita-nota-della-richiesta.md) · [Doppia lettura di cifre e segni](0064-doppia-lettura-nota.md) |
 | Quale Excel di una pratica è quello buono, e chi l’ha prodotto? | [Export per pratica](0056-export-per-pratica-tra-sessioni.md) · [Versioni e operatore](0057-versioni-export-acquisizioni-operatore.md) · [Nessun export parziale](0058-nessun-export-parziale.md) · [Chiudere una lettura da verificare](0059-chiusura-letture-da-verificare.md) · [Operatore mancante e decisioni sigillate](0060-operatore-mancante-e-decisioni-sigillate.md) |
 | Cosa si recupera dopo un blocco? | [Processo del lettore](0046-processo-locale-di-estrazione.md) · [Sessione e correzioni](0039-recupero-sessioni.md) |
 | Quali immagini si possono usare per misurare un nuovo modello? | [Corpus HD e split per pratica](0044-corpus-emulatore-hd.md) · [Qualsiasi risoluzione e finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) · [Ruoli dell’archivio storico](0027-ogni-pratica-ha-un-ruolo.md) |
@@ -67,6 +68,7 @@
 
 ## Identità, decodifica OCR e LiLT
 
+- [0064 · Bloccare la nota quando le due letture dei numeri divergono](0064-doppia-lettura-nota.md)
 - [0063 · Verificare la visibilità del riquadro della nota prima di usarne il testo](0063-visibilita-nota-della-richiesta.md)
 - [0017 · Identità NDG condivisa tra valutazione e consolidamento](0017-identita-ndg-condivisa-tra-valutazione-e-consolidamento.md)
 - [0024 · L'NDG del Fondo di garanzia non è un'identità](0024-ndg-del-fondo-di-garanzia-non-e-identita.md)

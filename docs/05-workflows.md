@@ -1,6 +1,6 @@
 # Workflow
 
-Il motore estrae campi da una singola immagine. CLI e Tkinter lo applicano a file scelti; l'edge-agent lo alimenta con frame acquisiti durante la navigazione e riunisce i risultati per pratica. Questo capitolo segue i dati dalla lettura dell'immagine fino alla valutazione o all'Excel, indicando anche dove errori e attese cambiano il flusso.
+CLI e Tkinter applicano il modello visivo configurato ai file scelti. L’[Edge Agent](#cattura-dal-vivo-delledge-agent-modalità-bper) legge lo schermo offline con i modelli locali e riunisce i dati per pratica. Per la vista 9 segui l’[esito della doppia lettura della nota](#esito-della-doppia-lettura-della-nota).
 <!-- Source: src/extraction/pipeline.py:122; src/extraction/cli.py::BatchRunner.run; gui_app.py:238; src/edge-agent/local_extraction_client.py:127; src/edge-agent/excel_export.py:217 -->
 
 Per le responsabilità dei componenti vedere [Architettura](04-architecture.md); per firme, parametri e ritorni, [API Python](12-python-api.md).
@@ -114,12 +114,12 @@ Valutazione, guardia di mismatch e consolidamento importano la stessa `normalize
 **Trigger:** avvio diretto dell'edge-agent e pulsante Avvia nella scheda Cattura. Il preflight precede l'import di `MainWindow`, quindi la prima configurazione dell'ambiente arriva prima dello snapshot del motore. `python main.py --gui` inoltra alla stessa UI ma ha già importato `extraction`; il launcher Windows avvia invece direttamente l'edge-agent.
 <!-- Source: src/edge-agent/edge_agent.py:63; src/edge-agent/edge_agent.py:74; main.py:4; run_edge_agent.bat:22; src/edge-agent/ui/capture_tab.py:192 -->
 
-`MainWindow` crea un client condiviso e l'avvio della cattura assegna un UUID al job prima di far partire il worker. L'estrazione viene accodata su thread separati; il riconoscimento pagina resta nel loop di cattura e le sue chiamate di rete possono allungare un tick oltre l'intervallo FPS.
+`MainWindow` crea un `LocalExtractionClient` condiviso. Il worker riconosce la pagina con il router locale. Il client accoda lo scatto e il processo di lettura esegue OCR e LiLT offline. La cattura può proseguire durante l’estrazione.
 <!-- Source: src/edge-agent/ui/main_window.py:36; src/edge-agent/ui/capture_tab.py:192; src/edge-agent/workers/capture/base_capture_worker.py:43; src/edge-agent/local_extraction_client.py:114 -->
 
 ### Dalla schermata a una visita
 
-`_grab_raw()` crea mss nel thread di cattura, legge il monitor configurato e applica `normalize_frame()` prima di deduplica, routing o estrazione. Se l'indice monitor non è valido usa il primo monitor. La normalizzazione prova a identificare la finestra; se resta il monitor intero, il worker emette un avviso perché le geometrie dei consumatori possono non corrispondere. Il preprocessing successivo è best effort: un suo errore conserva l'immagine precedente.
+`_grab_raw()` legge il monitor configurato nel thread di cattura. Se manca quel monitor, la cattura va in pausa. `normalize_frame()` inquadra la finestra prima della deduplica e del riconoscimento. Il worker prepara l’immagine per l’OCR dopo aver identificato la vista. Per **Note da Richiesta** conserva anche l’originale in scala di grigi. Se la preparazione fallisce, il worker segnala l’errore. Per le altre viste può usare l’immagine precedente.
 <!-- Source: src/edge-agent/workers/capture/bper_capture_worker.py:444; src/edge-agent/workers/capture/bper_capture_worker.py:497; src/edge-agent/workers/capture/bper_capture_worker.py:536; src/edge-agent/frame_normalize.py:209 -->
 
 Una *visita* è un'immagine normalizzata invariata: dimensioni, modalità colore e digest BLAKE2b dei pixel. Qualsiasi cambiamento rilevato apre una nuova visita e riavvia la stabilità, anche quando cambia soltanto una cifra dell'NDG. Il pHash misura invece la somiglianza visiva: riduce lavoro di routing, ma non impedisce una nuova pratica sulla stessa pagina.
@@ -148,11 +148,23 @@ flowchart LR
 `ingest_frame()` accetta il lavoro e restituisce la sequenza del frame da zero per job. Solo i lavori accettati consumano una sequenza; un pool chiuso solleva `RuntimeError` senza emettere `frame_queued`. `fields_json` è mantenuto nell'interfaccia, ma non guida la pipeline. Il worker marca la visita come pendente, senza dichiararla già acquisita.
 <!-- Source: src/edge-agent/local_extraction_client.py:127; src/edge-agent/local_extraction_client.py:145; src/edge-agent/local_extraction_client.py:157; src/edge-agent/workers/capture/bper_capture_worker.py:422 -->
 
-La conferma dell'esito, o *ack*, entra in una coda di comandi con `(job_id, sequenza, stato)`. La coppia job/sequenza identifica visita e pagina originarie. Solo l'ack della cattura corrente può completare o liberare quella visita; una risposta vecchia non modifica il pendente di una visita nuova. La [guida di navigazione](navigazione-edge.md) aggiorna la copertura per NDG nell’ordine delle catture. Una pagina può essere visitata e acquisita più volte.
+La conferma dell'esito, o *ack*, entra in una coda di comandi con `(job_id, sequenza, stato)`. La coppia job/sequenza identifica visita e pagina originarie. Solo la risposta della cattura corrente può completare o liberare quella visita. La [guida di navigazione](navigazione-edge.md) aggiorna la copertura per numero pratica PEF nell’ordine delle catture. Una pagina può essere visitata e acquisita più volte.
 <!-- Source: src/edge-agent/workers/capture/bper_capture_worker.py:278; src/edge-agent/workers/capture/bper_capture_worker.py:299; src/edge-agent/workers/capture/bper_capture_worker.py:267 -->
 
 Dopo `ERROR` o rifiuto di ingest serve un nuovo intervallo stabile prima del retry automatico. `ANCHOR_UNCERTAIN` completa la visita: una pagina senza NDG può comunque avere campi utili e non va ripetuta indefinitamente solo per lo stato. La pagina corrente, mentre è pendente o completata, non viene instradata e accodata a ogni tick; un cambiamento di pixel riabilita la cattura.
 <!-- Source: src/edge-agent/workers/capture/bper_capture_worker.py:299; src/edge-agent/workers/capture/bper_capture_worker.py:323; src/edge-agent/workers/capture/bper_capture_worker.py:362 -->
+
+### Esito della doppia lettura della nota
+
+Per un nuovo scatto della vista 9, automatico o manuale, l’[archivio cifrato](recupero-sessioni.md) conserva insieme le due immagini fino alla lettura. Il risultato le sostituisce e conserva l’eventuale avviso al riavvio. I risultati storici restano invariati. Le vecchie catture in attesa con una sola immagine seguono il percorso precedente ([ADR 0064](adr/0064-doppia-lettura-nota.md)).
+
+| Esito sulla pratica verificata | Effetto sulla nota | Azione |
+|---|---|---|
+| Riquadro tagliato o anteprima chiusa su più righe | Lettura incompleta. Il testo parziale resta fuori dal campo. | Espandere e mostrare il riquadro intero. |
+| Riquadro completo e [gruppi numerici concordi](ocr-lilt.md#doppia-lettura-delle-note-da-richiesta) | Il testo letto sull’originale partecipa al consolidamento. Le correzioni dell’operatore mantengono la precedenza. | Confrontare in **Dati estratti** tutto il testo con PEF. |
+| Numeri discordanti o riga persa nella rilettura | Il client scarta la nota di quello scatto. `note_conflict` blocca l’export della pratica, anche in recupero. | Seguire [«Nota · verifica cifre e segni»](manuale-utente.md#doppia-lettura-della-nota). |
+
+Il [client](../src/edge-agent/local_extraction_client.py) sostituisce la lettura discordante con uno scatto valido **successivo della stessa vista e pratica, nella stessa sessione e revisione del processo**. La correzione manuale della cella lascia aperto l’avviso. Per questa lettura la Coda non offre accettazione o esclusione.
 
 ### Pubblicazione ordinata e consolidamento
 
@@ -177,7 +189,7 @@ sequenceDiagram
     Note over Client: Memorizza sotto lock e avanza il prefisso contiguo
     Client-->>Capture: result_ready → coda ack
     opt Nuovi risultati consecutivi
-        Client->>Client: Aggiorna le pratiche per NDG
+        Client->>Client: Aggiorna le pratiche per numero PEF
         Client-->>UI: practices_updated(job_id)
         UI->>Client: get_practices(job_id)
         Client-->>UI: Righe consolidate
@@ -187,7 +199,7 @@ sequenceDiagram
 
 <!-- Source: src/edge-agent/local_extraction_client.py:145; src/edge-agent/local_extraction_client.py:194; src/edge-agent/local_extraction_client.py:204; src/edge-agent/ui/data_table_tab.py:194 -->
 
-`consolidate()` usa `normalize_ndg()` come chiave: elimina separatori, uniforma le lettere e rimuove gli zeri iniziali soltanto se restano cifre. Un frame senza NDG si associa alla pratica precedente in ordine di cattura; quelli iniziali attendono la prima identificata. Se nessun frame ha NDG, nasce un solo record anonimo. La fusione dei campi passa da `pick_best()`, condiviso con la pipeline; le righe soggetto si abbinano per soggetto (NDG normalizzato, o stessa denominazione se l'NDG è nuovo) e non per numero di riga ([ADR 0053](adr/0053-righe-soggetto-come-tuple.md)).
+Le catture correnti conservano il contesto dello scatto. Una nota senza identificativi attende l’attribuzione a una pratica verificata. Due pratiche con lo stesso NDG restano distinte per numero PEF, anche se il risultato arriva dopo un cambio di finestra. Il raggruppamento per NDG normalizzato rimane per gli archivi storici. Nella sessione `pick_best()` combina i campi e le righe dei soggetti si abbinano per identità ([ADR 0053](adr/0053-righe-soggetto-come-tuple.md)). Fra sessioni prevale la lettura più recente di ciascun campo, con priorità alle correzioni dell’operatore ([ADR 0056](adr/0056-export-per-pratica-tra-sessioni.md)).
 <!-- Source: src/extraction/normalization.py:40; src/edge-agent/practice_consolidation.py:67; src/edge-agent/practice_consolidation.py:87 -->
 
 I pulsanti Excel passano da `LocalExtractionClient`: **Esporta pratica N** chiama `export_practice()` e scrive `pratica-N_vK.xlsx` solo se `practice_export_status()` non ha blocchi; altrimenti solleva `PracticeExportBlocked` e il dialogo **Pratica non completa** offre solo le decisioni che chiudono un blocco. **Esporta Excel** chiama `export_workbook_with_status()` per le righe senza numero PEF e si rifiuta con letture in sospeso o da verificare. Non esiste un export parziale ([ADR 0058](adr/0058-nessun-export-parziale.md)). Il workbook ha comunque la stessa forma: 45 colonne canoniche, NDG e denominazione all'inizio, intestazione su due righe, una riga per pratica. I valori vengono scritti come testo tramite il tipo della cella: le stringhe che iniziano con `=` non diventano formule e i valori negativi conservano il segno. Le rinomine delle colonne in Dati Estratti modificano le etichette, non le chiavi del motore.
@@ -198,7 +210,7 @@ I pulsanti Excel passano da `LocalExtractionClient`: **Esporta pratica N** chiam
 `force_capture(page_name)` inserisce soltanto un comando nella coda. Il loop di cattura lo consuma, fotografa ciò che è visibile **al momento dell'esecuzione** e salta routing e attesa di stabilità. Se una chiamata router è già in corso, il comando aspetta che termini. Una richiesta per la stessa pagina già pendente non aggiunge un doppione; dopo un completamento è possibile riacquisire manualmente. Il retry dopo errore conserva la pagina selezionata e i suoi metadati, anche quando differiscono dalla precedente risposta del router.
 <!-- Source: src/edge-agent/workers/capture/bper_capture_worker.py:284; src/edge-agent/workers/capture/bper_capture_worker.py:422; src/edge-agent/workers/capture/bper_capture_worker.py:722; src/edge-agent/workers/capture/bper_capture_worker.py:727 -->
 
-Il worker usa un loop proprio, senza event loop Qt: uno slot Qt accodato da solo non basta a eseguire la cattura nel suo thread. Per questo lo slot cross-thread scrive soltanto nella coda e il loop applica i comandi. mss viene creato, usato e chiuso nel thread di cattura. Lo stop impedisce nuove acquisizioni ai punti di controllo e scarta i comandi non ancora eseguiti, ma non interrompe una chiamata di rete già in corso.
+Il worker usa un loop proprio, senza event loop Qt. Lo slot cross-thread scrive nella coda e il loop applica i comandi. Il thread di cattura crea, usa e chiude mss. Lo stop impedisce nuove acquisizioni ai punti di controllo e scarta i comandi non ancora eseguiti.
 <!-- Source: src/edge-agent/workers/capture/base_capture_worker.py:43; src/edge-agent/workers/capture/base_capture_worker.py:74; src/edge-agent/workers/capture/bper_capture_worker.py:65; src/edge-agent/workers/capture/bper_capture_worker.py:216; src/edge-agent/workers/capture/bper_capture_worker.py:284; src/edge-agent/workers/capture/bper_capture_worker.py:350 -->
 
 I compromessi sono espliciti negli [ADR 0013](adr/0013-risultati-nell-ordine-di-acquisizione.md), [0014](adr/0014-acquisizione-per-visita-con-esito.md) e [0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md):
@@ -213,10 +225,14 @@ I compromessi sono espliciti negli [ADR 0013](adr/0013-risultati-nell-ordine-di-
 
 ## Routing di pagina (edge-agent)
 
-Il routing assegna una pagina alla schermata prima dell'estrazione. `RouterResult` trasporta `page_type`, `confidence`, `fields`, `reason` ed `expected`; `PageRegistry` collega nomi visualizzati e stem dei template. Questi nomi distinguono varianti della schermata. Le cinque pagine di origine dei campi sono assegnate da `field_definitions.py`, non dal nome ritornato dal router; i quattro gruppi di export sono definiti separatamente ([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)). Il mapping non riduce il numero di retry delle aree deboli.
+**Il client usa solo il router locale `ml`.** `MLPageRouter` riconosce le pagine con DINOv3 ViT-S/16 a 448 px. Per [Gestione Fidi](adr/0050-vista-gestione-fidi-letta-dal-testo.md) il testo precisa la vista. `PageRegistry` collega i nomi delle varianti ai template. La scelta di `screen 9` attiva la preparazione delle due immagini della nota anche con lo scatto manuale. Le cinque pagine di origine dei campi e i quattro gruppi di export restano distinti ([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)).
 <!-- Source: src/edge-agent/llm_router.py:29; src/edge-agent/page_registry.py:69; src/extraction/field_definitions.py:1; src/extraction/page_definitions.py:5 -->
 
-| Modalità | Percorso effettivo |
+### Percorsi storici di riconoscimento
+
+La tabella e le due sezioni successive descrivono le versioni precedenti. L’[Edge Agent offline](adr/0041-edge-agent-solo-offline.md) ha disattivato i percorsi remoti e il router attuale ha sostituito il confronto DINOv2.
+
+| Modalità | Percorso storico |
 |---|---|
 | `ml` | `MLPageRouter` possiede un classificatore DINOv2 locale e restituisce la classificazione. |
 | `llm` | `LLMPageRouter` invia frame e fascia header all'endpoint configurato. |
@@ -225,7 +241,7 @@ Il routing assegna una pagina alla schermata prima dell'estrazione. `RouterResul
 
 <!-- Source: src/edge-agent/workers/capture/bper_capture_worker.py:123; src/edge-agent/workers/capture/bper_capture_worker.py:571; src/edge-agent/workers/capture/bper_capture_worker.py:622; src/edge-agent/llm_router.py:43 -->
 
-### Router LLM
+#### Router LLM
 
 Il router riduce il lato lungo del frame a un massimo di 1280 pixel e aggiunge una fascia header dal 12% al 30% dell'altezza. Usa l'SDK OpenAI compatibile con endpoint e modello risolti da `AgentConfig`, temperatura zero e `response_format=json_object`. Prova due volte il blocco di chiamata/parsing, con pausa `0.5*(tentativo+1)` secondi in caso di errore; dopo il fallimento restituisce una pagina nulla con `reason`.
 <!-- Source: src/edge-agent/llm_router.py:172; src/edge-agent/llm_router.py:218; src/edge-agent/config.py:292 -->
@@ -236,7 +252,7 @@ Con catalogo pagine valido e non vuoto, il nome prodotto deve appartenere al cat
 Il catalogo dei testi e quello delle pagine hanno politiche diverse: un testo LLM illeggibile deve produrre un errore gestibile, mentre un catalogo pagine mancante o danneggiato degrada la specifica e il registro. In fallback permissivo `PageRegistry.empty()` può risolvere etichette non vuote senza una sequenza predefinita; non vale quindi in quella modalità l'invariante del catalogo completo.
 <!-- Source: src/edge-agent/llm_router.py:102; src/edge-agent/llm_router.py:111; src/edge-agent/page_registry.py:63; src/edge-agent/page_registry.py:69; src/edge-agent/workers/capture/bper_capture_worker.py:239 -->
 
-### Classificatore ML e cache
+#### Classificatore ML e cache
 
 DINOv2 ViT-S/14 produce un vettore di 384 dimensioni dalla ROI dell'area applicativa, ridimensionata interamente a 224×224 senza ritaglio centrale. Il confronto usa coseno centrato: sottrae la componente comune dei prototipi per distinguere schermate con gran parte della grafica identica. La soglia del punteggio è 0.35; `classify_detailed()` espone anche il margine rispetto al secondo candidato e l'eventuale prototipo di scarto.
 <!-- Source: src/edge-agent/page_classifier.py:37; src/edge-agent/page_classifier.py:350; src/edge-agent/page_classifier.py:660 -->
@@ -254,12 +270,13 @@ In `local-first`, un prototipo di scarto termina la decisione senza rete; una pa
 | `BPERCaptureWorker` | Loop QThread di camera, routing, stabilità e comandi fino allo stop. |
 | `DaemonThreadPool` | Tiene in coda i riferimenti agli screenshot salvati. Il limite dei lavori attivi è condiviso da tutte le sessioni. `pending()` conta quelli in attesa. |
 | Pool batch | Executor temporaneo per i file, condividendo una pipeline e due modelli. |
-| Executor dei retry | Pool temporaneo per le aree deboli di ogni immagine, annidato al livello batch o live. |
-| Preflight Qt | Preparazione di pesi e classificatore prima della UI principale, con worker dedicato al download. |
+| Executor dei retry | Per i file di CLI e Tkinter, ripete la lettura delle aree deboli con il modello visivo. |
+| Preflight Qt | Prima di aprire la finestra principale verifica i pesi locali di DINOv3, del rilevatore, di OCRia-nano e di LiLT. |
+| Lettore offline | Elabora uno scatto alla volta. Le due letture della nota fanno parte dello stesso lavoro. |
 
 <!-- Source: src/edge-agent/workers/capture/base_capture_worker.py:43; src/edge-agent/extraction_pool.py:14; src/edge-agent/extraction_pool.py:41; src/edge-agent/local_extraction_client.py:114; src/extraction/cli.py::BatchRunner.run; src/extraction/pipeline.py:349; src/edge-agent/bootstrap.py:284; src/edge-agent/bootstrap.py:489 -->
 
-Il worker generico resta un percorso separato: cattura e invia frame a `{api.base_url}/jobs/{job_id}/frames`. Il repository non implementa il server destinatario e quel percorso non esegue l'estrazione locale BPER. La presenza di quell'upload non descrive un'API HTTP disponibile in questo progetto.
+L’invio remoto del worker generico è disabilitato. Le immagini della nota restano sul PC.
 <!-- Source: src/edge-agent/workers/capture/default_capture_worker.py:34; src/edge-agent/ui/main_window.py:36; src/edge-agent/workers/capture/bper_capture_worker.py:687 -->
 
 Vedi anche: [Architettura](04-architecture.md), [Modello dei dati](06-data-model.md), [Funzionalità](02-features.md), [Guida alla configurazione](10-configuration-guide.md), [API Python](12-python-api.md).

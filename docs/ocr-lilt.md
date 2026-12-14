@@ -6,9 +6,21 @@ L'edge-agent distribuisce il rilevatore PP-OCRv6 small, il riconoscitore latino 
 
 | Operazione | Ingresso → uscita | Componente |
 |---|---|---|
-| Riconoscere la pagina BPER | Fotogramma inquadrato → variante di pagina o nessuna corrispondenza | Router dell'edge-agent, con DINOv2 in modalità `ml`. |
+| Riconoscere la pagina BPER | Fotogramma inquadrato → variante di pagina o nessuna corrispondenza | `MLPageRouter` con DINOv3 ViT-S/16 a 448 px. Per [Gestione Fidi](adr/0050-vista-gestione-fidi-letta-dal-testo.md) il testo precisa la vista. |
 | Trovare e leggere il testo | Immagine → righe con testo, confidenza e quattro vertici in pixel | RapidOCR A1 o A0, oppure rilevatore PP-OCRv6 small + lettore latino Nano riaddestrato. Il Nano originale completo via LiteParse è un confronto OCR separato. |
 | Attribuire il testo ai campi | Parole e posizioni → ruolo per parola → valori dei 45 campi canonici | LiLT assegna i ruoli. `training.evaluation` ricostruisce i valori dalle parole osservate, anche per riga e colonna nelle tabelle. |
+
+## Doppia lettura delle Note da Richiesta
+
+Per i nuovi scatti della **vista 9** RapidOCR individua le righe. **OCRia-nano legge due volte lo stesso scatto**, prima sull’immagine ingrandita con contrasto e nitidezza regolati, poi sull’originale in scala di grigi. Nel [confronto a parità di ritagli](confronto-ocr-note.md) i riconoscitori RapidOCR Small e Medium hanno prodotto più errori sulle cifre di Nano.
+
+1. **Individuare le righe.** Il rilevatore PP-OCRv6 Small lavora sull’immagine preparata. Se la finestra originale è larga almeno 2800 px, per questo scatto il limite del lato maggiore passa da 2000 a 4096 px. Al termine torna al valore precedente, anche in caso di errore. Vedi [EA-16](problemi-edge-agent.md#ea-16).
+2. **Isolare il corpo.** Il [controllo del riquadro](adr/0063-visibilita-nota-della-richiesta.md) cerca titolo, riga dell’autore e bordo inferiore. Il lettore riporta le coordinate delle sole righe del corpo sull’originale in scala di grigi, arrotonda e applica il margine di due pixel alla nuova scala.
+3. **Confrontare i numeri per riga.** Il [lettore offline](../src/edge-agent/offline_extraction.py) confronta i gruppi nell’ordine di lettura. Contano il segno iniziale, i separatori `.`, `,` e `/` fra cifre e i suffissi `%` e `‰`. Gli spazi attorno alla punteggiatura sono tollerati. `12,50` e `1250` discordano, come `1 23` e `12 3`.
+
+Se i gruppi coincidono, il candidato per `note_della_richiesta` viene dall’originale (`OFFLINE_OCR_NOTE`). Se divergono o una riga sparisce alla seconda lettura, il client scarta anche il candidato LiLT per quel campo e registra `_note_digit_conflict`. Il [flusso in Coda](05-workflows.md#esito-della-doppia-lettura-della-nota) richiede una nuova acquisizione.
+
+**Limite misurato.** Nella [prova su 290 schermate di 14 pratiche sintetiche](confronto-ocr-note.md#verifica-del-client-con-doppia-lettura) il lettore ha fermato 13 note. Nelle 277 restituite tutte le 18.983 cifre coincidevano con il riferimento, ma 89 testi differivano anche ignorando gli spazi. I passaggi condividono modello e riquadri. Possono concordare su un errore o perdere entrambi la stessa riga. Prima dell’export resta necessario [confrontare la nota con PEF](manuale-utente.md#doppia-lettura-della-nota).
 
 ## Misure storiche dei modelli distribuiti
 
