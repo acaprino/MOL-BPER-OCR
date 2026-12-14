@@ -15,7 +15,7 @@ Prima rilevazione del 13 dicembre 2026 su Windows, ramo `develop`, base `ce961d4
 | P0 · Vista errata o pratica bloccata | [EA-04 · Elenco e tooltip](#ea-04) · [EA-05 · Numero coperto](#ea-05) |
 | Lettura da verificare prima del rilascio | [EA-03 · Finestra estranea](#ea-03) · [EA-10 · Tooltip senza valore](#ea-10) · [EA-12 · Campi assenti](#ea-12) |
 | Testo e riconoscimento del pannello | [EA-13 · Nota breve](#ea-13) · [EA-15 · Titolo letto male](#ea-15) |
-| Avvio e diagnostica | [EA-06 · Attesa](#ea-06) · [EA-07 · Secondo avvio](#ea-07) · [EA-08 · Sequenze lunghe](#ea-08) |
+| Avvio e diagnostica | [EA-06 · Attesa](#ea-06) · [EA-07 · Secondo avvio](#ea-07) · [EA-08 · Sequenze lunghe](#ea-08) · [EA-17 · Chiusura del lettore su Linux](#ea-17) |
 
 Per i casi **P0** la raccomandazione è sospendere il rilascio fino alla prova di chiusura. Ogni scheda indica cosa è stato osservato e cosa resta da dimostrare.
 
@@ -173,6 +173,8 @@ Il [confronto dei lettori](confronto-ocr-note.md) sconsiglia di sostituire diret
 
 Per la sola vista Note il rilevatore usa il limite di 4096 quando la finestra originale è larga almeno 2800 pixel. Il [collaudo sui sorgenti](confronto-ocr-note.md#verifica-del-client-con-doppia-lettura) comprende le finestre larghe e le altre dimensioni. Ripetere la prova anche passando da una finestra larga a una piccola nello stesso processo.
 
+Il 14 dicembre 2026 la [prova con il processo di lettura](https://modal.com/apps/alfio-caprino/main/ap-tP2Lz4JMpFb7vMqklpUUCf) ha eseguito cinque estrazioni sulla stessa pratica sintetica in ordine. Nota a 1912 × 1012, Elenco Soggetti, Nota a 3840 × 2025, Elenco Soggetti e recupero della prima Nota dall’immagine salvata. Il processo è rimasto lo stesso. Il numero PEF era corretto in tutti e cinque i casi. La nota larga aveva testo. La prima e l’ultima lettura hanno segnalato la stessa discordanza numerica lasciando il campo vuoto. I 45 campi di Elenco Soggetti sono rimasti identici.
+
 Su 26 schermate larghe almeno 2800 pixel con nota interamente visibile, il lettore lascia 18 campi vuoti. Degli 8 compilati, 3 hanno una sequenza di cifre errata. A 3840 × 2025 tutte le 14 note restano vuote. Il rilevatore trova nel corpo di queste note 75 riquadri in totale, contro 173 sulle stesse pratiche a 1912 × 1012. In due schermate a 3840 × 2025 manca ogni riquadro nel corpo. Il limite di 2800 pixel distingue le fasce del corpus, senza indicare una soglia di funzionamento.
 
 La [prova su 40 schermate](https://modal.com/apps/alfio-caprino/main/ap-bgiKCnZSQFuhYRFr7D6hZ5) modifica soltanto il lato massimo di ingresso di RapidOCR prima del rilevamento (`max_side_len`). Nel gruppo delle 26 finestre larghe, il controllo PEF passa sempre. Con il limite di 2000 pixel, in tutti e 18 i casi con campo vuoto il titolo non supera il [controllo del lettore](../src/edge-agent/offline_extraction.py). Portando il limite a 4096 pixel i titoli passano in 26 casi su 26. Il tempo mediano di estrazione completa su queste finestre passa da 2,26 a 3,46 secondi su Modal.
@@ -275,8 +277,21 @@ Alle 16:18:42 il log riporta `RuntimeError: wrapped C/C++ object of type QLocalS
 
 Osservati 727, 517 e 572 token. Il [lettore](../src/training/model.py) divide la sequenza prima dell’inferenza. Nessuna prova lega gli avvisi alla nota troncata di EA-11, che corrispondeva all’anteprima visibile.
 
+L’avviso è ricomparso nel [controllo del lettore](https://modal.com/apps/alfio-caprino/main/ap-WPwdCRwQJoVzczFkT6XqGu), anche con 1001 token, e nella [sequenza di cinque viste](#ea-16) con 526. Entrambe le prove sono arrivate in fondo. Per stabilire l’effetto sul testo occorre ancora isolare il passaggio fra le porzioni.
+
 - **Lezione** — Distinguere il conteggio iniziale dalle porzioni effettivamente inviate al modello. I [test di suddivisione](../tests/test_training_model.py) controllano la conservazione delle parole di una riga lunga con una finestra ridotta.
 - **Prova di chiusura** — Usare testo sintetico interamente visibile con parole riconoscibili ai lati di un confine tra porzioni. Controllare dimensione di ciascuna porzione, ordine delle parole, assenze o duplicati e valore finale rispetto all’atteso. Registrare anche l’esito se l’avviso si rivela innocuo.
+
+### EA-17
+
+**Un semaforo resta allocato dopo la chiusura del lettore su Linux** · Riprodotto il 14 dicembre 2026 su Modal, Python 3.13, sorgenti di `1b167bb`. Impatto su Windows da accertare.
+
+Al termine della [sequenza di EA-16](#ea-16), `multiprocessing.resource_tracker` ha segnalato un semaforo da ripulire. La [prova con il solo Elenco Soggetti](https://modal.com/apps/alfio-caprino/main/ap-rsUU1qP0gPvuHzjrLsVcFo) riproduce lo stesso avviso. Il fenomeno si presenta anche senza la doppia lettura. Non sono state osservate perdite di risultati.
+
+Con tre avvii del lettore nello stesso processo principale, una lettura reale per avvio e chiusura a lavoro finito, [la chiusura attuale](https://modal.com/apps/alfio-caprino/main/ap-AU7SAj7ixAUp21KBno8UMV) lascia rispettivamente 1, 2 e 3 nuovi semafori in `/dev/shm`. I processi figli sono tutti terminati. Il [servizio](../src/edge-agent/extraction_service.py) chiama `terminate()` anche se il figlio è inattivo. Nella [controprova](https://modal.com/apps/alfio-caprino/main/ap-cIBo9ZSLkrnwxbIR6OL8JI) chiudere prima i canali inattivi e attendere l’uscita naturale per un massimo di cinque secondi lascia 0, 0 e 0 semafori. La variante è stata provata solo nel collaudo.
+
+- **Lezione** — Misurare separatamente il termine del processo e il rilascio delle risorse. Distinguere l’arresto di un lettore inattivo dal recupero di una lettura bloccata.
+- **Prova di chiusura** — Ripetere i tre cicli su Linux e misurare gli handle sul pacchetto Windows. Provare anche un processo bloccato e uno interrotto. Verificare che la finestra si chiuda senza attese indefinite e che il [recupero delle catture](../tests/test_edge_extraction_service.py) conservi posizioni e risultati.
 
 ## Come aggiornare il registro
 
