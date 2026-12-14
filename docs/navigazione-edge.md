@@ -20,6 +20,12 @@ Con il [controllo del riquadro](adr/0063-visibilita-nota-della-richiesta.md) bas
 
 **Le versioni precedenti possono indicare la pratica come pronta anche con una nota troncata.** Il controllo non ricostruisce le letture già salvate. Per un file prodotto in precedenza, confronta la cella con il testo in PEF e verifica la versione corretta prima della consegna. Vedi la [prova con le due versioni dell’Excel](problemi-edge-agent.md#ripetizione-con-verifica-della-coda-e-dei-file).
 
+### Se la Coda indica «Nota · verifica cifre e segni»
+
+1. Riapri in **Cattura** la sessione indicata in **Coda**. Verifica il numero della pratica. Il client ha scartato il testo di quello scatto perché le due letture differiscono. L’export della pratica resta bloccato anche dopo un riavvio.
+2. In PEF espandi la nota, cambia lo zoom mantenendo leggibili la testata e l’ultima riga e acquisisci di nuovo **Note da Richiesta**. Per questa segnalazione non puoi accettare o escludere la singola lettura.
+3. Verifica che la riga precedente risulti sostituita. Confronta la nota in **Dati estratti** con PEF, comprese cifre, virgole e percentuali. Se l’avviso si ripete, lascia la pratica in lavorazione e segnala sessione, progressivo e dimensioni della finestra senza riportare il testo.
+
 ## Riprendere dopo un blocco
 
 Durante una pratica attiva, un cambio incompatibile di finestra o applicativo, una vista imprevista, un salto con viste obbligatorie mancanti o un conflitto di identità può aprire **Cattura in pausa** a schermo intero. I tooltip sono facoltativi. Da Gestione Fidi puoi passare direttamente a Note da Richiesta.

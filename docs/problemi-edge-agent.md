@@ -70,6 +70,10 @@ Nei giri C e D le colonne fisse coprivano il numero PEF nelle viste 2 e 3. Dopo 
 
 Il [controllo di identità durante EA-11](#prova-delle-note-sul-simulatore) ha rilevato anche una testata tagliata a destra nel dettaglio a 860 × 625. In 10 schermate su 10 il lettore ha lasciato il numero non verificato. Il numero leggibile nella scheda del browser e la presenza dell’NDG non dimostrano quale pratica sia attiva. In questo caso il rifiuto è corretto.
 
+Il 13 dicembre su `d6cd4cd` abbiamo [ispezionato due Note](https://modal.com/apps/alfio-caprino/main/ap-VdjnFRPTy8ejE1KXpdv3qJ) a 1102 × 888 e 1104 × 682. Il giudice del browser le classifica `PARZIALE`. Il bordo destro e il numero PEF nella testata sono coperti. Si vede l’ultima riga. In entrambi i casi il campo conserva tutte le 100 cifre e i 20 caratteri finali del riferimento. Restano rispettivamente due e tre errori di caratteri a spazi rimossi. Qui la classificazione del riquadro da sola non dimostra un troncamento del testo.
+
+Nella [prova con archivio cifrato](https://modal.com/apps/alfio-caprino/main/ap-PZu5Pdmx97mDkOLW9yktlS) il client ha lasciato entrambe le letture senza attribuzione, anche tornando a un dettaglio della stessa pratica con testata intera. Le altre viste erano predisposte con dati sintetici. Per ciascun caso due tentativi di export ordinario e uno di recupero dopo il riavvio hanno prodotto zero file. Mantenere queste finestre tra i casi negativi di [EA-11](#ea-11).
+
 - **Lezione** — Mantenere la [protezione dell’identità](../tests/test_selected_practice_flow.py). Guidare alla riacquisizione con numero visibile. NDG e vicinanza temporale da soli non autorizzano ad attribuire la riga.
 - **Prova di chiusura** — Ripetere con numero coperto e poi leggibile, una e più righe, due pratiche dello stesso cliente. Prima la vista deve restare mancante e l’export bloccato. Dopo lo scatto valido e il dettaglio, solo il fascicolo corretto deve ricevere «Creazione» e la copertura della vista 2. Controllare anche la guida e l’Excel a più dimensioni.
 
@@ -97,7 +101,17 @@ Su Modal, a parità di vista 9, l’OCR leggeva le parole della nota sintetica b
 
 ### EA-14
 
-**Caratteri errati in una nota interamente visibile** · Aperto, riprodotto il 13 dicembre 2026 con `787b50a`.
+**Caratteri errati in una nota interamente visibile** · P0 aperto. Prima riproduzione il 13 dicembre 2026 con `787b50a`. Protezione sulle discordanze numeriche nei sorgenti.
+
+#### Doppia lettura nel client
+
+Il 13 dicembre `78adec9` ha introdotto l’avviso in Coda e il blocco dell’export. `0f6d627` ha collegato gli scatti automatici e manuali alle due letture offline. Il [caso sintetico della percentuale](https://modal.com/apps/alfio-caprino/main/ap-55Aoe5A6lhBLEePtVRUr2U) ha mostrato che `12%` e `12` passavano ancora. Da `d6cd4cd` il confronto include percentuali e per mille. I [523 test mirati](https://modal.com/apps/alfio-caprino/main/ap-99XM6LdTbrMuAdOVWYjxZo) includono anche segni, virgole e raggruppamenti di cifre.
+
+Nella [prova con il lettore reale e il client](https://modal.com/apps/alfio-caprino/main/ap-GI9EuxQYsONB1hCCZhxOy3) a 1912 × 1012, la discordanza ha bloccato l’export ordinario e quello di recupero. Le viste diverse da Note erano predisposte con valori sintetici. Dopo la riapertura dello stesso archivio e la riacquisizione a 1920 × 911, la Coda ha segnato la prima lettura come sostituita. Le celle dei due Excel riproducono il testo restituito dal lettore. Rispetto all’originale restano differenze negli spazi.
+
+La [misura sulle 290 note](confronto-ocr-note.md#verifica-del-client-con-doppia-lettura) separa testo restituito e scatti da ripetere. L’[ADR 0064](adr/0064-doppia-lettura-nota.md) descrive i limiti. Un errore condiviso dalle due letture può sfuggire. Mantenere il controllo visivo prima della consegna e ripetere il [collaudo della Coda](playbook-edge-agent.md#se-la-coda-chiede-di-verificare-cifre-e-segni) sul nuovo ZIP.
+
+#### Riscontro iniziale
 
 **P0 consigliato.** Nel [controllo HD a 1912 × 1012](https://modal.com/apps/alfio-caprino/main/ap-zjuSEBjgNJTW2BpF7cC0pC) su `baa0eec`, una delle 14 note complete ha una cifra in meno già all’uscita di OCRia-nano. La differenza arriva al campo restituito dal lettore offline. Il controllo riguarda dati sintetici. Prima della consegna verificare anche importi, codici, segni e separatori sul testo originale.
 
@@ -155,7 +169,9 @@ Il [confronto dei lettori](confronto-ocr-note.md) sconsiglia di sostituire diret
 
 ### EA-16
 
-**Righe perse o nota vuota su finestre larghe** · Aperto, riprodotto il 13 dicembre 2026 con `baa0eec`.
+**Righe perse o nota vuota su finestre larghe** · Prima riproduzione il 13 dicembre 2026 con `baa0eec`. Correzione in `0f6d627`, collaudo Windows aperto.
+
+Per la sola vista Note il rilevatore usa il limite di 4096 quando la finestra originale è larga almeno 2800 pixel. Il [collaudo sui sorgenti](confronto-ocr-note.md#verifica-del-client-con-doppia-lettura) comprende le finestre larghe e le altre dimensioni. Ripetere la prova anche passando da una finestra larga a una piccola nello stesso processo.
 
 Su 26 schermate larghe almeno 2800 pixel con nota interamente visibile, il lettore lascia 18 campi vuoti. Degli 8 compilati, 3 hanno una sequenza di cifre errata. A 3840 × 2025 tutte le 14 note restano vuote. Il rilevatore trova nel corpo di queste note 75 riquadri in totale, contro 173 sulle stesse pratiche a 1912 × 1012. In due schermate a 3840 × 2025 manca ogni riquadro nel corpo. Il limite di 2800 pixel distingue le fasce del corpus, senza indicare una soglia di funzionamento.
 
@@ -170,7 +186,7 @@ La [prova su 40 schermate](https://modal.com/apps/alfio-caprino/main/ap-bgiKCnZS
 | Larghezze casuali ≥ 2800 · 12 prove | 2000 | 154 | 4 | 1 | 3 |
 | Larghezze casuali ≥ 2800 · 12 prove | 4096 | 166 | 0 | 5 | 0 |
 
-Il limite riguarda l’immagine già preparata. A 1912 × 1012 il client la porta a 2390 × 1265, quindi il limite di 2000 pixel interviene anche nel controllo. Un aumento generalizzato recupera le 18 note vuote, ma peggiora il testo del controllo. La configurazione del client resta invariata.
+Il limite riguarda l’immagine già preparata. A 1912 × 1012 il client la porta a 2390 × 1265, quindi il limite di 2000 pixel interviene anche nel controllo. Un aumento generalizzato recupera le 18 note vuote, ma peggiora il testo del controllo. Questo risultato ha motivato la scelta in base alla larghezza nativa.
 
 - **Lezione** — Misurare il rilevamento prima del riconoscitore. Un nuovo riconoscitore non riceve i caratteri di una riga priva di ritaglio. Un pannello interamente visibile può comunque restituire testo incompleto.
 - **Prova di chiusura** — Ripetere il controllo, le finestre larghe e le altre forme del [corpus HD](../src/training/README.md). Contare riquadri, titoli leggibili, note vuote, note incomplete e cifre errate. Verificare anche PEF, identità della pratica, altre viste, tempo e memoria su una macchina di destinazione. Ripetere la cattura Windows e confrontare il file esportato con l’originale.

@@ -1,12 +1,12 @@
 # EA-14 e EA-16 · Confronto tra OCRia-nano e RapidOCR sulle note BPER
 
-13 dicembre 2026 · Sorgenti `baa0eec` · [Registro EA-14](problemi-edge-agent.md#ea-14) · [Registro EA-16](problemi-edge-agent.md#ea-16)
+13 dicembre 2026 · Confronto su `baa0eec` · [Verifica su `d6cd4cd`](#verifica-del-client-con-doppia-lettura) · [Registro EA-14](problemi-edge-agent.md#ea-14) · [Registro EA-16](problemi-edge-agent.md#ea-16)
 
 **Raccomandazione.** Mantenere OCRia-nano e verificare la lettura delle righe sui pixel originali. Nel [confronto con i margini adattati](#prova-esplorativa-con-rilevamento-comune) questa variante ha ottenuto 191 note esatte su 290, ignorando gli spazi. La sequenza delle cifre differisce in una schermata, contro 13 di Small con un pixel di margine e 39 di Medium senza margine. Queste 290 schermate ripetono 14 pratiche sintetiche.
 
 **Sostituzione diretta.** L’Edge Agent usa già RapidOCR per localizzare le righe con PP-OCRv6 Small. Sui ritagli del client, il riconoscitore Small di RapidOCR riproduce 97 note su 211 contro le 72 di Nano, spazi esclusi. Le schermate con cifre diverse, incluse due senza ritagli, salgono da 21 a 53. Medium ne sbaglia 113. Per entrambi i modelli abbiamo provato anche i [ritagli gestiti da RapidOCR](#rapidocr-su-pagina-intera) e [margini diversi](#margini-e-finestre-larghe).
 
-**Rischio nel client.** Su 211 schermate di controllo con nota interamente visibile, il lettore attuale restituisce 18 campi vuoti e 4 campi compilati con cifre errate. Sospendere la consegna di una nota non verificata sul testo originale. Le prove sono diagnostiche. Il client rimane invariato.
+**Rischio di partenza.** Su 211 schermate di controllo con nota interamente visibile, il lettore di `baa0eec` restituisce 18 campi vuoti e 4 campi compilati con cifre errate. La [doppia lettura](adr/0064-doppia-lettura-nota.md) ha intercettato i due errori numerici della prova sperimentale. Prima di consegnare un Excel verificare ancora l’intera nota sul testo originale.
 
 ## Controllo a 1912 × 1012
 
@@ -98,6 +98,64 @@ Il rilevatore ha trovato 3.511 riquadri nelle 290 schermate, con 200.989 caratte
 **Due casi da conservare.** A 1912 × 1012 manca una cifra con Nano sul fotogramma preparato. A 2845 × 1966 nella prova aggiuntiva la sequenza ha una cifra in più con Nano sull’originale. Le due letture di Nano restituiscono entrambe la sequenza attesa nelle altre 288 schermate. Segnalare le divergenze all’operatore avrebbe intercettato entrambi i casi osservati. L’accordo fra le due letture può lasciare passare errori comuni, per esempio una riga persa dal rilevatore, e non controlla il separatore decimale.
 
 **Limiti.** I margini e il trattamento delle finestre larghe sono stati scelti sul gruppo di controllo. La prova non misura nuove pratiche, le altre viste o il pacchetto Windows. Prima di cambiare il client occorre verificare l’identità della pratica, la correttezza dei campi, i tempi, la memoria e l’export anche nelle altre viste. Le prove lasciano aperti EA-14 e EA-16.
+
+## Verifica del client con doppia lettura
+
+**Controllo a 1912 × 1012.** Nella [prova su `d6cd4cd`](https://modal.com/apps/alfio-caprino/main/ap-WPwdCRwQJoVzczFkT6XqGu) il lettore ha restituito 13 delle 14 note complete, tutte con le cifre giuste. Dieci testi coincidono a spazi rimossi. Il caso con una cifra persa nell’immagine preparata è rimasto da verificare. Da qui siamo passati alle altre dimensioni.
+
+**Risultato su 290 schermate di 14 pratiche sintetiche.** Il lettore ha restituito 277 note e ne ha fermate 13. Le 18.983 cifre restituite coincidono tutte con il riferimento. Anche i gruppi numerici estratti con la regola del client coincidono, inclusi segni e separatori riconosciuti dalla regola. Restano **89 testi diversi** ignorando gli spazi, di cui 30 con differenze nella sequenza dei simboli o della punteggiatura. Una doppia lettura concorde non certifica il testo.
+
+| Campione | Complete | Restituite | Da verificare | Esatte senza spazi | Esatte con spazi | Restituite con cifre errate |
+|---|---:|---:|---:|---:|---:|---:|
+| Controllo a 1912 × 1012, già incluso nella riga seguente | 14 | 13 | 1 | 10 | 10 | 0 |
+| `emulator-shapes-v2` | 211 | 201 | 10 | 140 | 126 | 0 |
+| `emulator-shapes-control-random-v1` senza controlli ripetuti | 79 | 76 | 3 | 48 | 42 | 0 |
+| **Totale** | **290** | **277** | **13** | **188** | **168** | **0** |
+
+**Perché 13 blocchi.** In due casi divergono le cifre, a 1912 × 1012 e a 2845 × 1966. In altri undici le cifre coincidono ma cambiano i segni o i separatori dei numeri. Se avessimo sempre accettato il testo sui pixel originali avremmo pubblicato tre note con gruppi numerici diversi dal riferimento, una delle quali con una cifra in più. Il blocco ha richiesto un altro scatto anche per dieci note con gruppi numerici corretti sull’originale. Tre di queste coincidevano interamente a spazi rimossi. La verifica manuale del testo rimane necessaria.
+
+**Finestre larghe.** Sulle 26 schermate di almeno 2800 pixel di `emulator-shapes-v2`, i 18 campi vuoti sono stati recuperati. Tutte le 26 note hanno le cifre attese e 15 sono esatte a spazi rimossi. A 3840 × 2025 si leggono 173 righe e 14 note, 9 esatte. Nell’altro lotto, la finestra a 2845 × 1966 ha prodotto l’unico blocco della fascia larga.
+
+### Forme e dimensioni delle finestre
+
+Le righe per forma, larghezza e rapporto tra larghezza e altezza raggruppano le stesse 290 schermate in tre modi. Le dimensioni si riferiscono al PNG nativo. Il tempo è la mediana della chiamata a `extract_from_image` su Modal con quattro CPU, esclusi il caricamento iniziale e il recupero del fotogramma.
+
+| Forma | Complete | Restituite | Da verificare | Esatte senza spazi | Tempo in ms |
+|---|---:|---:|---:|---:|---:|
+| control | 14 | 13 | 1 | 10 | 2898 |
+| max-1280x1024 | 14 | 14 | 0 | 12 | 3491 |
+| max-1366x768 | 6 | 6 | 0 | 4 | 3002 |
+| max-1600x900 | 13 | 13 | 0 | 11 | 3141 |
+| max-1920x1080 | 14 | 13 | 1 | 10 | 2876 |
+| max-1920x1200 | 14 | 12 | 2 | 9 | 2874 |
+| max-2560x1440 | 14 | 14 | 0 | 10 | 2344 |
+| max-3840x2160 | 14 | 14 | 0 | 9 | 3140 |
+| win-1280x720 | 13 | 12 | 1 | 8 | 2818 |
+| win-1700x1050 | 14 | 13 | 1 | 9 | 2747 |
+| zoom-90 | 14 | 11 | 3 | 7 | 2487 |
+| zoom-110 | 14 | 14 | 0 | 10 | 2974 |
+| dpi-125 | 13 | 13 | 0 | 7 | 3461 |
+| Casuali v2 | 40 | 39 | 1 | 24 | 2682 |
+| Casuali aggiuntive | 79 | 76 | 3 | 48 | 2798 |
+
+| Fascia | Complete | Restituite | Da verificare | Esatte senza spazi | Tempo in ms |
+|---|---:|---:|---:|---:|---:|
+| Larghezza sotto 1400 px | 50 | 48 | 2 | 36 | 2986 |
+| 1400–1999 px | 133 | 123 | 10 | 89 | 2943 |
+| 2000–2799 px | 48 | 48 | 0 | 30 | 2509 |
+| Da 2800 px | 59 | 58 | 1 | 33 | 3031 |
+| Rapporto sotto 1,6 | 57 | 54 | 3 | 38 | 2873 |
+| Rapporto 1,6–1,9 | 104 | 99 | 5 | 70 | 2856 |
+| Rapporto sopra 1,9 | 129 | 124 | 5 | 80 | 2875 |
+
+### Come ripetere la verifica del client
+
+1. Verificare hash e dimensione dei PNG nativi della vista 9, posizione `top`, ruolo `controllo`. Partire dal controllo v2 e aggiungere le altre forme, poi le finestre casuali del secondo lotto. Tenere separati i 22 scatti privi di voce e i 18 parziali. Il lotto di test resta chiuso.
+2. Usare [la preparazione della vista 9](../tools/modal_shape_extraction.py) con `keep_note_source=True`. Eseguire `encode_pixels`, `pack_pending` e `unpack_pending`, poi la copia e la serializzazione usata per il passaggio fra processi. Leggere il fotogramma con il rilevatore, OCRia-nano e LiLT locali. Verificare dopo ogni scatto che il limite del rilevatore sia tornato al valore iniziale.
+3. Contare i casi con `_note_digit_conflict` e verificare che manchino sia il valore sia la provenienza del campo. Per gli altri confrontare testo, cifre e gruppi numerici con il DOM. Nella colonna «con spazi» ridurre ogni sequenza di spazi o a capo a uno spazio. Le colonne delle note esatte contano solo testi restituiti.
+4. Verificare l’attribuzione e l’Excel a parte. Sulle 290 schermate complete il lettore ha restituito un numero PEF. Il confronto con il numero ricavabile direttamente dalle chiavi `sim-…` e `demo` copre 171 casi, tutti coincidenti. Per gli altri 119 è stata verificata solo la presenza. I 22 scatti privi di voce sono rimasti vuoti. Dei 18 parziali, 16 sono rimasti vuoti e [due hanno restituito testo senza attribuzione](problemi-edge-agent.md#ea-05).
+
+La [prova del blocco e della riacquisizione fino a Excel](problemi-edge-agent.md#doppia-lettura-nel-client) usa una pratica sintetica. Questi risultati riguardano i sorgenti su Modal. Restano da verificare il pacchetto Windows, le prestazioni sulla postazione e la generalizzazione a pratiche nuove.
 
 ## Come ripetere il confronto
 

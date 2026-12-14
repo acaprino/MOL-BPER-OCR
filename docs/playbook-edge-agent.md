@@ -52,13 +52,20 @@ Avvia l’[emulatore locale](../bper-emulator/README.md). Con `sim-005` percorri
 4. **Confronta i lettori.** Sul [corpus HD versionato](../src/training/README.md) riproduci prima il controllo a 1912 × 1012. Usa gli stessi riquadri per tutti i riconoscitori, poi confronta [margini di zero, uno e due pixel](confronto-ocr-note.md#margini-e-finestre-larghe). Separa le note complete dai campi vuoti, assenti o parziali. Conta una nota una volta per schermata. Riporta anche il numero di pratiche distinte.
 5. **Verifica le cifre.** Per ogni dimensione confronta la sequenza di cifre e, separatamente, segni e separatori. Distingui il campo vuoto da un valore presente e sbagliato. Controlla il numero nel suo contesto originale fino alla cella Excel. Una sequenza di cifre identica può nascondere una virgola spostata. Conserva solo conteggi, versione e condizioni di prova.
 
-**Casi numerici da ripetere.** Nella [prova con due sorgenti](confronto-ocr-note.md#prova-esplorativa-con-rilevamento-comune) Nano perde una cifra a 1912 × 1012 sui pixel preparati. A 2845 × 1966 la sequenza ha una cifra in più sui pixel originali. Confronta entrambe le letture con il riferimento. Evita correzioni automatiche basate sulla sola concordanza.
+### Se la Coda chiede di verificare cifre e segni
+
+1. **Ripeti le due discordanze sul corpus.** Nella [prova con due sorgenti](confronto-ocr-note.md#prova-esplorativa-con-rilevamento-comune) Nano perde una cifra a 1912 × 1012 sui pixel preparati. A 2845 × 1966 la sequenza ha una cifra in più sui pixel originali. Verifica prima il controllo, poi l’altra finestra. Controlla il testo restituito dal lettore completo, dopo il passaggio nell’archivio.
+2. **Controlla il rifiuto.** Con la pratica attribuita e le altre viste complete, verifica che quello scatto lasci vuota la nota e compaia in **Coda → Mostra solo da verificare**. La guida deve indicare come riacquisire. La singola lettura non deve offrire accettazione o esclusione. Prova entrambi gli export, anche dopo la riapertura. Non deve apparire alcun file.
+3. **Prova il recupero.** Una nota di un’altra pratica deve lasciare aperto il problema. Torna nella sessione originale e [riacquisisci la nota intera](navigazione-edge.md#se-la-coda-indica-nota--verifica-cifre-e-segni) con uno zoom diverso. Controlla lo stato di sostituzione, la cella e le correzioni già confermate.
+4. **Cerca gli errori a cifre uguali.** I [test con letture discordanti](../tests/test_offline_extraction.py) includono `12,50` e `1250`, `-12` e `12`, `12%` e `12`, `1 23` e `12 3`. Verifica anche le note senza avvisi sul riferimento. Due letture identiche possono avere lo stesso errore.
+5. **Conta gli scatti da ripetere.** Nella [prova su 290 schermate](confronto-ocr-note.md#verifica-del-client-con-doppia-lettura) la protezione ha bloccato 13 note. In dieci casi i gruppi numerici letti sui pixel originali erano giusti. In tre di questi anche l’intero testo coincideva a spazi rimossi. Misura sia gli errori sfuggiti sia i nuovi scatti richiesti.
 
 ### Se la nota sparisce in una finestra larga
 
 1. **Ripeti [EA-16](problemi-edge-agent.md#ea-16).** Confronta le stesse pratiche a 1912 × 1012 e a 3840 × 2025, poi le finestre casuali. Registra le dimensioni della pagina, del fotogramma preparato e dell’immagine che arriva al rilevatore.
 2. **Individua la perdita.** Verifica in ordine il riconoscimento di PEF, il titolo della nota, il numero di riquadri nel corpo e il campo restituito. Esamina anche i campi presenti con righe mancanti. Evita di accettare la nota in base al solo riconoscimento di PEF.
 3. **Isola il ridimensionamento.** Nel collaudo ripeti a parità di fotogramma e pesi, variando soltanto il lato massimo di RapidOCR da 2000 a 4096 pixel. Verifica anche le finestre piccole e il controllo. Controlla la qualità delle cifre oltre al recupero del testo, la memoria e i tempi.
+4. **Controlla il ritorno alla scala iniziale.** Con lo stesso processo leggi una nota a 1912 × 1012, una a 3840 × 2025, un’altra vista e di nuovo il controllo. Solo le Note con larghezza nativa da 2800 pixel usano il limite di 4096. Se una riga manca già nei riquadri, la seconda lettura non può recuperarla.
 
 ## Come registrare il risultato
 

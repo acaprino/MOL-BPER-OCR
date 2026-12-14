@@ -8,6 +8,8 @@ Il salvataggio comprende il contesto di ogni scatto, il numero pratica già veri
 
 Ogni screenshot accettato ha già una copia cifrata con pagina e progressivo. Il lettore locale elabora uno scatto alla volta. Il timeout parte quando lo scatto raggiunge il lettore. Se il processo termina inaspettatamente, lo smistatore ritenta una volta nella posizione originale. La finestra resta utilizzabile. Se fallisce anche il secondo tentativo, **Coda** segnala l’errore e l’archivio conserva i pixel per il riavvio. Gli esiti già salvati mantengono la loro posizione. [Misure di OCRia-nano e LiLT](ocr-lilt.md)
 
+Per le nuove **Note da Richiesta** in attesa, il salvataggio cifrato comprende anche la finestra originale in scala di grigi. Quando il risultato sostituisce le immagini, l’eventuale avviso **Nota · verifica cifre e segni** resta in Coda. Per risolverlo [riacquisisci nella stessa sessione](navigazione-edge.md#se-la-coda-indica-nota--verifica-cifre-e-segni). Anche l’export di recupero si ferma sulla discordanza. Le note archiviate dalle versioni precedenti non vengono ricontrollate. [Formato e limiti della doppia lettura](adr/0064-doppia-lettura-nota.md)
+
 ## Alla riapertura
 
 1. Apri l’agent con lo stesso account Windows e indica il tuo nome nella finestra **EdgeAgent · Operatore**. In **Dati estratti** seleziona la sessione interrotta e verifica la riga della pratica. La riga di una pratica PEF unisce tutte le sessioni che l’hanno letta.
