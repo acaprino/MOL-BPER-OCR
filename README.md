@@ -7,6 +7,7 @@ Il data entrista individua la pratica in Nuova PEF, apre soggetti, fidi, garanzi
 | Devo… | Riferimento |
 |---|---|
 | Seguire una pratica avanti e indietro e sapere cosa manca | [Passi dell’operatore](docs/guida-pef.md) · [Navigazione dell’edge-agent](docs/navigazione-edge.md) |
+| Risolvere l’avviso «Nota · verifica cifre e segni» | [Doppia lettura e nuovo scatto](docs/manuale-utente.md#doppia-lettura-della-nota) · [Prove con l’emulatore](docs/confronto-ocr-note.md#verifica-del-client-con-doppia-lettura) |
 | Riprendere il lavoro dopo un arresto o recuperare un backup | [Recupero ed esportazione delle sessioni](docs/recupero-sessioni.md) |
 | Mantenere RapidOCR + LiLT e OCRia-nano-1 di LlamaIndex + LiLT | [Stato dei due percorsi, risultati e ciclo di aggiornamento](docs/ocr-lilt.md) · [Comandi di training](src/training/README.md) |
 | Addestrare e misurare i modelli su screenshot HD | [Corpus dell'emulatore e comandi](src/training/README.md) · [Benchmark DINO](docs/adr/0044-corpus-emulatore-hd.md) |
