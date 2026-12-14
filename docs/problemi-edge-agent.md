@@ -303,6 +303,10 @@ La [prova estesa](https://modal.com/apps/alfio-caprino/main/ap-wj2pVu6bRQQfAYO30
 - **Correzione** — Il chiamante che conosce la pagina richiede esplicitamente la seconda immagine per la sola vista Note. Il simulatore semplice può ancora preparare un’immagine senza sapere che pagina contiene.
 - **Prova di chiusura** — I [284 test mirati](https://modal.com/apps/alfio-caprino/main/ap-Dy2D9RYwaXtelOT5qqZvHH) passano senza modifiche alle asserzioni. Includono il salvataggio senza pagina riconosciuta e il controllo che i pixel del desktop restino fuori dallo scatto.
 
+Il 14 dicembre la [suite prima della correzione](https://modal.com/apps/alfio-caprino/main/ap-SnpuqYMmvurKfWR4SKOYNH) ha riprodotto i due errori, con 2767 test superati e 28 saltati. Su `5bb44be` la [suite completa ripetuta su Modal](https://modal.com/apps/alfio-caprino/main/ap-uVnuWG0NmK1sCtFa3QjG34) ha dato **2769 superati, 0 falliti, 28 saltati e 5 avvisi**. Il gruppo principale ha superato 2725 test con copertura del 90% di `src/edge-agent`. I 44 test di `test_dinov3_router.py` sono stati raccolti a parte ed eseguiti in sette gruppi disgiunti. I cinque avvisi riguardano xFormers e i nomi precedenti delle variabili per le chiavi del percorso batch.
+
+I [controlli statici sui 16 file Python modificati](https://modal.com/apps/alfio-caprino/main/ap-764u313XgyJWrEEKnpjwcc) restano da risolvere. Rispetto a `460e0e2` si ritrovano le stesse 191 segnalazioni Ruff e 86 di mypy. Black riformatterebbe tutti e 16 i file. Bandit a livello medio o superiore segnala le stesse due chiamate di caricamento dei modelli, già vincolate ai file locali.
+
 ## Come aggiornare il registro
 
 Seguire il [playbook Edge Agent](playbook-edge-agent.md) per localizzare il problema, definire il test di regressione e ripetere il collaudo sul pacchetto Windows.
