@@ -10,6 +10,8 @@
 4. **Scrivi il test di regressione prima della correzione.** Verifica che fallisca per il motivo osservato. Dopo la modifica ripetilo insieme al caso valido. Collega alla scheda il test, il commit e gli esiti. Se una parte richiede il desktop reale, indica quale e descrivi la prova manuale ripetibile.
 5. **Aggiorna il controllo permanente.** Se la causa introduce un rischio nuovo, aggiungi il caso al collaudo pertinente qui sotto. Se cambia il modo di recuperare una lettura, aggiorna la [guida operativa](navigazione-edge.md#se-una-lettura-non-compare-nella-pratica). Spiega nella scheda perché il problema era sfuggito.
 
+Quando cambia la preparazione OCR, prova anche [lo scatto senza classificazione](../tests/test_bper_live_simple.py) e [l’emulatore con il worker completo](../tests/test_bper_live_harness.py). Il primo salva il PNG anche quando la pagina è sconosciuta. Il secondo segue le regole del client. Controlla in entrambi i casi che il desktop resti fuori dall’immagine. Vedi [EA-18](problemi-edge-agent.md#ea-18).
+
 ## Dove si è fermata la lettura
 
 | Ultimo riscontro | Controllo successivo |

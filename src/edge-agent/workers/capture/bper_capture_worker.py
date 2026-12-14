@@ -908,7 +908,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             # Only a header proven to be the one already acquired keeps the context
             # across unrecognized frames; "different" or "not comparable" opens a selection.
             view = "selection"
-        img = self._preprocess(raw, page)
+        img = self._preprocess(raw, keep_note_source=page.template == "screen 9")
         sequence = self._upload_page(job_id, img, page, score, fields, view, header)
         if sequence is None:
             self._visit_status = "error"
@@ -1335,9 +1335,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
         except Exception:  # noqa: BLE001
             return None
 
-    def _preprocess(self, img: Image.Image, page: PageDef) -> Image.Image:
-        """A new note capture needs both readings even after recovery."""
-        note = page.template == "screen 9"
+    def _preprocess(self, img: Image.Image, *, keep_note_source: bool = False) -> Image.Image:
+        """Only routed notes require both images. The simple emulator probe has no page yet."""
         try:
             return preprocess_for_ocr(
                 img,
@@ -1346,10 +1345,10 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 unsharp_radius=self.config.unsharp_radius,
                 unsharp_threshold=self.config.unsharp_threshold,
                 contrast_stretch=True,
-                keep_note_source=note,
+                keep_note_source=keep_note_source,
             )
         except Exception:
-            if note:
+            if keep_note_source:
                 raise
             return img
 

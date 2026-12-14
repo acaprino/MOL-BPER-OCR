@@ -16,6 +16,7 @@ Prima rilevazione del 13 dicembre 2026 su Windows, ramo `develop`, base `ce961d4
 | Lettura da verificare prima del rilascio | [EA-03 · Finestra estranea](#ea-03) · [EA-10 · Tooltip senza valore](#ea-10) · [EA-12 · Campi assenti](#ea-12) |
 | Testo e riconoscimento del pannello | [EA-13 · Nota breve](#ea-13) · [EA-15 · Titolo letto male](#ea-15) |
 | Avvio e diagnostica | [EA-06 · Attesa](#ea-06) · [EA-07 · Secondo avvio](#ea-07) · [EA-08 · Sequenze lunghe](#ea-08) · [EA-17 · Chiusura del lettore su Linux](#ea-17) |
+| Strumenti di collaudo | [EA-18 · Scatto prima del riconoscimento](#ea-18) |
 
 Per i casi **P0** la raccomandazione è sospendere il rilascio fino alla prova di chiusura. Ogni scheda indica cosa è stato osservato e cosa resta da dimostrare.
 
@@ -292,6 +293,15 @@ Con tre avvii del lettore nello stesso processo principale, una lettura reale pe
 
 - **Lezione** — Misurare separatamente il termine del processo e il rilascio delle risorse. Distinguere l’arresto di un lettore inattivo dal recupero di una lettura bloccata.
 - **Prova di chiusura** — Ripetere i tre cicli su Linux e misurare gli handle sul pacchetto Windows. Provare anche un processo bloccato e uno interrotto. Verificare che la finestra si chiuda senza attese indefinite e che il [recupero delle catture](../tests/test_edge_extraction_service.py) conservi posizioni e risultati.
+
+### EA-18
+
+**Il simulatore semplice non salva lo scatto prima del riconoscimento** · Regressione introdotta in `0f6d627`, intercettata e corretta il 14 dicembre 2026.
+
+La [prova estesa](https://modal.com/apps/alfio-caprino/main/ap-wj2pVu6bRQQfAYO301Ytoa) ha trovato due errori in [live_simple.py](../bper-emulator/live_simple.py). Rendere obbligatoria la pagina nella preparazione OCR causava un `TypeError` prima del salvataggio del PNG. Questo percorso di prova conserva uno scatto anche quando il classificatore non riconosce nessuna pagina. Il difetto è distinto dall’assenza di acquisizioni nello ZIP del 13 dicembre.
+
+- **Correzione** — Il chiamante che conosce la pagina richiede esplicitamente la seconda immagine per la sola vista Note. Il simulatore semplice può ancora preparare un’immagine senza sapere che pagina contiene.
+- **Prova di chiusura** — I [284 test mirati](https://modal.com/apps/alfio-caprino/main/ap-Dy2D9RYwaXtelOT5qqZvHH) passano senza modifiche alle asserzioni. Includono il salvataggio senza pagina riconosciuta e il controllo che i pixel del desktop restino fuori dallo scatto.
 
 ## Come aggiornare il registro
 
