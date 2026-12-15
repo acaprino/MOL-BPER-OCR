@@ -1032,11 +1032,22 @@ def test_note_capture_retains_the_original_greyscale_before_enlargement(
     assert source.tobytes() == guided.camera.image.convert("L").tobytes()
 
 
-def test_a_view_the_text_does_not_name_is_submitted_as_the_router_names_it(guided: SimpleNamespace) -> None:
-    visit(guided, 4)
+@pytest.mark.parametrize("screen", [4, 9])
+def test_every_automatic_capture_leaves_its_page_to_the_text(guided: SimpleNamespace, screen: int) -> None:
+    """The router proposes the page of a capture; the reader's text names it (ADR 0066)."""
+    visit(guided, screen)
 
     [frame] = guided.client.frames
-    assert (frame["page_type"], frame.get("view_from_text")) == (guided.names[4], None)
+    assert (frame["page_type"], frame.get("view_from_text")) == (guided.names[screen], True)
+
+
+@pytest.mark.parametrize("screen", [4, 9])
+def test_a_manual_shot_keeps_the_page_the_operator_chose(guided: SimpleNamespace, screen: int) -> None:
+    guided.worker.force_capture(guided.names[screen])
+    guided.worker._capture_once()
+
+    [frame] = guided.client.frames
+    assert (frame["page_type"], frame.get("view_from_text")) == (guided.names[screen], None)
 
 
 @pytest.mark.parametrize("screen", [5, 8])

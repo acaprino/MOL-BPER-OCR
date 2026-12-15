@@ -47,6 +47,10 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
   change inside containers other than a top toolbar too (side panel, status bar, a desktop
   application's frame, light and dark). The first measurement and what it leaves open are in
   [ADR 0065](docs/adr/0065-vista-elenco-letta-dal-testo.md#indipendenza-dal-contenitore).
+  Application, page and phase are read from the screen's text with marks declared as data in
+  `src/edge-agent/assets/workflow.json` (`recognition`, read by `screen_identity.py`); an automatic
+  capture takes the page its text shows ([ADR 0066](docs/adr/0066-applicativo-pagina-e-fase-letti-dal-testo.md)).
+  Add an application by adding marks there, not code in the reader.
 - For the bank operator's steps, clues on screen and field list read [the data-entry guide](docs/guida-pef.md).
 - The desktop replica and its history default to `backup/` next to the entry script or portable executable. Release archives include that directory empty.
 - For crash recovery, drafts, backup paths and offline export read [session recovery](docs/recupero-sessioni.md).

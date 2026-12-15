@@ -1472,8 +1472,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
                     fields_json=json.dumps(fields or {}),
                     **({"practice_view": view} if view else {}),
                     **({"header_signature": signature_to_string(header)} if header is not None else {}),
-                    # A view chosen by hand keeps its name (ADR 0050).
-                    **({"view_from_text": True} if self._reads_view_from_text(page) else {}),
+                    # The text names the page and the view of an automatic capture (ADR 0066); a page or a view
+                    # chosen by hand keeps its name (ADR 0050).
+                    **({} if self._manual_route else {"view_from_text": True}),
                 )
                 self.tick.emit(f"📤 In coda per estrazione: {filename}")
                 return sequence
