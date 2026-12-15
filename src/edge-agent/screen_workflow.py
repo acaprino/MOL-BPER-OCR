@@ -11,6 +11,7 @@ from typing import Any, Literal
 
 import app_paths
 from extraction.normalization import is_nullish, safe_field
+from screen_identity import ApplicationRule, read_application
 
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,7 @@ class WorkflowApplication:
     id: str
     name: str
     steps: tuple[WorkflowStep, ...]
+    recognition: ApplicationRule | None = None  # how its screens are told from their text (ADR 0066)
 
 
 @dataclass(frozen=True)
@@ -61,14 +63,7 @@ class WorkflowDefinition:
         data = json.loads(path.read_text(encoding="utf-8"))
         if type(data["schema_version"]) is not int or data["schema_version"] != 1:
             raise ValueError("Unsupported workflow schema version")
-        applications = tuple(
-            WorkflowApplication(
-                _text(application["id"]),
-                _text(application["name"]),
-                tuple(_read_step(step) for step in _entries(application["steps"])),
-            )
-            for application in _entries(data["applications"])
-        )
+        applications = tuple(_read_application(application) for application in _entries(data["applications"]))
         application_ids = {application.id.casefold() for application in applications}
         keys = [step.prototype_key.casefold() for application in applications for step in application.steps]
         if len(application_ids) != len(applications) or len(set(keys)) != len(keys):
@@ -112,6 +107,16 @@ def _text(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Expected non-empty text")
     return value.strip()
+
+
+def _read_application(data: dict[str, Any]) -> WorkflowApplication:
+    application_id = _text(data["id"])
+    steps = tuple(_read_step(step) for step in _entries(data["steps"]))
+    recognition = read_application(application_id, data["recognition"]) if "recognition" in data else None
+    keys = {step.prototype_key.casefold() for step in steps}
+    if recognition is not None and any(page.step.casefold() not in keys for page in recognition.pages):
+        raise ValueError("A recognition rule names a page that is not a step of its application")
+    return WorkflowApplication(application_id, _text(data["name"]), steps, recognition)
 
 
 def _read_step(data: dict[str, Any]) -> WorkflowStep:
