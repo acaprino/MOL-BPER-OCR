@@ -344,6 +344,79 @@ def test_an_unsure_whole_window_answer_does_not_read_a_remote_desktop_whole(monk
     assert (location.rect, location.page) == (nested, "screen 4")
 
 
+# ------------------------------------------------- browser window read without its toolbar (ADR 0065)
+
+BROWSER = (1920, 1160)
+VIEWPORT = (0, 88, 1920, 1160)  # the page under the browser's tabs and address bar
+
+
+def _browser_classifier(monkeypatch: pytest.MonkeyPatch, whole: str | None, page: str | None) -> BPERPagePrototypeClassifier:
+    """A classifier whose model answers are given: `whole` for the window with its toolbar, `page` for the page alone."""
+    from page_classifier import Classification
+
+    def answer(image: Image.Image) -> Classification:
+        label = whole if image.size == BROWSER else page
+        return Classification(label, 0.9 if label else 0.1, 0.5, "screen 5", None if label else "SCARTO-fuori-processo")
+
+    clf = object.__new__(BPERPagePrototypeClassifier)
+    clf._disabled = False
+    clf.model = object()
+    clf._patch_detector = object()
+    clf._os_viewport = None
+    monkeypatch.setattr(clf, "classify_detailed", answer)
+    monkeypatch.setattr(clf, "_sweep_content_box", lambda _image: (0.9, VIEWPORT))
+    monkeypatch.setattr("window_finder.frame_window", lambda _image, box: box)
+    return clf
+
+
+def _browser(page_colour: tuple[int, int, int] = (240, 240, 248)) -> Image.Image:
+    window = Image.new("RGB", BROWSER, (32, 33, 36))
+    window.paste(page_colour, VIEWPORT)
+    return window
+
+
+def test_a_browser_window_is_read_without_its_toolbar(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The head was trained on pages. With the toolbar above the page it names another view of the Elenco.
+    clf = _browser_classifier(monkeypatch, whole="screen 2", page="screen 1")
+
+    location = clf.locate_window(_browser(), within_os_window=True)
+
+    assert (location.rect, location.page) == (VIEWPORT, "screen 1")
+
+
+def test_a_browser_window_whose_page_is_no_view_is_not_named_from_its_toolbar(monkeypatch: pytest.MonkeyPatch) -> None:
+    clf = _browser_classifier(monkeypatch, whole="screen 5", page=None)
+
+    location = clf.locate_window(_browser(), within_os_window=True)
+
+    assert (location.rect, location.page) == (VIEWPORT, None)
+
+
+def test_the_same_browser_window_is_read_without_its_toolbar_and_without_a_new_search(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clf = _browser_classifier(monkeypatch, whole="screen 2", page="screen 1")
+    clf.locate_window(_browser(), within_os_window=True)
+    sweeps: list[Image.Image] = []
+    monkeypatch.setattr(clf, "_sweep_content_box", lambda image: sweeps.append(image) or (0.9, VIEWPORT))
+
+    location = clf.locate_window(_browser((250, 250, 250)), within_os_window=True)  # another page, the same toolbar
+
+    assert (location.rect, location.page, sweeps) == (VIEWPORT, "screen 1", [])
+
+
+def test_a_full_screen_page_is_read_whole(monkeypatch: pytest.MonkeyPatch) -> None:
+    clf = _browser_classifier(monkeypatch, whole="screen 1", page="screen 2")
+    monkeypatch.setattr(clf, "_sweep_content_box", lambda image: (0.9, (0, 0, *image.size)))
+
+    page = Image.new("RGB", BROWSER, (240, 240, 248))
+    page.paste((0, 70, 90), (0, 0, 1920, 80))  # the page's own header: no toolbar above it
+
+    location = clf.locate_window(page, within_os_window=True)
+
+    assert (location.rect, location.page) == (None, "screen 1")
+
+
 # ------------------------------------------------- reject-margin guard
 
 def _stub_classifier(vectors: dict[str, list[float]], *, min_reject_margin: float) -> BPERPagePrototypeClassifier:

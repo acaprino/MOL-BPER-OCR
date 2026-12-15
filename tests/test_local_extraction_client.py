@@ -928,6 +928,82 @@ def test_a_fidi_frame_read_after_a_restart_takes_the_view_its_text_shows(
         restored.shutdown()
 
 
+# ============================================================
+# Elenco Pratiche views read from the text (ADR 0065)
+# ============================================================
+
+
+def _read_elenco_frame(
+    reading: dict[str, Any], *, captured_as: int = 1, view_from_text: bool = True, practice_view: str | None = None,
+) -> tuple[dict[str, Any], str]:
+    """The published reading of a frame captured as an Elenco view, and the page of its row in Coda."""
+    app = _app()
+    client = lec.LocalExtractionClient(pipeline=TextViewPipeline(reading))
+    try:
+        client.ingest_frame("job", Image.new("RGB", (10, 10)), page_no=captured_as, page_type=PAGE_NAMES[captured_as],
+                            **({"view_from_text": True} if view_from_text else {}),
+                            **({"practice_view": practice_view} if practice_view else {}))
+        _wait_for(lambda: client.get_results("job"), app)
+        [result] = client.get_results("job")
+        return result, client.queue_snapshot().rows[0].page
+    finally:
+        client.shutdown()
+
+
+@pytest.mark.parametrize("view", [1, 2, 3])
+def test_an_elenco_frame_takes_the_view_its_text_shows(view: int) -> None:
+    result, _row = _read_elenco_frame({"_elenco_view": f"screen {view}"})
+
+    assert (result["_page_type"], result["_page_no"]) == (PAGE_NAMES[view], view)
+
+
+def test_coda_shows_the_elenco_view_the_text_names() -> None:
+    _result, row = _read_elenco_frame({"_elenco_view": "screen 3"})
+
+    assert row == PAGE_NAMES[3]
+
+
+def test_a_manual_elenco_capture_keeps_the_chosen_view() -> None:
+    result, _row = _read_elenco_frame({"_elenco_view": "screen 3"}, captured_as=2, view_from_text=False)
+
+    assert (result["_page_type"], result["_page_no"]) == (PAGE_NAMES[2], 2)
+
+
+@pytest.mark.parametrize("reading", [
+    {}, {"_elenco_view": "screen 8"}, {"_fidi_view": "screen 8"}, {"_elenco_view": "screen 2", "_status": "ERROR"},
+], ids=["without-text-view", "outside-elenco", "fidi-view-only", "reader-error"])
+def test_an_elenco_frame_keeps_its_view_without_an_elenco_text_view(reading: dict[str, Any]) -> None:
+    result, _row = _read_elenco_frame(reading)
+
+    assert (result["_page_type"], result["_page_no"]) == (PAGE_NAMES[1], 1)
+
+
+def test_an_elenco_frame_whose_text_names_no_view_is_left_to_review() -> None:
+    result, _row = _read_elenco_frame({})
+
+    assert result["_unresolved_view"] is True
+
+
+def test_a_fidi_frame_ignores_the_elenco_view_of_its_reading() -> None:
+    # The reader reports both views for every frame: only the one of the page the frame was captured as counts.
+    reading = TextViewPipeline({"_elenco_view": "screen 2", "_fidi_view": "screen 8"})
+
+    assert _read_fidi_frame(reading) == (PAGE_NAMES[8], 8)
+
+
+@pytest.mark.parametrize(("view", "missing"), [
+    ("screen 1", ["denominazione", "tipo", "stato"]),
+    ("screen 2", []),
+    ("screen 3", ["evidenze", "tooltip_evidenze_b"]),
+])
+def test_an_elenco_frame_requires_the_fields_of_the_view_its_text_shows(view: str, missing: list[str]) -> None:
+    reading = {"_elenco_view": view, "fields": {"ndg": _field("123"), "creazione": _field("09/09/2025")}}
+
+    result, _row = _read_elenco_frame(reading, practice_view="list")
+
+    assert result["_missing_required_fields"] == missing
+
+
 # Sessions saved while views 7 and 8 were named by the guarantee row open on the same views under their current
 # names (src/edge-agent/assets/templates/bper/prompts.json, former_names).
 CURRENT_VIEW_NAMES = {7: "Gestione Fidi e Garanzie - Tooltip CONSAP DR BIS", 8: "Gestione Fidi e Garanzie - Tooltip IPOTECA"}

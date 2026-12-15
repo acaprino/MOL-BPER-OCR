@@ -225,7 +225,7 @@ I compromessi sono espliciti negli [ADR 0013](adr/0013-risultati-nell-ordine-di-
 
 ## Routing di pagina (edge-agent)
 
-**Il client usa solo il router locale `ml`.** `MLPageRouter` riconosce le pagine con DINOv3 ViT-S/16 a 448 px. Per [Gestione Fidi](adr/0050-vista-gestione-fidi-letta-dal-testo.md) il testo precisa la vista. `PageRegistry` collega i nomi delle varianti ai template. La scelta di `screen 9` attiva la preparazione delle due immagini della nota anche con lo scatto manuale. Le cinque pagine di origine dei campi e i quattro gruppi di export restano distinti ([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)).
+**Il client usa solo il router locale `ml`.** `MLPageRouter` riconosce le pagine con DINOv3 ViT-S/16 a 448 px. Per [Gestione Fidi](adr/0050-vista-gestione-fidi-letta-dal-testo.md) e per l’[Elenco](adr/0065-vista-elenco-letta-dal-testo.md) il testo precisa la vista. `PageRegistry` collega i nomi delle varianti ai template. La scelta di `screen 9` attiva la preparazione delle due immagini della nota anche con lo scatto manuale. Le cinque pagine di origine dei campi e i quattro gruppi di export restano distinti ([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)).
 <!-- Source: src/edge-agent/llm_router.py:29; src/edge-agent/page_registry.py:69; src/extraction/field_definitions.py:1; src/extraction/page_definitions.py:5 -->
 
 ### Percorsi storici di riconoscimento

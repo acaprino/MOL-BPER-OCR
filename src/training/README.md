@@ -183,7 +183,11 @@ dimensione di finestra.
    pubblicato. Poi controlla ogni forma e ogni fascia con la soglia dell'ADR 0049. Un
    totale alto non basta.
 8. **Percorso reale.** Prova anche la finestra con schede e barra degli indirizzi,
-   inquadrata da `normalize_frame()`, massimizzata e ridotta.
+   inquadrata da `normalize_frame()`, massimizzata e ridotta. Il riconoscimento non deve
+   dipendere dal programma che ospita la pagina: ripeti la prova con cornici diverse
+   dalla barra in alto (pannello laterale, barra di stato, cornice di un applicativo
+   desktop), chiare e scure. Le misure del 15 dicembre 2026 e ciò che lasciano aperto
+   sono nell'[ADR 0065](../../docs/adr/0065-vista-elenco-letta-dal-testo.md#indipendenza-dal-contenitore).
 9. **Test e documenti.** Aggiungi i casi ai test per forma e aggiorna questa pagina e
    [l'inventario dei modelli](../../models/README.md). Se cambia una regola, scrivi un
    nuovo ADR.

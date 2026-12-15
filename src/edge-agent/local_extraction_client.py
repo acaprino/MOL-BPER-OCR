@@ -65,7 +65,7 @@ from session_frames import (
     CaptureOrigin, CaptureStamp, encode_pixels, json_bytes, pack_pending, pending_metadata, pending_origin,
     unpack_pending,
 )
-from text_views import FIDI_SCREENS
+from text_views import FIDI_PAGE, TEXT_VIEW_PAGES, text_view_page
 from work_queue import EXCLUDABLE_STATES, REVIEW_STATES, QueueSnapshot, WorkQueue
 
 PARALLEL_WORKERS = int(os.getenv("PARALLEL_WORKERS", "4"))
@@ -838,7 +838,8 @@ class LocalExtractionClient(QtCore.QObject):
         pool raises RuntimeError without emitting frame_queued.
         `header_signature` is the serialized identity strip of the frame as
         captured (header_signature.py); it is published with the result.
-        `view_from_text` marks a frame captured as Gestione Fidi: its view is the one its text shows (ADR 0050).
+        `view_from_text` marks a frame captured as Elenco Pratiche or Gestione Fidi: its view is the one its text
+        shows (ADR 0050, 0065).
         """
         # Reserve only accepted slots. A fast completion waits for this lock,
         # so it cannot publish before the sequence has been committed.
@@ -929,11 +930,12 @@ class LocalExtractionClient(QtCore.QObject):
     def _capture_stamp(self, img: Image.Image, name: str, view_from_text: bool) -> CaptureStamp:
         page = self._pages.resolve(name) if self._pages is not None else None
         digest = None
-        if page is not None and page.template in FIDI_SCREENS.values():
+        if page is not None and text_view_page(page.template) is not None:
             pixels = hashlib.blake2b(f"{img.mode}:{img.size}".encode(), digest_size=16)
             pixels.update(img.tobytes())
             digest = pixels.hexdigest()
-        templates = tuple(FIDI_SCREENS.values()) if view_from_text else (page.template,) if page is not None else ()
+        templates = (sorted(self._text_views(name)[1]) if view_from_text
+                     else (page.template,) if page is not None else ())
         requirements = tuple((key, step.required_fields) for key in templates
                              if (step := self.workflow.step_for(key)) is not None)
         return CaptureStamp(self.workflow.id, self.workflow.revision, digest, requirements)
@@ -1005,9 +1007,10 @@ class LocalExtractionClient(QtCore.QObject):
             result["_practice_view"] = practice_view
         if header_signature is not None:
             result["_header_signature"] = header_signature
+        view = self._view_read(result, page_type) if view_from_text else None
         if view_from_text:
-            page_no, page_type = self._view_from_text(result, page_no, page_type)
-            result["_unresolved_view"] = result.get("_fidi_view") not in FIDI_SCREENS.values()
+            page_no, page_type = self._view_from_text(result, view, page_no, page_type)
+            result["_unresolved_view"] = view is None
         result["_page_type"] = page_type
         result["_page_no"] = page_no
         result["_page_confidence"] = confidence
@@ -1017,7 +1020,7 @@ class LocalExtractionClient(QtCore.QObject):
                           _capture_digest=stamp.image_digest)
             if stamp.view_requirements and result.get("_status") not in {"ERROR", "NOT_BPER"}:
                 required = next((fields for key, fields in stamp.view_requirements
-                                 if not view_from_text or key == result.get("_fidi_view")), ())
+                                 if not view_from_text or key == view), ())
                 result["_missing_required_fields"] = missing_required_fields(result, required)
 
         try:
@@ -1055,12 +1058,25 @@ class LocalExtractionClient(QtCore.QObject):
         """A page name saved before the catalog renamed its page, brought to the current name (prompts.json)."""
         return self._pages.current_name(name) if self._pages is not None and isinstance(name, str) else name
 
-    def _view_from_text(self, result: dict[str, Any], page_no: int, page_type: str) -> tuple[int, str]:
-        """The Gestione Fidi view the reader read from the text; a failed or unnamed read keeps the captured view."""
-        if result.get("_status") == "ERROR":
+    def _text_views(self, page_type: str) -> tuple[str, frozenset[str]]:
+        """Where a reading names the view of a frame captured as this page, and the views it may name. A page saved
+        before ADR 0065, or one the catalog no longer resolves, is Gestione Fidi: only it was read from the text."""
+        page = self._pages.resolve(page_type) if self._pages is not None else None
+        return TEXT_VIEW_PAGES[(text_view_page(page.template) if page is not None else None) or FIDI_PAGE]
+
+    def _view_read(self, result: dict[str, Any], page_type: str) -> str | None:
+        """The view the reader read from the text, among those of the page the frame was captured as."""
+        key, screens = self._text_views(page_type)
+        label = result.get(key)
+        return label if label in screens else None
+
+    def _view_from_text(
+        self, result: dict[str, Any], view: str | None, page_no: int, page_type: str,
+    ) -> tuple[int, str]:
+        """The page of the view read from the text; a failed or unnamed read keeps the captured view."""
+        if result.get("_status") == "ERROR" or view is None or self._pages is None:
             return page_no, page_type
-        label = result.get("_fidi_view")
-        page = self._pages.resolve(label) if self._pages is not None and label in FIDI_SCREENS.values() else None
+        page = self._pages.resolve(view)
         return (page.order, page.name) if page is not None else (page_no, page_type)
 
     def _publish_completed(self, job: str, incoming: dict[int, dict]) -> tuple[str, ...]:

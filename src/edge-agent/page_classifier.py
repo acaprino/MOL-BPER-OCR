@@ -967,15 +967,18 @@ class BPERPagePrototypeClassifier:
         direct: Optional[Classification] = None
         confident = False
         if within_os_window:
+            memo = self._os_viewport
+            if memo is not None and memo[0] == image.size and memo[2] == _toolbar_digest(image, memo[1]):
+                # The same host window as last framed (a browser or any other application), the strip above its
+                # page unchanged: the page still fills the viewport.
+                page = self.classify_detailed(image.crop(memo[1]))
+                if page.label is not None and page.score >= DIRECT_WINDOW_CONFIDENCE:
+                    return WindowLocation(
+                        memo[1], page.label, page.score, 0.0, "direct-os-window",
+                        verdict=page, verdict_clipped_sides=(),
+                    )
             direct = self.classify_detailed(image)
             confident = direct.label is not None and direct.score >= DIRECT_WINDOW_CONFIDENCE
-            memo = self._os_viewport
-            if confident and memo is not None and memo[0] == image.size and memo[2] == _toolbar_digest(image, memo[1]):
-                # The same browser window as last framed, its toolbar unchanged: its page still fills it.
-                return WindowLocation(
-                    None, direct.label, direct.score, 0.0, "direct-os-window",
-                    verdict=direct, verdict_clipped_sides=(),
-                )
 
         sweep = self._sweep_content_box(image)
         if sweep is None:
@@ -995,11 +998,20 @@ class BPERPagePrototypeClassifier:
             # The page is the OS window's own viewport. A window nested in a remote desktop leaves a margin, and
             # there the whole-window answer, however confident, does not say where the page is. Without a toolbar
             # (full screen) nothing tells the same window again: it is framed on every capture.
-            toolbar = rect[1] >= OS_VIEWPORT_MIN_PX
-            self._os_viewport = (image.size, rect, _toolbar_digest(image, rect)) if toolbar else None
+            if rect[1] < OS_VIEWPORT_MIN_PX:
+                self._os_viewport = None
+                return WindowLocation(
+                    None, direct.label, direct.score, sweep_score, "direct-os-window",
+                    verdict=direct, verdict_clipped_sides=(),
+                )
+            # The head was trained on pages alone: whatever the host window draws above one (a browser's toolbar,
+            # another application's title and menu bars) moves its answer among the views of a page, at times to
+            # another page. So it reads the viewport, and the strip above only tells the window (ADR 0065).
+            self._os_viewport = (image.size, rect, _toolbar_digest(image, rect))
+            page = self.classify_detailed(image.crop(rect))
+            reason = "direct-os-window" if page.label is not None else f"rejected:{page.rejected_by or 'unrecognized'}"
             return WindowLocation(
-                None, direct.label, direct.score, sweep_score, "direct-os-window",
-                verdict=direct, verdict_clipped_sides=(),
+                rect, page.label, page.score, sweep_score, reason, verdict=page, verdict_clipped_sides=(),
             )
         if within_os_window and rect == (0, 0, image.width, image.height):
             return WindowLocation(

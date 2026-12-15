@@ -21,8 +21,10 @@ from PyQt6 import QtCore
 pytestmark = pytest.mark.slow
 
 MONITOR: dict[str, int] = {"left": 0, "top": 0, "width": 1920, "height": 1080}
-# Gestione Fidi is one page for the router; the reader names its tooltip views from the text (ADR 0050).
-ADOPTED_AS = {"screen 6": "screen 5", "screen 7": "screen 5", "screen 8": "screen 5"}
+# Elenco Pratiche and Gestione Fidi are one page each for the router; the reader names their views from the text
+# (ADR 0050, 0065).
+ADOPTED_AS = {"screen 2": "screen 1", "screen 3": "screen 1",
+              "screen 6": "screen 5", "screen 7": "screen 5", "screen 8": "screen 5"}
 SCREENS = [f"screen {n}" for n in range(1, 10)]
 DESKTOP = (32, 34, 38)
 FRAMING_TOLERANCE = 0.04
