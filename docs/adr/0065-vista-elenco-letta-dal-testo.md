@@ -33,7 +33,7 @@ La regola di `tools/view_rules.py` per l'Elenco, finora solo strumento di misura
 
 ## Indipendenza dal contenitore
 
-Requisito del proprietario, 15 dicembre 2026: le pagine vanno riconosciute a prescindere dal browser. Il processo è multi-applicativo: oggi una parte è nel browser, domani una parte può essere un applicativo esterno. L'agente deve riconoscere l'applicativo e ciò che contiene.
+Requisito del proprietario, 15 dicembre 2026: le pagine vanno riconosciute a prescindere dal browser. Il processo è multi-applicativo: oggi una parte è nel browser, domani una parte può essere un applicativo esterno su AS/400. L'agente deve riconoscere l'applicativo e ciò che contiene.
 
 Questa decisione va in quella direzione per due aspetti e non la raggiunge per un terzo.
 

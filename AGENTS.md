@@ -42,8 +42,8 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
   [checklist](src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo).
 - **Any container, several applications (owner requirement, 2026-12-15).** Pages are recognized
   whatever program hosts them: no rule, crop or measurement may assume one browser. The process
-  spans several applications (a browser today, possibly an external one later; the owner named
-  «S400»), so the agent recognizes the application and what is inside it. Measure every router
+  spans several applications (a browser today, possibly an external AS/400 application later),
+  so the agent recognizes the application and what is inside it. Measure every router
   change inside containers other than a top toolbar too (side panel, status bar, a desktop
   application's frame, light and dark). The first measurement and what it leaves open are in
   [ADR 0065](docs/adr/0065-vista-elenco-letta-dal-testo.md#indipendenza-dal-contenitore).
