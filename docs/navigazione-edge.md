@@ -2,7 +2,7 @@
 
 La scheda **Cattura → Guida alla pratica** risponde a tre domande. Quale vista è sul monitor? Quale gesto conviene fare adesso? Quali viste mancano a questo fascicolo? La guida segue l’operatore anche quando passa direttamente alle note o riapre una pratica precedente. Per i gesti nel gestionale e i valori da copiare vedi la [guida al data entry](guida-pef.md).
 
-Apri **Mappa** per vedere i collegamenti tra le viste, la schermata sul monitor e la **Cronologia**. Ogni ritorno crea una visita. Se l’OCR identifica un tooltip di Gestione Fidi, aggiorna il nome della visita esistente. Accanto a un dettaglio verificato compaiono il numero pratica e gli ultimi stato e fase PEF disponibili.
+Apri **Mappa** per vedere i collegamenti tra le viste, la schermata sul monitor e la **Cronologia**. Ogni ritorno crea una visita. Se l’OCR identifica un tooltip di Gestione Fidi, oppure le colonne finali o il tooltip Evidenze dell’Elenco, aggiorna il nome della visita esistente. Accanto a un dettaglio verificato compaiono il numero pratica e gli ultimi stato e fase PEF disponibili.
 
 ## Se una lettura non compare nella pratica
 

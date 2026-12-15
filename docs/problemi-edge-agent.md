@@ -56,12 +56,19 @@ Nel passaggio dal terminale al browser sono comparsi candidati «Colonne estese�
 
 ### EA-04
 
-**Vista dell’Elenco errata al cambio di inquadratura** · Riprodotto, causa aperta.
+**Vista dell’Elenco errata al cambio di inquadratura** · P0 · Corretto nei sorgenti il 15 dicembre 2026, da verificare su Modal e sul pacchetto.
 
-In Edge massimizzato le viste 1, 2 e 3 sono state tutte chiamate «Colonne estese». In F11 l’elenco scorso è stato classificato una volta «Gestione Fidi e Garanzie». Nei giri C e D la vista 3 con tooltip è stata salvata come 2. Il ruolo del bordo resta da isolare.
+In Edge massimizzato le viste 1, 2 e 3 sono state tutte chiamate «Colonne estese». In F11 l’elenco scorso è stato classificato una volta «Gestione Fidi e Garanzie». Nei giri C e D la vista 3 con tooltip è stata salvata come 2.
 
-- **Lezione** — Le [misure del router per dimensione](../tests/test_dinov3_router.py) aggregano più pagine. Controllare anche ogni variante dell’Elenco a parità di contenuto. L’indirizzo del browser può conservare il numero della vista precedente.
-- **Prova di chiusura** — Mostrare in sequenza elenco iniziale, colonne finali e tooltip Evidenze. Verificare 1 → 2 → 3 su schermata, Coda e copertura dopo il dettaglio con numero leggibile. Incrociare finestra normale, massimizzata e F11 con bordo acceso e spento. Per le misure del modello usare il [corpus HD nativo](../src/training/README.md).
+**Causa dimostrata.** Il difetto si riproduce con l’emulatore e il router distribuito. In una finestra del browser il router leggeva l’intera finestra, barra compresa, mentre la testa è addestrata sulla sola pagina. Le tre viste dell’Elenco sono quasi la stessa immagine: a 1920 px la vista 2 è la tabella spostata di 143-182 px, la vista 3 aggiunge un riquadro di 140 × 36 px. Su 432 finestre sintetiche con barra (18 schermate, 24 barre disegnate) la vista era sbagliata in 132: in 76 la vista 3 era salvata come 2, in 5 la risposta era «Gestione Fidi», sempre con la barra scura. In F11 la barra non c’è. Le misure non contengono il bordo rosso della cattura: il suo ruolo resta da isolare.
+
+**Correzione** ([ADR 0065](adr/0065-vista-elenco-letta-dal-testo.md)). Il router legge la pagina sotto la barra quando ne trova il bordo. La vista dell’Elenco non viene più dalla testa: la nomina il lettore dal testo, come per Gestione Fidi. Il tooltip «Origination BSTORE» è la vista 3. L’intestazione con `N°` o `Tipo` è la vista 1, senza è la vista 2. Sulle stesse 432 finestre la pagina è ora Elenco in tutte e la regola nomina la vista giusta in tutte le 18 schermate.
+
+**Rimedio per l’operatore.** Resta quello di prima per un solo caso: se la tabella mostra insieme `Tipo` e `Creazione`, la lettura è la vista 1 e la vista 2 va presa con **Acquisisci ora** scegliendo «Risultato ricerca - Colonne estese» ([guida](navigazione-edge.md#se-una-lettura-non-compare-nella-pratica)).
+
+- **Lezione** — Le [misure del router per dimensione](../tests/test_dinov3_router.py) aggregano più pagine e usano la pagina senza barra: la finestra del browser non era nel controllo. Controllare ogni variante dell’Elenco a parità di contenuto e dentro una finestra con barra. Una differenza di pochi pixel fra due viste va letta dal testo ([regola](../tests/test_text_views.py)), non chiesta alla testa. L’indirizzo del browser può conservare il numero della vista precedente.
+- **Prova di chiusura** — Mostrare in sequenza elenco iniziale, colonne finali e tooltip Evidenze. Verificare 1 → 2 → 3 su schermata, Coda e copertura dopo il dettaglio con numero leggibile. Incrociare finestra normale, massimizzata e F11 con bordo acceso e spento, tema chiaro e scuro del browser. Nessuna lettura dell’Elenco deve chiamarsi «Gestione Fidi». Per le misure del modello usare il [corpus HD nativo](../src/training/README.md).
+- **Cronologia** — 13 dicembre, `ce961d4`: riprodotto sul client Windows. 15 dicembre: causa riprodotta con emulatore e router distribuito, correzione e test nei sorgenti. Non ancora eseguiti: la suite completa e i test lenti su Modal, la misura della regola sui lotti di controllo e di test, la prova di chiusura sul pacchetto Windows. Rischio residuo: barre chiare, dove il bordo della barra non si trova e la pagina può ancora essere sbagliata; tabella intera, che chiede lo scatto manuale della vista 2.
 
 ### EA-05
 

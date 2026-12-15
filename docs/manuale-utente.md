@@ -334,7 +334,7 @@ La scheda **Mappa** rappresenta graficamente il percorso BPER PEF e la sequenza 
 
 - **Schermata sul monitor:** mostra a caratteri grandi la vista riconosciuta in questo istante, accompagnata da `Pratica <N>`, stato della vista (`Acquisita`, `Da acquisire`, ecc.) e ultimi valori di `Stato PEF` e `Fase` rilevati.
 - **Diagramma BPER PEF:** raggruppa le viste di *Risultato ricerca* (colonna sinistra) e del dettaglio *Gestione Fidi e Garanzie / Soggetti / Note* (colonna destra). Il nodo attualmente a schermo è evidenziato con un bordo colorato. I pallini pieni indicano le viste già acquisite.
-- **Cronologia:** registra l'ora esatta di ogni passaggio tra le schermate. Ogni ritorno su una pagina già vista aggiunge una nuova riga cronologica; se apri un tooltip in *Gestione Fidi*, l'agent aggiorna la voce con il nome specifico del tooltip riconosciuto dal testo.
+- **Cronologia:** registra l'ora esatta di ogni passaggio tra le schermate. Ogni ritorno su una pagina già vista aggiunge una nuova riga cronologica; se apri un tooltip in *Gestione Fidi*, o scorri la tabella o apri il tooltip *Evidenze* in *Elenco Pratiche*, l'agent aggiorna la voce con il nome della vista riconosciuta dal testo.
 
 ---
 
@@ -425,7 +425,7 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 
 *Vista 2: lo scorrimento a destra rende leggibili la data di `Creazione` e le icone/lettere della colonna `Evidenze`.*
 
-4. **Vista 3 (`Risultato ricerca - Tooltip mostrata`, *se presente*):** se nella colonna `Tipo` compare un codice con tooltip (es. `BMB`) o nella colonna `Evidenze` compare la lettera `B`, porta il puntatore del mouse sopra quel valore per far apparire il fumetto nero del tooltip e tienilo fermo 2 secondi. Se la pratica non ha tooltip rilevanti nell'elenco, puoi ignorarlo o segnarlo come **`Non applicabile`** nella *Guida alla pratica*.
+4. **Vista 3 (`Risultato ricerca - Tooltip mostrata`, *se presente*):** se nella colonna `Tipo` compare un codice con tooltip (es. `BMB`) o nella colonna `Evidenze` compare la lettera `B`, porta il puntatore del mouse sopra quel valore per far apparire il fumetto nero del tooltip e tienilo fermo 2 secondi. Se la pratica non ha tooltip rilevanti nell'elenco, puoi ignorarlo o segnarlo come **`Non applicabile`** nella *Guida alla pratica*. La vista 3 viene registrata quando il tooltip aperto è quello della lettera `B` in `Evidenze` («Origination BSTORE»): l'agent la riconosce dal testo del tooltip. Il tooltip sul codice `Tipo` non cambia la vista: lo scatto resta la vista 1 o 2 in cui compare.
 
 ![Esempio di tooltip sulla colonna Tipo (BMB)](img/guida-pef/tooltip-tipo-bmb.png)
 ![Esempio di tooltip sulla colonna Evidenze (B)](img/guida-pef/tooltip-evidenze-b.png)
