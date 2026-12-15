@@ -53,7 +53,8 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
   Add an application by adding marks there, not code in the reader.
   The router can also name a whole frame in one DINOv3 forward by its nearest example screens
   (`screen_recognizer.py`, examples built by `tools/build_screen_references.py`); today the answer is only
-  logged and no examples file is versioned ([ADR 0067](docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)).
+  logged. The shipped examples (`assets/templates/bper/screen-references.json`) are the trial set, kept for
+  observation only ([ADR 0067](docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)).
 - For the bank operator's steps, clues on screen and field list read [the data-entry guide](docs/guida-pef.md).
 - The desktop replica and its history default to `backup/` next to the entry script or portable executable. Release archives include that directory empty.
 - For crash recovery, drafts, backup paths and offline export read [session recovery](docs/recupero-sessioni.md).

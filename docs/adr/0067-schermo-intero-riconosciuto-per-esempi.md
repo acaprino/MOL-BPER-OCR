@@ -22,7 +22,7 @@ La 0066 legge applicativo, pagina e fase dal testo. Il testo arriva solo con l'O
 5. **Per ora il client osserva.** Quando il router cerca la finestra in un fotogramma cambiato, il client chiede anche che cosa mostra lo schermo intero e lo scrive nel log (`screen_monitor.shows`) accanto alla pagina trovata dal localizzatore. Nessuno scatto cambia. Senza il file di esempi, o con un file danneggiato o calcolato con un altro modello o un'altra larghezza, il router lavora come prima e il log lo dice.
 6. **Il testo resta la fonte di vista e fase** (0050, 0065, 0066) e della pagina di uno scatto automatico. L'immagine non distingue le viste della stessa pagina: 635 giuste su 975.
 
-Il file di esempi non è versionato con questa decisione: vedi «Passi successivi».
+7. **Il file di esempi della prova è nel pacchetto, in sola osservazione.** Scelta del proprietario, 15 dicembre 2026: `src/edge-agent/assets/templates/bper/screen-references.json` tiene gli 826 esempi descritti in «Verifica». Il file contiene solo vettori, nessuna immagine. Le 670 pagine PEF vengono dall'emulatore; le 156 schermate estranee vengono da fuori, perché l'emulatore non le produce: è un'eccezione alla regola sui dataset ([0044](0044-corpus-emulatore-hd.md)), ammessa finché la risposta è solo scritta nel log. Prima che la risposta decida uno scatto, gli esempi vanno scelti e misurati di nuovo (vedi «Passi successivi»).
 
 ## Alternative scartate
 
@@ -53,7 +53,7 @@ Tutto eseguito il 15 dicembre 2026 in un contenitore cloud a 4 core, non su Moda
 
 - **Tempo:** 114 ms di mediana a schermo, ridimensionamento compreso. Il file di esempi si costruisce in 115 s.
 - **Confronto con LiLT e con la testa lineare:** su 463 di questi schermi, con 290 esempi; i numeri sono sopra.
-- **Test:** `tests/test_screen_recognizer.py` (voto, parità, file danneggiato), `tests/test_build_screen_references.py` (cartelle, rifiuti), `tests/test_dinov3_router.py` (una sola passata alle proporzioni dello schermo, esempi assenti o danneggiati), `tests/test_bper_capture_framing.py` (la riga di log, lo scatto invariato).
+- **Test:** `tests/test_shipped_screen_references.py` (il file nel pacchetto si legge con la geometria del router, nomina solo pagine del catalogo o programmi estranei, ogni identità ha abbastanza esempi), `tests/test_screen_recognizer.py` (voto, parità, file danneggiato), `tests/test_build_screen_references.py` (cartelle, rifiuti), `tests/test_dinov3_router.py` (una sola passata alle proporzioni dello schermo, esempi assenti o danneggiati), `tests/test_bper_capture_framing.py` (la riga di log, lo scatto invariato).
 
 ## Limiti noti
 
@@ -62,10 +62,12 @@ Tutto eseguito il 15 dicembre 2026 in un contenitore cloud a 4 core, non su Moda
 - Le pagine PEF fuori catalogo (Home, Note a Istruttoria) non hanno esempi: non sono state misurate.
 - Non è stata fatta la misura per forma e fascia di dimensione sui lotti sigillati, né il collaudo del pacchetto Windows.
 - La posizione della pagina nella finestra resta al localizzatore.
+- Gli esempi nel pacchetto non comprendono schermate AS/400 né macOS: nella prova erano fra gli schermi mai visti, riconosciuti come estranei.
+- Quando il localizzatore lavora, il client fa una passata in più sullo schermo intero: 114 ms di mediana nel contenitore di prova, non misurati sulla postazione di collaudo.
 
 ## Passi successivi
 
-1. **Scegliere le schermate del file di esempi da versionare.** La regola sui dataset ammette solo il corpus dell'emulatore; gli esempi estranei vengono per forza da fuori. Serve una decisione del proprietario su fonte e licenza. Il file della prova è fuori dal repository.
+1. **Scegliere gli esempi definitivi.** Il file nel pacchetto è quello della prova. Prima che la risposta decida uno scatto servono esempi catturati sulle postazioni vere (Chrome su Windows, i programmi che l'operatore usa accanto alla PEF) e una decisione del proprietario su fonte e licenza degli esempi estranei.
 2. **Far decidere lo scatto alla risposta sullo schermo intero** al posto del localizzatore, dopo aver letto il log su postazioni vere e fatto la misura per forma.
 3. **Il programma dal sistema operativo** (processo e titolo), che la 0066 lascia aperto.
 4. **Un vero secondo applicativo** con le sue schermate.
