@@ -353,11 +353,18 @@ def test_router_locates_a_window_in_a_remote_desktop_the_size_of_the_browser_win
 
 
 @pytest.mark.slow
-def test_router_reads_a_plain_browser_window_whole(locator: MLPageRouter, evaluation: list[Example]) -> None:
-    location = locator.locate_window(_browser_window(_read(next(r for r in evaluation if r.label == "4"))),
-                                     within_os_window=True)
+def test_router_reads_a_plain_browser_window_below_the_top_of_its_toolbar(
+    locator: MLPageRouter, evaluation: list[Example],
+) -> None:
+    # ADR 0065: the head reads the viewport the locator frames, which starts at an edge of the toolbar or under it.
+    page = _read(next(r for r in evaluation if r.label == "4"))
 
-    assert (location.rect, location.page) == (None, "screen 4"), location
+    location = locator.locate_window(_browser_window(page), within_os_window=True)
+
+    assert location.page == "screen 4", location
+    assert location.rect is not None, location
+    left, top, right, bottom = location.rect
+    assert (left, right, bottom) == (0, page.width, page.height + 88) and 0 < top <= 88, location
 
 
 @pytest.mark.slow
@@ -365,14 +372,14 @@ def test_router_frames_a_plain_browser_window_once_while_its_viewport_holds(
     locator: MLPageRouter, evaluation: list[Example], monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     first, then = (_read(next(row for row in evaluation if row.label == label)) for label in ("4", "2"))
-    locator.locate_window(_browser_window(first), within_os_window=True)
+    framed = locator.locate_window(_browser_window(first), within_os_window=True)
     sweeps: list[Image.Image] = []
     sweep = locator.classifier._sweep_content_box
     monkeypatch.setattr(locator.classifier, "_sweep_content_box", lambda image: sweeps.append(image) or sweep(image))
 
     location = locator.locate_window(_browser_window(then), within_os_window=True)
 
-    assert (location.rect, sweeps) == (None, []), location
+    assert framed.rect is not None and (location.rect, sweeps) == (framed.rect, []), location
 
 
 @pytest.mark.slow
