@@ -969,7 +969,8 @@ class BPERPagePrototypeClassifier:
         if within_os_window:
             memo = self._os_viewport
             if memo is not None and memo[0] == image.size and memo[2] == _toolbar_digest(image, memo[1]):
-                # The same browser window as last framed, its toolbar unchanged: its page still fills the viewport.
+                # The same host window as last framed (a browser or any other application), the strip above its
+                # page unchanged: the page still fills the viewport.
                 page = self.classify_detailed(image.crop(memo[1]))
                 if page.label is not None and page.score >= DIRECT_WINDOW_CONFIDENCE:
                     return WindowLocation(
@@ -1003,8 +1004,9 @@ class BPERPagePrototypeClassifier:
                     None, direct.label, direct.score, sweep_score, "direct-os-window",
                     verdict=direct, verdict_clipped_sides=(),
                 )
-            # The head was trained on pages alone: a toolbar above one moves its answer among the views of a page,
-            # at times to another page, so it reads the viewport and the toolbar only tells the window (ADR 0065).
+            # The head was trained on pages alone: whatever the host window draws above one (a browser's toolbar,
+            # another application's title and menu bars) moves its answer among the views of a page, at times to
+            # another page. So it reads the viewport, and the strip above only tells the window (ADR 0065).
             self._os_viewport = (image.size, rect, _toolbar_digest(image, rect))
             page = self.classify_detailed(image.crop(rect))
             reason = "direct-os-window" if page.label is not None else f"rejected:{page.rejected_by or 'unrecognized'}"

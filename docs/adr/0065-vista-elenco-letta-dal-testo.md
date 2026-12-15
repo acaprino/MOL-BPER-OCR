@@ -1,4 +1,4 @@
-# 0065 — Leggere dal testo la vista dell'Elenco e riconoscere la pagina senza la barra del browser
+# 0065 — Leggere dal testo la vista dell'Elenco e riconoscere la pagina senza la cornice della finestra che la ospita
 
 - **Stato:** Proposto
 - **Data della proposta:** 2026-12-15
@@ -11,7 +11,7 @@ Elenco Pratiche ha tre viste nel catalogo: la tabella dei risultati con le prime
 
 Il difetto si riproduce con l'emulatore e il router distribuito, senza il client. Ha due cause che si sommano.
 
-**La testa vede la barra del browser, che non ha mai visto in addestramento.** Il corpus contiene solo la pagina, cioè il viewport. In una finestra del browser la cui pagina riempie la finestra, il punto 9 dell'ADR 0050 faceva leggere al router l'intera finestra, barra compresa. In F11 la barra non c'è, e infatti le etichette del giro in F11 erano quasi tutte giuste.
+**La testa vede ciò che la finestra disegna attorno alla pagina, che non ha mai visto in addestramento.** Il corpus contiene solo la pagina, cioè il viewport. Nel collaudo la cornice era la barra del browser, ma vale per qualsiasi programma che ospita la pagina. In una finestra la cui pagina riempie la finestra sotto una barra, il punto 9 dell'ADR 0050 faceva leggere al router l'intera finestra, barra compresa. In F11 la barra non c'è, e infatti le etichette del giro in F11 erano quasi tutte giuste.
 
 **Le tre viste dell'Elenco sono quasi la stessa immagine.** A 1920 px di larghezza la vista 2 è la tabella spostata di 143-182 px e la vista 3 aggiunge un riquadro di circa 140 × 36 px. Sui logit della testa il margine fra una vista dell'Elenco e l'altra è fra 0 e 3, mentre quello fra la pagina e «altro BPER» è fra 14 e 28. Ogni variazione dell'inquadratura sposta quindi la vista, e ogni tanto anche la pagina.
 
@@ -27,13 +27,32 @@ L'ADR 0050 aveva scartato la lettura dal testo per l'Elenco perché sul controll
 4. **Vista 1 o 2** dall'intestazione della tabella dei risultati. È la riga più in alto che contiene almeno due etichette di colonna. Se mostra `N°` oppure `Tipo` per intero è la vista 1, altrimenti è la vista 2. Sono le prime colonne a passare sotto ABI, NDG e Denom. quando si scorre, e `tipo` è un campo obbligatorio della vista 1: un fotogramma che non lo mostra non può essere una vista 1 completa. Un `Tipo` tagliato dalle colonne fisse («ipo») vale tabella scorsa. Senza intestazione leggibile resta la vista 1.
 5. **I campi obbligatori sono quelli della vista letta.** Una lettura nominata vista 2 deve avere `creazione`, non i campi della vista 1.
 6. **Lo scatto manuale tiene la vista scelta dall'operatore**, come per Gestione Fidi. È il rimedio quando la tabella mostra insieme le prime e le ultime colonne (vedi i limiti).
-7. **Il router legge la pagina senza la barra.** Dentro la finestra indicata dal sistema, quando il localizzatore trova un bordo sotto la cima della finestra, la testa classifica il ritaglio che parte da quel bordo e non più la finestra intera. Il bordo è di norma quello fra barra e pagina, ma può essere interno alla barra, per esempio fra la striscia delle schede e la barra degli indirizzi: in quel caso sopra la pagina resta una parte della barra. La memoria della finestra (dimensione e pixel della barra) resta, e riusa lo stesso ritaglio. Se il ritaglio non è una pagina del catalogo il fotogramma è rifiutato, e non prende il nome letto sulla finestra con la barra. A schermo intero, e quando il bordo non si trova, il router legge la finestra intera come prima.
+7. **Il router legge la pagina senza la barra in alto, di qualunque programma sia.** La regola non conosce il browser: non usa il suo nome né un'altezza fissa, cerca il bordo nei pixel. Dentro la finestra indicata dal sistema, quando il localizzatore trova un bordo sotto la cima della finestra, la testa classifica il ritaglio che parte da quel bordo e non più la finestra intera. Il bordo è di norma quello fra barra e pagina, ma può essere interno alla barra, per esempio fra la striscia delle schede e la barra degli indirizzi: in quel caso sopra la pagina resta una parte della barra. La memoria della finestra (dimensione e pixel della barra) resta, e riusa lo stesso ritaglio. Se il ritaglio non è una pagina del catalogo il fotogramma è rifiutato, e non prende il nome letto sulla finestra con la barra. A schermo intero, e quando il bordo non si trova, il router legge la finestra intera come prima.
 
 La regola di `tools/view_rules.py` per l'Elenco, finora solo strumento di misura, è ora quella dell'app: lo strumento la importa. Rispetto a quella regola cambiano tre cose: la vista 3, la ricerca dell'intestazione (prima era la riga di «Denom.», che in una finestra stretta scorsa fino in fondo appartiene alla tabella sotto i risultati) e il `Tipo` tagliato.
 
+## Indipendenza dal contenitore
+
+Requisito del proprietario, 15 dicembre 2026: le pagine vanno riconosciute a prescindere dal browser. Il processo è multi-applicativo: oggi una parte è nel browser, domani una parte può essere un applicativo esterno. L'agente deve riconoscere l'applicativo e ciò che contiene.
+
+Questa decisione va in quella direzione per due aspetti e non la raggiunge per un terzo.
+
+- **La vista viene dal testo.** Il testo della pagina è lo stesso in qualsiasi contenitore. La tabella `TEXT_VIEW_PAGES` associa a ogni pagina la sua regola, e un altro applicativo vi aggiunge le proprie.
+- **Il ritaglio del punto 7 non dipende dal browser**, ma dalla forma «barra in alto con un bordo visibile».
+- **La pagina viene ancora dall'immagine, e l'immagine dipende dal contenitore.** Lo mostra la misura qui sotto. Una cornice con un pannello di lato, o chiara, passa dal percorso generale del localizzatore, che questa decisione non tocca.
+
+Misura del 15 dicembre, nel contenitore di sviluppo, con cornici disegnate e non con programmi veri: sei pagine di una pratica sintetica a 1912 × 1012 (le tre viste dell'Elenco, Soggetti, Gestione Fidi, Note) dentro sei cornici (pannello a sinistra da 48 e da 280 px sotto una barra, pannello a destra da 360 px, barra di stato in basso, cornice di un applicativo desktop con titolo, menu, bordi e barra di stato, solo pannello a sinistra) in tre temi, 108 finestre.
+
+- **Pagina.** Giusta in 98 finestre con questa decisione e in 96 con il router di prima. Le 10 sbagliate lo erano già, e hanno due cause:
+  - una pagina Note con un pannello a sinistra è chiamata «Elenco Soggetti» in 7 finestre su 9, in 6 delle quali il riquadro trovato è esatto. Nel caso controllato la testa, sul riquadro, risponde Note con punteggio 1,0. Ma dentro la finestra del sistema una pagina che tocca il bordo destro e inferiore è trattata come una finestra tagliata dal monitor, e il confronto per le finestre parziali (`classify_detailed_aligned`) risponde Soggetti;
+  - un Elenco con un pannello scuro a destra è chiamato «Gestione Fidi» in 3 finestre: il riquadro comprende il pannello.
+- **Riquadro.** Con le cornici scura e grigia non taglia mai la pagina: è esatto in 41 finestre su 72 e nelle altre 31 comprende una parte della cornice. Con la cornice chiara taglia la pagina in 21 finestre su 36, come prima di questa decisione, e il lettore riceve una pagina incompleta.
+
+Riconoscere la pagina senza dipendere dal contenitore chiede una decisione a parte. Le strade sono due, non alternative: leggere dal testo anche la pagina, come qui la vista, e addestrare la testa con cornici attorno alle pagine. Un nuovo applicativo segue comunque la [procedura](../../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo): emulatore, corpus nativo, catalogo.
+
 ## Alternative scartate
 
-- **Riaddestrare la testa su finestre con la barra.** Servirebbero barre reali di Chrome ed Edge, a più temi e altezze, catturate in modo nativo: l'emulatore non le produce. E le tre viste resterebbero quasi la stessa immagine, come le quattro di Gestione Fidi nell'ADR 0050.
+- **Riaddestrare la testa su finestre con la cornice, come sola correzione.** Servirebbero cornici reali, di più programmi, temi e altezze, catturate in modo nativo: l'emulatore non le produce. Resta una strada per la pagina (vedi sopra), ma non per la vista: le tre viste resterebbero quasi la stessa immagine, come le quattro di Gestione Fidi nell'ADR 0050.
 - **Togliere la barra con un ritaglio fisso.** L'altezza cambia con browser, zoom di sistema e barra dei preferiti.
 - **Nominare vista 2 ogni fotogramma che mostra «Creazione».** Quando la tabella entra intera la stessa immagine vale per entrambe le viste. Nominarla 2 lascerebbe scoperta la vista 1, che ha più campi obbligatori.
 - **Far valere una lettura per due viste** quando la tabella entra intera. Toglierebbe uno scatto manuale, ma cambia il significato di copertura, registro e versioni (ADR 0057, 0058). È una decisione a parte.
@@ -58,6 +77,7 @@ Tutte le misure qui sotto sono fatte nel contenitore di sviluppo, con l'emulator
 
 - **Tabella intera o quasi.** Se l'intestazione mostra insieme `Tipo` e `Creazione`, il fotogramma è la vista 1 e la vista 2 obbligatoria resta mancante finché l'operatore non sceglie «Risultato ricerca - Colonne estese» e preme **Acquisisci ora** ([guida](../navigazione-edge.md#se-una-lettura-non-compare-nella-pratica)). Succede a 2560 px con l'emulatore e, nelle schermate reali a circa 1915 px, in 33 casi su 48. Prima la scelta fra 1 e 2 dipendeva dall'inquadratura; ora è sempre la 1.
 - **Bordo interno alla barra.** Quando il localizzatore si ferma su un bordo dentro la barra, la testa vede ancora una parte della barra. Nelle misure è successo in 6 finestre su 144 e la pagina è rimasta giusta.
+- **Altri contenitori.** Vedi [Indipendenza dal contenitore](#indipendenza-dal-contenitore): pannelli laterali e cornici chiare possono ancora dare la pagina sbagliata o un ritaglio che taglia la pagina.
 - **Barre chiare.** Una barra quasi bianca sopra una testata quasi bianca non dà un bordo che il localizzatore trovi. Il router legge allora la finestra intera, come prima. La vista viene comunque dal testo, ma la pagina può ancora essere sbagliata. Non è stato provato su barre reali di Chrome ed Edge.
 - **Numero pratica coperto.** Nella vista 2 le colonne fisse coprono `N°`. L'attribuzione della lettura resta quella di [EA-05](../problemi-edge-agent.md#ea-05).
 - **La schermata di riferimento 1** della pratica 51350695 (847 × 678) è già scorsa: non mostra `N°` né `Tipo`, e il suo valore `tipo` nell'archivio è vuoto. La regola la nomina vista 2.

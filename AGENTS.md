@@ -40,6 +40,13 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
   size bucket, with the 1912 x 1012 control column checked first. Before adding a view,
   step or application, follow the
   [checklist](src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo).
+- **Any container, several applications (owner requirement, 2026-12-15).** Pages are recognized
+  whatever program hosts them: no rule, crop or measurement may assume one browser. The process
+  spans several applications (a browser today, possibly an external one later; the owner named
+  «S400»), so the agent recognizes the application and what is inside it. Measure every router
+  change inside containers other than a top toolbar too (side panel, status bar, a desktop
+  application's frame, light and dark). The first measurement and what it leaves open are in
+  [ADR 0065](docs/adr/0065-vista-elenco-letta-dal-testo.md#indipendenza-dal-contenitore).
 - For the bank operator's steps, clues on screen and field list read [the data-entry guide](docs/guida-pef.md).
 - The desktop replica and its history default to `backup/` next to the entry script or portable executable. Release archives include that directory empty.
 - For crash recovery, drafts, backup paths and offline export read [session recovery](docs/recupero-sessioni.md).

@@ -27,7 +27,7 @@ L’indice include le decisioni fino alla [0065](0065-vista-elenco-letta-dal-tes
 - [0002 · Confrontare le pagine DINOv2 sul contenuto della finestra](0002-riconoscimento-pagina-roi-e-coseno-centrato.md)
 - [0038 · Rifiutare una falsa pagina Note quando sono visibili intestazioni tabellari](0038-evidenze-del-router.md)
 - [0050 · Leggere dal testo la vista di Gestione Fidi](0050-vista-gestione-fidi-letta-dal-testo.md) · integrata dalla [0065](0065-vista-elenco-letta-dal-testo.md) nei punti 1 e 9
-- [0065 · Leggere dal testo la vista dell'Elenco e riconoscere la pagina senza la barra del browser](0065-vista-elenco-letta-dal-testo.md) · proposta
+- [0065 · Leggere dal testo la vista dell'Elenco e riconoscere la pagina senza la cornice della finestra che la ospita](0065-vista-elenco-letta-dal-testo.md) · proposta
 - [0051 · Verifica delle catture PEF](0051-verifica-delle-catture-pef.md)
 - [0052 · Verifica prima dell’export Excel](0052-verifica-prima-dell-export.md) · superata in parte dalla [0056](0056-export-per-pratica-tra-sessioni.md) e dalla [0058](0058-nessun-export-parziale.md)
 
