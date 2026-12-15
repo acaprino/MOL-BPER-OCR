@@ -683,8 +683,9 @@ class OraclePipeline:
             "_practice_number": number,
             "_practice_number_source": ("elenco" if family in PAGE_ONLY_FAMILIES else "dettaglio") if number else None,
             **({"_practice_identity_unverified": True} if not number else {}),
-            # A perfect reader also names the Gestione Fidi view from the text (ADR 0050).
+            # A perfect reader also names the Gestione Fidi and Elenco Pratiche views from the text (ADR 0050, 0065).
             **({"_fidi_view": label} if family == "fidi" else {}),
+            **({"_elenco_view": label} if family == "elenco" else {}),
         }
 
 

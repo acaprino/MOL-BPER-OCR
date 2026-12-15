@@ -37,7 +37,7 @@ from page_registry import PageDef, PageRegistry
 from practice_consolidation import capture_owner_conflicts
 from stability import StabilityTracker
 from page_classifier import Classification, shows_nothing
-from text_views import FIDI_PAGE, FIDI_SCREENS
+from text_views import TEXT_VIEW_PAGES, text_view_page
 from window_finder import edges_hold
 
 logger = logging.getLogger(__name__)
@@ -1433,13 +1433,15 @@ class BPERCaptureWorker(BaseCaptureWorker):
         return label, float(score or 0.0), {}
 
     def _reads_view_from_text(self, page: PageDef) -> bool:
-        """An automatic Gestione Fidi capture: the reader names its view; a manual shot keeps the operator's."""
-        return page.template == FIDI_PAGE and not self._manual_route
+        """An automatic capture of Elenco Pratiche or Gestione Fidi: the reader names its view; a manual shot keeps
+        the operator's."""
+        return page.template in TEXT_VIEW_PAGES and not self._manual_route
 
     def _page_for_reader(self, label: str) -> str:
-        """Gestione Fidi and its tooltips are one page for the router; the reader names the view from its text."""
+        """The views of Elenco Pratiche, and those of Gestione Fidi, are one page for the router; the reader names
+        the view from its text (ADR 0050, 0065)."""
         page = self.registry.resolve(label)
-        return FIDI_PAGE if page is not None and page.template in FIDI_SCREENS.values() else label
+        return (text_view_page(page.template) if page is not None else None) or label
 
     # ------------------------------------------------------------------ upload
 

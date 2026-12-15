@@ -315,6 +315,15 @@ def test_the_oracle_names_the_gestione_fidi_view_on_screen() -> None:
     assert result["_fidi_view"] == "screen 8"
 
 
+def test_the_oracle_names_the_elenco_view_on_screen() -> None:
+    probes = [{"t": 0.0, "state": {"label": "screen 3", "kind": "page", "ndg": "123"}}]
+    oracle = lt.OraclePipeline(lambda: probes, {}, lambda: 1.0)
+
+    result = oracle.extract_from_image(Image.new("RGB", (8, 8)), "Risultato ricerca")
+
+    assert result["_elenco_view"] == "screen 3"
+
+
 def test_a_list_dwell_sets_no_field_expectation() -> None:
     segments = [_segment(0.0, 4.0, "screen 1"), _segment(4.0, 8.0, "screen 9")]
     screens = {"screen 1": {"ndg": "1", "stato": "LAV"}, "screen 9": {"ndg": "1", "note_della_richiesta": "n"}}

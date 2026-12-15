@@ -409,7 +409,7 @@ class CaptureNavigation:
             return state
         if self._latest_unresolved_view:
             state.update(status="review", incomplete_read=True, next_page=page_name,
-                         action="Vista di Gestione Fidi da verificare. Mostra il riquadro e acquisiscilo di nuovo.")
+                         action="Vista da verificare. Mostrala di nuovo, con il suo riquadro se ne ha uno, e acquisiscila.")
             return state
         if self._latest_missing:
             action = "Lettura incompleta. Mostra tutti i campi della vista e acquisiscila di nuovo."

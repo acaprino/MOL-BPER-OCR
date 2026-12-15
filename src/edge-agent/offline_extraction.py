@@ -48,7 +48,7 @@ from training.evaluation import decode_fields  # noqa: E402
 from training.model import predict as lilt_predict  # noqa: E402
 from training.schema import field_role  # noqa: E402
 
-from text_views import fidi_screen  # noqa: E402
+from text_views import elenco_screen, fidi_screen  # noqa: E402
 
 # ============================================================
 # Constants & artifact integrity contract
@@ -1025,8 +1025,9 @@ class OfflineExtractionPipeline:
             model_name=self._model_name,
             note_from_ocr=note_from_ocr,
         )
-        # The client reads it only for a frame captured as Gestione Fidi (ADR 0050).
+        # The client reads each only for a frame captured as that page (ADR 0050, 0065).
         result["_fidi_view"] = fidi_screen(lines)
+        result["_elenco_view"] = elenco_screen(lines)
         if conflict:
             result["_note_digit_conflict"] = True
         return result

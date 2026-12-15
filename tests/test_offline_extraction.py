@@ -613,6 +613,35 @@ def test_offline_pipeline_reports_the_fidi_view_its_text_shows(monkeypatch: pyte
     assert result["_fidi_view"] == "screen 8"
 
 
+def test_offline_pipeline_reports_the_elenco_view_its_text_shows(monkeypatch: pytest.MonkeyPatch) -> None:
+    chars = list("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz :.-°")
+    # The tab of the page, the header of a results table scrolled to its last columns, and the tooltip of evidence B.
+    # Widest last: the reader batches the lines from the shortest crop.
+    boxes = [
+        [[10, 40], [110, 40], [110, 60], [10, 60]],
+        [[130, 40], [270, 40], [270, 60], [130, 60]],
+        [[290, 40], [440, 40], [440, 60], [290, 60]],
+        [[10, 10], [210, 10], [210, 30], [10, 30]],
+        [[200, 100], [460, 100], [460, 120], [200, 120]],
+    ]
+    texts = ["Denom.", "Creazione", "Evidenze", "Elenco Pratiche", "Origination BSTORE"]
+    monkeypatch.setattr(oe, "lilt_predict", lambda _m, _t, example, _r: (
+        ["O"] * len(example["words"]), [0.99] * len(example["words"])))
+    pipeline = oe.OfflineExtractionPipeline(
+        detector=lambda _rgb, **_kwargs: SimpleNamespace(boxes=boxes),
+        rec_session=_StubRecSession(chars, texts),
+        lilt_model=object(),
+        tokenizer=object(),
+        roles=["O"],
+        chars=chars,
+        stretch=1.5,
+    )
+
+    result = pipeline.extract_from_image(Image.new("RGB", (480, 140), "white"), "Risultato ricerca")
+
+    assert result["_elenco_view"] == "screen 3"
+
+
 def test_offline_pipeline_returns_anchor_uncertain_when_detector_finds_no_boxes() -> None:
     chars = list("ABC")
     pipeline = oe.OfflineExtractionPipeline(

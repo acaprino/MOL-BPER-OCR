@@ -899,7 +899,7 @@ def test_late_results_attach_anonymous_views_using_capture_order(guided: SimpleN
 
 def test_initial_anonymous_view_joins_the_first_identified_practice(guided: SimpleNamespace) -> None:
     visit(guided, 3)
-    first = finish(guided, 0)
+    first = finish(guided, 0, page=guided.names[3])  # The reader names the Elenco view from its text (ADR 0065).
     assert first["practice_ndg"] is None
     assert first["captured"] == [guided.names[3]]
     visit(guided, 1)
@@ -993,7 +993,8 @@ def test_unavailable_tooltips_are_scoped_to_the_identified_practice(guided: Simp
     assert tooltip in restored["captured"] and not restored["unavailable"]
 
 
-# Gestione Fidi and its tooltips are one page for the router; the reader names the view from its text (ADR 0050).
+# The views of Elenco Pratiche, and those of Gestione Fidi, are one page for the router; the reader names the view
+# from its text (ADR 0050, 0065).
 
 
 @pytest.mark.parametrize("screen", [5, 6, 7, 8])
@@ -1002,6 +1003,14 @@ def test_a_gestione_fidi_view_is_submitted_as_its_page_for_the_reader(guided: Si
 
     [frame] = guided.client.frames
     assert (frame["page_type"], frame["page_no"], frame.get("view_from_text")) == (guided.names[5], 5, True)
+
+
+@pytest.mark.parametrize("screen", [1, 2, 3])
+def test_an_elenco_view_is_submitted_as_its_page_for_the_reader(guided: SimpleNamespace, screen: int) -> None:
+    visit(guided, screen)
+
+    [frame] = guided.client.frames
+    assert (frame["page_type"], frame["page_no"], frame.get("view_from_text")) == (guided.names[1], 1, True)
 
 
 @pytest.mark.parametrize("manual", [False, True])
@@ -1023,7 +1032,7 @@ def test_note_capture_retains_the_original_greyscale_before_enlargement(
     assert source.tobytes() == guided.camera.image.convert("L").tobytes()
 
 
-def test_a_view_outside_gestione_fidi_is_submitted_as_the_router_names_it(guided: SimpleNamespace) -> None:
+def test_a_view_the_text_does_not_name_is_submitted_as_the_router_names_it(guided: SimpleNamespace) -> None:
     visit(guided, 4)
 
     [frame] = guided.client.frames
@@ -1032,6 +1041,15 @@ def test_a_view_outside_gestione_fidi_is_submitted_as_the_router_names_it(guided
 
 @pytest.mark.parametrize("screen", [5, 8])
 def test_a_manual_gestione_fidi_capture_keeps_the_chosen_view(guided: SimpleNamespace, screen: int) -> None:
+    guided.worker.force_capture(guided.names[screen])
+    guided.worker._capture_once()
+
+    [frame] = guided.client.frames
+    assert (frame["page_type"], frame.get("view_from_text")) == (guided.names[screen], None)
+
+
+@pytest.mark.parametrize("screen", [1, 2, 3])
+def test_a_manual_elenco_capture_keeps_the_chosen_view(guided: SimpleNamespace, screen: int) -> None:
     guided.worker.force_capture(guided.names[screen])
     guided.worker._capture_once()
 
@@ -1067,6 +1085,15 @@ def test_the_map_shows_the_view_the_reader_names(guided: SimpleNamespace) -> Non
 
     assert state["current_page"] == guided.names[7]
     assert guided.names[7] in state["captured"] and guided.names[5] not in state["captured"]
+
+
+def test_the_map_shows_the_elenco_view_the_reader_names(guided: SimpleNamespace) -> None:
+    visit(guided, 2)  # The router's own choice among the Elenco views does not count.
+
+    state = finish(guided, 0, "100", page=guided.names[3])
+
+    assert state["current_page"] == guided.names[3]
+    assert guided.names[3] in state["captured"] and guided.names[1] not in state["captured"]
 
 
 def test_a_tooltip_opening_on_gestione_fidi_restarts_the_stability_wait(guided: SimpleNamespace) -> None:
