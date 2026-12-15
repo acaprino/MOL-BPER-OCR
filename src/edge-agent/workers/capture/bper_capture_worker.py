@@ -197,6 +197,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._unframed: bool = False
         self._framing_paused: bool = False  # paused for no window or a blank one: the next frame resumes the visit
         self._last_localization_sig: Optional[Tuple[Any, ...]] = None
+        self._last_screen_sig: Optional[Tuple[Any, ...]] = None
         self._located_candidate: Optional[_LocatedCandidate] = None
         self._prepared_frame_identity: Optional[Tuple[Image.Image, Tuple[Tuple[int, int], str, bytes]]] = None
         self._prepared_route: Optional[Tuple[Image.Image, Tuple[str, ...], RouterResult]] = None
@@ -1218,6 +1219,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._clear_window_cache()
 
         location = self.router.locate_window(frame, within_os_window=within_os_window)
+        self._log_screen(frame, getattr(location, "page", None))
         if location is None:
             return None
         partial = bool(getattr(location, "partial", False))
@@ -1254,6 +1256,22 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 "full", frame, verdict=reusable, verdict_clipped_sides=verdict_sides,
             )
         return location.rect
+
+    def _log_screen(self, frame: Image.Image, located_page: Optional[str]) -> None:
+        """Record what the whole frame shows by its nearest examples beside the located page (ADR 0067). The answer
+        is observed only: it changes no capture."""
+        recognize = getattr(self.router, "recognize_screen", None)
+        match = recognize(frame) if callable(recognize) else None
+        if match is None:
+            return
+        sig = (match.identity.application, match.identity.page, match.votes, located_page)
+        if sig == self._last_screen_sig:
+            return
+        self._last_screen_sig = sig
+        logger.info(
+            "screen_monitor.shows application=%s page=%s similarity=%.2f votes=%d located=%s",
+            match.identity.application, match.identity.page, match.similarity, match.votes, located_page,
+        )
 
     def _log_localization(
         self,

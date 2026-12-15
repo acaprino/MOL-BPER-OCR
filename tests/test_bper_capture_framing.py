@@ -441,6 +441,48 @@ def test_cached_window_rect_runs_full_search_when_window_moves_and_logs_decision
     )
 
 
+class _RecognizingRouter(_LocatingRouter):
+    """A locating router that also names the whole frame by its examples (ADR 0067)."""
+
+    def recognize_screen(self, image: Image.Image) -> Any:
+        self.recognized_size = image.size
+        return SimpleNamespace(
+            identity=SimpleNamespace(application="bper-pef", page="screen 5"), similarity=0.83, votes=5,
+        )
+
+
+def test_what_the_whole_frame_shows_is_logged_beside_the_located_page(monkeypatch, caplog) -> None:
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    router = _RecognizingRouter(rect)
+    frame = _busy_frame_with_window(WINDOW_AT)
+    worker = _tracking_worker(frame, window_filter="")
+    worker.router = router
+
+    with caplog.at_level("INFO", logger="workers.capture.bper_capture_worker"):
+        grabbed = worker._grab_raw()
+
+    shown = [rec.getMessage() for rec in caplog.records if "screen_monitor.shows" in rec.message]
+    assert shown == ["screen_monitor.shows application=bper-pef page=screen 5 similarity=0.83 votes=5 located=screen 1"]
+    assert router.recognized_size == frame.size  # the whole frame, not the located window
+    assert grabbed is not None and grabbed.size == WINDOW_SIZE  # the capture is framed as before
+
+
+def test_a_router_without_screen_examples_logs_no_screen(monkeypatch, caplog) -> None:
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    worker = _tracking_worker(_busy_frame_with_window(WINDOW_AT), window_filter="")
+    worker.router = _LocatingRouter(rect)
+
+    with caplog.at_level("INFO", logger="workers.capture.bper_capture_worker"):
+        grabbed = worker._grab_raw()
+
+    assert grabbed is not None and grabbed.size == WINDOW_SIZE
+    assert not [rec for rec in caplog.records if "screen_monitor.shows" in rec.message]
+
+
 def test_partial_window_is_recognized_without_acquiring_until_uncovered(monkeypatch) -> None:
     monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
     monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
