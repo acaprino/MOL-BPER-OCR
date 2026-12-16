@@ -1,6 +1,6 @@
 # Decisioni architetturali
 
-L’indice include le decisioni fino alla [0068](0068-corpus-genai-multi-applicativo.md) del 15 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati. Il [collaudo del pacchetto Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) verifica le funzioni presenti nell’eseguibile distribuito.
+L’indice include le decisioni fino alla [0069](0069-test-robustezza-desktop.md) del 16 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati. Il [collaudo del pacchetto Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) verifica le funzioni presenti nell’eseguibile distribuito.
 
 | Domanda | Da dove partire |
 |---|---|
@@ -87,6 +87,7 @@ L’indice include le decisioni fino alla [0068](0068-corpus-genai-multi-applica
 - [0044 · Screenshot HD nativi dell'emulatore per i dataset dei modelli](0044-corpus-emulatore-hd.md)
 - [0049 · Riconoscere ed estrarre a qualsiasi risoluzione e dimensione di finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md)
 - [0068 · Corpus separato `genai` per riconoscimento multi-applicativo e distrattori](0068-corpus-genai-multi-applicativo.md)
+- [0069 · Lotto 01 come test di robustezza nel ciclo DINOv3](0069-test-robustezza-desktop.md)
 
 ## Alternative valutate e rifiutate
 

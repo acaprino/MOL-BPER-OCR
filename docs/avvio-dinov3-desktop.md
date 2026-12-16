@@ -10,7 +10,8 @@ di cattura e i modelli distribuiti.
 ## Prima di eseguire
 
 Leggi `AGENTS.md`, `src/training/README.md`, gli ADR 0027, 0044, 0049, 0050 e
-0065–0068 in `docs/adr/`. Distingui le proposte dalle decisioni accettate.
+0065–0069 in `docs/adr/`, `data/README.md` e `data/genai-desktop-v1/README.md`.
+Distingui le proposte dalle decisioni accettate.
 Registra commit, stato del checkout, versioni dei corpus, hash dei pesi e
 degli artefatti installati. Conserva le modifiche locali. Sul PC usa solo D,
 anche per cache e temporanei. Niente build, lint o test locali.
@@ -21,18 +22,15 @@ anche per cache e temporanei. Niente build, lint o test locali.
    `data/dataset`, schermate reali, backup, credenziali e `--include-reference`.
    Non usare un runner che li carica, incluso `tools/modal_tests.py` se li include.
 2. Usa i PNG nativi di `/recvol/emulator-shapes-train-v1` per l'addestramento
-   e solo il pannello `controllo` di `/recvol/emulator-shapes-v2` per la verifica.
+   e solo il pannello `controllo` di `/recvol/emulator-shapes-v2` per la selezione.
    Verifica ruoli, disgiunzione delle pratiche, duplicati e attribuzione delle
    Home prima di leggere i pixel. Non aprire, elaborare o incorporare esempi di
    ruolo `test`. Lascia sigillati i lotti riservati. Se il lettore accede a dati
    esclusi prima del filtro, isola i due sottoinsiemi ammessi a monte.
-3. Per `outputs/nano-banana-lotto-01/` fai soltanto un controllo locale di
-   ammissibilità sul manifest e sul rapporto, se disponibili. Annota le lacune
-   rispetto all'ADR 0068, inclusi provenienza, ruolo, hash dei prompt, modello
-   effettivo e riquadri a ±35. Le 100 accettazioni riguardano il lancio a ±10.
-   Escludi l'intero lotto da questo esperimento, anche come esempi o negativi.
-   Non ricostruire etichette leggendo le immagini. Prosegui con il corpus nativo
-   anche se manca il lotto.
+3. Riserva `/recvol/genai-desktop-v1/` al test di robustezza finale (ADR 0069).
+   Confronta il manifest con `data/genai-desktop-v1/manifest.jsonl` in Git.
+   Escludi i 100 desktop da fit, selezione, soglie ed esempi dei vicini.
+   Il ruolo della pratica sorgente non cambia l'uso riservato del desktop.
 
 ## Esperimento
 
@@ -61,7 +59,18 @@ anche per cache e temporanei. Niente build, lint o test locali.
    La costruzione di esempi non addestra i pesi. Mantieni la modalità di
    osservazione. Vista, fase e decisione di scatto restano al percorso previsto
    dal desktop. Non dedurre la fase dal vettore visivo.
-4. **Copertura.** Se mancano desktop indipendenti, programmi estranei o esempi
+4. **Test di robustezza obbligatorio.** Fissa gli hash dei pesi, delle teste,
+   delle soglie e dei riferimenti. Verifica gli SHA-256 dei PNG indicati dal
+   manifest e che le 100 righe siano accettate e univoche. In caso di discordanza
+   non pubblicare punteggi per il lotto. Esegui i percorsi disponibili su tutti
+   i desktop interi, senza usare `viewport_box` o le etichette come input.
+   Confronta le predizioni con `applicativo` e `pagina` del manifest dopo
+   l'inferenza. Riporta PEF riconosciute e pagine corrette su 40 B e 6 A,
+   false accettazioni PEF su 24 C e 30 D, disaggregate per contenitore.
+   Non tarare il candidato sui risultati. Le 46 pratiche PEF sono note al
+   training, quindi tieni questa misura distinta dal test cieco. Non usare il
+   lotto per valutare la vista, la fase o i valori dei campi.
+5. **Copertura.** Se mancano desktop indipendenti, programmi estranei o esempi
    autorizzati del vero AS/400, dichiara quelle misure non disponibili.
    Distingui Home e Note a Istruttoria, pagine PEF fuori catalogo, dagli altri
    applicativi. Un risultato sulla sola pagina nativa non dimostra robustezza
@@ -72,7 +81,9 @@ anche per cache e temporanei. Niente build, lint o test locali.
 
 Salva sotto `outputs/dinov3-desktop/<id-esecuzione>/` configurazione, comandi,
 ID delle esecuzioni Modal, hash, conteggi per ruolo, artefatti candidati,
-predizioni per esempio e rapporto in italiano. Conserva i file originali e
+predizioni per esempio e rapporto in italiano. Per il lotto 01 salva anche
+`genai-desktop-v1.jsonl` con 100 esiti per percorso, inclusi rifiuti ed errori,
+e l'hash del manifest nel rapporto. Conserva i file originali e
 non riscalare le catture per creare nuove forme. Se introduci codice, verifica
 prima su Modal il comportamento interessato con casi mirati e dati consentiti.
 
