@@ -197,6 +197,30 @@ def test_a_window_docked_under_a_top_panel_is_framed_whole_and_not_cut() -> None
     assert not visibility.partial
 
 
+def test_a_window_docked_under_a_top_panel_and_covered_is_still_partial() -> None:
+    # On the whole monitor the panel's edge, the monitor's sides and bottom close a rectangle around the desktop.
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    _panel(frame, 0, 28, fill=(70, 70, 80))
+    frame.paste(_window((800, 500)), (100, 28))
+    frame.paste(_window((450, 400)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (700, 200))
+
+    _rect, visibility = frame_window_in_work_area(frame, (100, 68, 900, 528))  # the page, as the head boxes it
+
+    assert visibility.partial
+
+
+def test_a_window_under_a_top_panel_running_behind_a_bottom_taskbar_is_still_partial() -> None:
+    # The work area is read here, as the top panel is there: only the panel's side is not a cut.
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    _panel(frame, 0, 28, fill=(70, 70, 80))
+    frame.paste(_window(), (300, 380))  # 380 + 420 runs past the taskbar's top
+    _panel(frame, 752, 800, fill=(70, 70, 80))
+
+    _rect, visibility = frame_window_in_work_area(frame, _content((300, 380)))
+
+    assert visibility.partial
+
+
 def test_a_window_past_the_side_of_the_monitor_under_a_panel_is_still_cut() -> None:
     frame = Image.new("RGB", MONITOR, DESKTOP)
     _panel(frame, 0, 28)
@@ -242,7 +266,7 @@ def test_a_maximized_window_above_a_bottom_taskbar_keeps_its_own_bars() -> None:
 LIVE_MAXIMIZED = Path(__file__).parent / "fixtures" / "desktop" / "chromium-massimizzato-sotto-pannello.png"
 
 
-def test_a_maximized_browser_under_a_live_top_panel_is_framed_whole() -> None:
+def test_a_maximized_browser_under_a_live_top_panel_frames_its_page_and_is_not_cut() -> None:
     # A frame of the live test on an Xfce desktop: Chromium maximized under the panel, the head's box from its log.
     frame = Image.open(LIVE_MAXIMIZED).convert("RGB")
     width, height = frame.size
@@ -252,4 +276,4 @@ def test_a_maximized_browser_under_a_live_top_panel_is_framed_whole() -> None:
     rect, visibility = frame_window_in_work_area(frame, box)
 
     assert not visibility.partial
-    assert rect[0] == 0 and rect[2] == width and rect[3] == height
+    assert rect == (0, 170, width, height)  # the page, below the browser's bars and its banner

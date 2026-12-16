@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from screen_head import ScreenReading
+from window_finder import iou
 
 Rect = tuple[int, int, int, int]
 
@@ -33,19 +34,6 @@ def box_to_pixels(box: tuple[float, float, float, float], size: tuple[int, int])
     width, height = size
     left, top, right, bottom = box
     return round(left * width), round(top * height), round(right * width), round(bottom * height)
-
-
-def iou(first: Rect, second: Rect) -> float:
-    """Intersection over union of two rectangles; 0 when either is empty."""
-    across = max(0, min(first[2], second[2]) - max(first[0], second[0]))
-    down = max(0, min(first[3], second[3]) - max(first[1], second[1]))
-    shared = across * down
-    union = (
-        max(0, first[2] - first[0]) * max(0, first[3] - first[1])
-        + max(0, second[2] - second[0]) * max(0, second[3] - second[1])
-        - shared
-    )
-    return shared / union if union > 0 else 0.0
 
 
 def decide_screen(reading: ScreenReading | None, size: tuple[int, int], framed: Rect | None) -> ScreenDecision:
