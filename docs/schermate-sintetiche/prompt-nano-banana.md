@@ -26,10 +26,10 @@ prima del lancio: le fonti trovate non concordano su quali modelli siano corrent
    **Come immagini di partenza usare solo l'emulatore** (`bper-emulator`, pratiche `sim-*`), mai con
    `--include-reference` (aggiunge la pratica reale e la Scheda Privati di un cliente vero).
 2. **Le pratiche con ruolo `test` non si usano mai**, neppure come riferimento visivo (ADR 0027).
-3. **Il lotto 01 resta fuori da addestramento, controllo e test.** L'ADR 0044 riserva il corpus
-   nativo ai PNG dell'emulatore. Su `develop` l'ADR 0068 regola un corpus separato `genai` per
-   applicativo, distrattori e robustezza di pagina. L'accettazione del lancio non basta per
-   ammettere un'immagine a quel corpus (sezione 10). OCR e LiLT restano sui PNG nativi.
+3. **Il lotto 01 è il test di robustezza desktop di DINOv3.** L'[ADR 0069](../adr/0069-test-robustezza-desktop.md)
+   ne specifica l'uso dopo la scelta del candidato. L'ADR 0044 riserva il corpus nativo ai PNG
+   dell'emulatore. L'ADR 0068 regola il corpus separato `genai` per applicativo, distrattori e
+   robustezza di pagina. OCR e LiLT restano sui PNG nativi.
 4. **L'etichetta viene dai parametri del prompt, non dall'immagine.** Ogni immagine accettata ha una riga
    di manifest (sezione 8). Un'immagine in cui il contenuto non corrisponde ai parametri si scarta, non si
    rietichetta.
@@ -376,9 +376,11 @@ Due osservazioni utili al riconoscimento, oltre al corpus:
 
 ### Lotto 01 del 16/12/2026 — 100 schermate accettate
 
-In `outputs/nano-banana-lotto-01/` le 100 schede di `indice.html` coincidono con le 100
-accettate di `manifest.jsonl`. Il manifest conserva anche i 45 scarti e i motivi. Il dettaglio
-è in `rapporto.md`. Su 4.950 coppie la distanza pHash minima è 8 (022/037 e 043/050).
+In [`data/genai-desktop-v1/`](../../data/genai-desktop-v1/README.md) le 100 schede di
+`indice.html` coincidono con le 100 accettate di `manifest.jsonl`. Il registro locale
+in `outputs/nano-banana-lotto-01/` conserva anche i 45 scarti e i motivi. Vedi il
+[rapporto](../../data/genai-desktop-v1/rapporto.md). Su 4.950 coppie la distanza pHash
+minima è 8 (022/037 e 043/050).
 
 | Modalità | Accettate | Scarti | Riscontro |
 |---|---:|---:|---|
@@ -427,11 +429,12 @@ tooltip interi su 16 (5 in `s6`, 5 in `s7`, 6 in `s8`). Le altre viste hanno 6 i
 La fase proviene dal navigatore dell’emulatore, con 28 istruttorie, 6 verifiche preliminari
 e 6 valori nulli.
 
-**Limiti d’uso.** Tenere il lotto fuori dai dataset dei modelli. Rispetto all’ADR 0068 sul
-corpus separato mancano provenienza, ruolo e hash del prompt. Per le immagini native
-dell’harness manca anche l’ID effettivo del modello. A ±35 solo 2 riquadri su 40 coincidono
-con quelli dell’incolla a ±10. Una diversa tolleranza richiederebbe una nuova verifica
-e, se cambia la geometria, una nuova cattura nativa.
+**Pubblicazione.** Il manifest versionato include provenienza, ruolo e hash dei PNG e dei
+prompt. I 100 PNG e il manifest sono replicati nel volume Modal `ocria-nano-train`, sotto
+`genai-desktop-v1/`. Le 46 pratiche PEF sono note al training. I risultati vanno tenuti
+separati dal test cieco. Per 29 immagini manca l’ID effettivo del modello. A ±35 solo
+2 riquadri su 40 coincidono con quelli dell’incolla a ±10. L’ADR 0069 documenta entrambe
+le eccezioni per questo lotto.
 
 La precisione delle celle 5250 resta da misurare. Per riscrivere la modalità C servono
 il nome dell’applicativo AS/400 del processo e una schermata autorizzata da esaminare

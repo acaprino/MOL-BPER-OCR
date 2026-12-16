@@ -1,8 +1,37 @@
-# `data/dataset`: l'archivio delle pratiche
+# Indice dei dati
 
-Archivio storico di schermate, valori e ruoli delle pratiche. Le immagini servono come fonti
-per lo sviluppo dell'emulatore e per riprodurre le misure documentate. I dataset attivi dei
-modelli derivano dal [corpus HD dell'emulatore](../src/training/README.md).
+Per verificare DINOv3 dopo l'addestramento, apri il [lotto 01 di desktop sintetici](genai-desktop-v1/README.md).
+Per addestrare la testa del router e scegliere le soglie usa i [corpus nativi su Modal](#corpus-nativi-su-modal).
+
+## Raccolte versionate in Git
+
+| Raccolta | Che cosa contiene | A cosa serve | Limiti |
+|---|---|---|---|
+| [`genai-desktop-v1/`](genai-desktop-v1/README.md) | 100 PNG sintetici, manifest, indice visivo e rapporto | Test di robustezza di DINOv3 su desktop completi. Verifica applicativo, pagina e rifiuto dei distrattori | Le 46 pratiche PEF sono note al training. Tenere separato il risultato dal test cieco. Esclusi fit, taratura, OCR e LiLT |
+| [`dataset/`](dataset/) | Archivio storico con 240 schermate reali di 33 pratiche e tre tabelle CSV | Documentare schermate, campi, varianti e ruoli. Ricostruire la storia delle misure e confrontare localmente l'emulatore con le fonti ammesse | Dati bancari. Vietato inviarli a servizi esterni. Le pratiche di ruolo `test` restano riservate |
+| [`fonti/`](fonti/2026-11-27-referente/README.md) | Risposta della referente del 27 novembre 2026, 31 schermate originali e impronte SHA-256 | Ricostruire passaggi e significato dei campi nella [guida PEF](../docs/guida-pef.md) | Dati reali a uso documentale locale, esclusi dai dataset e dai prompt |
+
+## Corpus nativi su Modal
+
+Il volume `ocria-nano-train` è montato in `/recvol` nei lavori di training.
+I PNG nativi sono catture dell'emulatore alla dimensione richiesta. La cartella locale
+`outputs/` contiene risultati di esecuzione e copie di lavoro, escluse da Git.
+
+| Radice nel volume | Contenuto e impiego |
+|---|---|
+| `emulator-hd-v1/` | 2.050 schermate a dimensioni fisse. Riferimento HD per il router e per i dataset di lettura OCR e LiLT |
+| `emulator-shapes-train-v1/` | Pagine native a dimensioni diverse. Addestramento della testa del router per pratica |
+| `emulator-shapes-v2/` | Pannelli distinti di controllo e test. Per confrontare i candidati si apre solo il controllo, partendo da 1912 × 1012 |
+| `labels-7-8-v1/` | Etichette corrette delle viste di Gestione Fidi per i corpus precedenti alla correzione dei tooltip |
+
+Nello stesso volume, `genai-desktop-v1/` replica solo i 100 PNG sintetici e il loro manifest.
+Le radici `emulator-*` restano invariate. Per le misure su finestre casuali e i lotti
+sigillati consulta la [guida al training](../src/training/README.md).
+
+## Archivio storico delle pratiche in `data/dataset/`
+
+Per individuare una schermata, parti da `pratiche.csv` e verifica il ruolo della pratica.
+Cerca poi il file in `schermate.csv`. La chiave `Schermata` collega le righe di `valori.csv`.
 
 ```
 data/dataset/
@@ -42,7 +71,10 @@ Le misure storiche dei due percorsi OCR + LiLT sono documentate separatamente. [
 
 ## Ruoli
 
-`Ruolo` in `pratiche.csv`: **addestramento** 18, **controllo** 2, **test** 13 (ADR 0027). Le pratiche di test non si usano per scegliere o regolare nulla: i loro valori restano la prova cieca, e si misurano una volta, a fine sviluppo. Le loro schermate si possono leggere con l'OCR, con qualsiasi motore e in qualsiasi luogo, Modal compreso (ADR 0035); `include_test` resta l'opzione esplicita che le aggiunge a una lettura.
+La colonna `Ruolo` di `pratiche.csv` distingue **18 pratiche di addestramento**, **2 di controllo**
+e **13 di test** ([ADR 0027](../docs/adr/0027-ogni-pratica-ha-un-ruolo.md)).
+I ruoli descrivono l'archivio storico. Nel ciclo DINOv3 corrente si usano i corpus sintetici
+indicati sopra. Le schermate reali restano locali e le pratiche di test restano chiuse.
 
 Sei pratiche di test (`51027430`, `51886329`, `52102964`, `52136040`, `52186431`, `52196577`) hanno i valori di ogni pagina tutti sulla sua prima schermata (`<pagina>-01`): la suddivisione per schermata si farà quando si potranno guardare.
 

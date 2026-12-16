@@ -4,9 +4,9 @@ Esegui questo compito nel repository `D:\Projects\MOL-BPER-OCR`. Ispeziona le ev
 
 ## Risultato
 
-In `outputs\nano-banana-lotto-01\` ci sono 100 schermate di desktop accettate, ognuna con la sua riga di manifest, più gli scarti con il motivo, un rapporto e una pagina di controllo a occhio. Se il lotto esiste già, verifica prima le posizioni accettate. Se sono tutte valide, termina senza nuove generazioni.
+Il [lotto 01 pubblicato](../../data/genai-desktop-v1/README.md) contiene 100 PNG in `data\genai-desktop-v1\`. Se è già presente, verifica le posizioni accettate nel suo manifest e termina senza nuove generazioni. Non sovrascrivere una versione pubblicata. Per un nuovo lancio usa una cartella di lavoro distinta sotto `outputs\`.
 
-Il lotto documenta la varietà di applicativi, pagine e contenitori. Tienilo fuori da addestramento, calibrazione, controllo e test. L'eventuale ammissione al corpus separato dell'ADR 0068 su `develop` richiede una verifica distinta. In particolare, la soglia ±10 di questo lancio non equivale alla soglia ±35 di quell'ADR.
+Il lotto 01 serve al test di robustezza di DINOv3 dopo la selezione del candidato ([ADR 0069](../adr/0069-test-robustezza-desktop.md)). Sono esclusi addestramento dei pesi, taratura, banca dei riferimenti, OCR e LiLT. La tolleranza ±10 è specifica di questa versione. Per un nuovo corpus applica i requisiti dell'[ADR 0068](../adr/0068-corpus-genai-multi-applicativo.md) prima di pubblicarlo.
 
 Composizione delle 100 accettate:
 
@@ -183,7 +183,7 @@ Cinque immagini per ciascuno: Microsoft Word (relazione istruttoria, lettera, ve
 
 ## Autorità e ambito
 
-- Scrivi solo sotto `outputs\nano-banana-lotto-01\` (cartella ignorata da git). Non modificare file del repository e non fare commit.
+- Durante la generazione scrivi solo nella cartella di lavoro sotto `outputs\` (per il primo lancio era `outputs\nano-banana-lotto-01\`). La pubblicazione delle sole accettate è un'operazione distinta.
 - Avvia l'emulatore locale senza `--include-reference` e fermalo alla fine.
 - Alla generazione d'immagini mandi solo i prompt e, per la modalità A, screenshot dell'emulatore di pratiche `sintetica`. Non mandare mai nulla di `data\dataset` né altri screenshot reali.
 - Tetto di 170 richieste di generazione in tutto, inclusi tentativi falliti e prova iniziale. Prima di ogni invio salva numero progressivo, posizione nel piano, tentativo e seme. Registra poi l’esito anche per errori senza immagine, inclusi gli HTTP 429. Se raggiungi il limite, fermati e consegna quello che c'è.

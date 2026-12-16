@@ -1,10 +1,19 @@
 # Dataset e modelli su screenshot HD dell'emulatore
 
-Ogni dataset di modello nasce dal browser che esegue l'emulatore BPER a scala nativa.
+I dataset nativi nascono dal browser che esegue l'emulatore BPER a scala nativa.
 Il corpus `emulator-hd-v1` contiene PNG da **1912 × 1012** per il PEF e da
 **1920 × 945** per la Scheda Privati, con etichette derivate dallo stato e dal DOM
 dell'emulatore. Ogni pratica sintetica appartiene a un solo gruppo. Le registrazioni
 sono fonti per lo sviluppo e la verifica di fedeltà dell'emulatore.
+
+## Test DINOv3 su desktop sintetici
+
+Dopo aver fissato il candidato sul controllo nativo, usa il [lotto 01](../../data/genai-desktop-v1/README.md)
+da `/recvol/genai-desktop-v1/` sul volume `ocria-nano-train`. Misura separatamente
+le 46 pagine PEF in cornici diverse e i 54 esempi esterni al processo. Le pratiche
+PEF sono note al training. Questo test di robustezza rimane separato dal test cieco
+e non alimenta il fit, la calibrazione o gli esempi di riferimento.
+[Indice dei dati](../../data/README.md) · [Procedura DINOv3](../../docs/avvio-dinov3-desktop.md) · [ADR 0069](../../docs/adr/0069-test-robustezza-desktop.md)
 
 ## Qualsiasi risoluzione e dimensione di finestra
 
