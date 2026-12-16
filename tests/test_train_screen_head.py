@@ -5,7 +5,7 @@ import pytest
 
 from tools.screen_head_corpus import APPLICATION, CLASSES
 from tools.train_screen_head import (
-    Classifier, ScreenHead, choose, identity_of, overlap, read_head, score, tune_threshold, write_head,
+    Classifier, ClassHead, ScreenHead, choose, identity_of, overlap, read_head, score, tune_threshold, write_head,
 )
 
 GEOMETRY = {"backbone": "test", "width": 512}
@@ -106,6 +106,16 @@ def test_written_head_answers_as_before(tmp_path):
     head = read_head(tmp_path / "head.json", GEOMETRY)
     assert head.min_share == 0.25
     assert head.decide(_screen("elenco_pratiche"), GRID).identity == (APPLICATION, "elenco_pratiche")
+
+
+def test_class_token_names_the_page_only_when_sure_enough(tmp_path):
+    token = np.zeros(len(CLASSES), np.float32)
+    token[CLASSES.index("note_da_richiesta")] = 1.0
+    sure = ClassHead(_head().classifier, 0.9)
+    assert sure.decide(token).identity == (APPLICATION, "note_da_richiesta")
+    assert sure.decide(token * 0.05).identity == (None, None)
+    write_head(tmp_path / "head.json", sure, GEOMETRY, {})
+    assert read_head(tmp_path / "head.json", GEOMETRY).decide(token).identity == (APPLICATION, "note_da_richiesta")
 
 
 def test_head_of_another_geometry_is_refused(tmp_path):

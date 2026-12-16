@@ -49,7 +49,7 @@ from tools.screen_head_corpus import (  # noqa: E402
 # Constants
 # ============================================================
 
-HEAD_NAME = "screen-head.json"
+HEAD_NAME = "screen-head-{}.json"  # one per trained candidate
 CANDIDATES = ("esempi", "lineare", "patch")  # from the simplest: an even choice goes to the first
 PATCHES_PER_PAGE_SCREEN = 128  # of a training screen that shows a page, half of them on the page
 PATCHES_PER_EXTRANEOUS_SCREEN = 256
@@ -123,12 +123,19 @@ def _box(mask: np.ndarray) -> tuple[float, float, float, float]:
             float((in_columns[-1] + 1) / mask.shape[1]), float((in_rows[-1] + 1) / mask.shape[0]))
 
 
-def decide_from_class_token(classifier: Classifier, token: np.ndarray, threshold: float) -> ScreenAnswer:
-    probabilities = classifier.probabilities(token)
-    score = float(1.0 - probabilities[0])
-    if score < threshold:
-        return ScreenAnswer((None, None), score, None)
-    return ScreenAnswer(identity_of(CLASSES[1 + int(probabilities[1:].argmax())]), score, None)
+@dataclass(frozen=True)
+class ClassHead:
+    """The head on the class token: a class of CLASSES for the whole screen, and how sure a PEF screen must be."""
+
+    classifier: Classifier
+    threshold: float
+
+    def decide(self, token: np.ndarray) -> ScreenAnswer:
+        probabilities = self.classifier.probabilities(token)
+        sure = float(1.0 - probabilities[0])
+        if sure < self.threshold:
+            return ScreenAnswer((None, None), sure, None)
+        return ScreenAnswer(identity_of(CLASSES[1 + int(probabilities[1:].argmax())]), sure, None)
 
 
 def _pack(values: np.ndarray) -> dict[str, Any]:
@@ -143,17 +150,21 @@ def _unpack(packed: Mapping[str, Any]) -> np.ndarray:
     return values
 
 
-def write_head(path: Path, head: ScreenHead, geometry: Mapping[str, Any], provenance: Mapping[str, Any]) -> None:
+def write_head(
+    path: Path, head: ScreenHead | ClassHead, geometry: Mapping[str, Any], provenance: Mapping[str, Any],
+) -> None:
     classifier = head.classifier
+    on_patches = isinstance(head, ScreenHead)
     path.write_text(json.dumps({
         "geometry": dict(geometry), "classes": list(CLASSES), "application": APPLICATION,
-        "min_share": head.min_share, "scale": classifier.scale, "centre": _pack(classifier.centre),
+        "reads": "patch" if on_patches else "class", "threshold": head.min_share if on_patches else head.threshold,
+        "scale": classifier.scale, "centre": _pack(classifier.centre),
         "layers": [{"weight": _pack(weight), "bias": _pack(bias)} for weight, bias in classifier.layers],
         "provenance": dict(provenance),
     }), encoding="utf-8")
 
 
-def read_head(path: Path, geometry: Mapping[str, Any]) -> ScreenHead:
+def read_head(path: Path, geometry: Mapping[str, Any]) -> ScreenHead | ClassHead:
     """Read a head, refusing one of another geometry or of other classes, and a damaged one."""
     data = json.loads(path.read_text(encoding="utf-8"))
     if data["geometry"] != dict(geometry) or tuple(data["classes"]) != CLASSES:
@@ -168,9 +179,10 @@ def read_head(path: Path, geometry: Mapping[str, Any]) -> ScreenHead:
             width = weight.shape[0]
         if not layers or width != len(CLASSES):
             raise ValueError("no output per class")
+        kind = {"patch": ScreenHead, "class": ClassHead}[data["reads"]]
+        return kind(Classifier(centre, float(data["scale"]), layers), float(data["threshold"]))
     except (KeyError, TypeError, ValueError, binascii.Error) as error:
         raise ValueError(f"{path}: damaged head ({error})") from error
-    return ScreenHead(Classifier(centre, float(data["scale"]), layers), float(data["min_share"]))
 
 
 # ============================================================
@@ -427,7 +439,7 @@ def shipped_answers(tokens: Tokens) -> list[ScreenAnswer]:
 
 def candidates_answers(
     train: Tokens, validation: Tokens, target: Tokens, geometry: Mapping[str, Any],
-) -> tuple[dict[str, list[ScreenAnswer]], ScreenHead, dict[str, float]]:
+) -> tuple[dict[str, list[ScreenAnswer]], dict[str, ScreenHead | ClassHead]]:
     """Fit the three candidates on train, set their thresholds on validation and answer the target split."""
     train_labels = np.array([CLASSES.index(row["label"]) for row in train.rows])
     extraneous = np.array([row["label"] == EXTRANEOUS for row in validation.rows])
@@ -436,16 +448,16 @@ def candidates_answers(
     answers = {"esempi": [ScreenAnswer((shown.application, shown.page), 0.0, None) for shown in nearest]}
 
     on_class = fit_classifier(train.cls, train_labels, epochs=300)
-    scores = np.array([decide_from_class_token(on_class, token, 0.0).score for token in validation.cls])
-    class_threshold = tune_threshold(scores[~extraneous], scores[extraneous])
-    answers["lineare"] = [decide_from_class_token(on_class, token, class_threshold) for token in target.cls]
+    scores = np.array([ClassHead(on_class, 0.0).decide(token).score for token in validation.cls])
+    class_head = ClassHead(on_class, tune_threshold(scores[~extraneous], scores[extraneous]))
+    answers["lineare"] = [class_head.decide(token) for token in target.cls]
 
     on_patches = fit_classifier(*training_patches(train), epochs=12, hidden=PATCH_HIDDEN)
     open_head = ScreenHead(on_patches, 0.0)
     shares = np.array([open_head.decide(*validation.of(index)).score for index in range(len(validation.rows))])
     head = ScreenHead(on_patches, tune_threshold(shares[~extraneous], shares[extraneous]))
     answers["patch"] = [head.decide(*target.of(index)) for index in range(len(target.rows))]
-    return answers, head, {"lineare": class_threshold, "patch": head.min_share}
+    return answers, {"lineare": class_head, "patch": head}
 
 
 def report(tokens: Tokens, answers: Mapping[str, Sequence[ScreenAnswer]]) -> dict[str, Any]:
@@ -475,9 +487,10 @@ def fit(corpus: Path, embeddings: Path, out: Path, control: bool) -> None:
     rows = read_rows(corpus / "examples.jsonl")
     train, validation = (read_tokens(embeddings / f"{split}.npz", rows) for split in SPLITS[:2])
     target = read_tokens(embeddings / f"{SPLITS[2]}.npz", rows) if control else validation
-    answers, head, thresholds = candidates_answers(train, validation, target, screen_geometry())
+    answers, heads = candidates_answers(train, validation, target, screen_geometry())
     result: dict[str, Any] = {
-        "split": SPLITS[2] if control else SPLITS[1], "soglie": thresholds,
+        "split": SPLITS[2] if control else SPLITS[1],
+        "soglie": {"lineare": heads["lineare"].threshold, "patch": heads["patch"].min_share},
         "candidati": report(target, answers),
         "distribuito": report(target, {"esempi": shipped_answers(target)})["esempi"],
     }
@@ -485,8 +498,9 @@ def fit(corpus: Path, embeddings: Path, out: Path, control: bool) -> None:
     if control:
         result["scelto"] = choose(result["candidati"])
         digest = hashlib.sha256((corpus / "examples.jsonl").read_bytes()).hexdigest()
-        write_head(out / HEAD_NAME, head, screen_geometry(), {
-            "examples_sha256": digest, "train": len(train.rows), "validation": len(validation.rows)})
+        for name, head in heads.items():
+            write_head(out / HEAD_NAME.format(name), head, screen_geometry(), {
+                "examples_sha256": digest, "train": len(train.rows), "validation": len(validation.rows)})
     name = "controllo.json" if control else "validazione.json"
     (out / name).write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(result, indent=1, ensure_ascii=False))
@@ -508,15 +522,15 @@ def measure(head_path: Path, lot: Path, out: Path) -> None:
             entry = json.loads(line)
             with Image.open(lot / entry["file"]) as picture:
                 started = time.perf_counter()
-                _, patches, grid = embedder.tokens(screen_picture(picture))
-                answer = head.decide(patches, grid)
+                token, patches, grid = embedder.tokens(screen_picture(picture))
+                answer = head.decide(patches, grid) if isinstance(head, ScreenHead) else head.decide(token)
                 seconds = time.perf_counter() - started
             answers.append(answer.identity)
             truths.append((APPLICATION, entry["pagina"]) if entry["applicativo"] == LOT_PEF else (None, None))
             states.append(entry["window_state"])
             stream.write(json.dumps({
                 "file": entry["file"], "application": answer.identity[0], "page": answer.identity[1],
-                "share": round(answer.score, 4), "box": answer.box, "seconds": round(seconds, 3),
+                "score": round(answer.score, 4), "box": answer.box, "seconds": round(seconds, 3),
                 "label": {key: entry.get(key) for key in ("modalita", "applicativo", "pagina", "container",
                                                           "window_state", "viewport_box", "dimensione")},
             }) + "\n")

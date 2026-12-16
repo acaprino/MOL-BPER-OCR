@@ -15,6 +15,51 @@ PEF sono note al training. Questo test di robustezza rimane separato dal test ci
 e non alimenta il fit, la calibrazione o gli esempi di riferimento.
 [Indice dei dati](../../data/README.md) · [Procedura DINOv3](../../docs/avvio-dinov3-desktop.md) · [ADR 0069](../../docs/adr/0069-test-robustezza-desktop.md)
 
+### Testa dello schermo intero (esperimento)
+
+`tools/train_screen_head.py` addestra, su DINOv3 congelato, teste che dicono che cosa mostra il monitor
+intero: una schermata del PEF (e quale pagina) oppure un programma estraneo al processo. Usano lo stesso
+passaggio del modello con cui il desktop già confronta lo schermo con gli esempi
+([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)), quindi una sola lettura a 512 px.
+È un esperimento: non cambia il pacchetto, la cattura né i modelli distribuiti.
+
+- **Esempi.** `tools/screen_head_corpus.py` campiona finestre (massimizzate, libere, a metà schermo) su monitor
+  di forme diverse e chiede al simulatore ogni pagina alla dimensione esatta della sua finestra; la pagina è
+  incollata senza ridimensionarla in un desktop disegnato (`tools/desktop_scenes.py`). I programmi estranei sono
+  screenshot qualsiasi in `<cartella>/<gruppo>/*.png`, mostrati interi oppure dentro le stesse cornici disegnate.
+  Una pratica e un gruppo stanno in un solo insieme: addestramento, validazione, controllo.
+- **Candidati.** `esempi` (i vicini più simili, la regola distribuita con esempi nuovi), `lineare` (testa lineare
+  sul token di classe), `patch` (testa a due strati su ogni patch: conta le patch che mostrano il PEF, la pagina
+  è quella che ne nomina di più, e le patch dicono anche dove sta la pagina).
+- **Regola.** Le soglie vengono dalla validazione. Il controllo si legge una volta con `--control` e `choose`
+  tiene il candidato con meno schermi estranei accettati, poi con più schermate PEF giuste. Il
+  [lotto 01](../../data/genai-desktop-v1/README.md) si misura solo dopo, con `measure`, che non riceve etichette
+  né riquadri.
+
+```bash
+python -m tools.screen_head_corpus --url http://127.0.0.1:8765 --practices <chiavi.txt> \
+    --extraneous <cartella> --content-only <prefisso> --out <corpus>
+node bper-emulator/capture_scene_pages.cjs --url http://127.0.0.1:8765 --plan <corpus>/captures.json --out <corpus>/captures
+python -m tools.train_screen_head embed --corpus <corpus> --extraneous <cartella> --out <token>
+python -m tools.train_screen_head fit --corpus <corpus> --embeddings <token> --out <esito>            # validazione
+python -m tools.train_screen_head fit --corpus <corpus> --embeddings <token> --out <esito> --control  # una volta
+python -m tools.train_screen_head measure --head <esito>/screen-head-patch.json --lot data/genai-desktop-v1 --out <file>
+```
+
+Prima misura (16 dicembre 2026, 46 pratiche sintetiche di ruolo `addestramento`, 4.269 schermi estranei da
+raccolte pubbliche): sul controllo, 992 estranei e 572 schermate PEF.
+
+| Lettura | Estranei accettati | PEF con applicativo e pagina giusti |
+|---|---|---|
+| Esempi distribuiti | 3 | 425 |
+| `esempi` | 27 | 510 |
+| `lineare` | 0 | 539 |
+| `patch` | 1 | 561 |
+
+La regola tiene `lineare`. Le teste addestrate non sono nel repository. La fonte e la licenza degli schermi
+estranei restano una decisione del proprietario (ADR 0067), e le pagine ingrandite dallo zoom del browser o
+dalla scala dello schermo non sono nel corpus.
+
 ## Qualsiasi risoluzione e dimensione di finestra
 
 L'edge-agent deve funzionare a qualsiasi risoluzione del monitor e con qualsiasi
