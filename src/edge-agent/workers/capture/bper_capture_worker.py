@@ -206,6 +206,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._cached_screen_decision: Optional[ScreenDecision] = None
         self._last_decision_sig: Optional[Tuple[Any, ...]] = None
         self._screen_head_alerted = False
+        # A manual shot is framed whatever the head reads: it is the operator's way past the head (ADR 0071).
+        self._manual_grab = False
         self._located_candidate: Optional[_LocatedCandidate] = None
         self._prepared_frame_identity: Optional[Tuple[Image.Image, Tuple[Tuple[int, int], str, bytes]]] = None
         self._prepared_route: Optional[Tuple[Image.Image, Tuple[str, ...], RouterResult]] = None
@@ -1136,7 +1138,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             img, strategy = normalize_frame(
                 img, mon, lambda: self._window_rect(after), content_locator=locator,
                 # The head reads what the locator reads, a plain desktop too (ADR 0071).
-                skip_background=locator is not None and self._screen_head_state() is not None,
+                skip_background=locator is not None and self._screen_head_state() is True and not self._manual_grab,
             )
             self._bind_located_candidate(img, strategy)
             self._unframed = strategy == UNCHANGED
@@ -1241,6 +1243,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
         observed = self._observe_screen(frame) if head else None
         match, reading = observed if observed is not None else (None, None)
         if reading is None or reading.identity.page is None or reading.box is None:
+            if self._manual_grab:  # the operator names the page: frame it as before the head (ADR 0050, 0071)
+                return self._locate_window(frame, within_os_window, cached)
             self._clear_window_cache()
             self._record_decision(frame, match, reading, None)
             return None
@@ -1681,7 +1685,11 @@ class BPERCaptureWorker(BaseCaptureWorker):
             if page is None:
                 return "Scatto annullato. Seleziona una vista PEF e riprova."
 
-            raw = self._grab_raw()
+            self._manual_grab = True
+            try:
+                raw = self._grab_raw()
+            finally:
+                self._manual_grab = False
             if self._capture_lock is not None:
                 return "Scatto annullato. Riprendi la cattura e riprova."
             self._camera_unavailable = raw is None and not self._source_paused

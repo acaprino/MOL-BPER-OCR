@@ -1231,3 +1231,130 @@ def test_a_manual_shot_is_taken_even_when_the_head_reads_another_program(monkeyp
 
     assert worker.ingested == [worker.registry.resolve("screen 4").name]
     assert feedback.startswith("Scatto accodato")
+
+
+def _manual_shot(worker: Any) -> tuple[str, list[tuple[int, int]]]:
+    """Take a manual shot of Elenco Soggetti; the feedback and the size of every frame acquired."""
+    sizes: list[tuple[int, int]] = []
+    acquire = worker._acquire
+
+    def recording(job_id: str, raw: Image.Image, *args: Any) -> Any:
+        sizes.append(raw.size)
+        return acquire(job_id, raw, *args)
+
+    worker._acquire = recording
+    return worker._execute_manual_capture(worker.registry.resolve("screen 4").name), sizes
+
+
+def test_a_manual_shot_without_a_screen_head_is_framed_on_the_window(monkeypatch) -> None:
+    worker = _deciding_worker(monkeypatch, _DecidingRouter(has_head=False), _monitor_with_window())
+
+    feedback, sizes = _manual_shot(worker)
+
+    assert feedback.startswith("Scatto accodato")
+    assert sizes == [WINDOW_SIZE]
+
+
+def test_a_manual_shot_of_a_screen_the_head_does_not_name_is_framed_by_the_locator(monkeypatch) -> None:
+    router = _DecidingRouter(application=None, page=None, box=None)
+    worker = _deciding_worker(monkeypatch, router)
+
+    feedback, sizes = _manual_shot(worker)
+
+    assert feedback.startswith("Scatto accodato")
+    assert sizes == [WINDOW_SIZE]
+    assert router.locate_calls == 1
+
+
+def test_without_a_screen_head_a_framed_window_is_not_acquired_automatically(monkeypatch) -> None:
+    # On a plain desktop the window is framed without the head; with no head to read it, nothing is acquired.
+    router = _DecidingRouter(has_head=False)
+    worker = _deciding_worker(monkeypatch, router, _monitor_with_window())
+
+    _hold(worker)
+
+    assert worker.ingested == []
+    assert (router.route_calls, worker._last_route_reason) == (0, "SCARTO-testa-non-disponibile")
+
+
+def test_a_new_page_in_the_same_window_is_read_again_by_the_head(monkeypatch) -> None:
+    router = _DecidingRouter(page="screen 4")
+    worker = _deciding_worker(monkeypatch, router)
+    _hold(worker)
+    router.reading = SimpleNamespace(
+        identity=SimpleNamespace(application="bper-pef", page="screen 5"), share=0.58, box=WINDOW_BOX,
+    )
+    worker._mss_ctx = _FakeMss(_busy_frame_with_window(WINDOW_AT, fill=(240, 245, 252)))
+
+    _hold(worker)
+
+    assert len(router.observed) == 2
+    assert worker.ingested == [worker.registry.resolve("screen 4").name, worker.registry.resolve("screen 5").name]
+
+
+def test_a_new_page_in_a_window_whose_edges_hold_keeps_the_window(monkeypatch) -> None:
+    router = _DecidingRouter()
+    worker = _deciding_worker(monkeypatch, router)
+    worker._grab_raw()
+    snapped: list[Any] = []
+    monkeypatch.setattr(
+        "workers.capture.bper_capture_worker.frame_window", lambda *args: snapped.append(args) or (0, 0, 10, 10),
+    )
+    worker._mss_ctx = _FakeMss(_busy_frame_with_window(WINDOW_AT, fill=(240, 245, 252)))
+
+    grabbed = worker._grab_raw()
+
+    assert grabbed is not None and grabbed.size == WINDOW_SIZE
+    assert snapped == []  # framed by the window already found, not snapped again
+
+
+def test_a_window_cut_by_the_monitor_edge_is_not_acquired_until_uncovered(monkeypatch) -> None:
+    at = (MONITOR["width"] - WINDOW_SIZE[0] // 2, WINDOW_AT[1])
+    box = (at[0] / MONITOR["width"], WINDOW_BOX[1], 1.0, WINDOW_BOX[3])
+    worker = _deciding_worker(monkeypatch, _DecidingRouter(box=box), _busy_frame_with_window(at))
+
+    _hold(worker)
+    worker.clock.now += 5.0
+    worker._capture_once()
+
+    assert worker.ingested == []
+    assert worker._window_partial and "right" in worker._window_clipped_sides
+
+
+def test_a_framing_that_disagrees_inside_a_window_the_system_names_acquires_nothing(monkeypatch) -> None:
+    from frame_normalize import CaptureWindow
+
+    router = _DecidingRouter(box=(0.3, 0.3, 0.45, 0.7))
+    worker = _deciding_worker(monkeypatch, router)
+    browser = CaptureWindow(42, 9999, "Nuova PEF 3.0 - Google Chrome", (100, 50, 1100, 850), "Chrome_WidgetWin_1")
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: browser)
+    worker._tracks_selection = True
+
+    _hold(worker)
+
+    assert router.observed[0] == (1000, 800)  # the window the system names, not the monitor
+    assert worker.ingested == []
+    assert worker._last_route_reason == "SCARTO-inquadratura-discorde"
+
+
+def test_the_ml_router_lets_its_classifier_head_decide(monkeypatch) -> None:
+    from llm_router import MLPageRouter
+    from screen_head import ScreenReading
+    from screen_identity import ScreenIdentity
+
+    class _HeadClassifier:
+        def reads_screen_head(self) -> bool:
+            return True
+
+        def observe_screen(self, _image: Image.Image) -> Any:
+            return None, ScreenReading(ScreenIdentity("bper-pef", "screen 9"), 0.7, WINDOW_BOX)
+
+        def classify(self, _image: Image.Image) -> Any:
+            raise AssertionError("the router is not asked when the head decides")
+
+    worker = _deciding_worker(monkeypatch, _DecidingRouter())
+    worker.router = MLPageRouter(Path("unused"), classifier=_HeadClassifier())
+
+    _hold(worker)
+
+    assert worker.ingested == [worker.registry.resolve("screen 9").name]
