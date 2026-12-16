@@ -88,7 +88,7 @@
       "Rating Review", "PEF a Banche", "Carte di Credito Privati", "Digital Imprese", "Digital Business"].map(l => [l, l]),
       p => [p.typeName]],
     Stato: ["Stato di lavorazione della Pratica", [["In Lavorazione", "LAV"], ["In Attesa", "ATT"], ["Sospesa", "SOSP"],
-      ["Respinta", null], ["Approvata", "APP"], ["Abbandonata", "ABB"]], p => [p.state]],
+      ["Respinta", null], ["Approvata", "APP"], ["Abbandonata", "ABB"]], p => [p.state === "SOS" ? "SOSP" : p.state]],
     Fase: ["Fase in cui è la Pratica", [["Verifica Preliminare", "VEP"], ["Richiesta", "RIC"], ["Preistruttoria", null],
       ["Istruttoria", "IST"], ["Proposta", "PRO"], ["Valutazione", null], ["Parere", "PAR"], ["Delibera", "DEL"],
       ["Completamento", null]], p => [p.phase]],
@@ -505,6 +505,10 @@
     }
     get(".bl-result-count").textContent = listed.length + " risultati";
     const content = get(".bl-content");
+    // The result is a real interactive row in either position (V02, V08).
+    if (listed.length === 1 && listed[0].flow && listed[0].state === "ATT") {
+      content.classList.add("mut-queue");
+    }
     const tooltip = get("#bper-evidence-tooltip");
     const hint = get(".bl-hint");
     let nextDescription = 0;
@@ -631,13 +635,16 @@
       stateCode.textContent = p.state ?? "";
       cells[7].replaceChildren(stateCode);
       // The status code and its bubble have separate tooltips (26 November recording, 07:12–07:20).
-      if (p.state === "ABB") {
-        const reason = p.role === "sintetica" ? "Pratica di prova abbandonata: verificare la finalità della richiesta." : "";
+      if (p.state === "ABB" || (p.flow && ["ATT", "SOS"].includes(p.state))) {
+        const reason = p.flow ? (p.flow.reason || ({
+          ATT: "Pratica in attesa di lavorazione", SOS: "Integrazione documentale richiesta",
+          ABB: "Manca la linea di garanzia CONSAP. Verificare la richiesta."
+        })[p.state]) : p.role === "sintetica" ? "Pratica di prova abbandonata: verificare la finalità della richiesta." : "";
         const bubble = document.createElement(reason ? "button" : "span");
         bubble.className = "bl-state-note";
         if (reason) {
           bubble.type = "button";
-          bubble.setAttribute("aria-label", "Motivo abbandono");
+          bubble.setAttribute("aria-label", p.state === "ABB" ? "Motivo abbandono" : "Messaggio di stato");
           addHint(bubble, reason);
         } else bubble.setAttribute("aria-hidden", "true");
         cells[7].append(bubble);

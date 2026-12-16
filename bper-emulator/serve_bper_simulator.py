@@ -23,11 +23,11 @@ ROUTES = {
     "/": (SIMULATOR_DIR / "index.html", "text/html; charset=utf-8"),
     **{
         f"/{name}.js": (SIMULATOR_DIR / f"{name}.js", "text/javascript; charset=utf-8")
-        for name in ("app", "list", "detail", "docs", "home", "search", "loading", "pef-extra")
+        for name in ("app", "list", "detail", "docs", "home", "search", "loading", "pef-extra", "mutui", "mutui-pages")
     },
     **{
         f"/{name}.css": (SIMULATOR_DIR / f"{name}.css", "text/css; charset=utf-8")
-        for name in ("fonts", "app", "list", "detail", "docs", "home", "search", "loading", "pef-extra")
+        for name in ("fonts", "app", "list", "detail", "docs", "home", "search", "loading", "pef-extra", "mutui")
     },
     SCHEDA_PAGE: (SIMULATOR_DIR / "scheda" / "index.html", "text/html; charset=utf-8"),
     SCHEDA_PAGE + "scheda.css": (SIMULATOR_DIR / "scheda" / "scheda.css", "text/css; charset=utf-8"),
@@ -95,6 +95,10 @@ class SimulatorHandler(BaseHTTPRequestHandler):
                 self.log_error("Invalid synthetic database or Scheda Privati: %s", exc)
                 self.send_error(500)
                 return
+        elif request_path == "/api/mutui.json":
+            from mutui import workflow
+            body = json.dumps(workflow(), ensure_ascii=False).encode("utf-8")
+            content_type = "application/json; charset=utf-8"
         elif self.server.include_reference and request_path == "/reference/practice.json":
             try:
                 body = json.dumps(reference_practice(), ensure_ascii=False).encode("utf-8")

@@ -14,7 +14,7 @@
                   ["Abbandonata", "ABB"]];
   // shortcut: labels of the states the form was never seen with (APP: the approved practices of the MOL 05/06
   // lists), invented; any other code shows as itself. Replace them if a recording shows the list open.
-  const OTHER_LABELS = { APP: "Approvata" };
+  const OTHER_LABELS = { APP: "Approvata", SOS: "Sospesa (SOS)" };
 
   function stateOptions(practices) {
     const known = new Set(STATES.map(([, code]) => code));

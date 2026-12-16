@@ -8,7 +8,7 @@
   const WORK_DONE = [["ABB", "Abbandonate"], ["APP", "Approvate"], ["RESP", "Respinte"]];
 
   function summary(id, title, states, practices) {
-    const rows = states.map(([code, label]) => [label, practices.filter(practice => practice.state === code).length]);
+    const rows = states.map(([code, label]) => [label, practices.filter(practice => practice.state === code || (code === "SOSP" && practice.state === "SOS")).length]);
     const total = rows.reduce((count, [, value]) => count + value, 0);
     return `<section class="hm-summary" aria-labelledby="${id}">
         <h3 id="${id}">${title}</h3>

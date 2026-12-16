@@ -5,7 +5,7 @@
   "use strict";
 
   const query = new URLSearchParams(location.search);
-  const enabled = query.get("capture") !== "1" && query.get("loading") !== "off";
+  const enabled = !query.has("percorso") && query.get("capture") !== "1" && query.get("loading") !== "off";
 
   // Milliseconds. Opening a practice, from the click on the menu item (main recording 01:55.4-02:02.8): the closed
   // menu left at the window's top left, the new tab over a blank area with the ring, the page half drawn and washed

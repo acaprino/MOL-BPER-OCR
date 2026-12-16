@@ -8,7 +8,7 @@
 
   const query = new URLSearchParams(location.search);
   // Waits as the recording shows them (spec 9 and 10.4); none in the capture window and with ?loading=off.
-  const DELAY = query.get("capture") === "1" || query.get("loading") === "off"
+  const DELAY = query.has("percorso") || query.get("capture") === "1" || query.get("loading") === "off"
     ? null : { page: 1500, file: 1000, blank: 700, toast: 4200, tip: 500 };
 
   const ANAG = "Documenti anagrafici", INCOME = "Documenti reddituali e contabili",
@@ -341,9 +341,9 @@
     const pick = list => list[Math.floor(next() * list.length)];
     const invented = ctx.practice.role === "sintetica";
     const blank = length => "-".repeat(length);
-    const town = invented ? pick(TOWNS) : blank(14);
-    const born = invented ? shiftDate("01/01/2000", Math.floor(next() * 365 * 40)) : blank(10);
-    const street = invented ? `${pick(STREETS)}, N. ${1 + Math.floor(next() * 180)}` : blank(22);
+    const town = ctx.practice.flow ? escapeText(ctx.practice.flow.town) : invented ? pick(TOWNS) : blank(14);
+    const born = ctx.practice.flow ? "12/09/" + (1978 + ctx.practice.flow.serial % 22) : invented ? shiftDate("01/01/2000", Math.floor(next() * 365 * 40)) : blank(10);
+    const street = ctx.practice.flow ? "Via del Parco "+ctx.practice.flow.serial : invented ? `${pick(STREETS)}, N. ${1 + Math.floor(next() * 180)}` : blank(22);
     const title = escapeText(row.type.replace(/^Mod\. [\d.]+ - /, ""));
     const holder = invented ? escapeText(subject.name.split(",")[0]) : blank(24);
     const date = escapeText(row.date);

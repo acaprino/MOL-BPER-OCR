@@ -6,6 +6,23 @@ Il corpus `emulator-hd-v1` contiene PNG da **1912 × 1012** per il PEF e da
 dell'emulatore. Ogni pratica sintetica appartiene a un solo gruppo. Le registrazioni
 sono fonti per lo sviluppo e la verifica di fedeltà dell'emulatore.
 
+## Testa dello schermo su mutui-desktop-v1
+
+[Contratto dei dati](../../data/mutui-desktop-v1/README.md) · [Grafo e indici](../../data/processo-mutui-v1/README.md) · [ADR 0073](../../docs/adr/0073-grafo-mutui-e-desktop.md)
+
+Gli 800 desktop nativi hanno 48 chiavi sintetiche. Le 399 immagini di addestramento, 201 di validazione e 200 di controllo coprono tutte le classi della testa. Il trainer legge `examples.jsonl` nella radice di `mutui-desktop-v1`. Non passargli il manifest aggregato da 900 schermate. Il modulo `tools.screen_head_corpus` verifica le impronte e apre l’intero monitor. `--extraneous` rimane obbligatorio per l’interfaccia comune, ma gli esempi `native_desktop` contengono già i negativi.
+
+Nell’ambiente di training con il backbone disponibile, dalla radice del progetto si possono usare i comandi seguenti.
+
+```bash
+python -m tools.train_screen_head embed --corpus data/mutui-desktop-v1 --extraneous data/mutui-desktop-v1 --out outputs/mutui-token-v1 --workers 3
+python -m tools.train_screen_head fit --corpus data/mutui-desktop-v1 --embeddings outputs/mutui-token-v1 --out outputs/mutui-head-v1
+```
+
+Il primo comando estrae i token dei tre gruppi. Il secondo esegue il fit sul gruppo di addestramento e misura la validazione. Usare `--control` solo una volta fissati i candidati e le soglie. Consultare prima la colonna di riferimento 1912 × 1012 e poi forma e larghezza. Questo lotto è tutto a scala 100%. Per la verifica a scale diverse conservare i corpus dedicati.
+
+La definizione di positivo dipende dall’obiettivo. Per la testa attuale usare `classe_head` e `scatto_atteso`. Per un esperimento di riconoscimento del processo esteso usare `nel_processo`, `ruolo`, `applicativo_esatto` e `step_grafo` del manifest nativo. Una schermata di Q-Task può essere un passo del processo e restare fuori dal catalogo PEF. Per un modello di stato usare solo stati verificabili a schermo. L’incarico corrente può essere noto al simulatore e assente dai pixel.
+
 ## Test DINOv3 su desktop sintetici
 
 Dopo aver fissato il candidato sul controllo nativo, usa il [lotto 01](../../data/genai-desktop-v1/README.md)

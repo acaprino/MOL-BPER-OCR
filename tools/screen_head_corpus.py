@@ -18,6 +18,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import random
@@ -181,6 +182,10 @@ def page_size(content: tuple[int, int], scale: float) -> tuple[int, int]:
 
 def scene_of(row: Mapping[str, Any]) -> Scene:
     """The scene of an example; at a display scale its content is exactly what the scaled page draws."""
+    if row["layout"] == "native_desktop":
+        # The PNG already contains its container. These coordinates are targets, never model input.
+        return Scene(tuple(row["monitor"]), row["window_state"], tuple(row["window_box"]),
+                     tuple(row["viewport_box"]), (), None, 0, None, 0, row["theme"], 0, 0)
     scale = scale_of(row)
     if row["reference"]:
         scene = reference_scene(row["scene"])
@@ -195,7 +200,8 @@ def scene_of(row: Mapping[str, Any]) -> Scene:
 
 def captures_of(rows: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """The simulator's pages the examples need, each laid out for its window at its display scale, once."""
-    wanted = {(row["practice"], row["page"], *_laid_out(row), scale_of(row)) for row in rows if row["practice"]}
+    wanted = {(row["practice"], row["page"], *_laid_out(row), scale_of(row)) for row in rows
+              if row["practice"] and row["layout"] != "native_desktop"}
     return [{"practice": practice, "page": page, "width": width, "height": height, "scale": scale}
             for practice, page, width, height, scale in sorted(wanted, key=str)]
 
@@ -217,6 +223,15 @@ def capture_name(practice: str, page: int | str, size: tuple[int, int], scale: f
 
 def render(row: Mapping[str, Any], captures: Path, extraneous: Path) -> tuple[Image.Image, Box | None]:
     """The monitor of an example and, when it shows a page of the PEF, the rectangle the page fills."""
+    if row["layout"] == "native_desktop":
+        path = captures.parent / row["content"]
+        if hashlib.sha256(path.read_bytes()).hexdigest() != row["sha256"]:
+            raise ValueError(f"{path}: hash mismatch")
+        with Image.open(path) as picture:
+            if picture.size != tuple(row["monitor"]):
+                raise ValueError(f"{path}: monitor size mismatch")
+            box = None if row["label"] == EXTRANEOUS else scene_of(row).content
+            return picture.convert("RGB"), box
     if row["layout"] == "raw":
         with Image.open(extraneous / row["content"]) as picture:
             return picture.convert("RGB"), None

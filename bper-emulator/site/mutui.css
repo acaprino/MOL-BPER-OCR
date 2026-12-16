@@ -1,0 +1,183 @@
+/* V02 00:34, V08 00:46. Keep both live tables, their scrollbars and row listeners. */
+.mut-queue .bl-scroll { top:calc(358px + var(--bl-lower)) }
+.mut-queue .bl-results-bar { top:calc(432px + var(--bl-lower)) }
+.mut-queue .bl-result-count { top:calc(325px + var(--bl-lower)) }
+.mut-queue .bl-empty-wrap { top:120px }
+.mut-queue .bl-empty-count { top:86px }
+.mut-queue .bl-empty-bar { top:186px }
+.mut-queue .bl-menu { transform:translateY(-100%) }
+#mut-guide { box-sizing:border-box; position:fixed; z-index:9999; inset:0 0 0 auto; width:min(390px,100%); background:white; padding:22px; box-shadow:-8px 0 35px #0e2e4340; overflow:auto; font:14px/1.45 Arial }
+#mut-guide header,#mut-guide footer { display:flex; align-items:center; justify-content:space-between; color:#005d60; font-weight:bold; margin:0 0 18px }
+#mut-guide footer { margin:20px 0 0 }
+#mut-guide select,#mut-guide button { font:inherit; border:1px solid #b1ced1; background:#f6fafb; color:#055d61; border-radius:4px; padding:7px; cursor:pointer }
+#mut-guide select,#mut-guide>button { width:100%; text-align:left; margin:4px 0 }
+#mut-guide button:hover { color:white; background:#006965 }
+#mut-guide h4 { border-top:1px solid #d5e0e3; padding-top:10px; margin:18px 0 6px }
+#mut-guide small { overflow-wrap:anywhere }
+.mut { position:fixed; inset:0; z-index:15; background:#fff; overflow:auto; font:12px Arial; color:#111 }
+.mut * { box-sizing:border-box }
+.mut button { font:inherit; color:inherit; padding:3px 6px; cursor:pointer; background:none; border:1px solid transparent }
+.mut button:hover { border-color:#749cce; background:#eff5fe; color:#173563 }
+.mut input,.mut textarea,.mut select { border:1px solid #9cadca; font:inherit; padding:2px; min-height:20px; background:white; min-width:0 }
+.mut table { width:100%; border-collapse:collapse; text-align:left; font:inherit }
+.mut td,.mut th { font-weight:normal; padding:5px 7px; border:1px solid #d4d8df; vertical-align:top }
+.mut th { background:linear-gradient(white,#e1e4e9); white-space:nowrap }
+.mut tbody tr:hover { background:#f6f7d8 }
+.mut td button { text-decoration:underline; color:#162c81; padding:0 }
+.mut-over { background:transparent }
+.mu-tools,.mu-tabs,.mu-bar,.mu-title,.mut footer { display:block; min-height:24px; padding:4px 7px; border:1px solid #abc1df; background:linear-gradient(#ecf2fb,#cdddf0); color:#1e426c }
+.mu-tools span,.mu-window span,.mu-desk h2 span { float:right }
+.mu-title,.mu-bar { font-weight:bold }
+.mu-title,.mut footer { text-align:center }
+.mu-meta { padding:8px 20px; font-weight:bold; line-height:1.75 }
+.mu-tabs { background:#f6f8fb; padding:3px 6px 0 }
+.mu-tabs button { border:1px solid #aebed3; background:linear-gradient(#f4f8ff,#d6e5f6); padding:4px 13px; margin-right:1px }
+.mu-tabs [aria-current=true] { border-top:3px solid #f1b859; background:white; font-weight:bold }
+.mu-search,.mu-form { display:grid; grid-template-columns:repeat(4,1fr); gap:8px 15px; padding:13px 15px 19px }
+.mu-search label,.mu-form label { display:grid; grid-template-columns:40% 1fr; align-items:center; text-align:right; gap:5px }
+.mu-search label:nth-child(2n) input { background:linear-gradient(90deg,white 93%,#e0e4eb 93%) }
+.mu-form { grid-template-columns:repeat(3,1fr); min-width:760px }
+.mu-pop { position:absolute; inset:2% auto auto 1%; width:min(1110px,91vw); height:min(775px,89vh); background:white; display:flex; flex-direction:column; box-shadow:2px 6px 14px #0005; border:1px solid #8394ac }
+.mu-window { padding:6px; background:#f2f4f7; border-bottom:1px solid #ddd }
+.mu-address { padding:6px 12px; color:#474e52 }
+.mu-scroll { flex:1; overflow:auto }
+.mu-property { width:min(815px,95vw); height:min(460px,85vh); top:6% }
+.mu-property .mu-form { grid-template-columns:repeat(2,1fr); min-width:620px }
+.mu-wide { width:69vw; height:91vh; left:13%; top:5% }
+.mu-full { width:100%; height:100%; inset:0 }
+.mu-edit { padding:12px 0 18px; width:min(630px,100%); margin:auto }
+.mu-edit label { display:grid; grid-template-columns:40% 58%; text-align:right; gap:2%; margin-bottom:6px; align-items:center }
+.mu-edit textarea { min-height:100px }
+.mu-dataview { columns:3; column-gap:3%; padding:16px 3%; min-width:915px }
+.mu-dataview label { display:grid; grid-template-columns:55% 45%; break-inside:avoid; text-align:right; min-height:23px; padding:2px 0 }
+.mu-dataview b { text-align:left; color:#1011ae; padding-left:5px; border-bottom:1px solid #7274cf; white-space:pre-line; overflow-wrap:anywhere }
+.mu-matrix { display:grid; width:720px; margin:22px 0; grid-template-columns:1fr 1fr; font-size:14px }
+.mu-matrix strong { grid-column:1/-1; background:#387725; color:white; text-align:center; padding:4px }
+.mu-matrix div { border:1px solid #ccc; padding:4px; font-weight:bold }
+.mu-matrix span { width:48%; float:right; font-weight:normal }
+.mu-veil { display:grid; place-items:center; width:100%; height:100%; background:#13213172 }
+.mu-veil section { background:#fff; width:58%; min-width:480px; padding:0 0 9px }
+.mu-veil section div { background:#032957; color:#fff; padding:5px }
+.mu-veil p { padding:10px }
+.mu-veil button { margin:4px 10px; color:#fff; background:#00539c; border-radius:5px }
+.mu-veil button+button { float:right }
+.mut-portal { font:15px Arial; color:#004946; background:#f7faf9 }
+.mut-portal nav { padding:26px 4%; background:white; box-shadow:0 3px 10px #173a3510 }
+.mut-portal nav b { margin-right:5vw; font-size:24px }
+.mut-portal aside { float:left; margin-top:60px; padding:22px; background:#004e4b; color:white }
+.mut-portal article,.mut-portal section { background:white; padding:42px; margin:68px 12%; width:58%; border-radius:11px; box-shadow:0 4px 22px #143b501a }
+.mut-portal article { min-height:185px }
+.mut-portal section { position:absolute; top:8px; right:3%; width:70%; padding:26px 48px; box-shadow:0 6px 20px #25475125 }
+.mut-portal section input { padding:13px; width:100%; font-size:16px; border-color:#ddd }
+.mut-portal section div { display:grid; grid-template-columns:1fr 1fr; gap:16px }
+.mut-portal button { font-weight:bold; text-align:left; font-size:13px }
+.mu-desk { color:#454545; font:13px Arial; min-height:100%; background:#eee }
+.mu-desk h2 { margin:0; padding:6px 25px; color:#df8f00; background:white; font-weight:normal }
+.mu-desk>div { background:#4d9d43; color:white; padding:4px 6% }
+.mu-desk>h3 { margin:15px 7% }
+.mu-desk main { display:grid; grid-template-columns:22% 78%; background:white; margin:0 6%; min-height:calc(100vh - 163px) }
+.mu-desk aside { background:#999; color:white; padding:15px }
+.mu-desk aside section { margin:8px 0; line-height:1.7; padding:12px; background:white; color:#333; min-height:260px }
+.mu-desk details { cursor:pointer; color:#29812a; line-height:2.7 }
+.mu-desk aside input { width:100% }
+.mu-desk article { padding:6px 20px }
+.mu-desk h4 { background:#aaa; color:white; margin:12px 0; padding:7px }
+.mu-desk [data-proposal] { display:grid; grid-template-columns:repeat(3,1fr); padding:0; text-align:left; width:100%; margin-top:9px; gap:3px; border-left:22px solid #55a944; font-size:12px; line-height:1.5 }
+.mu-desk [data-proposal] div { background:#e9e9e9; padding:14px }
+.mu-desk [data-proposal] div+div { background:#fff3cc }
+.mu-desk [data-proposal] div:last-child { background:#e3f2c9 }
+.mu-desk footer { text-align:right; color:#555; background:#eee; border:none; margin-right:6% }
+.mu-offer { display:flex }
+.mu-offer article { width:45% }
+.mu-offer h3 { background:#e8e8e8; color:#458c3c; padding:15px; font-size:14px }
+.mu-reader { background:#555658; padding-bottom:40px; min-height:100%; font:15px Georgia }
+.mu-reader nav { background:#353638; color:white; padding:12px; font:14px Arial; position:sticky; top:0 }
+.mu-reader article { width:800px; min-height:1070px; padding:65px; margin:15px auto; background:white; box-shadow:1px 3px 6px #0006; line-height:1.65 }
+.mu-reader h3 { padding:6px; background:#e5edf3; font:600 16px Arial; color:#295876 }
+.mu-reader td { padding:11px }
+.mu-sheet { font:14px Calibri,Arial; color:#202520 }
+.mu-sheet nav,.mu-sheet>div,.mu-sheet section { padding:9px 16px; border-bottom:1px solid #ccc; background:#f5f5f5 }
+.mu-sheet nav { color:#08643b }
+.mu-sheet section { min-height:67px; background:white; padding-top:25px }
+.mu-sheet td { padding:3px 6px }
+.mu-sheet td:first-child,.mu-sheet th { text-align:center; background:#eee }
+.mu-sheet tr:first-child td { background:#bbdfea; font-weight:bold }
+.mu-sheet footer { position:fixed; bottom:0; width:100%; background:#f5f5f5; color:#116943; text-align:left }
+.mu-drive { font:14px Arial; color:#333 }
+.mu-drive header,.mu-iva nav { padding:15px 26px; font-size:19px; background:#135896; color:white }
+.mu-drive header input { border-radius:6px; width:36%; padding:6px 19px; font-size:14px }
+.mu-drive aside { position:absolute; width:205px; padding:22px; line-height:3.3; background:#fafafa; height:90% }
+.mu-drive article { margin-left:220px; padding:32px }
+.mu-drive td { padding:17px }
+.mu-drive td button { text-decoration:none }
+.mu-iva,.mu-web { padding:5% 10%; font:16px/1.7 Arial; color:#293a50 }
+.mu-iva nav { margin:-7% -12.5% 6%; padding:25px 12.5% }
+.mu-iva button { color:white; background:#1261aa; padding:8px 21px; margin:22px 0 }
+.mu-web h1 { font-size:32px; color:#1769bc; display:inline }
+.mu-web input { padding:11px 22px; border-radius:35px; width:55%; margin-left:25px; border-color:#ddd; box-shadow:0 2px 6px #0001 }
+.mu-web button { color:#151a90; font-size:22px; padding:0 }
+.mu-web p { margin:12px 0 6px }
+.mu-idle { position:fixed; inset:0; background:linear-gradient(120deg,#14358c,#7dc2f3) }
+.mu-calc { position:absolute; top:12%; right:19%; width:340px; padding:12px; box-shadow:0 5px 18px #0004; background:#f4f4f5; font:14px Arial; border-radius:8px }
+.mu-calc>div:first-child button { float:right }
+.mu-calc output { display:block; font-size:42px; font-weight:600; text-align:right; margin:28px 2px }
+.mu-calc section { display:grid; grid-template-columns:repeat(4,1fr); gap:3px; margin-top:15px }
+.mu-calc button[data-calc] { background:white; border:1px solid #ddd; border-radius:5px; height:48px; font-size:18px }
+.mu-calc button:last-child[data-calc] { background:#006db2; color:white }
+.mu-host { background:#f3f3f3; font:14px Arial; display:flex; flex-direction:column; height:100% }
+.mu-host nav { padding:6px; line-height:1.7 }
+.mu-term { color:#00e635; background:black; flex:1; padding:5px 10px; font:clamp(14px,min(2.4vh,1.66vw),34px)/1.35 "Liberation Mono",monospace; white-space:nowrap; display:flex; flex-direction:column }
+.mu-term strong { background:#24d9dc; color:black; align-self:center }
+.mu-term pre { margin:4px 0; font:inherit; flex:1 }
+.mu-term footer { background:#efd81b; color:black; padding:0; text-align:left }
+.mu-term input { border:none; border-bottom:1px solid white; color:#fff; background:black }
+
+#mut-sheet { display:block; width:100%; height:100%; border:0 }
+.mu-house { display:grid; grid-template-columns:220px auto; height:100%; font:14px Arial; color:#3e494c }
+.mu-house aside { padding:18px; background:linear-gradient(#01474b,#0d6367); color:white; line-height:2.5 }
+.mu-house aside h2 { font-size:26px }
+.mu-house section { padding:24px; background:#fbfbfa }
+.mu-house section p,.mu-house section details { background:white; padding:24px; border:1px solid #e8ebea }
+.mu-house article { text-align:center; margin:9% auto; max-width:760px }
+.mu-house article h1 { font-size:43px; margin:0; color:#004853 }
+.mu-house article p { background:none; border:none }
+.mu-house article input:not([type=checkbox]) { border:none; border-bottom:2px solid teal; padding:10px; width:45% }
+.mu-house article input[type=checkbox] { accent-color:teal; width:25px; vertical-align:middle }
+.mu-house article button { font-size:24px }
+.mu-gep { font:15px Arial; padding:26px; color:#404849 }
+.mu-gep header { font-size:28px; color:#004652; border-top:6px solid teal; padding:17px }
+.mu-gep header span { font-size:13px; float:right; color:#333 }
+.mu-gep h2 { background:#f2f1ee; padding:20px; font-size:20px; font-weight:normal }
+.mu-gep input { border:1px solid #aaa; padding:9px }
+.mu-gep button { background:#087580; color:white; padding:9px 18px; text-decoration:none }
+.mu-gep section { display:grid; grid-template-columns:25% auto; gap:38px }
+.mu-gep aside { line-height:4; background:#edeeee; padding:14px }
+.mu-gep td { padding:12px; vertical-align:middle }
+.mu-gep tr:nth-child(odd) { background:#eee }
+@media (max-height:750px) {
+  .mut-queue .bl-queue-title { top:252px }
+  .mut-queue .bl-result-count { top:284px }
+  .mut-queue .bl-scroll { top:305px }
+  .mut-queue .bl-results-bar { top:379px }
+}
+/* External editor and two distinct work references. */
+.mu-word { height:100%; overflow:hidden; background:#e9e9e9; display:flex; flex-direction:column; font:13px "Segoe UI",Arial }
+.mu-word header { color:white; background:#295697; padding:10px 15px; white-space:nowrap }
+.mu-word header span { margin:0 6%; background:#ecf2fa; color:#234466; border-radius:4px; padding:6px 25px }
+.mu-word nav { padding:9px 16px; background:#f6f7fa; white-space:nowrap }
+.mu-word nav b { border-bottom:3px solid #185497; padding-bottom:5px }
+.mu-word section { display:flex; margin:1px 5px 8px; line-height:31px; border-radius:5px; background:white; box-shadow:0 1px 3px #0003 }
+.mu-word section div { padding:7px 17px; white-space:nowrap; border-right:1px solid #ddd }
+.mu-word section span { padding:4px; border:1px solid #aaa }
+.mu-word section strong { color:#194d83; font-size:21px }
+.mu-word main { flex:1; overflow:auto }
+.mu-word article { background:white; width:790px; min-height:1090px; margin:7px auto; padding:72px 92px; border:1px solid #c5c6c7; font:16px/1.45 Calibri,"Liberation Sans",sans-serif; outline:none }
+.mu-word h1 { font-size:30px; border-bottom:2px solid #3167ae; color:#1e355c }
+.mu-word h2 { font-size:21px; color:#32587c }
+.mu-word footer { padding:4px 10px; background:#f6f6f6; white-space:nowrap }
+.mu-reader .mu-conditions { width:850px; padding:55px; font:15px/1.5 Arial }
+.mu-conditions h2, .mu-conditions b { color:#00645e }
+.mu-conditions th { background:#085754; color:white; padding:12px }
+.mut-tariffs .mu-reader .mu-conditions { width:1000px }
+.mut-tariffs .mu-conditions td { text-align:right; padding:14px }
+.mut-tariffs .mu-conditions tr:nth-child(even) { background:#e0eae8 }

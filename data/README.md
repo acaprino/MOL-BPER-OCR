@@ -7,6 +7,8 @@ Per addestrare la testa del router e scegliere le soglie usa i [corpus nativi su
 
 | Raccolta | Che cosa contiene | A cosa serve | Limiti |
 |---|---|---|---|
+| [`processo-mutui-v1/`](processo-mutui-v1/README.md) | Grafo, cronologia video e [atlante locale](processo-mutui-v1/indice.html) con 900 schermate | Consultare 81 nodi e 233 passaggi, risalire al video e aprire i casi | I collegamenti simulati sono distinti dai riscontri. L’indice aggregato ha usi diversi per lotto |
+| [`mutui-desktop-v1/`](mutui-desktop-v1/README.md) | 800 PNG nativi del simulatore, 48 pratiche, incluso Word fra gli esempi esterni | Addestramento, validazione e controllo della testa DINOv3 | Split per pratica, nessun fotogramma reale. Il DOM non certifica l’OCR |
 | [`recordings-index-v1/`](recordings-index-v1/README.md) | Indice locale degli 11 video Git LFS in `recordings/`, schede, pratiche, tempi, campi e applicativi | Analisi del processo e fedeltà del simulatore | Dati reali esclusi dai corpus, intervalli automatici da verificare |
 | [`desktop-multiapp-v2/`](desktop-multiapp-v2/README.md) | 100 nuovi desktop, incluse 18 simulazioni Word e 18 di terminali 5250 | Robustezza e falsi positivi | Dati sintetici, lotto già esaminato |
 | [`genai-desktop-v1/`](genai-desktop-v1/README.md) | 100 PNG sintetici, manifest, indice visivo e rapporto | Test di robustezza di DINOv3 su desktop completi. Verifica applicativo, pagina e rifiuto dei distrattori | Le 46 pratiche PEF sono note al training. Tenere separato il risultato dal test cieco. Esclusi fit, taratura, OCR e LiLT |

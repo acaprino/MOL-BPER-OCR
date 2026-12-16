@@ -74,6 +74,7 @@
   }
 
   function syncUrl() {
+    if (initial.searchParams.has("percorso")) return;
     const url = buildUrl();
     if (url.href === location.href) return;
     // File URLs support fragment changes in history but require navigation for query changes.
@@ -94,7 +95,7 @@
     for (const [id, table, endpoint] of [["truth-download", "truth", "/api/truth/"],
                                          ["practice-truth-download", "practiceTruth", "/api/truth-practice/"]]) {
       const link = byId(id);
-      link.hidden = !active || active === reference;
+      link.hidden = !active || active === reference || Boolean(active.flow);
       link.removeAttribute("href");
       if (link.hidden) continue;
       if (offline) {
@@ -350,7 +351,41 @@
     if (next) showStep(next);
   }
 
+  // The workbench owns the route. Reuse the production-size PEF DOM, never a bitmap.
+  function showNative(p, page, screen, navigate, viewOnly) {
+    practices = [p];
+    window.BperHome.render(home, { onSearch: () => navigate("search") });
+    window.BperSearch.render(search, practices, { onSubmit: found => navigate(found.length ? "p1" : "empty") });
+    tabs.home.onclick = () => navigate("home");
+    tabs.search.onclick = () => navigate("search");
+    tabs.list.onclick = () => navigate("p1");
+    tabs.detail.onclick = e => navigate(e.target.closest("i") ? "p1" : "p4");
+    if (page === "home" || page === "search") {
+      startSession(page);
+      if (page === "search") byId("rp-ndg").value = p.ndg;
+      return;
+    }
+    openPractice(p, screen);
+    if (page === "empty") showResults([], [["NDG", "00000000"]]);
+    if (viewOnly && screen >= 4) {
+      renderDetail(p, "visualizzazione");
+      showStep(screen);
+    }
+    if (page === "loading") cover.hidden = false;
+  }
+
   async function start() {
+    if (initial.searchParams.has("percorso")) {
+      const flow = offline?.workflow || await jsonAt("/api/mutui.json");
+      await window.BperMutui.start(flow, showNative);
+      return;
+    }
+    document.addEventListener("keydown", event => {
+      if (event.key === "F3") {
+        event.preventDefault();
+        location.search = "?percorso=qsearch&guida=1";
+      }
+    });
     if (consoleVisible) {
       document.body.classList.add("console");
       byId("controls").hidden = false;

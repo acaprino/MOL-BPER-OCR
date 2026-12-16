@@ -9,6 +9,7 @@ import re
 from bper_simulator_catalog import DEFAULT_DB, catalog_schede, ensure_database, read_catalog
 from bper_simulator_data import REFERENCE_CSV, SITE_ORIGINS, reference_practice, site_reference_png
 from bper_simulator_truth import CSV_LABELS, practice_truth_csv, practice_truth_record_csv
+from mutui import workflow
 from serve_bper_simulator import ROUTES, SCHEDA_PAGE
 
 
@@ -49,6 +50,7 @@ def export_simulator(path: Path, *, db_path: Path = DEFAULT_DB, include_referenc
                            include_test=include_test, profiles=profiles)
     payload = {
         **catalog,
+        "workflow": workflow(),
         "truth": {practice["key"]: practice_truth_csv(practice) for practice in catalog["practices"]},
         "practiceTruth": {practice["key"]: practice_truth_record_csv(practice) for practice in catalog["practices"]},
         # The truth's field labels, so that audit_truth.cjs reads the truth rows by field.

@@ -4,6 +4,7 @@
 
 | Obiettivo | Documento |
 |---|---|
+| Seguire un mutuo tra applicativi e riprodurre le varianti | [Percorso con dodici esempi](processo-mutui.md) · [Atlante navigabile](../data/processo-mutui-v1/indice.html) · [Simulatore](../bper-emulator/README.md) |
 | Scegliere i dati di addestramento o di verifica | [Indice dei dati](../data/README.md) · [Test DINOv3 sui 100 desktop](../data/genai-desktop-v1/README.md) |
 | Usare l'Edge Agent, la GUI Tkinter e la CLI con quickstart, screenshot, tutorial ed esempi | [Manuale utente](manuale-utente.md) · [Pratica sbagliata e ripresa](manuale-utente.md#47-blocco-di-sicurezza-cattura-in-pausa) |
 | Sbloccare «Nota · verifica cifre e segni» prima di esportare | [Esempi e nuova acquisizione](manuale-utente.md#doppia-lettura-della-nota) · [Doppia lettura OCR e limiti](adr/0064-doppia-lettura-nota.md) |

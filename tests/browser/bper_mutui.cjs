@@ -1,0 +1,166 @@
+// Against the local, synthetic simulator. No production service or recording is opened.
+const {test,before,after}=require("node:test");
+const assert=require("node:assert/strict");
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const base=process.env.BPER_TEST_URL || "http://127.0.0.1:8765";
+let browser;
+before(async()=>{browser=await chromium.launch(process.env.CHROME_PATH ?
+  {executablePath:process.env.CHROME_PATH} : {channel:"chrome"});});
+after(async()=>browser?.close());
+
+async function open(t,node,id="001") {
+  const page=await browser.newPage({viewport:{width:1440,height:940}});
+  page.setDefaultTimeout(4500);
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[]);});
+  await page.goto(base+"/?percorso="+node+"&caso=mutui-"+id);
+  await page.waitForSelector("#frame[data-ready]",{state:"attached"});
+  return page;
+}
+const state=p=>p.evaluate(()=>window.BperMutui.snapshot());
+const go=async(p,key)=>{
+  const scope=await p.locator(".mu-pop").count()?".mu-pop":"#mut-content";
+  await p.locator(scope+' [data-go="'+key+'"]').first().click();
+};
+async function guide(p,key) {
+  await p.keyboard.press("F4");
+  await p.locator('#mut-guide [data-go="'+key+'"]').click();
+}
+test("a second-table match moves to the first on Avvia, phase and Q-Task stay put",async t=>{
+  const p=await open(t,"p1","005");
+  assert.ok(await p.locator(".mut-queue").count());
+  await p.locator(".bl-kebab").click();
+  await p.getByRole("menuitem",{name:"Avvia Lavorazione"}).click();
+  await p.waitForSelector('#frame[data-node="p4"]');
+  const current=(await state(p)).p;
+  assert.deepEqual([current.state,current.phase,current.flow.status],["LAV","IST","check"]);
+  await p.locator("#list-tab").click();
+  assert.equal(await p.locator(".mut-queue").count(),0);
+});
+test("abandoned practice is view-only, no launch action",async t=>{
+  const p=await open(t,"menu","008");
+  assert.equal(await p.getByRole("menuitem").count(),2);
+  await p.getByRole("menuitem",{name:"Visualizza Pratica"}).click();
+  assert.equal(await p.locator("#detail-view").getAttribute("data-mode"),"visualizzazione");
+});
+test("nonempty reason required, with effect only on confirmation",async t=>{
+  const p=await open(t,"suspend");
+  await go(p,"p2");
+  assert.equal((await state(p)).p.state,"LAV");
+  await p.fill("#mut-reason","Integrazione della perizia");
+  await go(p,"p2");
+  assert.equal((await state(p)).p.state,"SOS");
+  await guide(p,"p1");
+  await guide(p,"reason");
+  assert.match(await p.locator(".bl-hint").innerText(),/perizia/);
+});
+test("CONSAP points to the fund even below the mortgage",async t=>{
+  for(const id of ["001","013"]) {
+    const p=await open(t,"p7",id);
+    assert.match(await p.locator("#pd-tip").innerText(),/SOSTEGNI/);
+    const rows=(await state(p)).p.guarantees;
+    assert.equal(rows.findIndex(r=>r.description==="CONSAP DR BIS"),id==="001"?0:1);
+  }
+});
+test("property on top of the original, save and review in the report",async t=>{
+  const p=await open(t,"property","003");
+  assert.ok(await p.locator(".pv-view").isVisible());
+  await p.fill('[data-bind="im_08"]',"123");
+  await go(p,"qcase");
+  assert.match(await p.locator(".mut-qcase table").innerText(),/123/);
+  await go(p,"reports");await go(p,"matrix");
+  assert.match(await p.locator(".mu-matrix").innerText(),/123/);
+  assert.equal((await state(p)).p.flow.status,"check");
+  await guide(p,"check");await go(p,"compile");
+  assert.equal((await state(p)).p.flow.status,"compile");
+  assert.equal((await state(p)).p.state,"ATT");
+});
+test("editing a field is local to the selected case, cancel discards changes",async t=>{
+  const p=await open(t,"loan");
+  await p.fill('[data-bind="da_04"]',"175.000");
+  await go(p,"data");
+  assert.equal((await state(p)).values.da_04,"175.000");
+  await go(p,"loan");
+  await p.fill('[data-bind="da_04"]',"0");
+  await go(p,"qcase");
+  assert.equal((await state(p)).values.da_04,"175.000");
+  await p.keyboard.press("F4");await p.selectOption("#mut-case","mutui-002");
+  assert.notEqual((await state(p)).values.da_04,"175.000");
+});
+test("FICS keyboard path and guide coexist",async t=>{
+  const p=await open(t,"f11");
+  for(let n=12;n<=19;n++) {await p.keyboard.press("Enter");assert.equal((await state(p)).node,"f"+n);}
+  await p.keyboard.press("F12");assert.equal((await state(p)).node,"f18");
+  await p.keyboard.press("F3");assert.equal((await state(p)).node,"f11");
+});
+
+test("expanded note and private sheet keep the same customer",async t=>{
+  const p=await open(t,"note_open");
+  assert.equal(await p.locator(".pd-note-toggle").getAttribute("aria-expanded"),"true");
+  await p.locator(".pd-note-toggle").click();
+  assert.equal((await state(p)).node,"p9");
+  await p.keyboard.press("F4");await p.selectOption("#mut-page","private");
+  const child=p.frameLocator("#mut-sheet");
+  assert.equal(await child.locator('[data-bind="ndg"]').first().innerText(),"87000010");
+});
+test("search by property or by customer and open the appraisal files",async t=>{
+  const p=await open(t,"estate");
+  await p.fill("#mut-find","000");
+  await go(p,"estate_detail");
+  assert.equal((await state(p)).node,"estate");
+  await p.check("#mut-ndg");
+  assert.equal(await p.inputValue("#mut-find"),"87000010");
+  await go(p,"estate_detail");
+  assert.equal((await state(p)).node,"estate_detail");
+  await p.keyboard.press("F4");await p.selectOption("#mut-page","gep");
+  await p.keyboard.press("F4");await go(p,"gep_files");
+  assert.match(await p.locator("#mut-content").innerText(),/Visura/);
+});
+test("contacts are stored per person, including after a subject switch",async t=>{
+  const p=await open(t,"contacts","003");
+  await p.fill('[data-bind="co_10"]',"test@example.invalid");
+  await go(p,"people");
+  await p.locator('[data-go="contacts"][data-index="1"]').first().click();
+  assert.equal(await p.inputValue('[data-bind="co_10"]'),"");
+  await p.fill('[data-bind="co_10"]',"second@example.invalid");
+  await go(p,"people");
+  assert.match(await p.locator("#mut-content").innerText(),/test@example.invalid[\s\S]+second@example.invalid/);
+});
+test("Q-Task filters and three distinct reference documents",async t=>{
+  const p=await open(t,"qsearch");
+  await p.fill("#mut-client","999");
+  await go(p,"qlist");
+  assert.match(await p.locator("#mut-content").innerText(),/Nessun risultato/);
+  await go(p,"qsearch");await p.fill("#mut-client","87000010");
+  await go(p,"qlist");await go(p,"qcase");await guide(p,"files");
+  for(const key of ["tariffs","handbook","sheet"]) {
+    await go(p,key);assert.equal((await state(p)).node,key);
+    await go(p,"files");
+  }
+});
+test("no purchase price for renovations, subrogation and equity loans",async t=>{
+  for(const id of ["006","009","010"]) {
+    const p=await open(t,"data",id);
+    assert.equal((await state(p)).values.sa_03,"");
+  }
+});
+test("edit a purchase without SAL, leaving the SAL-only fields out",async t=>{
+  const p=await open(t,"loan","002");
+  const price=p.locator('[data-bind="sa_03"]');
+  assert.equal(await price.count(),1);
+  assert.equal(await p.locator('[data-bind="sa_04"]').count(),0);
+  assert.equal(await price.inputValue(),"180.000");
+  await price.fill("181.000");
+  await go(p,"data");await go(p,"reports");await go(p,"matrix");
+  assert.match(await p.locator(".mu-matrix").innerText(),/181.000/);
+});
+test("the documented FICS choice 30 cannot be reached with an unrelated code",async t=>{
+  const p=await open(t,"f13");
+  await p.fill(".mu-term input","09");
+  await p.keyboard.press("Enter");
+  assert.equal((await state(p)).node,"f13");
+  await p.fill(".mu-term input","30");
+  await p.keyboard.press("Enter");
+  assert.equal((await state(p)).node,"f14");
+});

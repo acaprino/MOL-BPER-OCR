@@ -68,7 +68,7 @@
 
   async function start() {
     const route = /^#\/schede\/([^/]+)\/([^/]+)/.exec(location.hash);
-    const data = route && await load(decodeURIComponent(route[1]));
+    const data = window.frameElement?.mutuiSheet ?? (route && await load(decodeURIComponent(route[1])));
     if (!data) throw new Error("missing scheda");
     render(data);
     const query = new URLSearchParams(location.search);

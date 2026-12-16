@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mutui · Atlante del processo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#15323a;background:#f1f5f5;font:15px/1.5 system-ui,sans-serif}
+header{background:#07383e;color:white;padding:24px max(4%,(100vw - 1500px)/2) 0}
+h1{font-size:clamp(23px,3vw,34px);line-height:1.15;letter-spacing:-.03em;margin:8px 0}
+header p{color:#c3dfdd;margin:7px 0 22px}header b,small{font-size:11px;letter-spacing:.1em;font-weight:700;text-transform:uppercase}
+header b{color:#77dbc8}nav{display:flex;gap:6px;flex-wrap:wrap}button,select,input{font:inherit;border:1px solid #c5d5d8;border-radius:6px;padding:8px 12px;color:#07383e;background:white;max-width:100%}button,select,a{cursor:pointer}button:hover,a:hover{color:#067873;background:#e6f4f3}nav button{background:transparent;color:#d0e7e8;border:none;border-bottom:4px solid transparent;border-radius:0;padding:10px 15px}
+nav button.active{border-color:#6bf1c9;color:white;font-weight:bold}
+main{width:92%;max-width:1500px;margin:22px auto 65px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:15px}.filters input{flex:1;min-width:180px}.filters select{max-width:min(100%,290px)}
+small{color:#4d6971}article,.card,.box{padding:18px;border:1px solid #d5e0e1;border-radius:10px;background:white}
+h2,h3,p{margin:6px 0 12px}h2{font-size:22px;line-height:1.2}h3{font-size:17px}
+.map{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:38px;align-items:start}
+.map aside button{display:block;width:100%;text-align:left;margin:0 0 8px;position:relative;font-size:14px}
+.map aside button span{display:block;color:#567278;font-size:13px}
+.in button:after,.out button:before{content:"⟶";position:absolute;color:#12847c;font-size:20px;top:calc(50% - 15px)}
+.in button:after{right:-31px}.out button:before{left:-31px}
+.map article{border-top:5px solid #0b8170}.map img,.card img{width:100%;height:auto;display:block;margin:10px 0;background:#e6eff1;object-fit:contain}
+.card img{aspect-ratio:16/10}.actions{display:flex;flex-wrap:wrap;gap:5px}.actions *{font-size:13px;overflow-wrap:anywhere}
+a{color:#006d69;font-weight:600;text-decoration:none}.tag{display:inline-block;background:#e4f3ef;border-radius:4px;color:#0c615b;font-size:13px;font-weight:600;padding:3px 7px;margin:2px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(345px,100%),1fr));gap:15px}
+.card{min-width:0}.card p{font-size:14px}.card h3{margin:5px 0}.card button{font-size:13px;padding:4px 8px}
+.scroll{overflow:auto;background:white}table{border-collapse:collapse;font-size:14px;width:100%}th,td{text-align:left;padding:9px 13px;border-bottom:1px solid #dae4e5;vertical-align:top}th{background:#daeae9}td button{font-size:13px;text-align:left;padding:3px 8px}
+details{margin-top:12px;overflow-wrap:anywhere;font-size:14px}summary{cursor:pointer;color:#27605d;font-weight:600}
+#pager{display:flex;align-items:center;gap:12px;margin:16px 0}
+dialog{border:none;border-radius:12px;padding:17px;max-width:94vw;background:#162c35;color:white}dialog::backdrop{background:#08191ed9}
+dialog img,video{max-width:90vw;max-height:78vh;display:block;margin-top:8px}dialog button{float:right}dialog a{color:#9ff4de}
+#source{padding:15px 0;border-top:1px solid #b5c8ca;margin-top:20px;font-size:13px}
+@media(max-width:850px){.map{grid-template-columns:1fr;gap:15px}.map article{grid-row:1}.in button:after,.out button:before{display:none}.filters>*{width:100%;max-width:none!important}header,main{font-size:14px}nav button{padding:6px}article{padding:12px}}
+</style>
+<header><b>BPER　 /　 laboratorio locale</b><h1>Atlante del processo mutui</h1><p id="stat"></p>
+<nav><button data-tab="flow">Grafo</button><button data-tab="edges">Tutti i passaggi</button><button data-tab="timeline">Cronologia video</button><button data-tab="cases">Pratiche osservate</button><button data-tab="screens">Schermate</button></nav>
+</header><main><div class="filters" id="filters"></div><div id="pager"></div><div id="content"></div>
+<div id="source">Per rivedere i riscontri scegli gli MP4 originali dal disco. I file restano nel browser.　
+<input id="videos" type="file" accept="video/mp4" multiple> <span id="feedback"></span><p>
+<a href="../recordings-index-v1/indice.html">Registro degli undici video</a>　·　<a href="schermate.csv">Schermate CSV</a>　·　<a href="riscontro-campi.csv">Riscontro dei campi CSV</a>　·　<a href="grafo.json">Grafo JSON</a></p></div></main>
+<dialog id="zoom"><button id="close">Chiudi</button><div id="media"></div></dialog>
+<script>
+const {graph:g,rows,events,rules}=/*DATA*/;
+const $=id=>document.getElementById(id),keys=Object.keys(g.nodes),files=new Map();
+const esc=s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");
+let tab="flow", current="qcase", page=0, activeURL;
+const node=k=>g.nodes[k];
+const link=(k,s)=>`<button data-node="${k}">${esc(s||node(k).title)}</button>`;
+const tag=s=>`<span class="tag">${esc(s)}</span>`;
+const opt=(k,s)=>`<option value="${esc(k)}">${esc(s)}</option>`;
+function select(id,title,list){return `<select id="${id}" aria-label="${esc(title)}">${opt("",title)+[...new Set(list.filter(Boolean))].sort().map(v=>opt(v,v)).join("")}</select>`;}
+function ref(id){
+  const [v,t]=id.split("@");
+  return t?`<button title="${esc(g.videos[v])} · ${esc(g.observations[id]?.text)}" data-video="${esc(id)}">${v} · ${t}</button>`:
+    `<a href="../../${esc(id)}">${esc(id.split("/").pop())}</a>`;
+}
+const edges=(k,dir)=>g.edges.filter(x=>x[dir]===k);
+const strip=(key,side)=>edges(key,side).map(x=>{
+  const k=side==="src"?x.dst:x.src;
+  return `<button data-node="${k}"><b>${esc(node(k).title)}</b><span>${esc(node(k).app)} · ${esc(x.action)}</span>
+    ${x.condition?tag(labels[x.condition]):""}${x.evidence!=="simulato"?tag({esiti_osservati:"Esiti osservati",stessa_pratica:"Stessa pratica",sequenza:"Sequenza documentata"}[x.evidence]):""}</button>`;
+}).join("")||"Nessun collegamento";
+const labels={bubble:"Fumetto presente",editable:"Lavorabile",bstore:"Evidenza B",checklist:"In Checklist",compiled:"Compilazione PEF",consap:"Linea CONSAP",surroga:"Surroga",sal:"Lavori"};
+const searchable=r=>Object.values(r).join(" ").toLowerCase();
+function thumb(r){return `<a href="${esc(r.file)}" data-img="${esc(r.id)}"><img loading="lazy" src="${esc(r.file)}" alt="${esc(r.titolo||r.pagina)}"></a>`;}
+function emulator(r){return r?.percorso?`<a href="http://127.0.0.1:8765${esc(r.percorso)}&amp;guida=1" target="_blank" rel="noopener">Apri nel simulatore locale ↗</a>`:"";}
+function reconcile(id,label){
+  const check=g.reconciliation[id],buttons=ids=>ids.map(k=>link(k,k)).join(" ");
+  return `<details><summary>${esc(label)}　<code>${esc(id)}</code></summary>
+    <p>Verifica proposta</p><div class="actions">${buttons(check.source)} → ${buttons(check.target)}</div>
+    <p>${esc(check.control)}</p></details>`;
+}
+function drawFlow(){
+  const n=node(current), images=rows.filter(r=>r.step_grafo===current), sample=images.find(r=>r.split==="addestramento")||images.at(-1);
+  $("content").innerHTML=`<div class="map"><aside class="in"><h3>Da dove si arriva</h3>${strip(current,"dst")}</aside>
+   <article><small>${esc(n.app)} · ${esc(current)}</small><h2>${esc(n.title)}</h2>
+   ${tag(n.role)}${tag(n.scope)}${tag(n.screen?"PEF · vista "+n.screen:"Fuori dalle 9 viste")}
+   <p>${esc(n.check)}</p>${sample?thumb(sample):""}
+   <div class="actions"><button id="times">Intervalli candidati</button><button id="related">${images.length} schermate</button>${emulator(sample)}</div>
+   <h3 style="margin-top:19px">Riscontri</h3><div class="actions">${n.sources.map(ref).join("")||"Variante sintetica"}</div>
+   ${n.sections.map(s=>`<details><summary>${esc(s)} · ${g.fields[s].length}</summary><p>${esc(rules[s].use)} · ${esc(rules[s].rule)}</p><div class="actions">${rules[s].sources.map(ref).join("")}</div>${g.fields[s].map(([id,f])=>reconcile(id,f)).join("")}</details>`).join("")}
+   </article><aside class="out"><h3>Scelte e ritorni</h3>${strip(current,"src")}</aside></div>
+   <p>Le frecce indicano percorsi del simulatore. I riscontri di contesto mostrano la sezione o la situazione. Il gesto preciso e l’obbligatorietà dei campi possono richiedere conferma.</p>`;
+}
+function table(header,list){return `<div class="scroll"><table><thead><tr>${header.split("|").map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${list.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;}
+function draw(){
+  $("pager").innerHTML="";
+  if(tab==="flow")return drawFlow();
+  const query=$("q").value.toLowerCase(), matches=r=>searchable(r).includes(query);
+  if(tab==="edges"){
+    const selected=g.edges.filter(x=>matches({...x,from:node(x.src).title,to:node(x.dst).title,app:node(x.src).app})&&(!$("app").value||node(x.src).app===$("app").value));
+    $("content").innerHTML=`<h3>${selected.length} passaggi</h3>`+table("Partenza|Azione|Condizione|Destinazione|Effetto|Evidenza",selected.map(x=>[link(x.src),esc(x.action),labels[x.condition]||"—",link(x.dst),esc(x.effect||"—"),esc(x.evidence)+" "+x.sources.map(ref).join("")]));
+  } else if(tab==="timeline"){
+    const selected=events.filter(r=>matches(r)&&(!$("video").value||r.video===$("video").value)
+      &&(!$("candidate").value||($("candidate").value==="?"?!r.candidati.length:r.candidati.includes($("candidate").value))));
+    $("pager").innerHTML=`<button data-move="-1" ${page?"":"disabled"}>‹</button> ${selected.length?page*40+1:0}–${Math.min(selected.length,(page+1)*40)} di ${selected.length}<button data-move="1" ${(page+1)*40>=selected.length?"disabled":""}>›</button>`;
+    $("content").innerHTML='<p>Intervalli stimati dal video. Le destinazioni suggerite sono alternative da verificare. Un cambio di finestra non implica un cambio di pratica. <a href="cronologia.csv">Scarica la cronologia</a></p>'+
+      table("Inizio|Fine esclusa|Applicativo|Vista stimata|Nodi candidati",selected.slice(page*40,page*40+40).map(r=>[
+        ref(r.video+"@"+r.inizio),r.fine_esclusa,esc(r.applicativo),esc(r.vista),r.candidati.map(k=>link(k,k)).join(" ")||"—"]));
+  } else if(tab==="cases"){
+    const rows=g.qtask.filter(r=>matches(r)&&(!$("video").value||r.video===$("video").value));
+    $("content").innerHTML=`<h3>${new Set(rows.map(r=>r.pratica)).size} pratiche · ${rows.length} gruppi di stato</h3>`+table("Pratica|Video|Macrostato e stato Q-Task|Primo e ultimo riscontro|Letture PEF associate",rows.map(r=>[r.pratica,r.video,esc(r.macrostato_stato),
+      [...new Set([r.primo_riscontro,r.ultimo_riscontro])].map(t=>ref(r.video+"@"+t)).join(" "),
+      g.pef.filter(s=>s.pratica===r.pratica).map(s=>`<div>${[s.tipo,s.stato,s.fase].filter(Boolean).join(" · ")}　${ref(s.id)}</div>`).join("")||"—"]));
+  } else {
+    const list=rows.filter(r=>matches(r)&&["split","step_grafo","applicativo_esatto","ruolo","stato","stato_vista"].every(k=>!$(k).value||$(k).value===r[k]));
+    $("pager").innerHTML=`<button data-move="-1" ${page?"":"disabled"}>‹</button> ${list.length?page*18+1:0}–${Math.min(list.length,(page+1)*18)} di ${list.length}<button data-move="1" ${(page+1)*18>=list.length?"disabled":""}>›</button>`;
+    $("content").innerHTML='<div class="gallery">'+list.slice(page*18,page*18+18).map(r=>`<div class="card">
+      <small>${esc(r.id)}　/　${esc(r.split)}</small><h3>${esc(r.applicativo_esatto)} · ${esc(r.titolo||r.pagina)}</h3>${thumb(r)}
+      ${tag(r.ruolo)}${tag(r.stato_vista)}${tag(r.dimensione.join(" × "))}
+      <p>${esc([r.pratica_emulatore,r.tipo,r.stato,r.fase,r.stato_qtask].filter(Boolean).join(" · ")||"Nessuna pratica associata")}</p>
+      ${r.step_grafo?link(r.step_grafo,"Grafo · "+r.step_grafo):""} ${emulator(r)}
+      <details><summary>Metadati e fonti</summary><p>${esc(r.container)} · ${esc(r.window_state)} · ${esc(r.classe_head||"test storico")}</p>
+      <p>${esc(r.campi_dom?.join(", "))}</p>${r.riferimenti.map(ref).join("")}<p>SHA-256　${r.sha256}</p></details></div>`).join("")+"</div>";
+  }
+}
+function enter(t){
+  tab=t;page=0;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+  const q='<input type="search" id="q" placeholder="Cerca pratica, pagina, video…" aria-label="Cerca">';
+  const all=keys.map(k=>node(k).app);
+  $("filters").innerHTML=tab==="flow"?`<select id="jump" aria-label="Nodo del grafo">${keys.map(k=>opt(k,node(k).app+" · "+node(k).title)).join("")}</select>`+
+    ["qsearch","p1","p4","p5","documents","data","matrix","f11"].map(k=>link(k)).join(""):
+    q+(tab==="edges"?select("app","Tutti gli applicativi",all):tab==="timeline"?select("video","Tutti i video",Object.keys(g.videos))+select("candidate","Tutti i nodi · ? senza corrispondenza",["?",...keys]):tab==="cases"?select("video","Tutti i video",Object.keys(g.videos)):
+      [["split","Tutti i lotti"],["applicativo_esatto","Applicativo"],["step_grafo","Passaggio"],["ruolo","Ruolo"],["stato","Stato PEF"],["stato_vista","Vista"]].map(([k,name])=>select(k,name,rows.map(r=>r[k]))).join(""));
+  if(tab==="flow")$("jump").value=current;
+  draw();
+}
+$("filters").oninput=()=>{page=0;if(tab==="flow")current=$("jump").value;draw();};
+$("videos").onchange=ev=>{for(const f of ev.target.files)files.set(f.name,f);$("feedback").textContent=files.size+" video selezionati";};
+document.addEventListener("click",ev=>{
+  const el=ev.target.closest("button,a");
+  if(!el)return;
+  const d=el.dataset;
+  if(d.tab)enter(d.tab);
+  if(d.node){current=d.node;enter("flow");window.scrollTo(0,0);}
+  if(el.id==="times"){enter("timeline");$("candidate").value=current;draw();}
+  if(el.id==="related"){enter("screens");$("step_grafo").value=current;draw();}
+  if(d.move){page+=Number(d.move);draw();window.scrollTo(0,0);}
+  if(d.img){
+    ev.preventDefault();const r=rows.find(x=>x.id===d.img);
+    $("media").innerHTML=`<a href="${esc(r.file)}" target="_blank">${esc(r.id+" · "+r.applicativo_esatto+" · "+(r.titolo||r.pagina))} ↗</a><img src="${esc(r.file)}">`;
+    $("zoom").showModal();
+  }
+  if(d.video){
+    const [v,t]=d.video.split("@"),name=g.videos[v],file=files.get(name);
+    if(!file){$("feedback").textContent="Seleziona "+name+" e riapri il riscontro a "+t;$("source").scrollIntoView();return;}
+    activeURL=URL.createObjectURL(file);
+    $("media").innerHTML=esc(name+" · "+t)+'<video controls></video>';
+    const player=document.querySelector("video");
+    player.onloadedmetadata=()=>{player.currentTime=g.observations[d.video]?.seconds??t.split(":").reduce((n,x)=>60*n+Number(x),0);};
+    player.src=activeURL;$("zoom").showModal();
+  }
+});
+$("close").onclick=()=>$("zoom").close();
+$("zoom").onclose=()=>{$("media").replaceChildren();if(activeURL)URL.revokeObjectURL(activeURL);};
+$("stat").textContent=keys.length+" nodi　/　"+g.edges.length+" passaggi　/　"+new Set(g.qtask.map(r=>r.pratica)).size+" pratiche osservate　/　"+rows.length+" schermate";
+enter("flow");
+</script></html>
