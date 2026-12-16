@@ -45,6 +45,8 @@ BORDER_SNAP = 6    # max width (px) of a window's own outer frame/bezel snapped 
 TASKBAR_MARGIN = 64  # height margin under which a top-to-bottom window counts as full usable height
 COVER_PROBE_OFFSET = 10  # skip past the window's own bezel when testing if an edge overhangs a corner
 COVER_PROBE_LEN = 20
+WORK_AREA_MARGIN = 96  # deepest a panel or taskbar reaches from the monitor's edge: a 48 px taskbar at 200 %
+WORK_AREA_COVER = 0.97  # a panel's edge runs across the whole monitor; a window's edge seldom does
 
 
 def _channel_step(a: np.ndarray, b: np.ndarray, threshold: int) -> np.ndarray:
@@ -271,6 +273,52 @@ def _strip_coverage(image: Image.Image, box: Rect, *, vertical: bool) -> float:
     return float(_channel_step(strip[1:2, :], strip[0:1, :], COLOUR_STEP).mean())
 
 
+def work_area(image: Image.Image) -> Rect:
+    """The monitor less a desktop panel or taskbar along its top or bottom edge.
+
+    A panel ends at a line across the whole width of the monitor, near its edge; a window docked against it or
+    maximized under it starts there. Of such lines the one nearest the edge is the panel's: a maximized window's
+    own bars lie below it.
+    """
+    pixels = np.asarray(image.convert("RGB"), dtype=np.uint8)
+    height, width = pixels.shape[:2]
+    band = min(WORK_AREA_MARGIN, height // 4)
+    if band < 2:
+        return (0, 0, width, height)
+
+    def lines(strip: np.ndarray) -> np.ndarray:
+        """Indices i of the rows of `strip` whose change to the next row runs across the whole width."""
+        return np.flatnonzero(_channel_step(strip[1:], strip[:-1], COLOUR_STEP).mean(axis=1) >= WORK_AREA_COVER)
+
+    tops = lines(pixels[: band + 1])
+    bottoms = lines(pixels[height - band - 1:])
+    top = int(tops[0]) + 1 if len(tops) else 0
+    bottom = height - band + int(bottoms[-1]) if len(bottoms) else height
+    return (0, top, width, bottom) if bottom - top >= MIN_WINDOW_SIDE else (0, 0, width, height)
+
+
+def frame_window_in_work_area(image: Image.Image, content: Rect) -> tuple[Rect, WindowVisibility]:
+    """`frame_window` and `assess_visibility` within the work area: a window meeting a panel is framed at the
+    panel's edge and is not cut there, while the monitor's own edges still cut it."""
+    left, top, right, bottom = work_area(image)
+    usable = image.crop((left, top, right, bottom))
+    local = (
+        min(max(content[0] - left, 0), right - left), min(max(content[1] - top, 0), bottom - top),
+        min(max(content[2] - left, 0), right - left), min(max(content[3] - top, 0), bottom - top),
+    )
+    found = frame_window(usable, local)
+    visibility = assess_visibility(usable, found)
+    # A window against a panel is docked there, not cut: only the monitor's own edges cut a window.
+    panels = {side for side, there in (("top", top > 0), ("bottom", bottom < image.height)) if there}
+    clipped = tuple(side for side in visibility.clipped_sides if side not in panels)
+    visibility = WindowVisibility(
+        partial=bool(clipped or visibility.covered_sides),
+        clipped_sides=clipped,
+        covered_sides=visibility.covered_sides,
+    )
+    return (found[0] + left, found[1] + top, found[2] + left, found[3] + top), visibility
+
+
 def edges_hold(image: Image.Image, rect: Rect, *, min_cov: float = 0.50) -> bool:
     """Fast O(perimeter) check that a cached window rectangle's interior edges still hold.
 
@@ -305,8 +353,9 @@ def assess_visibility(image: Image.Image, rect: Rect) -> WindowVisibility:
     if not (0 <= left < right <= width and 0 <= top < bottom <= height):
         return WindowVisibility(partial=False)
 
-    full_width = left == 0 and right == width
-    full_height = top == 0 and bottom >= height - TASKBAR_MARGIN
+    # A maximized window's own border can stop the framing a pixel or two inside the monitor's edge.
+    full_width = left <= BORDER_SNAP and right >= width - BORDER_SNAP
+    full_height = top <= BORDER_SNAP and bottom >= height - TASKBAR_MARGIN
     clipped: list[str] = []
     if not full_width and not full_height:
         if left == 0:

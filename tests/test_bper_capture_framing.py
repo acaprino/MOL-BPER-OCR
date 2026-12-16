@@ -1342,7 +1342,8 @@ def test_a_new_page_in_a_window_whose_edges_hold_keeps_the_window(monkeypatch) -
     worker._grab_raw()
     snapped: list[Any] = []
     monkeypatch.setattr(
-        "workers.capture.bper_capture_worker.frame_window", lambda *args: snapped.append(args) or (0, 0, 10, 10),
+        "workers.capture.bper_capture_worker.frame_window_in_work_area",
+        lambda *args: snapped.append(args) or ((0, 0, 10, 10), SimpleNamespace(partial=False)),
     )
     worker._mss_ctx = _FakeMss(_busy_frame_with_window(WINDOW_AT, fill=(240, 245, 252)))
 
@@ -1350,6 +1351,52 @@ def test_a_new_page_in_a_window_whose_edges_hold_keeps_the_window(monkeypatch) -
 
     assert grabbed is not None and grabbed.size == WINDOW_SIZE
     assert snapped == []  # framed by the window already found, not snapped again
+
+
+PANEL = 28  # a desktop panel along the top of the monitor, as wide as the monitor
+
+
+def _monitor_with_a_top_panel(window: Image.Image, at: tuple[int, int]) -> Image.Image:
+    frame = Image.new("RGB", (MONITOR["width"], MONITOR["height"]), DESKTOP)
+    frame.paste(Image.new("RGB", (MONITOR["width"], PANEL), (246, 245, 244)), (0, 0))
+    frame.paste(Image.new("RGB", (18, 16), (60, 120, 200)), (8, 6))
+    frame.paste(window, at)
+    return frame
+
+
+def _browser(size: tuple[int, int]) -> Image.Image:
+    """A browser window: tab strip and toolbar on top, a page with a scroll bar along its right side."""
+    window = _page(size, (252, 251, 249))
+    window.paste(Image.new("RGB", (size[0], 40), (211, 227, 253)), (0, 0))
+    window.paste(Image.new("RGB", (size[0], 46), (255, 255, 255)), (0, 40))
+    window.paste(Image.new("RGB", (size[0], 2), (200, 200, 200)), (0, 86))
+    window.paste(Image.new("RGB", (14, size[1] - 88), (225, 225, 225)), (size[0] - 14, 88))
+    return window
+
+
+def _box_of(rect: tuple[int, int, int, int]) -> tuple[float, float, float, float]:
+    width, height = MONITOR["width"], MONITOR["height"]
+    return (rect[0] / width, rect[1] / height, rect[2] / width, rect[3] / height)
+
+
+def test_a_wide_window_right_under_a_top_panel_is_acquired(monkeypatch) -> None:
+    size = (MONITOR["width"] - 40, 760)
+    router = _DecidingRouter(box=_box_of((20, PANEL + 60, 20 + size[0], PANEL + size[1])))
+    worker = _deciding_worker(monkeypatch, router, _monitor_with_a_top_panel(_browser(size), (20, PANEL)))
+
+    _hold(worker)
+
+    assert worker.ingested == [worker.registry.resolve("screen 4").name]
+
+
+def test_a_maximized_window_under_a_top_panel_is_acquired(monkeypatch) -> None:
+    size = (MONITOR["width"], MONITOR["height"] - PANEL)
+    router = _DecidingRouter(box=_box_of((0, PANEL + 60, size[0], MONITOR["height"])))
+    worker = _deciding_worker(monkeypatch, router, _monitor_with_a_top_panel(_browser(size), (0, PANEL)))
+
+    _hold(worker)
+
+    assert worker.ingested == [worker.registry.resolve("screen 4").name]
 
 
 def test_a_window_cut_by_the_monitor_edge_is_not_acquired_until_uncovered(monkeypatch) -> None:

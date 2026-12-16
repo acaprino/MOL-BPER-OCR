@@ -39,7 +39,7 @@ from practice_consolidation import capture_owner_conflicts
 from stability import StabilityTracker
 from page_classifier import Classification, shows_nothing
 from text_views import TEXT_VIEW_PAGES, text_view_page
-from window_finder import assess_visibility, edges_hold, frame_window
+from window_finder import edges_hold, frame_window_in_work_area
 
 logger = logging.getLogger(__name__)
 
@@ -1250,8 +1250,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
             rect = held  # the same window, another page in it: its borders hold where the head sees the page
             partial, sides = self._cached_window_partial, self._cached_window_clipped_sides
         else:
-            rect = frame_window(frame, box)
-            visibility = assess_visibility(frame, rect)
+            # A panel or taskbar is the edge of the screen a docked or maximized window meets, not a cut.
+            rect, visibility = frame_window_in_work_area(frame, box)
             partial = visibility.partial
             sides = tuple(dict.fromkeys((*visibility.clipped_sides, *visibility.covered_sides)))
         self._window_partial, self._window_clipped_sides = partial, sides

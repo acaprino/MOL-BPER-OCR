@@ -44,7 +44,7 @@ I nomi sono quelli del codice in `src/edge-agent/`.
    5. Riquadro: le righe e le colonne che contengono almeno metà delle patch PEF della riga o colonna più piena; il rettangolo va dalla prima all'ultima.
 7. **Decisione** (`screen_decision.py`, ADR 0071):
    1. Fuori dal processo, o PEF senza pagina di catalogo (Home, Ricerca): nessuna ricerca della finestra. Senza finestra di sistema la cattura va in pausa; dentro una finestra di sistema il fotogramma ha il motivo `SCARTO-fuori-processo` e non scatta. Uno scatto manuale (`_execute_manual_capture`) di uno schermo così è inquadrato dal localizzatore come prima della testa.
-   2. Pagina di catalogo: il riquadro della testa, in pixel, viene agganciato ai bordi della finestra con `frame_window` (`window_finder.py`), come faceva il localizzatore col suo riquadro. Se la finestra trovata prima ha ancora i bordi al loro posto (`edges_hold`) e il riquadro nuovo vi cade per almeno metà, resta quella.
+   2. Pagina di catalogo: il riquadro della testa, in pixel, viene agganciato ai bordi della finestra con `frame_window` (`window_finder.py`), come faceva il localizzatore col suo riquadro, ma dentro l'area di lavoro (`frame_window_in_work_area`): `work_area` toglie dal monitor un pannello o una barra delle applicazioni lungo il bordo alto o basso, la cui linea attraversa almeno il 97 % della larghezza entro 96 px dal bordo, così una finestra appoggiata al pannello o massimizzata sotto di lui non risulta tagliata lì. Se la finestra trovata prima ha ancora i bordi al loro posto (`edges_hold`) e il riquadro nuovo vi cade per almeno metà, resta quella.
    3. La finestra è accettata se si sovrappone al riquadro della testa almeno per metà (IoU ≥ 0,5, `HEAD_BOX_MIN_IOU`); altrimenti `SCARTO-inquadratura-discorde` e nessuno scatto. Una finestra tagliata o coperta (`assess_visibility`) aspetta di essere scoperta, come prima.
    4. `_detect_page` prende la pagina dalla decisione, con la quota come punteggio, e non interroga il router. La vista di Elenco e Gestione Fidi e, se le scritte la nominano, la pagina vengono poi dal testo (ADR 0065, 0066).
 8. **Log.** `screen_monitor.decide` a ogni decisione nuova, `screen_monitor.shows` per gli esempi. Se la lettura fallisce, `screen_monitor.observe failed`: quel fotogramma non scatta e il successivo è letto di nuovo.
@@ -149,10 +149,11 @@ Col client vero (`_grab_raw` e `_detect_page`, router del pacchetto, nessuna fin
 
 | Percorso | Altri programmi acquisiti | PEF di catalogo acquisite | Pagina sbagliata acquisita | Bloccate come parziali | Tempo mediano |
 |---|---|---|---|---|---|
-| La testa decide | 0 / 150 | 92 / 136 | 0 | 40 | 0,24 s |
+| La testa decide, con l'area di lavoro | 0 / 150 | 120 / 136 | 2 | 12 | 0,22 s |
+| La testa decide, senza l'area di lavoro | 0 / 150 | 92 / 136 | 0 | 40 | 0,24 s |
 | Localizzatore e router (prima) | 85 / 150 | 106 / 136 | 12 | 25 | 1,76 s |
 
-Le finestre «parziali» sono intere: nella maggior parte l'aggancio si ferma a un pixel dal bordo del monitor o comprende la barra delle applicazioni; in qualche finestra libera un lato è giudicato coperto o l'aggancio va oltre la finestra (limite sotto). Gli errori di pagina della testa per patch sono scambi fra le tre pagine di dettaglio, 22 su 30 con la pagina alta meno di 500 px. Tabelle per colonna in [training](../src/training/README.md#testa-dello-schermo-intero).
+L'area di lavoro (`work_area`) toglie dal monitor il pannello o la barra delle applicazioni lungo il bordo alto o basso prima dell'aggancio: senza, le finestre appoggiate a un pannello o massimizzate sotto di lui risultavano tagliate. Le 12 «parziali» rimaste sono intere (limite sotto). Dal vivo, su un desktop Linux con pannello in alto e Chromium vero sul simulatore, il client vero ha preso 8 soste giuste su 8 con la finestra larga sotto il pannello (prima 0 su 16), 7 su 7 massimizzata (prima 4 su 14), 7 su 8 con una finestra libera di 1280 × 1025 (la Nota presa come Gestione Fidi) e nessuno scatto su 187 fotogrammi di altri programmi ([ADR 0071](adr/0071-la-testa-decide-lo-scatto.md#verifica)). Gli errori di pagina della testa per patch sono scambi fra le tre pagine di dettaglio, 22 su 30 con la pagina alta meno di 500 px. Tabelle per colonna in [training](../src/training/README.md#testa-dello-schermo-intero).
 
 ## Rifare o aggiornare la testa
 
@@ -197,8 +198,9 @@ Un modello che legge testo (LiLT) o righe (OCRia-nano, PP-OCR) non descrive l'im
 
 ## Limiti
 
-- Tutte le misure sono su desktop sintetici: pagine del simulatore in cornici disegnate. Nessuna postazione vera, nessun Chrome su Windows 11. Eppure la testa decide lo scatto: è il rischio accettato dal proprietario (ADR 0071).
-- Finestre intere fermate come parziali: 40 su 136 nella prova col client vero, quasi sempre per un aggancio a un pixel dal bordo del monitor o sulla barra delle applicazioni. Va contato su schermi veri.
+- Le misure sono su desktop sintetici e su un desktop Linux virtuale con Chromium. Nessuna postazione vera, nessun Chrome su Windows 11. Eppure la testa decide lo scatto: è il rischio accettato dal proprietario (ADR 0071).
+- Finestre intere fermate come parziali: 12 su 136 nella prova col client vero (40 senza l'area di lavoro). Un pannello laterale, o un pannello del colore del bordo alto della finestra, non è tolto dall'area di lavoro. Va contato su schermi veri.
+- Una Nota o un Elenco Soggetti in una finestra bassa possono essere letti come Gestione Fidi: 2 su 136 sul lotto 02 e la Nota a 1280 × 1025 dal vivo.
 - La testa nomina la famiglia di pagine, non la vista (1, 2, 3 o 5-8): la vista resta al testo (ADR 0065).
 - Pagine basse (meno di 500 px) confondono le tre pagine di dettaglio.
 - Scale dello schermo diverse dal 100% e zoom del browser non sono nell'addestramento.
