@@ -54,7 +54,11 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
   The router can also name a whole frame in one DINOv3 forward by its nearest example screens
   (`screen_recognizer.py`, examples built by `tools/build_screen_references.py`); today the answer is only
   logged. The shipped examples (`assets/templates/bper/screen-references.json`) are the trial set, kept for
-  observation only ([ADR 0067](docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)).
+  observation only ([ADR 0067](docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)). The same forward also
+  feeds a trained head over the patch tokens (`screen_head.py`, `assets/templates/bper/screen-head.json`, written by
+  `tools/train_screen_head.py`) that says whether the screen shows the process, which page and where; it is logged as
+  `screen_monitor.head` and also only observed. It was trained with public screenshots of other programs, admitted only
+  while the answer is logged ([ADR 0070](docs/adr/0070-schermo-intero-letto-per-patch.md)).
 - For the bank operator's steps, clues on screen and field list read [the data-entry guide](docs/guida-pef.md).
 - The desktop replica and its history default to `backup/` next to the entry script or portable executable. Release archives include that directory empty.
 - For crash recovery, drafts, backup paths and offline export read [session recovery](docs/recupero-sessioni.md).

@@ -21,6 +21,8 @@ from dinov3_router import (
 from frame_normalize import normalize_frame
 from llm_router import MLPageRouter, RouterResult
 from screen_identity import ScreenIdentity
+from screen_head import ARTIFACT_NAME as SCREEN_HEAD_NAME
+from screen_head import Classifier, ScreenHead, write_head
 from screen_recognizer import ARTIFACT_NAME as SCREEN_ARTIFACT_NAME
 from screen_recognizer import ScreenReferences, write_references
 from text_views import FIDI_SCREENS
@@ -477,3 +479,96 @@ def test_worker_keeps_a_clipped_emulator_window_out_of_extraction(
 
     assert sighting.recognized == sighting.expected, sighting
     assert sighting.acquired == []
+
+
+def _head_in(directory: Path, identities: tuple[tuple[str | None, str | None], ...], min_share: float) -> None:
+    """A head that takes every patch for the class of its second identity: enough to follow one reading."""
+    weight = np.zeros((len(identities), DIMENSION), np.float32)
+    bias = np.zeros(len(identities), np.float32)
+    bias[1] = 10.0
+    write_head(directory / SCREEN_HEAD_NAME, ScreenHead(
+        Classifier(np.zeros(DIMENSION, np.float32), 1.0, ((weight, bias),)), identities, min_share,
+    ), screen_geometry(), {})
+
+
+@pytest.mark.slow
+def test_a_router_without_a_screen_head_reads_no_screen(tmp_path: Path) -> None:
+    assert _classifier_in(tmp_path).observe_screen(_terminal((1366, 768))) == (None, None)
+
+
+def _references_in(directory: Path, classifier: DINOv3PageClassifier) -> None:
+    """Examples that tell a terminal from a document, so a wrong token would name the wrong one."""
+    screens = [_terminal(size) for size in ((1366, 768), (1536, 864), (1920, 1080))]
+    screens += [_document(size) for size in ((1366, 768), (1536, 864), (1920, 1080))]
+    write_references(directory / SCREEN_ARTIFACT_NAME, ScreenReferences(
+        np.stack([classifier.embed_screen(screen) for screen in screens]),
+        [("as400", None)] * 3 + [(None, None)] * 3, screen_geometry(),
+    ))
+
+
+@pytest.mark.slow
+def test_a_router_with_a_screen_head_reads_the_screen_in_the_same_forward_as_the_examples(tmp_path: Path) -> None:
+    _references_in(tmp_path, _classifier_in(tmp_path))
+    _head_in(tmp_path, ((None, None), ("bper-pef", "screen 5")), 0.2)
+    classifier = DINOv3PageClassifier(tmp_path)
+    forwards: list[tuple[int, ...]] = []
+    forward = classifier.model.forward_features
+    classifier.model.forward_features = lambda tensor: forwards.append(tuple(tensor.shape)) or forward(tensor)
+
+    match, reading = classifier.observe_screen(_document((1600, 900)))
+
+    assert forwards == [(1, 3, 288, 512)]
+    assert match.identity == ScreenIdentity()
+    assert reading.identity == ScreenIdentity("bper-pef", "screen 5")
+    assert reading.share == 1.0 and reading.box == (0.0, 0.0, 1.0, 1.0)
+    assert classifier.observe_screen(Image.new("RGB", (1600, 900), "white")) == (None, None)  # nothing shown
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("screen", [_terminal((1600, 900)), _document((1280, 1024))], ids=["terminal", "document"])
+def test_the_examples_answer_the_same_with_or_without_the_head(tmp_path: Path, screen: Image.Image) -> None:
+    plain = _classifier_in(tmp_path)
+    _references_in(tmp_path, plain)
+    _head_in(tmp_path, ((None, None), ("bper-pef", "screen 5")), 0.2)
+
+    match, _reading = DINOv3PageClassifier(tmp_path).observe_screen(screen)
+
+    assert match == DINOv3PageClassifier(tmp_path).recognize_screen(screen)
+
+
+@pytest.mark.slow
+def test_the_head_reads_one_token_per_patch_in_rows_by_columns(tmp_path: Path) -> None:
+    _head_in(tmp_path, ((None, None), ("bper-pef", "screen 5")), 0.2)
+    classifier = _classifier_in(tmp_path)
+    shapes: list[tuple[tuple[int, ...], tuple[int, int]]] = []
+
+    class _Recording:
+        def read(self, patches: np.ndarray, grid: tuple[int, int]) -> None:
+            shapes.append((patches.shape, grid))
+
+    classifier._screen_head = _Recording()
+    classifier.observe_screen(_terminal((1280, 1024)))  # 416 by 512 pixels: 26 rows of 32 patches
+
+    assert shapes == [((26 * 32, DIMENSION), (26, 32))]
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("damage", ["{}", "width"], ids=["empty", "other-token-width"])
+def test_a_damaged_screen_head_leaves_the_router_and_the_examples_working(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, damage: str,
+) -> None:
+    _references_in(tmp_path, _classifier_in(tmp_path))
+    if damage == "width":  # well formed, but over tokens of another backbone
+        write_head(tmp_path / SCREEN_HEAD_NAME, ScreenHead(Classifier(
+            np.zeros(10, np.float32), 1.0, ((np.zeros((2, 10), np.float32), np.zeros(2, np.float32)),),
+        ), ((None, None), ("bper-pef", "screen 5")), 0.2), screen_geometry(), {})
+    else:
+        (tmp_path / SCREEN_HEAD_NAME).write_text(damage, encoding="utf-8")
+
+    with caplog.at_level("WARNING", logger="dinov3_router"):
+        classifier = DINOv3PageClassifier(tmp_path)
+
+    match, reading = classifier.observe_screen(_terminal((1366, 768)))
+    assert match.identity == ScreenIdentity("as400") and reading is None
+    assert classifier.classify_detailed(_terminal((1366, 768))).label is None
+    assert any("Screen head disabled" in rec.message for rec in caplog.records)

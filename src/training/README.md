@@ -15,13 +15,14 @@ PEF sono note al training. Questo test di robustezza rimane separato dal test ci
 e non alimenta il fit, la calibrazione o gli esempi di riferimento.
 [Indice dei dati](../../data/README.md) · [Procedura DINOv3](../../docs/avvio-dinov3-desktop.md) · [ADR 0069](../../docs/adr/0069-test-robustezza-desktop.md)
 
-### Testa dello schermo intero (esperimento)
+### Testa dello schermo intero
 
 `tools/train_screen_head.py` addestra, su DINOv3 congelato, teste che dicono che cosa mostra il monitor
 intero: una schermata del PEF (e quale pagina) oppure un programma estraneo al processo. Usano lo stesso
 passaggio del modello con cui il desktop già confronta lo schermo con gli esempi
 ([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)), quindi una sola lettura a 512 px.
-È un esperimento: non cambia il pacchetto, la cattura né i modelli distribuiti.
+La testa `patch` scelta dal proprietario è nel pacchetto, in sola osservazione
+([ADR 0070](../../docs/adr/0070-schermo-intero-letto-per-patch.md)): scrive nel log e non cambia la cattura.
 
 - **Esempi.** `tools/screen_head_corpus.py` campiona finestre (massimizzate, libere, a metà schermo) su monitor
   di forme diverse e chiede al simulatore ogni pagina alla dimensione esatta della sua finestra; la pagina è
@@ -57,7 +58,8 @@ raccolte pubbliche): sul controllo, 992 estranei e 572 schermate PEF.
 | `patch` | 1 | 561 |
 
 La regola tiene `lineare` per un solo esempio. Il 16 dicembre 2026 il proprietario ha scelto `patch` come
-candidata: la testa è stata congelata (SHA-256 `29420be6…`) e misurata una volta sul **lotto 02 nativo**, mai
+candidata: la testa è stata congelata (SHA-256 `29420be6…` nel formato dello strumento; gli stessi pesi sono
+ora `src/edge-agent/assets/templates/bper/screen-head.json`, SHA-256 `7f0730d5…`) e misurata una volta sul **lotto 02 nativo**, mai
 letto prima: le 15 pratiche sintetiche di ruolo `controllo` (`VAL_SYNTH_PRACTICES`), che la testa non ha mai
 visto, a scala dello schermo 100%, 125% e 150%, e 1.594 schermi estranei da fonti non usate prima (OmniACT e
 altre pagine WebSight).
@@ -78,8 +80,13 @@ python -m tools.train_screen_head check --head <esito>/screen-head-patch.json --
 
 `patch` riconosce come PEF tutte le 1.440 schermate; le 30 pagine sbagliate sono scambi tra le tre pagine di
 dettaglio, 22 su 30 dove la pagina ha meno di 500 px di altezza e mostra solo la parte comune. La conferma della
-pagina dal testo (ADR 0066) resta necessaria. Le teste addestrate non sono nel repository. Restano da decidere
-fonte e licenza degli schermi estranei (ADR 0067) e da misurare cornici di programmi non disegnate da
+pagina dal testo (ADR 0066) resta necessaria.
+
+Nel pacchetto la testa nomina le famiglie con le chiavi del catalogo (`screen 1`, `screen 4`, `screen 5`,
+`screen 9`), come gli esempi della 0067: `fit --control` la scrive nel formato del desktop (`screen_head.py`),
+con pesi identici a quelli misurati, e `check` sul lotto 02 ridà gli stessi numeri. Per sostituirla si copia
+`<esito>/screen-head-patch.json` in `src/edge-agent/assets/templates/bper/screen-head.json` dopo una nuova
+scelta. Restano da decidere fonte e licenza degli schermi estranei (ADR 0070) e da misurare cornici di programmi non disegnate da
 `tools/desktop_scenes.py`: il lotto 01 è l'unica misura di quel tipo, ed era già stato letto.
 
 ## Qualsiasi risoluzione e dimensione di finestra
@@ -270,7 +277,11 @@ dimensione di finestra.
    altre finestre e su schermate reali ([ADR 0066](../../docs/adr/0066-applicativo-pagina-e-fase-letti-dal-testo.md)).
    Per il riconoscimento a immagini aggiungi schermate intere dell'applicativo alla cartella degli
    esempi, almeno 3 per pagina, e ricostruisci il file con `tools/build_screen_references.py`
-   ([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)).
+   ([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)). La testa per patch
+   (`screen-head.json`) conosce solo le pagine con cui è stata addestrata: aggiungi la pagina a `PAGES` e
+   `PAGE_KEY` in `tools/screen_head_corpus.py`, ricostruisci gli esempi, riaddestra e rimisura la testa
+   ([ADR 0070](../../docs/adr/0070-schermo-intero-letto-per-patch.md)); fino ad allora la chiama estranea o
+   «PEF senza pagina».
 9. **Test e documenti.** Aggiungi i casi ai test per forma e aggiorna questa pagina e
    [l'inventario dei modelli](../../models/README.md). Se cambia una regola, scrivi un
    nuovo ADR.

@@ -1,4 +1,5 @@
-"""Train and measure heads that say what a whole monitor shows. An experiment: nothing here ships.
+"""Train and measure heads that say what a whole monitor shows. The patch head the owner chose ships in the desktop's
+format (screen_head.py, ADR 0070); the rest is an experiment.
 
 One forward of the frozen DINOv3 on the whole screen, as wide as the desktop already embeds it (ADR 0067), gives a
 class token and one token per patch. Three ways to read them are compared with the shipped examples:
@@ -22,7 +23,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import base64
 import binascii
 import hashlib
 import json
@@ -40,11 +40,13 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src" / "edge-agent"), str(ROOT / "src")]
+from screen_head import Classifier, ScreenHead, _pack, _unpack, read_head, write_head  # noqa: E402
 from screen_recognizer import ARTIFACT_NAME, Identity, ScreenReferences, read_references  # noqa: E402
 
 from tools.desktop_scenes import patch_labels  # noqa: E402
 from tools.screen_head_corpus import (  # noqa: E402
-    APPLICATION, CLASSES, EXTRANEOUS, OTHER_PEF, SPLITS, STEP_PAGE, Row, read_rows, render, scale_of, scene_of,
+    APPLICATION, CLASSES, EXTRANEOUS, OTHER_PEF, PAGE_KEY, SPLITS, STEP_PAGE, Row, read_rows, render, scale_of,
+    scene_of,
 )
 
 # ============================================================
@@ -57,7 +59,6 @@ PATCHES_PER_PAGE_SCREEN = 128  # of a training screen that shows a page, half of
 PATCHES_PER_EXTRANEOUS_SCREEN = 256
 PATCH_HIDDEN = 512  # a line over the patch tokens took whole programs for the PEF on the validation split
 FALSE_ACCEPT_COST = 10.0  # an extraneous screen accepted weighs as many refused PEF screens
-ROW_SHARE = 0.5  # a row or column of patches is in the page's box with this share of the fullest one
 WIDTH_BUCKETS = (1100, 1600, 2200)
 LOT_PEF = "pef"  # how a lot's manifest names the application (data/genai-desktop-v1)
 
@@ -67,25 +68,6 @@ LOT_PEF = "pef"  # how a lot's manifest names the application (data/genai-deskto
 # ============================================================
 
 @dataclass(frozen=True)
-class Classifier:
-    """Layers over tokens centred and divided by one scale, a ReLU between them: one layer is a linear head."""
-
-    centre: np.ndarray
-    scale: float
-    layers: tuple[tuple[np.ndarray, np.ndarray], ...]  # weight (outputs by inputs) and bias of each
-
-    def probabilities(self, tokens: np.ndarray) -> np.ndarray:
-        logits = (np.asarray(tokens, dtype=np.float32) - self.centre) / self.scale
-        for index, (weight, bias) in enumerate(self.layers):
-            logits = logits @ weight.T + bias
-            if index < len(self.layers) - 1:
-                logits = np.maximum(logits, 0.0)
-        logits -= logits.max(axis=-1, keepdims=True)
-        exponent = np.exp(logits)
-        return exponent / exponent.sum(axis=-1, keepdims=True)
-
-
-@dataclass(frozen=True)
 class ScreenAnswer:
     identity: Identity  # application and page; neither for a program outside the process
     score: float  # what the threshold was compared with
@@ -93,36 +75,23 @@ class ScreenAnswer:
 
 
 def identity_of(label: str) -> Identity:
+    """What a class of CLASSES names, with the page key the desktop ships (screen_head.py reads the same)."""
     if label == EXTRANEOUS:
         return None, None
-    return APPLICATION, None if label == OTHER_PEF else label
+    return APPLICATION, None if label == OTHER_PEF else PAGE_KEY[label]
 
 
-@dataclass(frozen=True)
-class ScreenHead:
-    """The patch head: per patch a class of CLASSES, and the share of patches a PEF screen needs."""
-
-    classifier: Classifier
-    min_share: float
-
-    def decide(self, patches: np.ndarray, grid: tuple[int, int]) -> ScreenAnswer:
-        """What the screen shows from its patch tokens, rows by columns in reading order."""
-        probabilities = self.classifier.probabilities(patches)
-        on_page = probabilities.argmax(axis=1) != 0
-        share = float(on_page.mean())
-        if share < self.min_share:
-            return ScreenAnswer((None, None), share, None)
-        label = CLASSES[1 + int(probabilities[on_page, 1:].sum(axis=0).argmax())]
-        return ScreenAnswer(identity_of(label), share, _box(on_page.reshape(grid)))
+IDENTITIES = tuple(identity_of(label) for label in CLASSES)
 
 
-def _box(mask: np.ndarray) -> tuple[float, float, float, float]:
-    """The rectangle of the rows and columns that hold at least ROW_SHARE of the fullest one's patches."""
-    rows, columns = mask.sum(axis=1), mask.sum(axis=0)
-    in_rows = np.flatnonzero(rows >= ROW_SHARE * rows.max())
-    in_columns = np.flatnonzero(columns >= ROW_SHARE * columns.max())
-    return (float(in_columns[0] / mask.shape[1]), float(in_rows[0] / mask.shape[0]),
-            float((in_columns[-1] + 1) / mask.shape[1]), float((in_rows[-1] + 1) / mask.shape[0]))
+def patch_head(classifier: Classifier, min_share: float) -> ScreenHead:
+    """The patch head over CLASSES, as the desktop reads it."""
+    return ScreenHead(classifier, IDENTITIES, min_share)
+
+
+def answer_of(head: ScreenHead, patches: np.ndarray, grid: tuple[int, int]) -> ScreenAnswer:
+    reading = head.read(patches, grid)
+    return ScreenAnswer((reading.identity.application, reading.identity.page), reading.share, reading.box)
 
 
 @dataclass(frozen=True)
@@ -140,35 +109,30 @@ class ClassHead:
         return ScreenAnswer(identity_of(CLASSES[1 + int(probabilities[1:].argmax())]), sure, None)
 
 
-def _pack(values: np.ndarray) -> dict[str, Any]:
-    raw = np.ascontiguousarray(values, dtype=np.float32)
-    return {"shape": list(raw.shape), "float32": base64.b64encode(raw.tobytes()).decode("ascii")}
-
-
-def _unpack(packed: Mapping[str, Any]) -> np.ndarray:
-    values = np.frombuffer(base64.b64decode(packed["float32"]), dtype=np.float32).reshape(packed["shape"])
-    if not np.isfinite(values).all():
-        raise ValueError("a value that is not finite")
-    return values
-
-
-def write_head(
+def save_head(
     path: Path, head: ScreenHead | ClassHead, geometry: Mapping[str, Any], provenance: Mapping[str, Any],
 ) -> None:
+    """A patch head in the desktop's format (screen_head.py); a class head, which never ships, in this tool's."""
+    if isinstance(head, ScreenHead):
+        write_head(path, head, geometry, provenance)
+        return
     classifier = head.classifier
-    on_patches = isinstance(head, ScreenHead)
     path.write_text(json.dumps({
-        "geometry": dict(geometry), "classes": list(CLASSES), "application": APPLICATION,
-        "reads": "patch" if on_patches else "class", "threshold": head.min_share if on_patches else head.threshold,
+        "geometry": dict(geometry), "classes": list(CLASSES), "reads": "class", "threshold": head.threshold,
         "scale": classifier.scale, "centre": _pack(classifier.centre),
         "layers": [{"weight": _pack(weight), "bias": _pack(bias)} for weight, bias in classifier.layers],
         "provenance": dict(provenance),
     }), encoding="utf-8")
 
 
-def read_head(path: Path, geometry: Mapping[str, Any]) -> ScreenHead | ClassHead:
-    """Read a head, refusing one of another geometry or of other classes, and a damaged one."""
+def load_head(path: Path, geometry: Mapping[str, Any]) -> ScreenHead | ClassHead:
+    """Read either head, refusing one of another geometry or of other classes, and a damaged one."""
     data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("reads") != "class":
+        head = read_head(path, geometry)
+        if head.identities != IDENTITIES:
+            raise ValueError(f"{path}: a head of other classes")
+        return head
     if data["geometry"] != dict(geometry) or tuple(data["classes"]) != CLASSES:
         raise ValueError(f"{path}: trained for another geometry or other classes")
     try:
@@ -181,8 +145,7 @@ def read_head(path: Path, geometry: Mapping[str, Any]) -> ScreenHead | ClassHead
             width = weight.shape[0]
         if not layers or width != len(CLASSES):
             raise ValueError("no output per class")
-        kind = {"patch": ScreenHead, "class": ClassHead}[data["reads"]]
-        return kind(Classifier(centre, float(data["scale"]), layers), float(data["threshold"]))
+        return ClassHead(Classifier(centre, float(data["scale"]), layers), float(data["threshold"]))
     except (KeyError, TypeError, ValueError, binascii.Error) as error:
         raise ValueError(f"{path}: damaged head ({error})") from error
 
@@ -439,8 +402,10 @@ def shipped_answers(tokens: Tokens) -> list[ScreenAnswer]:
     answers: list[ScreenAnswer] = []
     for token in tokens.cls:
         shown = references.match(token).identity
-        page = STEP_PAGE[int(shown.page.split()[-1])] if shown.page else None
-        answers.append(ScreenAnswer((shown.application, page), 0.0, None))
+        if shown.page is None:
+            answers.append(ScreenAnswer((shown.application, None), 0.0, None))
+        else:  # a step of a family is named by the family's first step, as the heads name it
+            answers.append(ScreenAnswer(identity_of(STEP_PAGE[int(shown.page.split()[-1])]), 0.0, None))
     return answers
 
 
@@ -460,10 +425,10 @@ def candidates_answers(
     answers["lineare"] = [class_head.decide(token) for token in target.cls]
 
     on_patches = fit_classifier(*training_patches(train), epochs=12, hidden=PATCH_HIDDEN)
-    open_head = ScreenHead(on_patches, 0.0)
-    shares = np.array([open_head.decide(*validation.of(index)).score for index in range(len(validation.rows))])
-    head = ScreenHead(on_patches, tune_threshold(shares[~extraneous], shares[extraneous]))
-    answers["patch"] = [head.decide(*target.of(index)) for index in range(len(target.rows))]
+    open_head = patch_head(on_patches, 0.0)
+    shares = np.array([answer_of(open_head, *validation.of(index)).score for index in range(len(validation.rows))])
+    head = patch_head(on_patches, tune_threshold(shares[~extraneous], shares[extraneous]))
+    answers["patch"] = [answer_of(head, *target.of(index)) for index in range(len(target.rows))]
     return answers, {"lineare": class_head, "patch": head}
 
 
@@ -506,7 +471,7 @@ def fit(corpus: Path, embeddings: Path, out: Path, control: bool) -> None:
         result["scelto"] = choose(result["candidati"])
         digest = hashlib.sha256((corpus / "examples.jsonl").read_bytes()).hexdigest()
         for name, head in heads.items():
-            write_head(out / HEAD_NAME.format(name), head, screen_geometry(), {
+            save_head(out / HEAD_NAME.format(name), head, screen_geometry(), {
                 "examples_sha256": digest, "train": len(train.rows), "validation": len(validation.rows)})
     name = "controllo.json" if control else "validazione.json"
     (out / name).write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -520,9 +485,9 @@ def check(head_paths: Sequence[Path], corpus: Path, embeddings: Path, split: str
     tokens = read_tokens(embeddings / f"{split}.npz", read_rows(corpus / "examples.jsonl"))
     answers: dict[str, list[ScreenAnswer]] = {}
     for path in head_paths:
-        head = read_head(path, screen_geometry())
+        head = load_head(path, screen_geometry())
         if isinstance(head, ScreenHead):
-            answers[path.stem] = [head.decide(*tokens.of(index)) for index in range(len(tokens.rows))]
+            answers[path.stem] = [answer_of(head, *tokens.of(index)) for index in range(len(tokens.rows))]
         else:
             answers[path.stem] = [head.decide(token) for token in tokens.cls]
     result = {"split": split, "teste": report(tokens, answers),
@@ -538,7 +503,7 @@ def check(head_paths: Sequence[Path], corpus: Path, embeddings: Path, split: str
 def measure(head_path: Path, lot: Path, out: Path) -> None:
     """Answer every picture of a lot from its pixels alone, then set the answers beside the lot's labels."""
     embedder = Embedder()
-    head = read_head(head_path, embedder.geometry)
+    head = load_head(head_path, embedder.geometry)
     answers: list[Identity] = []
     truths: list[Identity] = []
     states: list[str] = []
@@ -548,10 +513,10 @@ def measure(head_path: Path, lot: Path, out: Path) -> None:
             with Image.open(lot / entry["file"]) as picture:
                 started = time.perf_counter()
                 token, patches, grid = embedder.tokens(screen_picture(picture))
-                answer = head.decide(patches, grid) if isinstance(head, ScreenHead) else head.decide(token)
+                answer = answer_of(head, patches, grid) if isinstance(head, ScreenHead) else head.decide(token)
                 seconds = time.perf_counter() - started
             answers.append(answer.identity)
-            truths.append((APPLICATION, entry["pagina"]) if entry["applicativo"] == LOT_PEF else (None, None))
+            truths.append(identity_of(entry["pagina"]) if entry["applicativo"] == LOT_PEF else (None, None))
             states.append(entry["window_state"])
             stream.write(json.dumps({
                 "file": entry["file"], "application": answer.identity[0], "page": answer.identity[1],

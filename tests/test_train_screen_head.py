@@ -3,9 +3,10 @@
 import numpy as np
 import pytest
 
-from tools.screen_head_corpus import APPLICATION, CLASSES
+from screen_head import Classifier, ScreenHead
+from tools.screen_head_corpus import APPLICATION, CLASSES, PAGE_KEY
 from tools.train_screen_head import (
-    Classifier, ClassHead, ScreenHead, choose, identity_of, overlap, read_head, score, tune_threshold, write_head,
+    ClassHead, answer_of, choose, identity_of, load_head, overlap, patch_head, save_head, score, tune_threshold,
 )
 
 GEOMETRY = {"backbone": "test", "width": 512}
@@ -16,7 +17,7 @@ def _head(min_share: float = 0.1) -> ScreenHead:
     """A head over six-dimensional tokens that reads the class a token names."""
     size = len(CLASSES)
     layer = (10 * np.eye(size, dtype=np.float32), np.zeros(size, np.float32))
-    return ScreenHead(Classifier(np.zeros(size, np.float32), 1.0, (layer,)), min_share)
+    return patch_head(Classifier(np.zeros(size, np.float32), 1.0, (layer,)), min_share)
 
 
 def _screen(label: str | None, rows: slice = slice(2, 8), columns: slice = slice(4, 16)) -> np.ndarray:
@@ -27,34 +28,18 @@ def _screen(label: str | None, rows: slice = slice(2, 8), columns: slice = slice
     return np.eye(len(CLASSES), dtype=np.float32)[classes.reshape(-1)]
 
 
-def test_window_of_a_page_names_the_application_and_the_page():
-    answer = _head().decide(_screen("gestione_fidi"), GRID)
-    assert answer.identity == (APPLICATION, "gestione_fidi")
+def test_a_family_of_pages_is_named_by_the_page_the_desktop_ships():
+    answer = answer_of(_head(), _screen("gestione_fidi"), GRID)
+    assert answer.identity == (APPLICATION, "screen 5")
 
 
-def test_page_box_is_the_window_as_fractions_of_the_screen():
-    answer = _head().decide(_screen("elenco_soggetti"), GRID)
-    assert answer.box == pytest.approx((0.2, 0.2, 0.8, 0.8))
+def test_every_family_is_named_by_a_page_of_the_desktop_catalogue():
+    assert sorted(PAGE_KEY.values()) == ["screen 1", "screen 4", "screen 5", "screen 9"]
 
 
-def test_screen_without_the_pef_is_extraneous():
-    answer = _head().decide(_screen(None), GRID)
-    assert answer.identity == (None, None) and answer.box is None
-
-
-def test_few_scattered_pef_patches_are_not_a_pef_screen():
-    tokens = _screen("gestione_fidi", rows=slice(0, 1), columns=slice(0, 5))  # 5 of 200 patches
-    assert _head(min_share=0.1).decide(tokens, GRID).identity == (None, None)
-
-
-def test_pef_screen_outside_the_catalogue_names_no_page():
-    assert _head().decide(_screen("pef_altra"), GRID).identity == (APPLICATION, None)
-
-
-def test_page_is_the_one_most_pef_patches_name():
-    tokens = _screen("note_da_richiesta")
-    tokens[:3] = np.eye(len(CLASSES), dtype=np.float32)[CLASSES.index("elenco_pratiche")]
-    assert _head().decide(tokens, GRID).identity == (APPLICATION, "note_da_richiesta")
+def test_the_patch_answer_carries_the_share_and_the_box():
+    answer = answer_of(_head(), _screen("elenco_soggetti"), GRID)
+    assert answer.score == pytest.approx(0.36) and answer.box == pytest.approx((0.2, 0.2, 0.8, 0.8))
 
 
 def test_threshold_sits_between_separable_scores():
@@ -108,40 +93,46 @@ def test_extraneous_label_names_nothing():
     assert identity_of(CLASSES[0]) == (None, None)
 
 
+def test_a_pef_screen_outside_the_catalogue_names_no_page():
+    assert identity_of("pef_altra") == (APPLICATION, None)
+
+
 def test_overlap_of_a_rectangle_with_its_half():
     assert overlap((0.0, 0.0, 1.0, 1.0), (0.0, 0.0, 0.5, 1.0)) == pytest.approx(0.5)
     assert overlap((0.0, 0.0, 0.4, 0.4), (0.5, 0.5, 1.0, 1.0)) == 0.0
 
 
-def test_written_head_answers_as_before(tmp_path):
-    write_head(tmp_path / "head.json", _head(0.25), GEOMETRY, {})
-    head = read_head(tmp_path / "head.json", GEOMETRY)
-    assert head.min_share == 0.25
-    assert head.decide(_screen("elenco_pratiche"), GRID).identity == (APPLICATION, "elenco_pratiche")
+def test_saved_patch_head_answers_as_before(tmp_path):
+    save_head(tmp_path / "head.json", _head(0.25), GEOMETRY, {})
+    head = load_head(tmp_path / "head.json", GEOMETRY)
+    assert isinstance(head, ScreenHead) and head.min_share == 0.25
+    assert answer_of(head, _screen("elenco_pratiche"), GRID).identity == (APPLICATION, "screen 1")
 
 
 def test_class_token_names_the_page_only_when_sure_enough(tmp_path):
     token = np.zeros(len(CLASSES), np.float32)
     token[CLASSES.index("note_da_richiesta")] = 1.0
     sure = ClassHead(_head().classifier, 0.9)
-    assert sure.decide(token).identity == (APPLICATION, "note_da_richiesta")
+    assert sure.decide(token).identity == (APPLICATION, "screen 9")
     assert sure.decide(token * 0.05).identity == (None, None)
-    write_head(tmp_path / "head.json", sure, GEOMETRY, {})
-    assert read_head(tmp_path / "head.json", GEOMETRY).decide(token).identity == (APPLICATION, "note_da_richiesta")
+    save_head(tmp_path / "head.json", sure, GEOMETRY, {})
+    assert load_head(tmp_path / "head.json", GEOMETRY).decide(token).identity == (APPLICATION, "screen 9")
 
 
-def test_head_of_another_geometry_is_refused(tmp_path):
-    write_head(tmp_path / "head.json", _head(), GEOMETRY, {})
+@pytest.mark.parametrize("head", [_head(), ClassHead(_head().classifier, 0.9)], ids=["patch", "class"])
+def test_head_of_another_geometry_is_refused(tmp_path, head):
+    save_head(tmp_path / "head.json", head, GEOMETRY, {})
     with pytest.raises(ValueError):
-        read_head(tmp_path / "head.json", {**GEOMETRY, "width": 448})
+        load_head(tmp_path / "head.json", {**GEOMETRY, "width": 448})
 
 
-def test_damaged_head_is_refused(tmp_path):
-    write_head(tmp_path / "head.json", _head(), GEOMETRY, {})
+@pytest.mark.parametrize("head", [_head(), ClassHead(_head().classifier, 0.9)], ids=["patch", "class"])
+def test_damaged_head_is_refused(tmp_path, head):
+    save_head(tmp_path / "head.json", head, GEOMETRY, {})
     text = (tmp_path / "head.json").read_text(encoding="utf-8")
     (tmp_path / "head.json").write_text(text.replace('"shape": [6, 6]', '"shape": [6, 5]'), encoding="utf-8")
     with pytest.raises(ValueError):
-        read_head(tmp_path / "head.json", GEOMETRY)
+        load_head(tmp_path / "head.json", GEOMETRY)
 
 
 def test_linear_head_learns_classes_a_line_separates():

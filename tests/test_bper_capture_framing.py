@@ -469,6 +469,78 @@ def test_what_the_whole_frame_shows_is_logged_beside_the_located_page(monkeypatc
     assert grabbed is not None and grabbed.size == WINDOW_SIZE  # the capture is framed as before
 
 
+class _ObservingRouter(_RecognizingRouter):
+    """A router that reads the whole frame once, by its examples and by its trained head (ADR 0070)."""
+
+    def __init__(self, rect: tuple[int, int, int, int], *, with_examples: bool = True) -> None:
+        super().__init__(rect)
+        self.with_examples = with_examples
+        self.observed = 0
+
+    def observe_screen(self, image: Image.Image) -> Any:
+        self.observed += 1
+        reading = SimpleNamespace(
+            identity=SimpleNamespace(application="bper-pef", page="screen 4"), share=0.4123,
+            box=(0.25, 0.125, 0.75, 0.875),
+        )
+        return (super().recognize_screen(image) if self.with_examples else None), reading
+
+
+def test_what_the_trained_head_reads_is_logged_beside_the_examples(monkeypatch, caplog) -> None:
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    router = _ObservingRouter(rect)
+    frame = _busy_frame_with_window(WINDOW_AT)
+    worker = _tracking_worker(frame, window_filter="")
+    worker.router = router
+
+    with caplog.at_level("INFO", logger="workers.capture.bper_capture_worker"):
+        grabbed = worker._grab_raw()
+
+    messages = [rec.getMessage() for rec in caplog.records]
+    assert "screen_monitor.head application=bper-pef page=screen 4 share=0.41 box=0.25,0.12,0.75,0.88 located=screen 1" \
+        in messages
+    assert "screen_monitor.shows application=bper-pef page=screen 5 similarity=0.83 votes=5 located=screen 1" in messages
+    assert router.observed == 1 and router.recognized_size == frame.size  # one reading of the whole frame
+    assert grabbed is not None and grabbed.size == WINDOW_SIZE  # the capture is framed as before
+
+
+def test_the_trained_head_is_logged_without_screen_examples(monkeypatch, caplog) -> None:
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    worker = _tracking_worker(_busy_frame_with_window(WINDOW_AT), window_filter="")
+    worker.router = _ObservingRouter(rect, with_examples=False)
+
+    with caplog.at_level("INFO", logger="workers.capture.bper_capture_worker"):
+        worker._grab_raw()
+
+    assert [rec for rec in caplog.records if "screen_monitor.head" in rec.message]
+    assert not [rec for rec in caplog.records if "screen_monitor.shows" in rec.message]
+
+
+class _FailingObserver(_LocatingRouter):
+    """A router whose whole-screen observation fails."""
+
+    def observe_screen(self, image: Image.Image) -> Any:
+        raise ValueError("operands could not be broadcast together")
+
+
+def test_a_failing_observation_changes_no_capture(monkeypatch, caplog) -> None:
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
+    monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
+    rect = (WINDOW_AT[0], WINDOW_AT[1], WINDOW_AT[0] + WINDOW_SIZE[0], WINDOW_AT[1] + WINDOW_SIZE[1])
+    worker = _tracking_worker(_busy_frame_with_window(WINDOW_AT), window_filter="")
+    worker.router = _FailingObserver(rect)
+
+    with caplog.at_level("INFO", logger="workers.capture.bper_capture_worker"):
+        grabbed = worker._grab_raw()
+
+    assert grabbed is not None and grabbed.size == WINDOW_SIZE  # framed on the located window, as without it
+    assert any("screen_monitor.observe failed" in rec.getMessage() for rec in caplog.records)
+
+
 def test_a_router_without_screen_examples_logs_no_screen(monkeypatch, caplog) -> None:
     monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: None)
     monkeypatch.setattr("workers.capture.bper_capture_worker.find_window_rect", lambda _title: None)
@@ -481,6 +553,7 @@ def test_a_router_without_screen_examples_logs_no_screen(monkeypatch, caplog) ->
 
     assert grabbed is not None and grabbed.size == WINDOW_SIZE
     assert not [rec for rec in caplog.records if "screen_monitor.shows" in rec.message]
+    assert not [rec for rec in caplog.records if "screen_monitor.head" in rec.message]
 
 
 def test_partial_window_is_recognized_without_acquiring_until_uncovered(monkeypatch) -> None:

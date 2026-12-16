@@ -198,6 +198,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._framing_paused: bool = False  # paused for no window or a blank one: the next frame resumes the visit
         self._last_localization_sig: Optional[Tuple[Any, ...]] = None
         self._last_screen_sig: Optional[Tuple[Any, ...]] = None
+        self._last_head_sig: Optional[Tuple[Any, ...]] = None
         self._located_candidate: Optional[_LocatedCandidate] = None
         self._prepared_frame_identity: Optional[Tuple[Image.Image, Tuple[Tuple[int, int], str, bytes]]] = None
         self._prepared_route: Optional[Tuple[Image.Image, Tuple[str, ...], RouterResult]] = None
@@ -1258,20 +1259,35 @@ class BPERCaptureWorker(BaseCaptureWorker):
         return location.rect
 
     def _log_screen(self, frame: Image.Image, located_page: Optional[str]) -> None:
-        """Record what the whole frame shows by its nearest examples beside the located page (ADR 0067). The answer
-        is observed only: it changes no capture."""
-        recognize = getattr(self.router, "recognize_screen", None)
-        match = recognize(frame) if callable(recognize) else None
-        if match is None:
+        """Record what the whole frame shows, by its nearest examples (ADR 0067) and by the trained head (ADR 0070),
+        beside the located page. Both answers are observed only: they change no capture."""
+        observe = getattr(self.router, "observe_screen", None)
+        try:
+            if callable(observe):
+                match, reading = observe(frame)
+            else:
+                recognize = getattr(self.router, "recognize_screen", None)
+                match, reading = (recognize(frame) if callable(recognize) else None), None
+        except Exception as exc:  # an observation never changes the capture it watches
+            logger.warning("screen_monitor.observe failed: %s", exc)
             return
-        sig = (match.identity.application, match.identity.page, match.votes, located_page)
-        if sig == self._last_screen_sig:
-            return
-        self._last_screen_sig = sig
-        logger.info(
-            "screen_monitor.shows application=%s page=%s similarity=%.2f votes=%d located=%s",
-            match.identity.application, match.identity.page, match.similarity, match.votes, located_page,
-        )
+        if match is not None:
+            sig = (match.identity.application, match.identity.page, match.votes, located_page)
+            if sig != self._last_screen_sig:
+                self._last_screen_sig = sig
+                logger.info(
+                    "screen_monitor.shows application=%s page=%s similarity=%.2f votes=%d located=%s",
+                    match.identity.application, match.identity.page, match.similarity, match.votes, located_page,
+                )
+        if reading is not None:
+            sig = (reading.identity.application, reading.identity.page, located_page)
+            if sig != self._last_head_sig:
+                self._last_head_sig = sig
+                box = "-" if reading.box is None else ",".join(f"{value:.2f}" for value in reading.box)
+                logger.info(
+                    "screen_monitor.head application=%s page=%s share=%.2f box=%s located=%s",
+                    reading.identity.application, reading.identity.page, reading.share, box, located_page,
+                )
 
     def _log_localization(
         self,

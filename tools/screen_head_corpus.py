@@ -43,6 +43,8 @@ PAGES = ("elenco_pratiche", "elenco_soggetti", "gestione_fidi", "note_da_richies
 OTHER_PEF = "pef_altra"  # a screen of the PEF that is none of its catalogue pages
 EXTRANEOUS = "estraneo"
 CLASSES = (EXTRANEOUS, *PAGES, OTHER_PEF)  # the class of a patch is its index here
+# The page the desktop names a family by: its first step, as the shipped examples do (screen-references.json).
+PAGE_KEY = {PAGES[0]: "screen 1", PAGES[1]: "screen 4", PAGES[2]: "screen 5", PAGES[3]: "screen 9"}
 STEP_PAGE: dict[int | str, str] = {
     1: PAGES[0], 2: PAGES[0], 3: PAGES[0], 4: PAGES[1], 5: PAGES[2], 6: PAGES[2], 7: PAGES[2], 8: PAGES[2],
     9: PAGES[3], "home": OTHER_PEF, "ricerca": OTHER_PEF,

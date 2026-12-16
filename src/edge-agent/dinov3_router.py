@@ -20,6 +20,8 @@ from page_classifier import (
     _shows_pef_table_sections,
     shows_nothing,
 )
+from screen_head import ARTIFACT_NAME as SCREEN_HEAD_NAME
+from screen_head import ScreenHead, ScreenReading, read_head
 from screen_recognizer import ARTIFACT_NAME as SCREEN_ARTIFACT_NAME
 from screen_recognizer import ScreenMatch, ScreenReferences, read_references
 
@@ -100,6 +102,20 @@ def _read_screen_references(path: Path) -> ScreenReferences | None:
         return None
 
 
+def _read_screen_head(path: Path) -> ScreenHead | None:
+    """The shipped head over the whole screen's patches (ADR 0070): optional and observed only, like the examples."""
+    if not path.is_file():
+        return None
+    try:
+        head = read_head(path, screen_geometry())
+        if head.classifier.centre.shape != (DIMENSION,):
+            raise ValueError(f"it reads tokens {head.classifier.centre.shape[0]} wide, the backbone gives {DIMENSION}")
+        return head
+    except ValueError as exc:
+        logger.warning("Screen head disabled: %s", exc)
+        return None
+
+
 class DINOv3PageClassifier(BPERPagePrototypeClassifier):
     """Use one local ViT-S/16 for page routing, locating and identifying clipped windows."""
 
@@ -109,6 +125,7 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
     def __init__(self, templates_dir: Path, *, min_reject_margin: float = 0.0) -> None:
         self._side: int = SIDES[0]  # the artifact's own, read while the base class loads it
         self._screen_references: ScreenReferences | None = None
+        self._screen_head: ScreenHead | None = None
         super().__init__(
             templates_dir,
             cache_path=templates_dir / ARTIFACT_NAME,
@@ -117,6 +134,7 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
         )
         if not self._disabled:
             self._screen_references = _read_screen_references(templates_dir / SCREEN_ARTIFACT_NAME)
+            self._screen_head = _read_screen_head(templates_dir / SCREEN_HEAD_NAME)
 
     def _read_shipped_prototypes(self) -> dict[str, Any]:
         data = read_router_artifact(self.cache_path)
@@ -168,15 +186,19 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
     def _patch_tokens(self, tensor: Any) -> Any:
         return self.model.forward_features(tensor)[0, self.model.num_prefix_tokens:].cpu()
 
-    def embed_screen(self, image: Image.Image) -> Any | None:
-        """Class token of the whole image in one forward: SCREEN_WIDTH wide, its own aspect, whole patches."""
-        if self._disabled or self.model is None:
-            return None
+    def _screen_tensor(self, image: Image.Image) -> Any:
+        """The whole image SCREEN_WIDTH wide, at its own aspect and in whole patches, as the backbone takes it."""
         height = round(image.height * SCREEN_WIDTH / image.width / PATCH_SIZE) * PATCH_SIZE
         height = min(max(height, PATCH_SIZE), SCREEN_MAX_HEIGHT)
         resized = image.convert("RGB").resize((SCREEN_WIDTH, height), Image.Resampling.BICUBIC)
+        return self._screen_transform(resized).unsqueeze(0).to(self.device)
+
+    def embed_screen(self, image: Image.Image) -> Any | None:
+        """Class token of the whole image in one forward."""
+        if self._disabled or self.model is None:
+            return None
         with self._torch.inference_mode():
-            return self._class_token(self._screen_transform(resized).unsqueeze(0).to(self.device))[0].cpu().numpy()
+            return self._class_token(self._screen_tensor(image))[0].cpu().numpy()
 
     def recognize_screen(self, image: Image.Image) -> ScreenMatch | None:
         """The application and page the whole screen shows, by its nearest examples; None without examples."""
@@ -184,6 +206,21 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
             return None
         embedding = self.embed_screen(image)
         return None if embedding is None else self._screen_references.match(embedding)
+
+    def observe_screen(self, image: Image.Image) -> tuple[ScreenMatch | None, ScreenReading | None]:
+        """What the whole screen shows by its nearest examples (ADR 0067) and by the trained head (ADR 0070), both
+        from one forward; each None when it is not shipped, both None for a screen that shows nothing."""
+        references, head = self._screen_references, self._screen_head
+        if (self._disabled or self.model is None or (references is None and head is None)
+                or shows_nothing(image)):
+            return None, None
+        tensor = self._screen_tensor(image)
+        with self._torch.inference_mode():
+            tokens = self.model.forward_features(tensor)[0].cpu().numpy()
+        match = None if references is None else references.match(tokens[0])
+        grid = (tensor.shape[2] // PATCH_SIZE, tensor.shape[3] // PATCH_SIZE)
+        reading = None if head is None else head.read(tokens[self.model.num_prefix_tokens:], grid)
+        return match, reading
 
     def classify_detailed(self, image: Image.Image) -> Classification:
         # The trained head expects the full viewport, including on wide windows.
