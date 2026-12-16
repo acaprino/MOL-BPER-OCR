@@ -572,3 +572,15 @@ def test_a_damaged_screen_head_leaves_the_router_and_the_examples_working(
     assert match.identity == ScreenIdentity("as400") and reading is None
     assert classifier.classify_detailed(_terminal((1366, 768))).label is None
     assert any("Screen head disabled" in rec.message for rec in caplog.records)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(("head", "reads"), [("shipped", True), ("missing", False), ("damaged", False)])
+def test_the_router_says_whether_its_screen_head_reads_the_screens(tmp_path: Path, head: str, reads: bool) -> None:
+    # Missing or damaged, the head that decides the captures is absent: the capture fails closed (ADR 0071).
+    if head == "shipped":
+        _head_in(tmp_path, ((None, None), ("bper-pef", "screen 5")), 0.2)
+    elif head == "damaged":
+        (tmp_path / SCREEN_HEAD_NAME).write_text("{}", encoding="utf-8")
+
+    assert _classifier_in(tmp_path).reads_screen_head() is reads

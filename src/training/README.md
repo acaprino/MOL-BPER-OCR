@@ -22,8 +22,9 @@ intero: una schermata del PEF (e quale pagina) oppure un programma estraneo al p
 passaggio del modello con cui il desktop già confronta lo schermo con gli esempi
 ([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)), quindi una sola lettura a 512 px.
 La tecnica, passo per passo, è nella [guida tecnica](../../docs/riconoscimento-schermo-intero.md).
-La testa `patch` scelta dal proprietario è nel pacchetto, in sola osservazione
-([ADR 0070](../../docs/adr/0070-schermo-intero-letto-per-patch.md)): scrive nel log e non cambia la cattura.
+La testa `patch` scelta dal proprietario è nel pacchetto ([ADR 0070](../../docs/adr/0070-schermo-intero-letto-per-patch.md))
+e decide lo scatto automatico ([ADR 0071](../../docs/adr/0071-la-testa-decide-lo-scatto.md)): una testa nuova
+cambia quello che il desktop acquisisce, quindi si sostituisce solo dopo una nuova misura.
 
 - **Esempi.** `tools/screen_head_corpus.py` campiona finestre (massimizzate, libere, a metà schermo) su monitor
   di forme diverse e chiede al simulatore ogni pagina alla dimensione esatta della sua finestra; la pagina è
@@ -87,7 +88,7 @@ Nel pacchetto la testa nomina le famiglie con le chiavi del catalogo (`screen 1`
 `screen 9`), come gli esempi della 0067: `fit --control` la scrive nel formato del desktop (`screen_head.py`),
 con pesi identici a quelli misurati, e `check` sul lotto 02 ridà gli stessi numeri. Per sostituirla si copia
 `<esito>/screen-head-patch.json` in `src/edge-agent/assets/templates/bper/screen-head.json` dopo una nuova
-scelta. Restano da decidere fonte e licenza degli schermi estranei (ADR 0070) e da misurare cornici di programmi non disegnate da
+scelta. Il proprietario ha accettato le fonti degli schermi estranei (ADR 0071); restano da misurare cornici di programmi non disegnate da
 `tools/desktop_scenes.py`: il lotto 01 è l'unica misura di quel tipo, ed era già stato letto.
 
 ## Qualsiasi risoluzione e dimensione di finestra
@@ -282,7 +283,8 @@ dimensione di finestra.
    (`screen-head.json`) conosce solo le pagine con cui è stata addestrata: aggiungi la pagina a `PAGES` e
    `PAGE_KEY` in `tools/screen_head_corpus.py`, ricostruisci gli esempi, riaddestra e rimisura la testa
    ([ADR 0070](../../docs/adr/0070-schermo-intero-letto-per-patch.md)); fino ad allora la chiama estranea o
-   «PEF senza pagina».
+   «PEF senza pagina» e, poiché la testa decide lo scatto ([ADR 0071](../../docs/adr/0071-la-testa-decide-lo-scatto.md)),
+   il desktop non la acquisisce in automatico.
 9. **Test e documenti.** Aggiungi i casi ai test per forma e aggiorna questa pagina e
    [l'inventario dei modelli](../../models/README.md). Se cambia una regola, scrivi un
    nuovo ADR.

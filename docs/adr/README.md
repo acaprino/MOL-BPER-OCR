@@ -1,6 +1,6 @@
 # Decisioni architetturali
 
-L’indice include le decisioni fino alla [0070](0070-schermo-intero-letto-per-patch.md) del 16 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati. Il [collaudo del pacchetto Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) verifica le funzioni presenti nell’eseguibile distribuito.
+L’indice include le decisioni fino alla [0071](0071-la-testa-decide-lo-scatto.md) del 16 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati. Il [collaudo del pacchetto Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) verifica le funzioni presenti nell’eseguibile distribuito.
 
 | Domanda | Da dove partire |
 |---|---|
@@ -30,7 +30,8 @@ L’indice include le decisioni fino alla [0070](0070-schermo-intero-letto-per-p
 - [0065 · Leggere dal testo la vista dell'Elenco e riconoscere la pagina senza la cornice della finestra che la ospita](0065-vista-elenco-letta-dal-testo.md) · proposta, integrata dalla [0066](0066-applicativo-pagina-e-fase-letti-dal-testo.md)
 - [0066 · Riconoscere dal testo l'applicativo, la pagina e la fase di una schermata](0066-applicativo-pagina-e-fase-letti-dal-testo.md) · proposta, integrata dalla [0067](0067-schermo-intero-riconosciuto-per-esempi.md)
 - [0067 · Riconoscere lo schermo intero con DINOv3, per esempi](0067-schermo-intero-riconosciuto-per-esempi.md) · proposta, integrata dalla [0070](0070-schermo-intero-letto-per-patch.md)
-- [0070 · Leggere lo schermo intero per patch con una testa addestrata, in osservazione](0070-schermo-intero-letto-per-patch.md) · proposta
+- [0070 · Leggere lo schermo intero per patch con una testa addestrata, in osservazione](0070-schermo-intero-letto-per-patch.md) · proposta, punto 5 sostituito dalla [0071](0071-la-testa-decide-lo-scatto.md)
+- [0071 · La testa dello schermo decide lo scatto automatico](0071-la-testa-decide-lo-scatto.md) · proposta
 - [0051 · Verifica delle catture PEF](0051-verifica-delle-catture-pef.md)
 - [0052 · Verifica prima dell’export Excel](0052-verifica-prima-dell-export.md) · superata in parte dalla [0056](0056-export-per-pratica-tra-sessioni.md) e dalla [0058](0058-nessun-export-parziale.md)
 

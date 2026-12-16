@@ -102,6 +102,11 @@ class MLPageRouter(PageRouter):
         observe = getattr(self.classifier, "observe_screen", None)
         return observe(image) if callable(observe) else (None, None)
 
+    def reads_screen_head(self) -> Optional[bool]:
+        """Whether the classifier's screen head decides the captures (ADR 0071); None for a classifier without one."""
+        reads = getattr(self.classifier, "reads_screen_head", None)
+        return reads() if callable(reads) else None
+
     def verify_window(self, image: Image.Image) -> Optional[Any]:
         classify = getattr(self.classifier, "classify_detailed", None)
         if not callable(classify):

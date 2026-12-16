@@ -207,6 +207,11 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
         embedding = self.embed_screen(image)
         return None if embedding is None else self._screen_references.match(embedding)
 
+    def reads_screen_head(self) -> bool | None:
+        """Whether the trained head reads the screens (ADR 0071): False when the shipped head is missing or damaged,
+        None when the router itself is disabled."""
+        return None if self._disabled else self._screen_head is not None
+
     def observe_screen(self, image: Image.Image) -> tuple[ScreenMatch | None, ScreenReading | None]:
         """What the whole screen shows by its nearest examples (ADR 0067) and by the trained head (ADR 0070), both
         from one forward; each None when it is not shipped, both None for a screen that shows nothing."""

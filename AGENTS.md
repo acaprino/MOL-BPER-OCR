@@ -56,15 +56,17 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
   logged. The shipped examples (`assets/templates/bper/screen-references.json`) are the trial set, kept for
   observation only ([ADR 0067](docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)). The same forward also
   feeds a trained head over the patch tokens (`screen_head.py`, `assets/templates/bper/screen-head.json`, written by
-  `tools/train_screen_head.py`) that says whether the screen shows the process, which page and where; it is logged as
-  `screen_monitor.head` and also only observed. It was trained with public screenshots of other programs, admitted only
-  while the answer is logged ([ADR 0070](docs/adr/0070-schermo-intero-letto-per-patch.md)).
+  `tools/train_screen_head.py`) that says whether the screen shows the process, which page and where. That head decides
+  automatic captures (`screen_decision.py`, owner's choice of 2026-12-16): nothing outside the process is framed, the
+  page is the head's, its box is snapped to the window edges, and without a shipped head nothing is acquired
+  automatically ([ADR 0071](docs/adr/0071-la-testa-decide-lo-scatto.md), logged as `screen_monitor.decide`). It was
+  trained with public screenshots of other programs, which the owner accepted ([ADR 0070](docs/adr/0070-schermo-intero-letto-per-patch.md)).
 - For the bank operator's steps, clues on screen and field list read [the data-entry guide](docs/guida-pef.md).
 - The desktop replica and its history default to `backup/` next to the entry script or portable executable. Release archives include that directory empty.
 - For crash recovery, drafts, backup paths and offline export read [session recovery](docs/recupero-sessioni.md).
 - For per-practice guidance, the process map, capture locks, revisits and missing views, read
   [edge navigation](docs/navigazione-edge.md) and [ADR 0043](docs/adr/0043-stato-pratica-e-blocco-cattura.md).
-- Maintain both offline OCR paths with their matching LiLT checkpoint. See [OCR + LiLT](docs/ocr-lilt.md) for the detector and reader used in each measured run, baseline scores and lineage, [models/README.md](models/README.md) for the promoted models, and [training](src/training/README.md) for commands. The desktop edge-agent runs strictly offline on OCRia-nano (`models/ocria-nano-rec/rec_latin.onnx`) + LiLT (`models/lilt/`) + DINOv3 ViT-S/16 (`MLPageRouter`, 448 px linear head trained on window shapes; the Elenco Pratiche and Gestione Fidi views are read from the text, ADR 0050 and 0065), with all remote modes disabled (ADR 0041); the CLI batch (`main.py`) and Tkinter GUI (`gui_app.py`) keep using the configured VLM.
+- Maintain both offline OCR paths with their matching LiLT checkpoint. See [OCR + LiLT](docs/ocr-lilt.md) for the detector and reader used in each measured run, baseline scores and lineage, [models/README.md](models/README.md) for the promoted models, and [training](src/training/README.md) for commands. The desktop edge-agent runs strictly offline on OCRia-nano (`models/ocria-nano-rec/rec_latin.onnx`) + LiLT (`models/lilt/`) + DINOv3 ViT-S/16 (`MLPageRouter`; automatic captures are decided by the whole-screen patch head, ADR 0071, the 448 px linear head trained on window shapes serves routers without one; the Elenco Pratiche and Gestione Fidi views are read from the text, ADR 0050 and 0065), with all remote modes disabled (ADR 0041); the CLI batch (`main.py`) and Tkinter GUI (`gui_app.py`) keep using the configured VLM.
 
 ## How It Works
 

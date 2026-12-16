@@ -335,6 +335,7 @@ def normalize_frame(
     monitor: Dict[str, int],
     window_rect_provider: Callable[[], Optional[Rect]],
     content_locator: Optional[Callable[[Image.Image, bool], Optional[Rect]]] = None,
+    skip_background: bool = False,
 ) -> Tuple[Image.Image, str]:
     """Frame ritagliato sull'applicativo: finestra dal sistema, poi contenuto.
 
@@ -364,7 +365,8 @@ def normalize_frame(
                     return cropped.crop(inner), CONTENT_RECT
             return cropped, WINDOW_RECT
 
-    content_rect = detect_app_rect(img)
+    # With `skip_background` the locator reads a plain desktop too: the screen head decides there (ADR 0071).
+    content_rect = None if skip_background else detect_app_rect(img)
     if content_rect is not None:
         return img.crop(content_rect), CONTENT_RECT
 

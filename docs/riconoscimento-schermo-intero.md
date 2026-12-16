@@ -1,6 +1,6 @@
 # Riconoscere lo schermo intero: esempi e testa per patch
 
-Guida tecnica alla parte del desktop che guarda **tutto il monitor** dell'operatore e dice se mostra un'interfaccia del processo (oggi la PEF), quale pagina e dove. Le decisioni sono nelle [ADR 0067](adr/0067-schermo-intero-riconosciuto-per-esempi.md) (esempi) e [ADR 0070](adr/0070-schermo-intero-letto-per-patch.md) (testa per patch); i comandi in [training](../src/training/README.md#testa-dello-schermo-intero). Questa pagina spiega la tecnica dall'inizio alla fine e i passi per rifarla.
+Guida tecnica alla parte del desktop che guarda **tutto il monitor** dell'operatore e dice se mostra un'interfaccia del processo (oggi la PEF), quale pagina e dove. Le decisioni sono nelle [ADR 0067](adr/0067-schermo-intero-riconosciuto-per-esempi.md) (esempi), [ADR 0070](adr/0070-schermo-intero-letto-per-patch.md) (testa per patch) e [ADR 0071](adr/0071-la-testa-decide-lo-scatto.md) (la testa decide lo scatto); i comandi in [training](../src/training/README.md#testa-dello-schermo-intero). Questa pagina spiega la tecnica dall'inizio alla fine e i passi per rifarla.
 
 ## In breve
 
@@ -8,7 +8,7 @@ Guida tecnica alla parte del desktop che guarda **tutto il monitor** dell'operat
 2. DINOv3 restituisce un vettore di 384 numeri per l'immagine intera (il **vettore di classe**) e uno per ogni quadratino di 16 × 16 px (le **patch**).
 3. **Gli esempi** (ADR 0067) confrontano il vettore di classe con quelli di schermate d'esempio e rispondono con l'etichetta più frequente fra le 5 più simili.
 4. **La testa** (ADR 0070) è una piccola rete addestrata che dà a ogni patch una classe: «fuori dal processo» oppure una pagina della PEF. Se abbastanza patch nominano la PEF, lo schermo mostra la PEF; la pagina è quella più probabile su quelle patch; dove stanno, dice il riquadro della pagina.
-5. Le due risposte vanno nel log (`screen_monitor.shows` e `screen_monitor.head`). Oggi nessuna delle due decide uno scatto.
+5. **La testa decide lo scatto automatico** (ADR 0071, scelta del proprietario del 16 dicembre 2026): uno schermo fuori dal processo non viene inquadrato, la pagina è quella della testa e il suo riquadro, agganciato ai bordi della finestra, dice cosa ritagliare. Gli esempi restano solo nel log (`screen_monitor.shows`); la decisione è in `screen_monitor.decide`.
 
 DINOv3 resta il modello di riferimento (scelta del proprietario, 16 dicembre 2026); un altro modello si valuta in futuro con i passi di [«Cambiare modello»](#cambiare-modello).
 
@@ -31,7 +31,7 @@ DINOv3 resta il modello di riferimento (scelta del proprietario, 16 dicembre 202
 
 I nomi sono quelli del codice in `src/edge-agent/`.
 
-1. **Il fotogramma.** `BPERCaptureWorker._grab_raw()` cattura il monitor; quando il router cerca la finestra in un fotogramma cambiato (`_locate_window_in_frame`), il client chiama `_log_screen(frame, pagina trovata)` con lo schermo intero.
+1. **Il fotogramma.** `BPERCaptureWorker._grab_raw()` cattura il monitor e lo passa a `normalize_frame`. Con la testa nel pacchetto, l'immagine che riceve la testa è quella che prima riceveva il localizzatore: la finestra che il sistema indica, se c'è, altrimenti il monitor intero, anche quando lo sfondo è di un colore solo (`skip_background=True`). `_locate_window_in_frame` la legge con `observe_screen`, a meno che i pixel della finestra già trovata siano identici a quelli del fotogramma prima: allora vale la decisione di prima.
 2. **Schermo vuoto.** `shows_nothing(image)` scarta un fotogramma bianco o di caricamento: nessuna risposta.
 3. **Riduzione.** `DINOv3PageClassifier._screen_tensor()` porta l'immagine a 512 px di larghezza, l'altezza in proporzione arrotondata a multipli di 16 (al massimo 2048), e la normalizza come vuole il modello.
 4. **Un passaggio del modello.** `observe_screen()` chiama `forward_features` una volta. Dal risultato prende il vettore di classe (posizione 0) e i vettori delle patch (dopo i vettori speciali, `num_prefix_tokens`), in ordine di righe per colonne.
@@ -42,29 +42,35 @@ I nomi sono quelli del codice in `src/edge-agent/`.
    3. Quota = patch che nominano il processo / tutte le patch. Sotto la soglia lo schermo è «fuori dal processo» e non ha riquadro.
    4. Sopra la soglia, la pagina è la classe con la somma di probabilità più alta su quelle patch (esclusa «fuori dal processo»).
    5. Riquadro: le righe e le colonne che contengono almeno metà delle patch PEF della riga o colonna più piena; il rettangolo va dalla prima all'ultima.
-7. **Log.** `_log_screen` scrive `screen_monitor.shows` (esempi) e `screen_monitor.head` (testa) solo quando la risposta o la pagina del localizzatore cambia. Se l'osservazione fallisce scrive `screen_monitor.observe failed` e la cattura prosegue.
+7. **Decisione** (`screen_decision.py`, ADR 0071):
+   1. Fuori dal processo, o PEF senza pagina di catalogo (Home, Ricerca): nessuna ricerca della finestra. Senza finestra di sistema la cattura va in pausa; dentro una finestra di sistema il fotogramma ha il motivo `SCARTO-fuori-processo` e non scatta.
+   2. Pagina di catalogo: il riquadro della testa, in pixel, viene agganciato ai bordi della finestra con `frame_window` (`window_finder.py`), come faceva il localizzatore col suo riquadro. Se la finestra trovata prima ha ancora i bordi al loro posto (`edges_hold`) e il riquadro nuovo vi cade per almeno metà, resta quella.
+   3. La finestra è accettata se si sovrappone al riquadro della testa almeno per metà (IoU ≥ 0,5, `HEAD_BOX_MIN_IOU`); altrimenti `SCARTO-inquadratura-discorde` e nessuno scatto. Una finestra tagliata o coperta (`assess_visibility`) aspetta di essere scoperta, come prima.
+   4. `_detect_page` prende la pagina dalla decisione, con la quota come punteggio, e non interroga il router. La vista di Elenco e Gestione Fidi e, se le scritte la nominano, la pagina vengono poi dal testo (ADR 0065, 0066).
+8. **Log.** `screen_monitor.decide` a ogni decisione nuova, `screen_monitor.shows` per gli esempi. Se la lettura fallisce, `screen_monitor.observe failed`: quel fotogramma non scatta e il successivo è letto di nuovo.
 
-Tempo nel contenitore di prova (4 core): la testa da sola 2,5 ms per schermo; il passaggio del modello è lo stesso degli esempi.
+Tempo nel contenitore di prova (4 core): la testa da sola 2,5 ms per schermo; aggancio ai bordi 0,16 s di mediana; cattura, decisione e pagina 0,24 s di mediana sul lotto 02, contro 1,76 s del percorso col localizzatore.
 
 ### Leggere le righe del log
 
 ```
-screen_monitor.shows application=bper-pef page=screen 5 similarity=0.83 votes=5 located=screen 1
-screen_monitor.head application=bper-pef page=screen 4 share=0.41 box=0.25,0.12,0.75,0.88 located=screen 1
+screen_monitor.shows application=bper-pef page=screen 5 similarity=0.83 votes=5 located=screen 4
+screen_monitor.decide application=bper-pef page=screen 4 share=0.61 box=0.17,0.17,0.67,0.70 reason=- framed=(200, 150, 800, 630)
 ```
 
 - `application`, `page`: cosa vede lo schermo intero. `None` per un programma fuori dal processo; `page=None` con `application=bper-pef` vuol dire PEF ma non una pagina di catalogo.
 - `similarity`, `votes`: coseno con l'esempio più simile e quanti dei 5 vicini votano quell'identità.
 - `share`: quota di patch PEF. `box`: riquadro della pagina, `-` se lo schermo è fuori dal processo.
-- `located`: la pagina che il localizzatore del router ha trovato nello stesso fotogramma. È quella che conta oggi per lo scatto (insieme al testo, ADR 0066).
+- `reason`: perché non scatta (`SCARTO-fuori-processo`, `SCARTO-inquadratura-discorde`, `SCARTO-testa-non-disponibile`), `-` se la pagina è accettata. `framed`: la finestra inquadrata, in pixel dell'immagine letta.
+- `located` (riga degli esempi): la pagina accettata dalla decisione.
 
 ### Quando la testa manca o è rovinata
 
 | Situazione | Cosa succede |
 |---|---|
-| `screen-head.json` assente | Il router lavora come prima; nel log manca solo `screen_monitor.head`. |
-| File danneggiato, di un altro modello o larghezza (`geometry`), con vettori di un'altra lunghezza | Il router lavora come prima e il log scrive `Screen head disabled: …` all'avvio. |
-| La lettura fallisce durante la cattura | `screen_monitor.observe failed: …` nel log; lo scatto non cambia. |
+| `screen-head.json` assente | Nessuno scatto automatico; un avviso critico «Riconoscimento dello schermo non disponibile», una volta. Lo scatto manuale resta. |
+| File danneggiato, di un altro modello o larghezza (`geometry`), con vettori di un'altra lunghezza | Come sopra, e il log scrive `Screen head disabled: …` all'avvio. |
+| La lettura fallisce durante la cattura | `screen_monitor.observe failed: …` nel log; quel fotogramma non scatta, il successivo è letto di nuovo. |
 
 ## Il file `screen-head.json`
 
@@ -137,7 +143,16 @@ Contenitore cloud a 4 core, 16 dicembre 2026. «Giuste» vuol dire applicativo e
 | Lotto 01 (100 desktop sintetici, non cieco) | 0 / 54 | 45 / 46 | 45 / 46 | 0,946 |
 | Lotto 02 (15 pratiche `controllo`, scala 100/125/150%, 1.594 estranei nuovi) | 0 / 1.594 | 1.440 / 1.440 | 1.410 / 1.440 | 0,952 |
 
-Confronto sul lotto 02: gli esempi del pacchetto 4 estranei accettati e 1.111 pagine giuste; la testa lineare 1 e 1.367. Gli errori di pagina della testa per patch sono scambi fra le tre pagine di dettaglio, 22 su 30 con la pagina alta meno di 500 px. Tabelle per colonna in [training](../src/training/README.md#testa-dello-schermo-intero).
+Confronto sul lotto 02: gli esempi del pacchetto 4 estranei accettati e 1.111 pagine giuste; la testa lineare 1 e 1.367.
+
+Col client vero (`_grab_raw` e `_detect_page`, router del pacchetto, nessuna finestra di sistema) su 150 schermi PEF e 150 di altri programmi del lotto 02 (ADR 0071):
+
+| Percorso | Altri programmi acquisiti | PEF di catalogo acquisite | Pagina sbagliata acquisita | Bloccate come parziali | Tempo mediano |
+|---|---|---|---|---|---|
+| La testa decide | 0 / 150 | 92 / 136 | 0 | 40 | 0,24 s |
+| Localizzatore e router (prima) | 85 / 150 | 106 / 136 | 12 | 25 | 1,76 s |
+
+Le finestre «parziali» sono intere: l'aggancio si ferma a un pixel dal bordo del monitor o comprende la barra delle applicazioni (limite sotto). Gli errori di pagina della testa per patch sono scambi fra le tre pagine di dettaglio, 22 su 30 con la pagina alta meno di 500 px. Tabelle per colonna in [training](../src/training/README.md#testa-dello-schermo-intero).
 
 ## Rifare o aggiornare la testa
 
@@ -158,11 +173,11 @@ Dalla radice del repository, nell'ambiente con torch e timm, con i pesi DINOv3 i
 6. Addestra e leggi la validazione: `python -m tools.train_screen_head fit --corpus <corpus> --embeddings <vettori> --out <esito>`. Qui si cambia ciò che serve, guardando solo la validazione.
 7. Congela il codice in un commit, poi leggi il controllo una volta: aggiungi `--control` al comando del passo 6.
 8. Misura su un lotto nuovo, mai letto (pratiche di ruolo `controllo`, scene con un altro `--seed`, estranei di fonti nuove), con `--lot` al passo 3 e `check` alla fine. Vedi la sezione in [training](../src/training/README.md#testa-dello-schermo-intero).
-9. Copia `<esito>/screen-head-patch.json` in `src/edge-agent/assets/templates/bper/screen-head.json`, aggiorna l'ADR con le misure e fai girare i test della testa e del router.
+9. Copia `<esito>/screen-head-patch.json` in `src/edge-agent/assets/templates/bper/screen-head.json`, aggiorna l'ADR con le misure e fai girare i test della testa, del router e della cattura. La testa decide lo scatto (ADR 0071): rifai anche la prova col client vero su un lotto nuovo prima di distribuirla.
 
 ### Aggiungere una pagina o un applicativo
 
-La testa conosce solo le classi con cui è stata addestrata: una pagina nuova la chiama «fuori dal processo» o «PEF senza pagina» finché non si riaddestra.
+La testa conosce solo le classi con cui è stata addestrata: una pagina nuova la chiama «fuori dal processo» o «PEF senza pagina» finché non si riaddestra, e poiché la testa decide lo scatto il desktop non la acquisisce in automatico (resta lo scatto manuale).
 
 1. Aggiungi la pagina a `PAGES`, `STEP_PAGE` e `PAGE_KEY` in `tools/screen_head_corpus.py`, con la chiave che ha nel catalogo del desktop (`assets/workflow.json`).
 2. Un applicativo nuovo vuole anche schermate catturate in modo nativo, come le pagine del simulatore, e un nome applicativo nelle classi.
@@ -182,7 +197,8 @@ Un modello che legge testo (LiLT) o righe (OCRia-nano, PP-OCR) non descrive l'im
 
 ## Limiti
 
-- Tutte le misure sono su desktop sintetici: pagine del simulatore in cornici disegnate. Nessuna postazione vera, nessun Chrome su Windows 11.
+- Tutte le misure sono su desktop sintetici: pagine del simulatore in cornici disegnate. Nessuna postazione vera, nessun Chrome su Windows 11. Eppure la testa decide lo scatto: è il rischio accettato dal proprietario (ADR 0071).
+- Finestre intere fermate come parziali: 40 su 136 nella prova col client vero, per un aggancio a un pixel dal bordo del monitor o sulla barra delle applicazioni. Va contato su schermi veri.
 - La testa nomina la famiglia di pagine, non la vista (1, 2, 3 o 5-8): la vista resta al testo (ADR 0065).
 - Pagine basse (meno di 500 px) confondono le tre pagine di dettaglio.
 - Scale dello schermo diverse dal 100% e zoom del browser non sono nell'addestramento.
