@@ -24,8 +24,9 @@ src/edge-agent/edge-agent.log
 debug.log
 /src/edge-agent/backup/
 
-# Screen recordings of real PEF sessions (may contain banking PII; source material stays local)
+# Screen recordings outside data/recordings/ stay local; data/recordings/*.mp4 are versioned through Git LFS (.gitattributes)
 *.mp4
+!/data/recordings/*.mp4
 
 # Generated extraction outputs (may contain banking PII)
 poc_outputs*.json
