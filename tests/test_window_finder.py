@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PIL import Image, ImageDraw
 
@@ -14,6 +15,9 @@ from tools.window_finder import (
     frame_window_in_work_area,
     work_area,
 )
+
+if TYPE_CHECKING:
+    from tools.desktop_scenes import Scene
 
 MONITOR = (1280, 800)
 DESKTOP = (30, 32, 36)
@@ -351,3 +355,68 @@ def test_a_wide_bezel_on_the_divider_does_not_hide_the_top_of_a_snapped_window()
 
     assert not visibility.partial
     assert rect[1] <= scene.content[1] and rect[3] >= scene.content[3] - 1
+
+
+
+def _snapped_beside(seed: int, page: tuple[float, float], same_program: bool) -> tuple[Image.Image, Rect]:
+    """The desktop of the sampled half-screen scene `seed` with its page snapped between the fractions `page` of the
+    width and another window snapped over the rest: a second window of the same program, its bars in line with the
+    page's, or another program with bars of its own. Returns the desktop and the page."""
+    from dataclasses import replace
+
+    from tools.desktop_scenes import THEMES, compose, sample_scene, terminal
+
+    scene = sample_scene(seed)
+    top, bottom = scene.window[1], scene.window[3]
+
+    def snapped(program: Scene, left: int, right: int) -> Scene:
+        inset = (program.content[0] - program.window[0], program.content[1] - program.window[1],
+                 program.window[2] - program.content[2], program.window[3] - program.content[3])
+        return replace(program, window=(left, top, right, bottom),
+                       content=(left + inset[0], top + inset[1], right - inset[2], bottom - inset[3]))
+
+    width = scene.monitor[0]
+    left, right = round(page[0] * width), round(page[1] * width)
+    rest = (right, width) if left == 0 else (0, left)
+    framed = snapped(scene, left, right)
+    if same_program:
+        other = replace(snapped(scene, *rest), theme=sorted(set(THEMES) - {scene.theme})[seed % 3])
+    else:
+        donor = sample_scene(seed + 7919)
+        other = snapped(replace(donor, monitor=scene.monitor, taskbar=scene.taskbar, remote=scene.remote), *rest)
+    desktop = compose(framed, _window(framed.content_size), compose(other, terminal(other.content_size, seed)))
+    return desktop, framed.content
+
+
+def _head_box(page: Rect) -> Rect:
+    """The head's box of a page: whole patches, reaching into the bars above it and short of its foot."""
+    return page[0], page[1] - 20, page[2], page[3] - 8
+
+
+def _same_sides(found: Rect, page: Rect) -> bool:
+    """The left and right sides of `found` are the page's, give or take a window's border."""
+    return abs(found[0] - page[0]) <= 8 and abs(found[2] - page[2]) <= 8
+
+
+def test_two_windows_of_one_program_snapped_side_by_side_are_framed_apart() -> None:
+    frame, page = _snapped_beside(400004, (0, 1 / 2), same_program=True)
+    rect, visibility = frame_window_in_work_area(frame, _head_box(page))
+
+    assert not visibility.partial
+    assert _same_sides(rect, page)
+
+
+def test_a_page_on_two_thirds_of_the_monitor_is_not_framed_with_the_window_beside_it() -> None:
+    frame, page = _snapped_beside(400004, (0, 2 / 3), same_program=True)
+    rect, visibility = frame_window_in_work_area(frame, _head_box(page))
+
+    assert not visibility.partial
+    assert _same_sides(rect, page)
+
+
+def test_a_page_snapped_on_a_third_of_the_monitor_beside_another_program_is_framed_whole() -> None:
+    frame, page = _snapped_beside(400019, (0, 1 / 3), same_program=False)
+    rect, visibility = frame_window_in_work_area(frame, _head_box(page))
+
+    assert not visibility.partial
+    assert _same_sides(rect, page)
