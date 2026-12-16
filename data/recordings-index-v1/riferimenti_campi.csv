@@ -1,0 +1,858 @@
+﻿chiave,campo,sezione,id,video,file,tempo
+ndg,NDG,Elenco pratiche,V01@00:01:22.750,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:22.750
+ndg,NDG,Elenco pratiche,V01@00:01:25.438,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:25.438
+ndg,NDG,Elenco pratiche,V01@00:01:28.625,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:28.625
+ndg,NDG,Elenco pratiche,V01@00:01:36.875,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:36.875
+ndg,NDG,Elenco pratiche,V02@00:00:34.250,V02,Bper -20250910_Procedura di Gestione di una pratica Mutuo BPI Standard.mp4,00:00:34.250
+ndg,NDG,Elenco pratiche,V03@00:00:33.688,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:00:33.688
+ndg,NDG,Elenco pratiche,V04@00:00:56.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:00:56.000
+ndg,NDG,Elenco pratiche,V05@00:06:23.375,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:23.375
+ndg,NDG,Elenco pratiche,V06@00:01:25.812,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:01:25.812
+ndg,NDG,Elenco pratiche,V10@00:00:57.438,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:00:57.438
+ndg,NDG,Elenco pratiche,V11@00:01:02.562,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:01:02.562
+denominazione,DENOMINAZIONE,Elenco pratiche,V01@00:01:22.750,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:22.750
+denominazione,DENOMINAZIONE,Elenco pratiche,V01@00:01:25.438,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:25.438
+denominazione,DENOMINAZIONE,Elenco pratiche,V01@00:01:28.625,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:28.625
+denominazione,DENOMINAZIONE,Elenco pratiche,V01@00:01:36.875,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:36.875
+denominazione,DENOMINAZIONE,Elenco pratiche,V02@00:00:34.250,V02,Bper -20250910_Procedura di Gestione di una pratica Mutuo BPI Standard.mp4,00:00:34.250
+denominazione,DENOMINAZIONE,Elenco pratiche,V03@00:00:33.688,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:00:33.688
+denominazione,DENOMINAZIONE,Elenco pratiche,V04@00:00:56.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:00:56.000
+denominazione,DENOMINAZIONE,Elenco pratiche,V05@00:06:23.375,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:23.375
+denominazione,DENOMINAZIONE,Elenco pratiche,V06@00:01:25.812,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:01:25.812
+denominazione,DENOMINAZIONE,Elenco pratiche,V10@00:00:57.438,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:00:57.438
+denominazione,DENOMINAZIONE,Elenco pratiche,V11@00:01:02.562,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:01:02.562
+tipo,Tipo,Elenco pratiche,V01@00:01:22.750,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:22.750
+tipo,Tipo,Elenco pratiche,V01@00:01:25.438,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:25.438
+tipo,Tipo,Elenco pratiche,V01@00:01:28.625,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:28.625
+tipo,Tipo,Elenco pratiche,V01@00:01:36.875,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:36.875
+tipo,Tipo,Elenco pratiche,V02@00:00:34.250,V02,Bper -20250910_Procedura di Gestione di una pratica Mutuo BPI Standard.mp4,00:00:34.250
+tipo,Tipo,Elenco pratiche,V03@00:00:33.688,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:00:33.688
+tipo,Tipo,Elenco pratiche,V04@00:00:56.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:00:56.000
+tipo,Tipo,Elenco pratiche,V05@00:06:23.375,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:23.375
+tipo,Tipo,Elenco pratiche,V06@00:01:25.812,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:01:25.812
+tipo,Tipo,Elenco pratiche,V10@00:00:57.438,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:00:57.438
+tipo,Tipo,Elenco pratiche,V11@00:01:02.562,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:01:02.562
+stato,Stato,Elenco pratiche,V01@00:01:22.750,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:22.750
+stato,Stato,Elenco pratiche,V01@00:01:25.438,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:25.438
+stato,Stato,Elenco pratiche,V01@00:01:28.625,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:28.625
+stato,Stato,Elenco pratiche,V01@00:01:36.875,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:36.875
+stato,Stato,Elenco pratiche,V02@00:00:34.250,V02,Bper -20250910_Procedura di Gestione di una pratica Mutuo BPI Standard.mp4,00:00:34.250
+stato,Stato,Elenco pratiche,V03@00:00:33.688,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:00:33.688
+stato,Stato,Elenco pratiche,V04@00:00:56.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:00:56.000
+stato,Stato,Elenco pratiche,V05@00:06:23.375,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:23.375
+stato,Stato,Elenco pratiche,V06@00:01:25.812,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:01:25.812
+stato,Stato,Elenco pratiche,V10@00:00:57.438,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:00:57.438
+stato,Stato,Elenco pratiche,V11@00:01:02.562,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:01:02.562
+fase,Fase,Elenco pratiche,V01@00:01:22.750,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:22.750
+fase,Fase,Elenco pratiche,V01@00:01:25.438,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:25.438
+fase,Fase,Elenco pratiche,V01@00:01:28.625,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:28.625
+fase,Fase,Elenco pratiche,V01@00:01:36.875,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:36.875
+fase,Fase,Elenco pratiche,V02@00:00:34.250,V02,Bper -20250910_Procedura di Gestione di una pratica Mutuo BPI Standard.mp4,00:00:34.250
+fase,Fase,Elenco pratiche,V03@00:00:33.688,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:00:33.688
+fase,Fase,Elenco pratiche,V04@00:00:56.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:00:56.000
+fase,Fase,Elenco pratiche,V05@00:06:23.375,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:23.375
+fase,Fase,Elenco pratiche,V06@00:01:25.812,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:01:25.812
+fase,Fase,Elenco pratiche,V10@00:00:57.438,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:00:57.438
+fase,Fase,Elenco pratiche,V11@00:01:02.562,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:01:02.562
+creazione,Creazione,Elenco pratiche,V01@00:01:22.750,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:22.750
+creazione,Creazione,Elenco pratiche,V01@00:01:25.438,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:25.438
+creazione,Creazione,Elenco pratiche,V01@00:01:28.625,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:28.625
+creazione,Creazione,Elenco pratiche,V01@00:01:36.875,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:36.875
+creazione,Creazione,Elenco pratiche,V02@00:00:34.250,V02,Bper -20250910_Procedura di Gestione di una pratica Mutuo BPI Standard.mp4,00:00:34.250
+creazione,Creazione,Elenco pratiche,V03@00:00:33.688,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:00:33.688
+creazione,Creazione,Elenco pratiche,V04@00:00:56.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:00:56.000
+creazione,Creazione,Elenco pratiche,V05@00:06:23.375,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:23.375
+creazione,Creazione,Elenco pratiche,V06@00:01:25.812,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:01:25.812
+creazione,Creazione,Elenco pratiche,V10@00:00:57.438,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:00:57.438
+creazione,Creazione,Elenco pratiche,V11@00:01:02.562,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:01:02.562
+evidenze,Evidenze,Elenco pratiche,V01@00:01:22.750,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:22.750
+evidenze,Evidenze,Elenco pratiche,V01@00:01:25.438,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:25.438
+evidenze,Evidenze,Elenco pratiche,V01@00:01:28.625,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:28.625
+evidenze,Evidenze,Elenco pratiche,V01@00:01:36.875,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:36.875
+evidenze,Evidenze,Elenco pratiche,V02@00:00:34.250,V02,Bper -20250910_Procedura di Gestione di una pratica Mutuo BPI Standard.mp4,00:00:34.250
+evidenze,Evidenze,Elenco pratiche,V03@00:00:33.688,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:00:33.688
+evidenze,Evidenze,Elenco pratiche,V04@00:00:56.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:00:56.000
+evidenze,Evidenze,Elenco pratiche,V05@00:06:23.375,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:23.375
+evidenze,Evidenze,Elenco pratiche,V06@00:01:25.812,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:01:25.812
+evidenze,Evidenze,Elenco pratiche,V10@00:00:57.438,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:00:57.438
+evidenze,Evidenze,Elenco pratiche,V11@00:01:02.562,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:01:02.562
+filiale_relazione,Filiale relazione,Elenco pratiche,V01@00:01:22.750,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:22.750
+filiale_relazione,Filiale relazione,Elenco pratiche,V01@00:01:25.438,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:25.438
+filiale_relazione,Filiale relazione,Elenco pratiche,V01@00:01:28.625,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:28.625
+filiale_relazione,Filiale relazione,Elenco pratiche,V01@00:01:36.875,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:36.875
+filiale_relazione,Filiale relazione,Elenco pratiche,V02@00:00:34.250,V02,Bper -20250910_Procedura di Gestione di una pratica Mutuo BPI Standard.mp4,00:00:34.250
+filiale_relazione,Filiale relazione,Elenco pratiche,V03@00:00:33.688,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:00:33.688
+filiale_relazione,Filiale relazione,Elenco pratiche,V04@00:00:56.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:00:56.000
+filiale_relazione,Filiale relazione,Elenco pratiche,V05@00:06:23.375,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:23.375
+filiale_relazione,Filiale relazione,Elenco pratiche,V06@00:01:25.812,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:01:25.812
+filiale_relazione,Filiale relazione,Elenco pratiche,V10@00:00:57.438,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:00:57.438
+filiale_relazione,Filiale relazione,Elenco pratiche,V11@00:01:02.562,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:01:02.562
+tooltip_evidenze_b,tooltip su valore campo Evidenze: B,Elenco pratiche,V01@00:01:22.750,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:22.750
+tooltip_evidenze_b,tooltip su valore campo Evidenze: B,Elenco pratiche,V01@00:01:25.438,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:25.438
+tooltip_evidenze_b,tooltip su valore campo Evidenze: B,Elenco pratiche,V01@00:01:28.625,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:28.625
+tooltip_evidenze_b,tooltip su valore campo Evidenze: B,Elenco pratiche,V01@00:01:36.875,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:01:36.875
+tooltip_evidenze_b,tooltip su valore campo Evidenze: B,Elenco pratiche,V02@00:00:34.250,V02,Bper -20250910_Procedura di Gestione di una pratica Mutuo BPI Standard.mp4,00:00:34.250
+tooltip_evidenze_b,tooltip su valore campo Evidenze: B,Elenco pratiche,V03@00:00:33.688,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:00:33.688
+tooltip_evidenze_b,tooltip su valore campo Evidenze: B,Elenco pratiche,V04@00:00:56.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:00:56.000
+tooltip_evidenze_b,tooltip su valore campo Evidenze: B,Elenco pratiche,V05@00:06:23.375,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:23.375
+tooltip_evidenze_b,tooltip su valore campo Evidenze: B,Elenco pratiche,V06@00:01:25.812,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:01:25.812
+tooltip_evidenze_b,tooltip su valore campo Evidenze: B,Elenco pratiche,V10@00:00:57.438,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:00:57.438
+tooltip_evidenze_b,tooltip su valore campo Evidenze: B,Elenco pratiche,V11@00:01:02.562,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:01:02.562
+ndg_1,NDG 1,Elenco soggetti,V01@00:02:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:02:06.000
+ndg_1,NDG 1,Elenco soggetti,V04@00:01:24.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:01:24.000
+denominazione_1,DENOMINAZIONE 1,Elenco soggetti,V01@00:02:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:02:06.000
+denominazione_1,DENOMINAZIONE 1,Elenco soggetti,V04@00:01:24.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:01:24.000
+ruolo_1,RUOLO 1,Elenco soggetti,V01@00:02:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:02:06.000
+ruolo_1,RUOLO 1,Elenco soggetti,V04@00:01:24.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:01:24.000
+ndg_2,NDG 2,Elenco soggetti,V01@00:02:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:02:06.000
+ndg_2,NDG 2,Elenco soggetti,V04@00:01:24.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:01:24.000
+denominazione_2,DENOMINAZIONE 2,Elenco soggetti,V01@00:02:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:02:06.000
+denominazione_2,DENOMINAZIONE 2,Elenco soggetti,V04@00:01:24.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:01:24.000
+ruolo_2,RUOLO 2,Elenco soggetti,V01@00:02:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:02:06.000
+ruolo_2,RUOLO 2,Elenco soggetti,V04@00:01:24.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:01:24.000
+ndg_3,NDG 3,Elenco soggetti,V01@00:02:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:02:06.000
+ndg_3,NDG 3,Elenco soggetti,V04@00:01:24.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:01:24.000
+denominazione_3,DENOMINAZIONE 3,Elenco soggetti,V01@00:02:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:02:06.000
+denominazione_3,DENOMINAZIONE 3,Elenco soggetti,V04@00:01:24.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:01:24.000
+ruolo_3,RUOLO 3,Elenco soggetti,V01@00:02:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:02:06.000
+ruolo_3,RUOLO 3,Elenco soggetti,V04@00:01:24.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:01:24.000
+ndg_4,NDG 4,Elenco soggetti,V01@00:02:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:02:06.000
+ndg_4,NDG 4,Elenco soggetti,V04@00:01:24.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:01:24.000
+denominazione_4,DENOMINAZIONE 4,Elenco soggetti,V01@00:02:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:02:06.000
+denominazione_4,DENOMINAZIONE 4,Elenco soggetti,V04@00:01:24.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:01:24.000
+ruolo_4,RUOLO 4,Elenco soggetti,V01@00:02:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:02:06.000
+ruolo_4,RUOLO 4,Elenco soggetti,V04@00:01:24.000,V04,Bper-20250922_Parte 01 - Gestione Pratica di Mutui + Domande.mp4,00:01:24.000
+n_fido,n° FIDO,Fidi e garanzie,V01@00:04:12.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:04:12.000
+n_fido,n° FIDO,Fidi e garanzie,V03@00:01:24.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:01:24.000
+n_fido,n° FIDO,Fidi e garanzie,V05@00:06:54.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:54.000
+rapporto,Rapporto,Fidi e garanzie,V01@00:04:12.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:04:12.000
+rapporto,Rapporto,Fidi e garanzie,V03@00:01:24.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:01:24.000
+rapporto,Rapporto,Fidi e garanzie,V05@00:06:54.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:54.000
+descrizione,Descrizione,Fidi e garanzie,V01@00:04:12.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:04:12.000
+descrizione,Descrizione,Fidi e garanzie,V03@00:01:24.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:01:24.000
+descrizione,Descrizione,Fidi e garanzie,V05@00:06:54.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:54.000
+scadenza,Scadenza,Fidi e garanzie,V01@00:04:12.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:04:12.000
+scadenza,Scadenza,Fidi e garanzie,V03@00:01:24.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:01:24.000
+scadenza,Scadenza,Fidi e garanzie,V05@00:06:54.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:54.000
+importo_euro,Importo (€),Fidi e garanzie,V01@00:04:12.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:04:12.000
+importo_euro,Importo (€),Fidi e garanzie,V03@00:01:24.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:01:24.000
+importo_euro,Importo (€),Fidi e garanzie,V05@00:06:54.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:54.000
+tipo_op,Tipo Op.,Fidi e garanzie,V01@00:04:12.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:04:12.000
+tipo_op,Tipo Op.,Fidi e garanzie,V03@00:01:24.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:01:24.000
+tipo_op,Tipo Op.,Fidi e garanzie,V05@00:06:54.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:54.000
+tooltip_descrizione_bmb,tooltip su valore campo Descrizione: BMB,Fidi e garanzie,V01@00:04:12.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:04:12.000
+tooltip_descrizione_bmb,tooltip su valore campo Descrizione: BMB,Fidi e garanzie,V03@00:01:24.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:01:24.000
+tooltip_descrizione_bmb,tooltip su valore campo Descrizione: BMB,Fidi e garanzie,V05@00:06:54.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:54.000
+tooltip_descrizione_m_consap,tooltip su valore campo Descrizione (riga 1): M. CONSAP >= 80%,Fidi e garanzie,V01@00:04:12.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:04:12.000
+tooltip_descrizione_m_consap,tooltip su valore campo Descrizione (riga 1): M. CONSAP >= 80%,Fidi e garanzie,V03@00:01:24.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:01:24.000
+tooltip_descrizione_m_consap,tooltip su valore campo Descrizione (riga 1): M. CONSAP >= 80%,Fidi e garanzie,V05@00:06:54.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:54.000
+tooltip_descrizione_consap_dr_bis,tooltip su valore campo Descrizione (riga 1): CONSAP DR BIS,Fidi e garanzie,V01@00:04:12.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:04:12.000
+tooltip_descrizione_consap_dr_bis,tooltip su valore campo Descrizione (riga 1): CONSAP DR BIS,Fidi e garanzie,V03@00:01:24.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:01:24.000
+tooltip_descrizione_consap_dr_bis,tooltip su valore campo Descrizione (riga 1): CONSAP DR BIS,Fidi e garanzie,V05@00:06:54.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:54.000
+tooltip_descrizione_ipoteca,tooltip su valore campo Descrizione (riga 2): IPOTECA I GR.,Fidi e garanzie,V01@00:04:12.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:04:12.000
+tooltip_descrizione_ipoteca,tooltip su valore campo Descrizione (riga 2): IPOTECA I GR.,Fidi e garanzie,V03@00:01:24.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:01:24.000
+tooltip_descrizione_ipoteca,tooltip su valore campo Descrizione (riga 2): IPOTECA I GR.,Fidi e garanzie,V05@00:06:54.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:06:54.000
+note_della_richiesta,Note della richiesta,Nota della richiesta,V01@00:06:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:06:24.000
+note_della_richiesta,Note della richiesta,Nota della richiesta,V01@00:08:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:48.000
+note_della_richiesta,Note della richiesta,Nota della richiesta,V02@00:05:36.000,V02,Bper -20250910_Procedura di Gestione di una pratica Mutuo BPI Standard.mp4,00:05:36.000
+note_della_richiesta,Note della richiesta,Nota della richiesta,V05@00:21:12.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:21:12.000
+note_della_richiesta,Note della richiesta,Nota della richiesta,V07@00:07:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:07:12.000
+qt_01,ID incarico,Incarico,V01@00:00:59.312,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:00:59.312
+qt_01,ID incarico,Incarico,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+qt_01,ID incarico,Incarico,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+qt_01,ID incarico,Incarico,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+qt_02,Numero pratica BPER,Incarico,V01@00:00:59.312,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:00:59.312
+qt_02,Numero pratica BPER,Incarico,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+qt_02,Numero pratica BPER,Incarico,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+qt_02,Numero pratica BPER,Incarico,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+qt_03,Area,Incarico,V01@00:00:59.312,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:00:59.312
+qt_03,Area,Incarico,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+qt_03,Area,Incarico,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+qt_03,Area,Incarico,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+qt_04,Macrostato,Incarico,V01@00:00:59.312,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:00:59.312
+qt_04,Macrostato,Incarico,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+qt_04,Macrostato,Incarico,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+qt_04,Macrostato,Incarico,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+qt_05,Stato,Incarico,V01@00:00:59.312,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:00:59.312
+qt_05,Stato,Incarico,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+qt_05,Stato,Incarico,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+qt_05,Stato,Incarico,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+qt_06,Attributo,Incarico,V01@00:00:59.312,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:00:59.312
+qt_06,Attributo,Incarico,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+qt_06,Attributo,Incarico,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+qt_06,Attributo,Incarico,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+qt_07,Operatore Checklist,Incarico,V01@00:00:59.312,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:00:59.312
+qt_07,Operatore Checklist,Incarico,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+qt_07,Operatore Checklist,Incarico,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+qt_07,Operatore Checklist,Incarico,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+qt_08,Operatore pre-delibera,Incarico,V01@00:00:59.312,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:00:59.312
+qt_08,Operatore pre-delibera,Incarico,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+qt_08,Operatore pre-delibera,Incarico,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+qt_08,Operatore pre-delibera,Incarico,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+qt_09,Codice produttore,Incarico,V01@00:00:59.312,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:00:59.312
+qt_09,Codice produttore,Incarico,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+qt_09,Codice produttore,Incarico,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+qt_09,Codice produttore,Incarico,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+qt_10,Ragione sociale produttore,Incarico,V01@00:00:59.312,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:00:59.312
+qt_10,Ragione sociale produttore,Incarico,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+qt_10,Ragione sociale produttore,Incarico,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+qt_10,Ragione sociale produttore,Incarico,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+qt_11,Chiave cliente,Incarico,V01@00:00:59.312,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:00:59.312
+qt_11,Chiave cliente,Incarico,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+qt_11,Chiave cliente,Incarico,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+qt_11,Chiave cliente,Incarico,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+qt_12,Incarichi collegati,Incarico,V01@00:00:59.312,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:00:59.312
+qt_12,Incarichi collegati,Incarico,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+qt_12,Incarichi collegati,Incarico,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+qt_12,Incarichi collegati,Incarico,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+pr_01,Ruolo,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_01,Ruolo,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_02,Tipo persona,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_02,Tipo persona,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_03,Nome,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_03,Nome,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_04,Cognome,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_04,Cognome,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_05,Chiave cliente,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_05,Chiave cliente,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_06,Partita IVA,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_06,Partita IVA,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_07,Partita IVA estera,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_07,Partita IVA estera,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_08,Codice fiscale,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_08,Codice fiscale,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_09,Codice fiscale estero,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_09,Codice fiscale estero,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_10,Data di nascita,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_10,Data di nascita,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_11,Sesso,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_11,Sesso,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_12,Nazionalità,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_12,Nazionalità,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_13,Stato di nascita,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_13,Stato di nascita,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_14,Provincia di nascita,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_14,Provincia di nascita,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_15,Cittadinanza,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_15,Cittadinanza,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_16,Altra cittadinanza,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_16,Altra cittadinanza,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+pr_17,Inizio residenza italiana,Persone,V01@00:15:54.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:15:54.000
+pr_17,Inizio residenza italiana,Persone,V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+co_01,Documento,"Documenti, indirizzi e contatti",V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+co_02,Data inserimento,"Documenti, indirizzi e contatti",V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+co_03,Tipo indirizzo,"Documenti, indirizzi e contatti",V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+co_04,Indirizzo,"Documenti, indirizzi e contatti",V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+co_05,Data inizio,"Documenti, indirizzi e contatti",V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+co_06,Data fine,"Documenti, indirizzi e contatti",V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+co_07,Referente,"Documenti, indirizzi e contatti",V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+co_08,Telefono,"Documenti, indirizzi e contatti",V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+co_09,Cellulare,"Documenti, indirizzi e contatti",V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+co_10,Email,"Documenti, indirizzi e contatti",V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+co_11,Email alternativa,"Documenti, indirizzi e contatti",V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+co_12,Descrizione,"Documenti, indirizzi e contatti",V05@00:57:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:57:24.000
+im_01,Progressivo,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_01,Progressivo,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_01,Progressivo,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_02,Stato,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_02,Stato,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_02,Stato,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_03,Provincia,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_03,Provincia,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_03,Provincia,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_04,Comune,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_04,Comune,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_04,Comune,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_05,Indirizzo,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_05,Indirizzo,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_05,Indirizzo,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_06,Tipo catasto,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_06,Tipo catasto,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_06,Tipo catasto,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_07,Sezione censuaria,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_07,Sezione censuaria,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_07,Sezione censuaria,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_08,Foglio,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_08,Foglio,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_08,Foglio,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_09,Particella,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_09,Particella,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_09,Particella,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_10,Subalterno,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_10,Subalterno,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_10,Subalterno,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_11,Graffature,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_11,Graffature,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_11,Graffature,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_12,Tipo immobile,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_12,Tipo immobile,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_12,Tipo immobile,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_13,Destinazione d’uso,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_13,Destinazione d’uso,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_13,Destinazione d’uso,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_14,Valore stimato,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_14,Valore stimato,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_14,Valore stimato,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_15,Superficie,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_15,Superficie,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_15,Superficie,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+im_16,Nota,Inserimento immobile,V07@00:31:00.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:31:00.000
+im_16,Nota,Inserimento immobile,V07@00:32:06.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:32:06.000
+im_16,Nota,Inserimento immobile,V01@00:29:24.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:29:24.000
+da_01,Data delibera PEF,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_01,Data delibera PEF,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_02,Data stipula,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_02,Data stipula,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_03,Scadenza validità condizioni,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_03,Scadenza validità condizioni,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_04,Importo richiesto,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_04,Importo richiesto,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_05,Durata,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_05,Durata,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_06,Preammortamento,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_06,Preammortamento,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_07,Durata preammortamento lungo,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_07,Durata preammortamento lungo,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_08,Data inizio preammortamento lungo,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_08,Data inizio preammortamento lungo,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_09,Data inizio ammortamento,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_09,Data inizio ammortamento,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_10,Nome filiale,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_10,Nome filiale,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_11,Codice filiale,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_11,Codice filiale,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_12,Agente proponente,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_12,Agente proponente,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_13,Codice accordo,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_13,Codice accordo,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_14,NDG mediatore,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_14,NDG mediatore,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_15,Finalità mediatore,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_15,Finalità mediatore,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_16,Provvigioni cliente,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_16,Provvigioni cliente,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_17,Provvigioni banca,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_17,Provvigioni banca,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_18,Codice finalità principale,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_18,Codice finalità principale,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_19,Codici finalità secondarie,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_19,Codici finalità secondarie,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_20,Codice fido,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_20,Codice fido,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_21,Provider,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_21,Provider,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_22,Tipo atto,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_22,Tipo atto,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_23,Numero PriceLab,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_23,Numero PriceLab,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_24,Data immissione PriceLab,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_24,Data immissione PriceLab,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_25,Convenzioni,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_25,Convenzioni,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+da_26,Regione,Dati aggiuntivi · finanziamento,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+da_26,Regione,Dati aggiuntivi · finanziamento,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ta_01,Finalità tasso,Dati aggiuntivi · condizioni,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ta_01,Finalità tasso,Dati aggiuntivi · condizioni,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ta_01,Finalità tasso,Dati aggiuntivi · condizioni,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ta_02,Tipo tasso,Dati aggiuntivi · condizioni,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ta_02,Tipo tasso,Dati aggiuntivi · condizioni,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ta_02,Tipo tasso,Dati aggiuntivi · condizioni,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ta_03,Codice tasso,Dati aggiuntivi · condizioni,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ta_03,Codice tasso,Dati aggiuntivi · condizioni,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ta_03,Codice tasso,Dati aggiuntivi · condizioni,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ta_04,Spread o tasso finito,Dati aggiuntivi · condizioni,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ta_04,Spread o tasso finito,Dati aggiuntivi · condizioni,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ta_04,Spread o tasso finito,Dati aggiuntivi · condizioni,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ta_05,Tasso CAP,Dati aggiuntivi · condizioni,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ta_05,Tasso CAP,Dati aggiuntivi · condizioni,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ta_05,Tasso CAP,Dati aggiuntivi · condizioni,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ta_06,TEG massimo,Dati aggiuntivi · condizioni,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ta_06,TEG massimo,Dati aggiuntivi · condizioni,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ta_06,TEG massimo,Dati aggiuntivi · condizioni,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ta_07,Spese istruttoria,Dati aggiuntivi · condizioni,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ta_07,Spese istruttoria,Dati aggiuntivi · condizioni,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ta_07,Spese istruttoria,Dati aggiuntivi · condizioni,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ta_08,Spese incasso rata,Dati aggiuntivi · condizioni,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ta_08,Spese incasso rata,Dati aggiuntivi · condizioni,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ta_08,Spese incasso rata,Dati aggiuntivi · condizioni,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ta_09,Mutuo fondiario,Dati aggiuntivi · condizioni,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ta_09,Mutuo fondiario,Dati aggiuntivi · condizioni,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ta_09,Mutuo fondiario,Dati aggiuntivi · condizioni,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ta_10,Calcolo imposte,Dati aggiuntivi · condizioni,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ta_10,Calcolo imposte,Dati aggiuntivi · condizioni,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ta_10,Calcolo imposte,Dati aggiuntivi · condizioni,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ca_01,CONSAP,Dati aggiuntivi · garanzia,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ca_01,CONSAP,Dati aggiuntivi · garanzia,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ca_01,CONSAP,Dati aggiuntivi · garanzia,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ca_01,CONSAP,Dati aggiuntivi · garanzia,V08@00:29:24.000,V08,Lavorazione Pratica BPIMutui - Acquisto prima casa CONSAP 80.mp4,00:29:24.000
+ca_02,Percentuale garanzia CONSAP,Dati aggiuntivi · garanzia,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ca_02,Percentuale garanzia CONSAP,Dati aggiuntivi · garanzia,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ca_02,Percentuale garanzia CONSAP,Dati aggiuntivi · garanzia,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ca_02,Percentuale garanzia CONSAP,Dati aggiuntivi · garanzia,V08@00:29:24.000,V08,Lavorazione Pratica BPIMutui - Acquisto prima casa CONSAP 80.mp4,00:29:24.000
+ca_03,Priorità garanzia CONSAP,Dati aggiuntivi · garanzia,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ca_03,Priorità garanzia CONSAP,Dati aggiuntivi · garanzia,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ca_03,Priorità garanzia CONSAP,Dati aggiuntivi · garanzia,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ca_03,Priorità garanzia CONSAP,Dati aggiuntivi · garanzia,V08@00:29:24.000,V08,Lavorazione Pratica BPIMutui - Acquisto prima casa CONSAP 80.mp4,00:29:24.000
+ca_04,Preventivo notaio CONSAP,Dati aggiuntivi · garanzia,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ca_04,Preventivo notaio CONSAP,Dati aggiuntivi · garanzia,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ca_04,Preventivo notaio CONSAP,Dati aggiuntivi · garanzia,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ca_04,Preventivo notaio CONSAP,Dati aggiuntivi · garanzia,V08@00:29:24.000,V08,Lavorazione Pratica BPIMutui - Acquisto prima casa CONSAP 80.mp4,00:29:24.000
+ca_05,LTV CONSAP,Dati aggiuntivi · garanzia,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ca_05,LTV CONSAP,Dati aggiuntivi · garanzia,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ca_05,LTV CONSAP,Dati aggiuntivi · garanzia,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ca_05,LTV CONSAP,Dati aggiuntivi · garanzia,V08@00:29:24.000,V08,Lavorazione Pratica BPIMutui - Acquisto prima casa CONSAP 80.mp4,00:29:24.000
+ca_06,Nominativo notaio,Dati aggiuntivi · garanzia,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ca_06,Nominativo notaio,Dati aggiuntivi · garanzia,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ca_06,Nominativo notaio,Dati aggiuntivi · garanzia,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ca_06,Nominativo notaio,Dati aggiuntivi · garanzia,V08@00:29:24.000,V08,Lavorazione Pratica BPIMutui - Acquisto prima casa CONSAP 80.mp4,00:29:24.000
+ca_07,Data RNP,Dati aggiuntivi · garanzia,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ca_07,Data RNP,Dati aggiuntivi · garanzia,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ca_07,Data RNP,Dati aggiuntivi · garanzia,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ca_07,Data RNP,Dati aggiuntivi · garanzia,V08@00:29:24.000,V08,Lavorazione Pratica BPIMutui - Acquisto prima casa CONSAP 80.mp4,00:29:24.000
+ca_08,Validità RNP,Dati aggiuntivi · garanzia,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ca_08,Validità RNP,Dati aggiuntivi · garanzia,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ca_08,Validità RNP,Dati aggiuntivi · garanzia,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ca_08,Validità RNP,Dati aggiuntivi · garanzia,V08@00:29:24.000,V08,Lavorazione Pratica BPIMutui - Acquisto prima casa CONSAP 80.mp4,00:29:24.000
+ca_09,Custodia dossier pegno,Dati aggiuntivi · garanzia,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ca_09,Custodia dossier pegno,Dati aggiuntivi · garanzia,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ca_09,Custodia dossier pegno,Dati aggiuntivi · garanzia,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ca_09,Custodia dossier pegno,Dati aggiuntivi · garanzia,V08@00:29:24.000,V08,Lavorazione Pratica BPIMutui - Acquisto prima casa CONSAP 80.mp4,00:29:24.000
+ca_10,Ipoteca 180%,Dati aggiuntivi · garanzia,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+ca_10,Ipoteca 180%,Dati aggiuntivi · garanzia,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+ca_10,Ipoteca 180%,Dati aggiuntivi · garanzia,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+ca_10,Ipoteca 180%,Dati aggiuntivi · garanzia,V08@00:29:24.000,V08,Lavorazione Pratica BPIMutui - Acquisto prima casa CONSAP 80.mp4,00:29:24.000
+sa_01,Scheda immobile 1,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_01,Scheda immobile 1,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_01,Scheda immobile 1,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_01,Scheda immobile 1,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_02,Scheda immobile 2,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_02,Scheda immobile 2,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_02,Scheda immobile 2,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_02,Scheda immobile 2,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_03,Prezzo acquisto,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_03,Prezzo acquisto,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_03,Prezzo acquisto,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_03,Prezzo acquisto,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_04,Costi lavori SAL,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_04,Costi lavori SAL,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_04,Costi lavori SAL,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_04,Costi lavori SAL,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_05,Prezzo acquisto più lavori,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_05,Prezzo acquisto più lavori,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_05,Prezzo acquisto più lavori,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_05,Prezzo acquisto più lavori,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_06,Valore attuale immobile,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_06,Valore attuale immobile,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_06,Valore attuale immobile,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_06,Valore attuale immobile,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_07,Valore finale immobile SAL,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_07,Valore finale immobile SAL,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_07,Valore finale immobile SAL,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_07,Valore finale immobile SAL,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_08,Valore assicurabile immobile,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_08,Valore assicurabile immobile,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_08,Valore assicurabile immobile,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_08,Valore assicurabile immobile,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_09,Ipoteca iniziale secondo SAL,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_09,Ipoteca iniziale secondo SAL,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_09,Ipoteca iniziale secondo SAL,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_09,Ipoteca iniziale secondo SAL,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_10,LTV iniziale SAL,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_10,LTV iniziale SAL,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_10,LTV iniziale SAL,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_10,LTV iniziale SAL,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_11,LTV finale SAL,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_11,LTV finale SAL,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_11,LTV finale SAL,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_11,LTV finale SAL,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_12,LTC iniziale SAL,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_12,LTC iniziale SAL,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_12,LTC iniziale SAL,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_12,LTC iniziale SAL,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_13,LTC finale SAL,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_13,LTC finale SAL,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_13,LTC finale SAL,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_13,LTC finale SAL,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_14,LTC iniziale acquisto e ristrutturazione,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_14,LTC iniziale acquisto e ristrutturazione,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_14,LTC iniziale acquisto e ristrutturazione,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_14,LTC iniziale acquisto e ristrutturazione,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+sa_15,LTC finale acquisto e ristrutturazione,Dati aggiuntivi · immobile e lavori,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+sa_15,LTC finale acquisto e ristrutturazione,Dati aggiuntivi · immobile e lavori,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+sa_15,LTC finale acquisto e ristrutturazione,Dati aggiuntivi · immobile e lavori,V06@00:13:06.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:13:06.000
+sa_15,LTC finale acquisto e ristrutturazione,Dati aggiuntivi · immobile e lavori,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+su_01,Creditore ipotecario,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_01,Creditore ipotecario,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_01,Creditore ipotecario,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_02,Data iscrizione ipoteca,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_02,Data iscrizione ipoteca,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_02,Data iscrizione ipoteca,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_03,Importo mutuo originario,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_03,Importo mutuo originario,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_03,Importo mutuo originario,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_04,Luogo iscrizione,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_04,Luogo iscrizione,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_04,Luogo iscrizione,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_05,Cartolarizzazione,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_05,Cartolarizzazione,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_05,Cartolarizzazione,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_06,Data iscrizione ipoteca da surrogare,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_06,Data iscrizione ipoteca da surrogare,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_06,Data iscrizione ipoteca da surrogare,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_07,NDG creditore originario,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_07,NDG creditore originario,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_07,NDG creditore originario,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_08,NDG debitore originario,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_08,NDG debitore originario,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_08,NDG debitore originario,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_09,Data mutuo originario,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_09,Data mutuo originario,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_09,Data mutuo originario,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_10,Notaio mutuo originario,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_10,Notaio mutuo originario,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_10,Notaio mutuo originario,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_11,Data registrazione mutuo originario,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_11,Data registrazione mutuo originario,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_11,Data registrazione mutuo originario,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_12,Numero registrazione mutuo originario,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_12,Numero registrazione mutuo originario,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_12,Numero registrazione mutuo originario,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_13,Repertorio mutuo originario,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_13,Repertorio mutuo originario,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_13,Repertorio mutuo originario,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_14,Data Gazzetta Ufficiale,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_14,Data Gazzetta Ufficiale,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_14,Data Gazzetta Ufficiale,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_15,Data contratto cessione,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_15,Data contratto cessione,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_15,Data contratto cessione,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+su_16,Decorrenza cessione,Dati aggiuntivi · surroga,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+su_16,Decorrenza cessione,Dati aggiuntivi · surroga,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+su_16,Decorrenza cessione,Dati aggiuntivi · surroga,V11@00:28:18.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:28:18.000
+as_01,Nome assicuratore,Dati aggiuntivi · coperture,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+as_01,Nome assicuratore,Dati aggiuntivi · coperture,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+as_01,Nome assicuratore,Dati aggiuntivi · coperture,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+as_02,Premio solo incendio,Dati aggiuntivi · coperture,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+as_02,Premio solo incendio,Dati aggiuntivi · coperture,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+as_02,Premio solo incendio,Dati aggiuntivi · coperture,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+as_03,Premio solo incendio lordo,Dati aggiuntivi · coperture,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+as_03,Premio solo incendio lordo,Dati aggiuntivi · coperture,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+as_03,Premio solo incendio lordo,Dati aggiuntivi · coperture,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+as_04,Moltiplicatore solo incendio,Dati aggiuntivi · coperture,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+as_04,Moltiplicatore solo incendio,Dati aggiuntivi · coperture,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+as_04,Moltiplicatore solo incendio,Dati aggiuntivi · coperture,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+as_05,Premio complessivo altre polizze,Dati aggiuntivi · coperture,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+as_05,Premio complessivo altre polizze,Dati aggiuntivi · coperture,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+as_05,Premio complessivo altre polizze,Dati aggiuntivi · coperture,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+as_06,Moltiplicatore altre polizze,Dati aggiuntivi · coperture,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+as_06,Moltiplicatore altre polizze,Dati aggiuntivi · coperture,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+as_06,Moltiplicatore altre polizze,Dati aggiuntivi · coperture,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+as_07,Frazionamento altre polizze,Dati aggiuntivi · coperture,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+as_07,Frazionamento altre polizze,Dati aggiuntivi · coperture,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+as_07,Frazionamento altre polizze,Dati aggiuntivi · coperture,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+as_08,Premio polizza donazione,Dati aggiuntivi · coperture,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+as_08,Premio polizza donazione,Dati aggiuntivi · coperture,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+as_08,Premio polizza donazione,Dati aggiuntivi · coperture,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+as_09,Moltiplicatore polizza donazione,Dati aggiuntivi · coperture,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+as_09,Moltiplicatore polizza donazione,Dati aggiuntivi · coperture,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+as_09,Moltiplicatore polizza donazione,Dati aggiuntivi · coperture,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+as_10,Premio complessivo polizza donazione,Dati aggiuntivi · coperture,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+as_10,Premio complessivo polizza donazione,Dati aggiuntivi · coperture,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+as_10,Premio complessivo polizza donazione,Dati aggiuntivi · coperture,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+as_11,Importo polizza CAR,Dati aggiuntivi · coperture,V05@00:03:24.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:03:24.000
+as_11,Importo polizza CAR,Dati aggiuntivi · coperture,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+as_11,Importo polizza CAR,Dati aggiuntivi · coperture,V07@00:45:12.000,V07,Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4,00:45:12.000
+rd_01,NDG soggetto,Dati aggiuntivi · soggetto,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+rd_01,NDG soggetto,Dati aggiuntivi · soggetto,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+rd_02,Ruolo,Dati aggiuntivi · soggetto,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+rd_02,Ruolo,Dati aggiuntivi · soggetto,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+rd_03,Stato civile,Dati aggiuntivi · soggetto,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+rd_03,Stato civile,Dati aggiuntivi · soggetto,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+rd_04,Reddito Ca.Re.N,Dati aggiuntivi · soggetto,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+rd_04,Reddito Ca.Re.N,Dati aggiuntivi · soggetto,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+rd_05,Numero componenti nucleo,Dati aggiuntivi · soggetto,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+rd_05,Numero componenti nucleo,Dati aggiuntivi · soggetto,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+rd_06,Componenti a carico,Dati aggiuntivi · soggetto,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+rd_06,Componenti a carico,Dati aggiuntivi · soggetto,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+rd_07,Reddito da busta paga,Dati aggiuntivi · soggetto,V05@00:27:36.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:27:36.000
+rd_07,Reddito da busta paga,Dati aggiuntivi · soggetto,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+no_01,Nota Checklist,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_01,Nota Checklist,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_01,Nota Checklist,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_01,Nota Checklist,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_02,Nota istruttore Fidi,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_02,Nota istruttore Fidi,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_02,Nota istruttore Fidi,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_02,Nota istruttore Fidi,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_03,Nota istruttore UPC,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_03,Nota istruttore UPC,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_03,Nota istruttore UPC,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_03,Nota istruttore UPC,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_04,Data assegnazione,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_04,Data assegnazione,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_04,Data assegnazione,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_04,Data assegnazione,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_05,Data inserimento,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_05,Data inserimento,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_05,Data inserimento,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_05,Data inserimento,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_06,Nota PEF,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_06,Nota PEF,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_06,Nota PEF,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_06,Nota PEF,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_07,Numero finanziamento FICS,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_07,Numero finanziamento FICS,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_07,Numero finanziamento FICS,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_07,Numero finanziamento FICS,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_08,Importo inserimento prevendita,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_08,Importo inserimento prevendita,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_08,Importo inserimento prevendita,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_08,Importo inserimento prevendita,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_09,Importo richiesto,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_09,Importo richiesto,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_09,Importo richiesto,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_09,Importo richiesto,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_10,Durata complessiva,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_10,Durata complessiva,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_10,Durata complessiva,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_10,Durata complessiva,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_11,Mesi preammortamento,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_11,Mesi preammortamento,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_11,Mesi preammortamento,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_11,Mesi preammortamento,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_12,Mesi ammortamento,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_12,Mesi ammortamento,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_12,Mesi ammortamento,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_12,Mesi ammortamento,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_13,Codice immobile,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_13,Codice immobile,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_13,Codice immobile,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_13,Codice immobile,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_14,Valore presunto,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_14,Valore presunto,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_14,Valore presunto,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_14,Valore presunto,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_15,Valore di perizia,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_15,Valore di perizia,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_15,Valore di perizia,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_15,Valore di perizia,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_16,Lavori,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_16,Lavori,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_16,Lavori,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_16,Lavori,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+no_17,Classe energetica prevista,Note,V01@00:08:00.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:08:00.000
+no_17,Classe energetica prevista,Note,V06@00:30:24.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:30:24.000
+no_17,Classe energetica prevista,Note,V06@00:32:54.000,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:32:54.000
+no_17,Classe energetica prevista,Note,V10@00:44:18.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:18.000
+ma_01,ID incarico,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_01,ID incarico,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_01,ID incarico,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_01,ID incarico,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_02,Numero PEF,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_02,Numero PEF,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_02,Numero PEF,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_02,Numero PEF,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_03,Codice filiale,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_03,Codice filiale,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_03,Codice filiale,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_03,Codice filiale,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_04,NDG cointestazione,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_04,NDG cointestazione,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_04,NDG cointestazione,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_04,NDG cointestazione,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_05,Agente proponente,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_05,Agente proponente,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_05,Agente proponente,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_05,Agente proponente,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_06,Data creazione,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_06,Data creazione,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_06,Data creazione,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_06,Data creazione,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_07,NDG mediatore,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_07,NDG mediatore,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_07,NDG mediatore,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_07,NDG mediatore,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_08,Numero finanziamento,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_08,Numero finanziamento,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_08,Numero finanziamento,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_08,Numero finanziamento,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_09,Codice accordo,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_09,Codice accordo,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_09,Codice accordo,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_09,Codice accordo,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_10,Codice finanziamento,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_10,Codice finanziamento,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_10,Codice finanziamento,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_10,Codice finanziamento,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_11,Numero proposta Desk,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_11,Numero proposta Desk,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_11,Numero proposta Desk,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_11,Numero proposta Desk,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_12,Finalità,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_12,Finalità,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_12,Finalità,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_12,Finalità,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_13,Durata,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_13,Durata,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_13,Durata,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_13,Durata,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_14,Tasso,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_14,Tasso,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_14,Tasso,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_14,Tasso,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_15,Durata preammortamento,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_15,Durata preammortamento,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_15,Durata preammortamento,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_15,Durata preammortamento,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_16,Importo richiesto,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_16,Importo richiesto,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_16,Importo richiesto,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_16,Importo richiesto,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_17,Incasso rata,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_17,Incasso rata,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_17,Incasso rata,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_17,Incasso rata,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_18,Spese istruttoria,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_18,Spese istruttoria,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_18,Spese istruttoria,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_18,Spese istruttoria,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_19,Nome e cognome,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_19,Nome e cognome,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_19,Nome e cognome,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_19,Nome e cognome,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_20,Ruolo,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_20,Ruolo,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_20,Ruolo,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_20,Ruolo,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_21,Stato civile,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_21,Stato civile,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_21,Stato civile,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_21,Stato civile,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_22,Reddito medio BP,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_22,Reddito medio BP,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_22,Reddito medio BP,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_22,Reddito medio BP,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_23,Indirizzo,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_23,Indirizzo,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_23,Indirizzo,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_23,Indirizzo,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_24,Codice immobile,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_24,Codice immobile,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_24,Codice immobile,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_24,Codice immobile,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_25,Dati catastali,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_25,Dati catastali,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_25,Dati catastali,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_25,Dati catastali,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_26,Costo lavori,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_26,Costo lavori,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_26,Costo lavori,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_26,Costo lavori,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_27,Prezzo acquisto,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_27,Prezzo acquisto,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_27,Prezzo acquisto,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_27,Prezzo acquisto,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_28,Valore immobile,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_28,Valore immobile,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_28,Valore immobile,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_28,Valore immobile,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+ma_29,Saldo mezzi propri,Report Server · matrice dati checklist,V01@00:42:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:42:42.000
+ma_29,Saldo mezzi propri,Report Server · matrice dati checklist,V03@00:37:18.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:37:18.000
+ma_29,Saldo mezzi propri,Report Server · matrice dati checklist,V09@00:24:00.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:24:00.000
+ma_29,Saldo mezzi propri,Report Server · matrice dati checklist,V10@00:44:54.000,V10,Lavorazione Pratica BPIMutui - Surroga.mp4,00:44:54.000
+pl_01,Codice proposta,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_01,Codice proposta,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_01,Codice proposta,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_01,Codice proposta,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_01,Codice proposta,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+pl_02,Descrizione,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_02,Descrizione,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_02,Descrizione,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_02,Descrizione,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_02,Descrizione,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+pl_03,Data immissione,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_03,Data immissione,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_03,Data immissione,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_03,Data immissione,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_03,Data immissione,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+pl_04,Modello condizioni,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_04,Modello condizioni,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_04,Modello condizioni,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_04,Modello condizioni,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_04,Modello condizioni,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+pl_05,Stato proposta,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_05,Stato proposta,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_05,Stato proposta,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_05,Stato proposta,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_05,Stato proposta,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+pl_06,Gruppo condizioni,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_06,Gruppo condizioni,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_06,Gruppo condizioni,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_06,Gruppo condizioni,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_06,Gruppo condizioni,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+pl_07,In carico a,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_07,In carico a,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_07,In carico a,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_07,In carico a,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_07,In carico a,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+pl_08,Deliberante,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_08,Deliberante,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_08,Deliberante,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_08,Deliberante,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_08,Deliberante,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+pl_09,Tipo proposta,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_09,Tipo proposta,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_09,Tipo proposta,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_09,Tipo proposta,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_09,Tipo proposta,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+pl_10,Importo,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_10,Importo,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_10,Importo,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_10,Importo,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_10,Importo,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+pl_11,Tasso,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_11,Tasso,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_11,Tasso,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_11,Tasso,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_11,Tasso,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+pl_12,Istruttoria,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_12,Istruttoria,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_12,Istruttoria,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_12,Istruttoria,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_12,Istruttoria,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+pl_13,Incasso,Ricerca e stampa proposta,V01@00:09:36.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:09:36.000
+pl_13,Incasso,Ricerca e stampa proposta,V01@00:10:06.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:10:06.000
+pl_13,Incasso,Ricerca e stampa proposta,V01@00:12:48.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:12:48.000
+pl_13,Incasso,Ricerca e stampa proposta,V05@00:02:42.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:02:42.000
+pl_13,Incasso,Ricerca e stampa proposta,V11@00:06:48.000,V11,Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4,00:06:48.000
+ge_01,Tipo documento,Documenti della controparte,V01@00:16:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:16:42.000
+ge_01,Tipo documento,Documenti della controparte,V03@00:28:06.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:28:06.000
+ge_01,Tipo documento,Documenti della controparte,V05@00:38:00.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:38:00.000
+ge_01,Tipo documento,Documenti della controparte,V06@00:02:06.375,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:02:06.375
+ge_02,Obbligatorietà,Documenti della controparte,V01@00:16:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:16:42.000
+ge_02,Obbligatorietà,Documenti della controparte,V03@00:28:06.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:28:06.000
+ge_02,Obbligatorietà,Documenti della controparte,V05@00:38:00.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:38:00.000
+ge_02,Obbligatorietà,Documenti della controparte,V06@00:02:06.375,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:02:06.375
+ge_03,Gruppo alternativo,Documenti della controparte,V01@00:16:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:16:42.000
+ge_03,Gruppo alternativo,Documenti della controparte,V03@00:28:06.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:28:06.000
+ge_03,Gruppo alternativo,Documenti della controparte,V05@00:38:00.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:38:00.000
+ge_03,Gruppo alternativo,Documenti della controparte,V06@00:02:06.375,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:02:06.375
+ge_04,Descrizione,Documenti della controparte,V01@00:16:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:16:42.000
+ge_04,Descrizione,Documenti della controparte,V03@00:28:06.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:28:06.000
+ge_04,Descrizione,Documenti della controparte,V05@00:38:00.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:38:00.000
+ge_04,Descrizione,Documenti della controparte,V06@00:02:06.375,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:02:06.375
+ge_05,Stampa,Documenti della controparte,V01@00:16:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:16:42.000
+ge_05,Stampa,Documenti della controparte,V03@00:28:06.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:28:06.000
+ge_05,Stampa,Documenti della controparte,V05@00:38:00.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:38:00.000
+ge_05,Stampa,Documenti della controparte,V06@00:02:06.375,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:02:06.375
+ge_06,Acquisito,Documenti della controparte,V01@00:16:42.000,V01,Bper -20250909_Procedura di Gestione di una pratica Mutuo CONSAP 80.mp4,00:16:42.000
+ge_06,Acquisito,Documenti della controparte,V03@00:28:06.000,V03,Bper-20250911_due richiedenti+SAL mancante.mp4,00:28:06.000
+ge_06,Acquisito,Documenti della controparte,V05@00:38:00.000,V05,Bper-20250923_Verifica pratiche già lavorate.mp4,00:38:00.000
+ge_06,Acquisito,Documenti della controparte,V06@00:02:06.375,V06,Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4,00:02:06.375
+ex_01,NDG,NOTE QTASK · ausilio,V09@00:05:48.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:05:48.000
+ex_02,Tipologia prodotto,NOTE QTASK · ausilio,V09@00:05:48.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:05:48.000
+ex_03,Codice provvigione,NOTE QTASK · ausilio,V09@00:05:48.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:05:48.000
+ex_04,Spese percentuali,NOTE QTASK · ausilio,V09@00:05:48.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:05:48.000
+ex_05,Importo,NOTE QTASK · ausilio,V09@00:05:48.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:05:48.000
+ex_06,Regione,NOTE QTASK · ausilio,V09@00:05:48.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:05:48.000
+ex_07,Provincia,NOTE QTASK · ausilio,V09@00:05:48.000,V09,Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4,00:05:48.000

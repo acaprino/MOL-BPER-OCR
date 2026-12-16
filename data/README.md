@@ -7,6 +7,8 @@ Per addestrare la testa del router e scegliere le soglie usa i [corpus nativi su
 
 | Raccolta | Che cosa contiene | A cosa serve | Limiti |
 |---|---|---|---|
+| [`recordings-index-v1/`](recordings-index-v1/README.md) | Indice locale degli 11 video Git LFS in `recordings/`, schede, pratiche, tempi, campi e applicativi | Analisi del processo e fedeltà del simulatore | Dati reali esclusi dai corpus, intervalli automatici da verificare |
+| [`desktop-multiapp-v2/`](desktop-multiapp-v2/README.md) | 100 nuovi desktop, incluse 18 simulazioni Word e 18 di terminali 5250 | Robustezza e falsi positivi | Dati sintetici, lotto già esaminato |
 | [`genai-desktop-v1/`](genai-desktop-v1/README.md) | 100 PNG sintetici, manifest, indice visivo e rapporto | Test di robustezza di DINOv3 su desktop completi. Verifica applicativo, pagina e rifiuto dei distrattori | Le 46 pratiche PEF sono note al training. Tenere separato il risultato dal test cieco. Esclusi fit, taratura, OCR e LiLT |
 | [`dataset/`](dataset/) | Archivio storico con 240 schermate reali di 33 pratiche e tre tabelle CSV | Documentare schermate, campi, varianti e ruoli. Ricostruire la storia delle misure e confrontare localmente l'emulatore con le fonti ammesse | Dati bancari. Vietato inviarli a servizi esterni. Le pratiche di ruolo `test` restano riservate |
 | [`fonti/`](fonti/2026-11-27-referente/README.md) | Risposta della referente del 27 novembre 2026, 31 schermate originali e impronte SHA-256 | Ricostruire passaggi e significato dei campi nella [guida PEF](../docs/guida-pef.md) | Dati reali a uso documentale locale, esclusi dai dataset e dai prompt |
