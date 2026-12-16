@@ -30,7 +30,7 @@ from frame_normalize import (
     normalize_frame,
     valid_crop_rect,
 )
-from header_signature import HeaderSignature, header_signature, same_practice, signature_to_string
+from header_signature import HeaderSignature, header_signature, same_practice, signature_to_string, visible_detail_page
 from image_ops import preprocess_for_ocr
 import app_paths
 from page_registry import PageDef, PageRegistry
@@ -1306,10 +1306,17 @@ class BPERCaptureWorker(BaseCaptureWorker):
     ) -> ScreenDecision:
         """Decide on `frame` from the head's reading and where its page was framed, and log it."""
         decision = decide_screen(reading, frame.size, valid_crop_rect(rect, frame.size))
+        # Only disambiguate an accepted PEF detail. A visible tab cannot admit
+        # an unknown application, a missing head or a disagreement on framing.
+        if (rect is not None and decision.page in ("screen 4", "screen 5", "screen 9")
+                and reading.identity.application == "bper-pef"):
+            visible = visible_detail_page(frame.crop(rect))
+            if visible is not None and visible != decision.page:
+                decision = ScreenDecision(visible, decision.score, None)
         self._screen_decision = decision
         self._log_examples(match, decision.page)
         identity = getattr(reading, "identity", None)
-        sig = (getattr(identity, "application", None), getattr(identity, "page", None), decision.reason, rect)
+        sig = (getattr(identity, "application", None), getattr(identity, "page", None), decision.reason, rect, decision.page)
         if sig != self._last_decision_sig:
             self._last_decision_sig = sig
             box = getattr(reading, "box", None)
@@ -1318,6 +1325,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 sig[0], sig[1], decision.score, "-" if box is None else ",".join(f"{value:.2f}" for value in box),
                 decision.reason or "-", rect,
             )
+            if decision.page is not None and decision.page != sig[1]:
+                logger.info("screen_monitor.detail head=%s visible=%s", sig[1], decision.page)
         return decision
 
     def _locate_window(

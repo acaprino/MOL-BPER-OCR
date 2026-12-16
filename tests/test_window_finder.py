@@ -277,3 +277,77 @@ def test_a_maximized_browser_under_a_live_top_panel_frames_its_page_and_is_not_c
 
     assert not visibility.partial
     assert rect == (0, 170, width, height)  # the page, below the browser's bars and its banner
+
+
+def test_half_screen_window_keeps_its_page_above_the_taskbar() -> None:
+    from tools.desktop_scenes import compose, sample_scene
+
+    scene = sample_scene(301040)
+    frame = compose(scene, _window(scene.content_size))
+    rect, visibility = frame_window_in_work_area(frame, (0, 58, 928, 1102))
+
+    assert not visibility.partial
+    assert rect[0] <= 2 and rect[2] >= 925
+    assert rect[1] <= 86 and 1110 <= rect[3] <= 1112
+
+
+def test_a_docked_window_whose_browser_border_runs_into_the_taskbar_stops_at_the_taskbar() -> None:
+    from tools.desktop_scenes import compose, sample_scene
+
+    scene = sample_scene(301074)
+    frame = compose(scene, _window(scene.content_size))
+    rect, visibility = frame_window_in_work_area(frame, (0, 0, 1240, 1318))
+
+    assert not visibility.partial
+    assert abs(rect[3] - scene.window[3]) <= 2
+
+
+def test_the_outer_edges_enclose_the_status_bar_of_a_free_window() -> None:
+    from tools.desktop_scenes import compose, sample_scene
+
+    scene = sample_scene(301049)
+    frame = compose(scene, _window(scene.content_size))
+    rect, visibility = frame_window_in_work_area(frame, (231, 462, 2002, 1463))
+
+    assert not visibility.partial
+    assert _close(rect, scene.window)
+
+
+def test_a_side_panel_ending_at_the_same_bars_as_the_page_is_not_an_occlusion() -> None:
+    from tools.desktop_scenes import compose, sample_scene
+
+    scene = sample_scene(330158)
+    frame = compose(scene, _window(scene.content_size))
+    rect, visibility = frame_window_in_work_area(frame, (83, 124, 1328, 830))
+
+    assert not visibility.partial
+    assert _close(rect, scene.content)
+
+
+def test_half_a_screen_of_a_window_dragged_off_the_monitor_is_still_cut() -> None:
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    frame.paste(_window((800, 540)), (-160, 130))
+    _rect, visibility = frame_window_in_work_area(frame, (0, 164, 640, 660))
+    assert visibility.partial
+
+
+def test_a_complete_inner_frame_can_end_exactly_one_pixel_before_the_right_edge() -> None:
+    from tools.desktop_scenes import compose, sample_scene
+
+    scene = sample_scene(301023)
+    frame = compose(scene, _window(scene.content_size))
+    rect, visibility = frame_window_in_work_area(frame, (872, 156, 2536, 1326))
+
+    assert not visibility.partial
+    assert _close(rect, scene.content)
+
+
+def test_a_wide_bezel_on_the_divider_does_not_hide_the_top_of_a_snapped_window() -> None:
+    from tools.desktop_scenes import compose, sample_scene
+
+    scene = sample_scene(330155)
+    frame = compose(scene, _window(scene.content_size))
+    rect, visibility = frame_window_in_work_area(frame, (0, 130, 1044, 1109))
+
+    assert not visibility.partial
+    assert rect[1] <= scene.content[1] and rect[3] >= scene.content[3] - 1

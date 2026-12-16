@@ -45,6 +45,7 @@ BORDER_SNAP = 6    # max width (px) of a window's own outer frame/bezel snapped 
 TASKBAR_MARGIN = 64  # height margin under which a top-to-bottom window counts as full usable height
 COVER_PROBE_OFFSET = 10  # skip past the window's own bezel when testing if an edge overhangs a corner
 COVER_PROBE_LEN = 20
+BEZEL_AGREE = 0.75  # a border inset into the page must closely match the patch box
 WORK_AREA_MARGIN = 96  # deepest a panel or taskbar reaches from the monitor's edge: a 48 px taskbar at 200 %
 WORK_AREA_COVER = 0.97  # a panel's edge runs across the whole monitor; a window's edge seldom does
 WORK_AREA_AGREE = 0.5  # the work area's framing overrides the monitor's only when it overlaps the content this much
@@ -315,7 +316,86 @@ def work_area(image: Image.Image) -> Rect:
     return (0, top, width, bottom) if bottom - top >= MIN_WINDOW_SIDE else (0, 0, width, height)
 
 
+def _paired_edges(image: Image.Image, content: Rect, rect: Rect) -> Rect | None:
+    """Recover a bezel the region filter dropped, only with two matching, continuous vertical edges.
+
+    A free window must close on all four sides. A snapped pane can share its bottom
+    with the taskbar. In that case require the inset border at both corners, near
+    the monitor edge and the divider, with a second parallel line at the divider.
+    The same inset border can surround a side panel of a maximized application.
+    """
+    width, height = image.size
+    x0, y0, x1, y1 = content
+    if not (0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height):
+        return None
+    across, down = colour_steps(image)
+    # Include hairlines here. A single such line could just be a table rule.
+    counts = across[y0:y1].sum(axis=0)
+    columns = np.flatnonzero(counts >= CORNER_COV * (y1 - y0))
+    if len(columns) > 2 * LOCAL_K:
+        return None
+    walls: dict[int, tuple[int, int]] = {}
+    for column in columns:
+        x = int(column)
+        top, bottom = _run_bounds(across[:, x], (y0 + y1) // 2)
+        if bottom - top >= MIN_WINDOW_SIDE and across[top:bottom, x].mean() >= WORK_AREA_COVER:
+            walls[x] = top, bottom
+
+    # A status bar or panel can extend past the page. A flush window can
+    # instead have just an inset frame, a few pixels inside the desktop.
+    for left, (top, bottom) in walls.items():
+        if not 0 < top < bottom < height:
+            continue
+        for right, ends in walls.items():
+            if right - left < MIN_WINDOW_SIDE or ends != (top, bottom):
+                continue
+            encloses = left <= rect[0] and top <= rect[1] and right >= rect[2] and bottom >= rect[3]
+            inset = max(abs(left - rect[0]), abs(right - rect[2])) <= 2 * BORDER_SNAP
+            if not (encloses or inset):
+                continue
+            candidate = left, top, right, bottom
+            agreement = WORK_AREA_AGREE if encloses else BEZEL_AGREE
+            if (iou(candidate, content) >= agreement and edges_hold(image, candidate, min_cov=WORK_AREA_COVER)
+                    and not assess_visibility(image, candidate).partial):
+                return candidate
+
+    for edge, (top, bottom) in walls.items():
+        if min(edge, width - edge) > BORDER_SNAP or height - bottom > WORK_AREA_MARGIN:
+            continue
+        if not 0 < top <= height // 5:
+            continue
+        for divider, ends in walls.items():
+            if abs(edge - divider) <= BORDER_SNAP or ends != (top, bottom):
+                continue
+            if not any(0 < abs(x - divider) <= BORDER_SNAP for x in walls):
+                continue
+            if abs(divider - width // 2) <= BORDER_SNAP:
+                # The two sides of a half-screen pane.
+                left, right = sorted((edge, divider))
+            elif abs(edge - divider) < width // 3:
+                # The panel and the page share their bars. Keep the page side.
+                left, right = (divider, width) if edge < divider else (0, divider)
+            else:
+                continue
+            if abs(left - rect[0]) > BORDER_SNAP or abs(right - rect[2]) > BORDER_SNAP:
+                continue
+            candidate = left, top, right, bottom
+            if iou(candidate, content) >= BEZEL_AGREE:
+                return candidate
+    return None
+
+
 def frame_window_in_work_area(image: Image.Image, content: Rect) -> tuple[Rect, WindowVisibility]:
+    """Retry a partial framing only when the thin outer borders agree on both corners."""
+    rect, visibility = _frame_with_panel(image, content)
+    if visibility.partial:
+        recovered = _paired_edges(image, content, rect)
+        if recovered is not None:
+            return recovered, WindowVisibility(partial=False)
+    return rect, visibility
+
+
+def _frame_with_panel(image: Image.Image, content: Rect) -> tuple[Rect, WindowVisibility]:
     """`frame_window` and `assess_visibility`, then, if the window looks cut, again within the work area.
 
     A window docked under a top panel, or maximized under it, meets the panel's edge and not the monitor's: framed

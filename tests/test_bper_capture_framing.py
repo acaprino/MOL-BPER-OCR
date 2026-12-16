@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any, Dict
 from types import SimpleNamespace
 
+import pytest
 from PIL import Image
 from PyQt6.QtCore import QCoreApplication
 
@@ -1449,3 +1450,29 @@ def test_the_ml_router_lets_its_classifier_head_decide(monkeypatch) -> None:
     _hold(worker)
 
     assert worker.ingested == [worker.registry.resolve("screen 9").name]
+
+
+@pytest.mark.parametrize(("actual", "predicted", "bounds"), [
+    (9, 5, (0, 246, 1066, 697)),
+    (4, 5, (164, 287, 1230, 697)),
+    (5, 9, (0, 200, 1080, 600)),
+])
+def test_the_visible_detail_corrects_a_conflicting_head_on_a_small_desktop(
+    monkeypatch: Any, actual: int, predicted: int, bounds: tuple[int, int, int, int],
+) -> None:
+    frame = Image.open(Path(__file__).parent / "fixtures" / "desktop" / f"detail-{actual}.png").convert("RGB")
+    left, top, right, bottom = bounds
+    box = (left / frame.width, top / frame.height, right / frame.width, bottom / frame.height)
+    router = _DecidingRouter(page=f"screen {predicted}", box=box)
+    worker = _deciding_worker(monkeypatch, router, frame)
+
+    _hold(worker)
+
+    assert worker.ingested == [worker.registry.resolve(f"screen {actual}").name]
+
+
+def test_a_visible_detail_cannot_promote_a_rejected_screen(monkeypatch: Any) -> None:
+    frame = Image.open(Path(__file__).parent / "fixtures" / "desktop" / "detail-9.png").convert("RGB")
+    worker = _deciding_worker(monkeypatch, _DecidingRouter(page=None, box=None), frame)
+    _hold(worker)
+    assert not worker.ingested

@@ -188,7 +188,9 @@ def _longest_run(row: np.ndarray) -> Optional[Tuple[int, int]]:
     return int(starts[longest]), int(stops[longest])
 
 
-def _locate_strip(pixels: np.ndarray) -> Optional[Tuple[int, int, int, int, int, int]]:
+def _locate_strip(
+    pixels: np.ndarray, *, allow_right_crop: bool = False,
+) -> Optional[Tuple[int, int, int, int, int, int]]:
     """Find the menu bar and the NDG bar under it.
 
     Returns (menu_bottom, menu_height, bar_top, bar_bottom, bar_left, bar_right),
@@ -236,13 +238,52 @@ def _locate_strip(pixels: np.ndarray) -> Optional[Tuple[int, int, int, int, int,
         if inside[y + 1:menu_bottom].mean() < _MENU_MIN_MEAN_NAVY:
             continue
         lower_half = above[menu_bottom - 1 - menu_height // 2:menu_bottom]
-        if offset <= 8 or above.shape[1] < offset + bar_width + 10:
+        truncated = above.shape[1] < offset + bar_width + 10
+        if offset <= 8 or (truncated and not allow_right_crop):
             continue
         extends_left = lower_half[:, max(0, offset - bar_width // 8):offset].mean() >= 0.5
         reaches_right = lower_half[:, offset + bar_width - 8:offset + bar_width - 2].mean() >= 0.5
-        stops_right = lower_half[:, offset + bar_width + 3:offset + bar_width + 10].mean() <= 0.3
+        stops_right = truncated or lower_half[:, offset + bar_width + 3:offset + bar_width + 10].mean() <= 0.3
         if extends_left and reaches_right and stops_right:
             return menu_bottom + y0, menu_height, top, bottom, left, right
+    return None
+
+
+def visible_detail_page(image: Image.Image) -> str | None:
+    """Read an active PEF detail tab relative to the NDG strip, in units of its height.
+
+    At high zoom the right end of the bar can be outside the viewport. This is
+    enough to locate a tab, never to compare practice numbers. Only a selected
+    navigator entry (navy row with orange badge) or a complete highlighted tab
+    counts. The middle tab, Note a Istruttoria, is outside the catalogue.
+    """
+    pixels = np.asarray(image if image.mode == "RGB" else image.convert("RGB"))
+    strip = _locate_strip(pixels, allow_right_crop=True)
+    if strip is None:
+        return None
+    _, _, top, bottom, left, right = strip
+    unit = bottom - top
+
+    def orange(area: np.ndarray) -> np.ndarray:
+        red, green, blue = area.transpose(2, 0, 1)
+        return (red > 220) & (green > 75) & (green < 185) & (blue < 80)
+
+    # The first selected row under Verifica Preliminare is Elenco Soggetti.
+    nav = pixels[bottom:bottom + round(1.25 * unit), max(0, left - 5 * unit):left]
+    subjects = (nav.shape[1] >= 4 * unit and nav.shape[0] >= unit
+                and _navy_mask(nav[:, :-unit]).mean() > 0.55
+                and orange(nav[:, -2 * unit:]).sum() > 0.1 * unit ** 2)
+    tabs = orange(pixels[bottom + round(2.8 * unit):bottom + round(4.2 * unit), left:right])
+    columns = np.flatnonzero(tabs.sum(axis=0) >= 2)
+    if subjects:
+        return "screen 4" if not columns.size else None
+    if columns.size < unit or tabs.sum() < 0.15 * unit ** 2:
+        return None
+    start, end = columns[0] / unit, columns[-1] / unit
+    if start < 1 and 5 < end < 8:
+        return "screen 5"
+    if 10 < start < 13 and 14 < end < 18:
+        return "screen 9"
     return None
 
 
