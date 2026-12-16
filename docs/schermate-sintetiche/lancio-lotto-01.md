@@ -4,7 +4,9 @@ Esegui questo compito nel repository `D:\Projects\MOL-BPER-OCR`. Ispeziona le ev
 
 ## Risultato
 
-In `outputs\nano-banana-lotto-01\` ci sono 100 schermate di desktop accettate, ognuna con la sua riga di manifest, più gli scarti con il motivo, un rapporto e una pagina di controllo a occhio. Le schermate servono a misurare il riconoscimento di applicativo, pagina e fase dell'edge-agent dentro contenitori diversi. Non entrano in nessun dataset dei modelli finché un ADR non lo decide (oggi vale l'ADR 0044).
+In `outputs\nano-banana-lotto-01\` ci sono 100 schermate di desktop accettate, ognuna con la sua riga di manifest, più gli scarti con il motivo, un rapporto e una pagina di controllo a occhio. Se il lotto esiste già, verifica prima le posizioni accettate. Se sono tutte valide, termina senza nuove generazioni.
+
+Il lotto documenta la varietà di applicativi, pagine e contenitori. Tienilo fuori da addestramento, calibrazione, controllo e test. L'eventuale ammissione al corpus separato dell'ADR 0068 su `develop` richiede una verifica distinta. In particolare, la soglia ±10 di questo lancio non equivale alla soglia ±35 di quell'ADR.
 
 Composizione delle 100 accettate:
 
@@ -29,15 +31,18 @@ Ogni immagine è generata dalla generazione d'immagini nativa dell'ambiente in c
 
 ### Per tutte le immagini
 
-1. Chiedi il taglio **2K** con l’opzione dello strumento, se disponibile. Indica sempre il rapporto e la misura nel prompt. Leggi `dimensione` dal file originale e registra nel manifest lo strumento e il modello effettivi. Per la prova sotto i 2000 px valgono le regole di arresto.
+1. Chiedi il taglio **2K** con l’opzione dello strumento, se disponibile. Indica sempre il rapporto e la misura nel prompt. Leggi `dimensione` dal file originale. Registra lo strumento e l’ID che restituisce per il modello. Se l’ID manca, indica il limite nel rapporto e usa `null` per il modello, senza dedurlo dal nome dello strumento. Per la prova sotto i 2000 px valgono le regole di arresto.
 2. Ogni immagine ha un seme e un insieme di parametri estratti dalla tabella più sotto. Con lo stesso seme si ricostruisce lo stesso prompt. Estrai combinazioni compatibili. Una seconda finestra visibile dietro richiede una finestra libera o affiancata in primo piano. In B tieni notifiche e altre finestre fuori dal riquadro magenta. Per una finestra massimizzata richiedi che copra l’intera area di lavoro disponibile.
 3. In A e B usa solo pratiche di ruolo `sintetica` da `/api/practices.json`. Escludi sempre il ruolo `test` (ADR 0027). Ricava le etichette dai parametri del prompt e, per la fase in modalità B, dal navigatore dell’emulatore. Scarta una scena che contraddice le etichette, senza rietichettarla.
-4. Anteponi a ogni prompt questo blocco:
+4. Per `massimizzata` ometti `wallpaper {wallpaper}` dalla scena e aggiungi al blocco comune la frase seguente, adattando il lato alla posizione della barra delle applicazioni. Se la barra è nascosta la finestra tocca tutti e quattro i lati. Per il desktop vuoto ometti ogni istruzione di finestra.
+
+   `The foreground window is maximized. Its outer frame touches the top, left and right edges of the screen and ends exactly at the top of the bottom taskbar. No desktop strip, wallpaper, other window or gap is visible around it.`
+
+5. Anteponi a ogni prompt questo blocco:
 
 ```text
 ### ROLE
-You produce photorealistic, pixel-accurate screenshots of an Italian bank employee's Windows desktop,
-used as test data for a screen-recognition model.
+You produce a realistic Windows desktop screenshot of a fictional Italian bank employee's workstation.
 
 ### GLOBAL RULES
 - Output one full-screen screenshot, as captured by the operating system: no photo of a monitor,
@@ -58,7 +63,7 @@ Compila `{window_controls}` con una sola variante. Inserisci `{browser_extras}` 
 
 - **Browser** — `Show {browser_extras}. The active tab reads "{tab_title}". The address bar shows "pef.intranet.local/nuovapef/pratica".` Specifica il menu richiesto nella barra del browser (tre punti verticali per Chrome, orizzontali per Edge, tre linee per Firefox). Per Edge in modalità IE chiedi anche l’avviso italiano della modalità.
 - **Sessione remota** — usa la variante browser dentro la sessione e richiedi in più la barra di connessione RDP o la cornice di Citrix Workspace, secondo il parametro.
-- **App web installata** — `Show only a compact app title bar reading "{tab_title}" with window controls. No tabs, address bar, URL, bookmarks or browser toolbar.` Ometti tutti gli extra del browser.
+- **App web installata** — `Show a standalone installed Windows app. Only one compact title bar reading "{tab_title}" with window controls sits above the content. The content starts directly below it. No tabs, address bar, URL, bookmarks or browser toolbar.` Ometti dal prompt il dominio, il percorso della pagina e tutti gli extra del browser.
 
 ### Modalità B (40)
 
@@ -77,7 +82,8 @@ flat rectangle filled with pure magenta #FF00FF, with sharp edges and no text, s
 ### MAGENTA AREA
 - Fill the viewport up to its inside edges, below all title bars and toolbars, above the status bar
   if present and between any side panels. No coloured outline or padding around the rectangle.
-- Nothing overlaps it.
+- Nothing overlaps it. Use magenta only inside this single continuous rectangle.
+  Keep the wallpaper, icons, controls, cursor, borders and taskbar free of magenta and pink.
 
 ### OUTPUT
 One screenshot, nothing else.
@@ -91,7 +97,7 @@ Per ogni cornice B:
 2. Cattura l'emulatore **nativamente a quella misura**: viewport CSS = lato del riquadro diviso `ui_scale/100`, `deviceScaleFactor` = `ui_scale/100`, stessa attesa di `waitStep`. Per questo lotto usa lo zoom `native` sotto i 1700 pixel CSS di larghezza e `1.242` da 1700 in su. Non ridimensionare la pagina. Se l’arrotondamento lascia un pixel mancante, ricattura arrotondando il lato CSS per eccesso. Limita la cattura alla misura richiesta, con al massimo un pixel eccedente da escludere a destra o in basso. Scarta se la misura resta diversa.
 3. Per gli step 6–8, prima di acquisire il PNG porta `#pd-tip` in vista come in `capture_training_archive.cjs` (`scrollIntoViewIfNeeded`, `offScreenBox`). Attendi che la posizione si stabilizzi e verifica che il tooltip dello step inizi nel viewport e sia visibile in tutta la sua altezza. Un tooltip fuori campo rende la cattura non valida.
 4. Incolla 1:1 in `(x0, y0)`. Conserva anche il margine a destra della barra di scorrimento se è nella cattura nativa.
-5. Pulisci solo il bordo esterno del riquadro. Oltre al magenta entro ±60 per canale, individua nei primi 6 px esterni le frange rosa lungo il bordo (`min(R, B) − G ≥ 45` e `|R − B| < 60`, canali a 8 bit). Per ogni residuo usa il primo pixel pulito della cornice verso l’esterno, saltando anche le frange. Se il lato arriva al limite dello schermo, cerca il campione lungo lo stesso bordo. Se manca, scarta la cornice. Non modificare la pagina.
+5. Pulisci solo i 6 px esterni del riquadro. Oltre al magenta entro ±60 per canale, individua le frange rosa lungo il bordo (`min(R, B) − G ≥ 45` e `|R − B| < 60`, canali a 8 bit). Per ogni residuo usa il primo pixel pulito della cornice verso l’esterno, saltando anche le frange. Se il lato arriva al limite dello schermo, cerca il campione lungo lo stesso bordo. Se manca, scarta la cornice. Non modificare la pagina. Confronta il risultato con la cornice originale fuori dalla fascia e ricontrolla entrambe le soglie nel PNG finale.
 
 ### Modalità A (6)
 
@@ -180,7 +186,7 @@ Cinque immagini per ciascuno: Microsoft Word (relazione istruttoria, lettera, ve
 - Scrivi solo sotto `outputs\nano-banana-lotto-01\` (cartella ignorata da git). Non modificare file del repository e non fare commit.
 - Avvia l'emulatore locale senza `--include-reference` e fermalo alla fine.
 - Alla generazione d'immagini mandi solo i prompt e, per la modalità A, screenshot dell'emulatore di pratiche `sintetica`. Non mandare mai nulla di `data\dataset` né altri screenshot reali.
-- Tetto di 170 richieste di generazione in tutto, inclusi tentativi falliti e prova iniziale. Se lo raggiungi, fermati e consegna quello che c'è.
+- Tetto di 170 richieste di generazione in tutto, inclusi tentativi falliti e prova iniziale. Prima di ogni invio salva numero progressivo, posizione nel piano, tentativo e seme. Registra poi l’esito anche per errori senza immagine, inclusi gli HTTP 429. Se raggiungi il limite, fermati e consegna quello che c'è.
 - Se il servizio segnala quota esaurita, interrompi le generazioni, verifica quanto già prodotto e consegna il lotto parziale. Nel rapporto separa le richieste senza immagine dagli scarti e indica posizione e tentativo da riprendere. Alla ripresa confronta il piano con gli esiti salvati prima di richiamare il generatore. Salta le posizioni già accettate e conserva il conteggio delle richieste.
 
 ## Verifica
@@ -194,11 +200,12 @@ Un'immagine è accettata solo se passa tutti i controlli della sua modalità:
 | Riquadro | B | un solo rettangolo magenta, come al punto 1 della modalità B |
 | Incolla | B | Confronta il PNG salvato con la cattura nativa nel riquadro. Devono coincidere dimensioni e pixel RGB. Verifica zero pixel magenta entro ±60 e ispeziona i quattro lati al 100 % rispetto alla cornice originale. Scarta se resta un filetto rosa o la pagina invade la cornice. |
 | Contenitore | tutte | Confronta la finestra in primo piano con `container` e `window_state`. Verifica i controlli del browser, la barra della sessione o il titolo del programma. L’icona sulla barra di Windows da sola non basta. Per il desktop vuoto verifica che non ci siano finestre aperte. Scrivi `"container_verificato": true` solo dopo la conferma visiva. Scarta i casi discordanti o non distinguibili. |
+| Stato finestra | con finestra | Per una massimizzata ispeziona tutti e quattro i lati fino alla barra di Windows. Scarta se affiora lo sfondo o una finestra sottostante. Per una PWA scarta anche una sola riga con l’indirizzo sopra il contenuto. |
 | Vista | A e B | l'OCR legge sull'immagine finale l'etichetta fissa della vista («Elenco Pratiche», «Elenco Soggetti», «Gestione Fidi e Garanzie», «Nota della richiesta»). Per B agli step 6–8 verifica anche il tooltip nel PNG finale. |
 | Terminale | C | l'OCR legge il titolo della schermata e la riga dei tasti funzione. Verifica l’assenza di marcatori PEF e, per `errore`, la presenza del messaggio rosso in fondo alla griglia |
 | Programma | D | L’OCR legge il titolo richiesto del documento, foglio, messaggio, cartella o sito. Sul desktop vuoto vale il controllo visivo della scena. |
 
-Un'immagine scartata va in `scarti\` con il motivo e si rigenera con un seme nuovo, al massimo due volte per posto. Se il difetto riguarda solo la cattura o l’incolla, prima dello scarto riprova una volta con la stessa cornice e gli stessi parametri, senza richiamare il generatore.
+Un'immagine scartata va in `scarti\` con il motivo e si rigenera con un seme nuovo, al massimo due volte per posto salvo autorizzazione esplicita, sempre entro il tetto complessivo. Mantieni il vincolo del componente unico anche per pochi pixel isolati. Se il difetto riguarda solo la cattura o l’incolla, prima dello scarto riprova una volta con la stessa cornice e gli stessi parametri, senza richiamare il generatore.
 
 ## Artefatti richiesti
 
@@ -208,14 +215,16 @@ Un'immagine scartata va in `scarti\` con il motivo e si rigenera con un seme nuo
 - `manifest.jsonl`, una riga per immagine generata, accettata o no:
 
 ```json
-{"file": "immagini/017.png", "seed": 17, "modello": "<id vero>", "modalita": "B", "applicativo": "pef",
+{"file": "immagini/017.png", "seed": 17, "strumento": "<strumento>", "modello": "<id vero>",
+ "provenienza": "genai", "ruolo_pratica": "sintetica", "prompt_sha256": "<SHA-256 del prompt UTF-8>",
+ "modalita": "B", "applicativo": "pef",
  "pagina": "gestione_fidi", "vista": "s7", "fase": "istruttoria", "pratica_emulatore": "sim-041",
  "container": "citrix_workspace", "container_verificato": true, "window_state": "finestra_libera",
  "ui_scale": 150, "aspect_ratio": "16:9", "dimensione": [2752, 1536], "viewport_box": [312, 148, 2540, 1412],
  "testo_affidabile": true, "prompt": "<testo completo>", "accettata": true, "motivo_scarto": null}
 ```
 
-  `applicativo` è uno fra `pef`, `as400`, `word`, `excel`, `outlook`, `pdf_viewer`, `esplora_file`, `sito_esterno`, `desktop_vuoto`. `fase` si ricava dal navigatore dell'emulatore solo per la modalità B.
+  `applicativo` è uno fra `pef`, `as400`, `word`, `excel`, `outlook`, `pdf_viewer`, `esplora_file`, `sito_esterno`, `desktop_vuoto`. `fase` si ricava dal navigatore dell'emulatore solo per la modalità B. Registra il ruolo restituito dall’emulatore, oppure `null` se non c'è una pratica. Non dedurre il ruolo di addestramento dal prefisso `sim-`. Per le nuove richieste calcola l'hash del prompt completo inviato. Conserva lo storico indicando i campi non disponibili.
 - `indice.html`: miniature di tutte le accettate con modalità, applicativo, pagina e contenitore sotto ciascuna, per il controllo a occhio del contenitore.
 - `rapporto.md`: accettate e scartate per modalità, motivi di scarto contati, parametri che falliscono più spesso, numero di richieste fatte. Indica le dimensioni effettive e i rapporti mancanti. Separa gli esiti dei controlli di incolla, tooltip e contenitore.
 

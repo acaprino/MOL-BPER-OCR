@@ -13,7 +13,7 @@ prima del lancio: le fonti trovate non concordano su quali modelli siano corrent
 > [`lancio-lotto-01.md`](lancio-lotto-01.md): è il testo da incollare nell'agente sul PC per generare il lotto da 100.
 > [`prompt-singoli.md`](prompt-singoli.md) contiene quattro prompt già compilati da incollare a mano in Gemini.
 > Dove questo file e `lancio-lotto-01.md` differiscono, vale il secondo. Qui restano le ragioni, le fonti
-> AS/400 e l'esito del pilota.
+> AS/400 e gli esiti del pilota e del lotto 01.
 
 ---
 
@@ -26,12 +26,10 @@ prima del lancio: le fonti trovate non concordano su quali modelli siano corrent
    **Come immagini di partenza usare solo l'emulatore** (`bper-emulator`, pratiche `sim-*`), mai con
    `--include-reference` (aggiunge la pratica reale e la Scheda Privati di un cliente vero).
 2. **Le pratiche con ruolo `test` non si usano mai**, neppure come riferimento visivo (ADR 0027).
-3. **Oggi l'ADR 0044 ammette nei dataset dei modelli solo PNG nativi dell'emulatore.** Le immagini generate
-   qui non possono entrare in addestramento, controllo o test senza un nuovo ADR che lo decida. Proposta per
-   quell'ADR: un corpus separato con provenienza `genai`, usato per (a) la classe **applicativo** e i
-   **distrattori** (AS/400, Word, altri siti), (b) una prova di robustezza su cornici e desktop. La lettura
-   dei campi (OCR + LiLT) resta sull'emulatore: Nano Banana riscrive il testo e sbaglia cifre e lettere,
-   quindi un'immagine generata non può fare da verità per un valore.
+3. **Il lotto 01 resta fuori da addestramento, controllo e test.** L'ADR 0044 riserva il corpus
+   nativo ai PNG dell'emulatore. Su `develop` l'ADR 0068 regola un corpus separato `genai` per
+   applicativo, distrattori e robustezza di pagina. L'accettazione del lancio non basta per
+   ammettere un'immagine a quel corpus (sezione 10). OCR e LiLT restano sui PNG nativi.
 4. **L'etichetta viene dai parametri del prompt, non dall'immagine.** Ogni immagine accettata ha una riga
    di manifest (sezione 8). Un'immagine in cui il contenuto non corrisponde ai parametri si scarta, non si
    rietichetta.
@@ -323,7 +321,9 @@ Regole:
 
 ---
 
-## 10. Esito del pilota del 15/12/2026 (8 immagini, tutte 1344 × 756)
+## 10. Esiti del pilota e del lotto 01
+
+### Pilota del 15/12/2026 (8 immagini, tutte 1344 × 756)
 
 | Modalità | Esito | Cosa si è visto |
 |---|---|---|
@@ -374,69 +374,65 @@ Due osservazioni utili al riconoscimento, oltre al corpus:
   «Fillare», «BPI Mutuai»). Resta valida solo per applicativo e pagina.
 - **C e D:** confermate. Griglia 5250 allineata in entrambe, Excel credibile.
 
-### Lotto 01 del 16/12/2026 — 90 immagini su 100, quota esaurita
+### Lotto 01 del 16/12/2026 — 100 schermate accettate
 
-Il rapporto registra 97 immagini prodotte e l’arresto per quota esaurita (HTTP 429).
-In `outputs/nano-banana-lotto-01/` le 97 righe di `manifest.jsonl` corrispondono a 90 PNG
-accettati dai controlli automatici e 7 scarti. Le 90 schede di `indice.html` coincidono con
-il manifest. La distanza pHash minima è 6 fra `015` e `020`, sopra la soglia di 4.
+In `outputs/nano-banana-lotto-01/` le 100 schede di `indice.html` coincidono con le 100
+accettate di `manifest.jsonl`. Il manifest conserva anche i 45 scarti e i motivi. Il dettaglio
+è in `rapporto.md`. Su 4.950 coppie la distanza pHash minima è 8 (022/037 e 043/050).
 
-| Modalità | Accettate / previste | Riscontro |
-|---|---:|---|
-| B | 39 / 40 | 39 pratiche diverse. Scartate la prova di ingresso, tre cornici con più componenti magenta e tre con riempimento sotto il 98 %. |
-| A | 6 / 6 | Contenitori coerenti. In tutte le righe `testo_affidabile` è falso e `fase` è nulla. |
-| C | 22 / 24 | 16 griglie richieste a 24 × 80 e 6 a 27 × 132. Le tre schermate di errore mostrano il messaggio rosso. La precisione della griglia resta da misurare. |
-| D | 23 / 30 | I cinque PDF sono in Acrobat (3) e in Edge (2). Mancano entrambi i desktop vuoti. |
+| Modalità | Accettate | Scarti | Riscontro |
+|---|---:|---:|---|
+| B | 40 | 42 | 40 pratiche sintetiche distinte. Catture native identiche nel PNG finale e 16 tooltip su 16 visibili. |
+| A | 6 | 0 | L’OCR legge le etichette fisse. Testo inaffidabile e fase nulla. |
+| C | 24 | 1 | Sei pagine con quattro esempi ciascuna. 18 griglie 24 × 80 e 6 griglie 27 × 132. Titolo e almeno due tasti funzione riconosciuti, nessun marcatore PEF. |
+| D | 30 | 2 | Titolo riconosciuto in 28 finestre e due desktop senza finestre aperte. |
 
-**Risoluzione.** La prova con richiesta 2K è uscita a 1344 × 756. I PNG sono a scala dichiarata
-100 % e misurano 1344 × 756 (55), 1248 × 832 (17) o 1152 × 864 (18). Tutti i rapporti coincidono
-con quelli richiesti. Nessuna immagine raggiunge 2000 px. Mancano 21:9 e 5:4.
+**Risoluzione.** La prova 2K ha restituito 1344 × 756. Nessuna accettata raggiunge 2000 px
+sul lato lungo. Scala richiesta 100% in tutto il lotto. Mancano 21:9 e 5:4.
 
-**Incolla B.** In 39 casi su 39 il riquadro a ±10 coincide con `viewport_box` e i pixel RGB al
-suo interno sono identici alla cattura nativa. Nessuna modifica alla cornice oltre i 6 px esterni.
-In B2 del pilota e in `002.png` ci sono 39 px tra la fine del cursore verticale e il bordo destro.
-Il margine è già nella cattura nativa di `002.png`, coerente con [il CSS di dettaglio](../../bper-emulator/site/detail.css).
-Va conservato.
-
-**Bordo esterno.** Zero pixel entro ±60 per canale da `#FF00FF` in tutte le B, ma in 39 su 39
-resta un filetto rosa su almeno un lato. In `001.png` i tre pixel sopra la pagina al centro
-sono RGB (255, 189, 255), in `018.png` i due più vicini sono (224, 98, 223). La pulizia può
-ricopiare un pixel già tinto dal magenta. Nei 6 px esterni, il criterio `min(R, B) − G ≥ 45`
-con `|R − B| < 60` segnala più del 75 % della lunghezza di almeno un lato in ogni B.
-L’efficacia della pulizia proposta nel [prompt di lancio](lancio-lotto-01.md) resta da verificare.
-
-**Contenitori e finestre.** Il manifest conserva `container_verificato: false`. Dal confronto
-visivo con le barre dei programmi emergono due problemi da tenere distinti.
-
-- Tutte e cinque le app web installate (`015`, `018`, `022`, `028`, `037`) mostrano una barra con URL.
-  Il prompt la chiedeva anche nella variante senza indirizzo. Queste cornici vanno scartate, senza cambiare etichetta.
-- Almeno `003`, `068`, `076`, `077` e `079` lasciano visibile parte del desktop o un’altra finestra
-  pur essendo dichiarate massimizzate. In `003`, `068` e `079` il prompt chiedeva anche una finestra visibile dietro.
-
-**Gestione Fidi.** Solo 4 dei 16 esempi con tooltip lo mostrano intero. L’OCR legge il titolo
-comune alle quattro viste anche quando il tooltip è fuori campo. Mancano tre esempi validi per
-ciascuno degli stati `s7` e `s8`, perché l’unico tooltip `s7` intero è nella PWA `037` da scartare.
-Per le cornici riutilizzabili ripetere la cattura portando `#pd-tip` in vista e verificarne la
-posizione come in [capture_training_archive.cjs](../../bper-emulator/capture_training_archive.cjs).
-
-| Vista | Tooltip intero | Assente o tagliato |
-|---|---|---|
-| `s6` | 025, 035, 082 | 014, 024 |
-| `s7` | 037 | 031 (solo bordo superiore), 036, 038, 083 |
-| `s8` | nessuno | 015, 026, 027, 028, 078, 084 |
-
-**Ripresa.** Secondo `scripts/plan.json` e `scripts/state.json` mancano dieci posizioni, prima degli
-scarti visivi. I numeri sono quelli del piano, distinti dai nomi progressivi dei PNG. Estrarre dai
-file in `scripts/briefs/` solo le voci indicate, perché contengono anche posizioni già completate.
-Il filtro `rec_*.txt` salta `rec6_1.txt`.
-
-| File | Posizioni mancanti |
+| Rapporto | Dimensioni native e quantità |
 |---|---|
-| `rec_2.txt` | B 13 (tentativo 2) |
-| `rec_4.txt` | C 64, 67 |
-| `rec_5.txt` | D 81–84 |
-| `rec6_1.txt` | D 94–96 |
+| 16:9 | 46 da 1344 × 756 e 14 da 1672 × 941 |
+| 3:2 | 12 da 1248 × 832 e 8 da 1536 × 1024 |
+| 4:3 | 13 da 1152 × 864 e 7 da 1448 × 1086 |
 
-Le immagini restano fuori dai dataset dei modelli (ADR 0044). Per la modalità C resta da identificare
-l’applicativo AS/400 del processo. Una schermata autorizzata potrà guidare la riscrittura locale
-dei prompt, senza inviarla al generatore.
+**Ripresa dopo la quota esaurita.** Gemini aveva restituito 97 immagini, con 90 accettate
+provvisorie e 7 scarti tecnici. Le 48 generazioni native di Codex hanno fornito le 10 mancanti
+(`091`–`100`) e 19 sostituzioni. Le altre 19 sono state scartate. Risultano 145 immagini e almeno
+un HTTP 429 senza immagine. Il registro iniziale non consente di ricostruire il numero esatto
+di richieste rispetto al limite di 170. I tentativi ulteriori autorizzati hanno mantenuto
+il vincolo del componente unico, fino al quinto tentativo per `091` e al settimo per `077`.
+
+**Contenitore e stato della finestra.** Verificati visivamente i controlli, le barre di sessione
+e i bordi rispetto al piano. Sostituite le cinque PWA con URL (`015`, `018`, `022`, `028`, `037`)
+e cinque finestre che lasciavano scoperta l’area di lavoro (`003`, `068`, `076`, `077`, `079`).
+Il controllo esteso ha trovato lo stesso difetto in `006`, `020`, `027`, `060`, `078`, `081` e
+`082`. In `023` e `025` mancava un campione pulito sul bordo inferiore. Rigenerate anche
+queste nove, conservando numeri e parametri di scena. Le cause di scarto più frequenti sono
+componenti magenta multipli (19), massimizzazione errata (12) e PWA con indirizzo (5).
+
+**Incolla B.** Il riquadro a ±10 ha un solo componente, pieno dal 98,21% al 100%, largo
+948–1672 px e alto 471–976 px. In 40 casi su 40 i pixel RGB dentro `viewport_box` coincidono
+con la cattura. Il margine di 39 px a destra del cursore in `002`, simile a quello di B2
+nel pilota, è già nella pagina nativa e va conservato (vedi [CSS](../../bper-emulator/site/detail.css)).
+
+La sola esclusione del magenta entro ±60 lasciava un filetto rosa in 39 cornici su 39.
+Cercando un campione pulito oltre la frangia, ora nessuna delle 40 presenta residui entro
+±60 o pixel con `min(R, B) − G ≥ 45` e `|R − B| < 60` nei 6 px esterni. Nessun altro pixel
+della cornice è cambiato. Riutilizzate 23 cornici del primo giro.
+
+**Gestione Fidi.** Il titolo comune non prova la presenza del tooltip. Con `#pd-tip` portato
+in vista prima della cattura e la verifica dei bordi del riquadro nel PNG si passa da 4 a 16
+tooltip interi su 16 (5 in `s6`, 5 in `s7`, 6 in `s8`). Le altre viste hanno 6 immagini ciascuna.
+La fase proviene dal navigatore dell’emulatore, con 28 istruttorie, 6 verifiche preliminari
+e 6 valori nulli.
+
+**Limiti d’uso.** Tenere il lotto fuori dai dataset dei modelli. Rispetto all’ADR 0068 sul
+corpus separato mancano provenienza, ruolo e hash del prompt. Per le immagini native
+dell’harness manca anche l’ID effettivo del modello. A ±35 solo 2 riquadri su 40 coincidono
+con quelli dell’incolla a ±10. Una diversa tolleranza richiederebbe una nuova verifica
+e, se cambia la geometria, una nuova cattura nativa.
+
+La precisione delle celle 5250 resta da misurare. Per riscrivere la modalità C servono
+il nome dell’applicativo AS/400 del processo e una schermata autorizzata da esaminare
+localmente. Nessuna schermata reale va inviata al generatore.
