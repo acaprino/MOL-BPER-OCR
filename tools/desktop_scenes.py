@@ -62,15 +62,15 @@ def _weighted(rng: random.Random, options: Sequence[tuple[object, int]]) -> obje
     return rng.choices([option for option, _ in options], weights=[weight for _, weight in options])[0]
 
 
-def sample_scene(seed: int) -> Scene:
-    """A scene whose content rectangle is large enough for a page; the same seed gives the same scene."""
+def sample_scene(seed: int, room: tuple[int, int] = MIN_CONTENT) -> Scene:
+    """A scene whose content rectangle has at least `room` for a page; the same seed gives the same scene."""
     rng = random.Random(seed)
-    for _ in range(200):
+    for _ in range(400):
         scene = _draft(rng, seed)
         width, height = scene.content_size
-        if width >= MIN_CONTENT[0] and height >= MIN_CONTENT[1]:
+        if width >= room[0] and height >= room[1]:
             return scene
-    raise RuntimeError(f"No scene with room for a page from seed {seed}")
+    raise RuntimeError(f"No scene with {room} for a page from seed {seed}")
 
 
 def reference_scene(seed: int) -> Scene:

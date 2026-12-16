@@ -75,6 +75,30 @@ def test_page_is_captured_at_the_size_of_its_window():
     assert wanted == {(row["practice"], row["page"], *scene_of(row).content_size) for row in rows}
 
 
+def test_lot_is_one_set_with_every_practice_at_every_scale():
+    rows = plan(PRACTICES, SCREENS, per_page=5, scales=(1.0, 1.25, 1.5), whole="lotto-02")
+    assert {row["split"] for row in rows} == {"lotto-02"}
+    for practice in PRACTICES:
+        assert {row["scale"] for row in rows if row["practice"] == practice} == {1.0, 1.25, 1.5}
+
+
+@pytest.mark.parametrize("scale", [1.25, 1.5])
+def test_scaled_page_is_captured_smaller_and_fills_its_window_in_whole_pixels(scale):
+    rows = [row for row in plan(PRACTICES, {}, per_page=5, scales=(scale,)) if row["practice"]]
+    captures = {(item["practice"], item["page"], item["width"], item["height"]): item for item in captures_of(rows)}
+    for row in rows:
+        width, height = scene_of(row).content_size
+        css = (width / scale, height / scale)
+        assert css[0] == int(css[0]) and css[1] == int(css[1])
+        assert css[0] >= 860 and css[1] >= 420  # the page is still laid out as an operator sees it
+        assert captures[row["practice"], row["page"], int(css[0]), int(css[1])]["scale"] == scale
+
+
+def test_scaled_capture_has_its_own_file():
+    assert capture_name("sim-001", 4, (1000, 600)) == "sim-001__4__1000x600.png"
+    assert capture_name("sim-001", 4, (1000, 600), 1.25) == "sim-001__4__1000x600@1.25.png"
+
+
 def test_pef_example_shows_its_capture_unscaled_where_it_says(tmp_path):
     row = next(row for row in plan(PRACTICES, {}, per_page=5) if row["practice"])
     scene = scene_of(row)

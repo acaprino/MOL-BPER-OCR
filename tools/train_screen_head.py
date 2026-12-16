@@ -15,6 +15,8 @@ Usage:
     python -m tools.train_screen_head embed --corpus DIR --extraneous DIR --out DIR
     python -m tools.train_screen_head fit --corpus DIR --embeddings DIR --out DIR [--control]
     python -m tools.train_screen_head measure --head FILE --lot data/genai-desktop-v1 --out FILE
+    python -m tools.train_screen_head check --head FILE [--head FILE] --corpus DIR --embeddings DIR --split NAME \
+        --out FILE
 """
 
 from __future__ import annotations
@@ -42,7 +44,7 @@ from screen_recognizer import ARTIFACT_NAME, Identity, ScreenReferences, read_re
 
 from tools.desktop_scenes import patch_labels  # noqa: E402
 from tools.screen_head_corpus import (  # noqa: E402
-    APPLICATION, CLASSES, EXTRANEOUS, OTHER_PEF, SPLITS, STEP_PAGE, Row, read_rows, render, scene_of,
+    APPLICATION, CLASSES, EXTRANEOUS, OTHER_PEF, SPLITS, STEP_PAGE, Row, read_rows, render, scale_of, scene_of,
 )
 
 # ============================================================
@@ -233,9 +235,14 @@ def choose(results: Mapping[str, Mapping[str, int]]) -> str:
 
 
 def bucket_of(row: Mapping[str, Any]) -> list[str]:
-    """The columns of a report a PEF example counts in: the control size first, then window state and width."""
+    """The columns of a report a PEF example counts in: display scale, the control size, window state and width."""
+    scale = f"scala {round(scale_of(row) * 100)}%"
     if row["reference"]:
-        return ["riferimento 1912x1012"]
+        return [scale, "riferimento 1912x1012" if scale_of(row) == 1.0 else f"riferimento 1920x1080 {scale}"]
+    return [scale, *_window_columns(row)]
+
+
+def _window_columns(row: Mapping[str, Any]) -> list[str]:
     scene = scene_of(row)
     width = scene.content_size[0]
     edges = [edge for edge in WIDTH_BUCKETS if width >= edge]
@@ -320,7 +327,7 @@ def embed(rows: Sequence[Row], captures: Path, extraneous: Path, out: Path, work
     out.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
         embedder = Embedder()
-        for split in SPLITS:
+        for split in dict.fromkeys(row["split"] for row in rows):
             target = out / f"{split}.npz"
             chosen = [row for row in rows if row["split"] == split]
             if target.exists() or not chosen:
@@ -506,6 +513,24 @@ def fit(corpus: Path, embeddings: Path, out: Path, control: bool) -> None:
     print(json.dumps(result, indent=1, ensure_ascii=False))
 
 
+def check(head_paths: Sequence[Path], corpus: Path, embeddings: Path, split: str, out: Path) -> None:
+    """Answer one embedded set with saved heads and with the shipped examples; nothing is fitted or tuned."""
+    from dinov3_router import screen_geometry
+
+    tokens = read_tokens(embeddings / f"{split}.npz", read_rows(corpus / "examples.jsonl"))
+    answers: dict[str, list[ScreenAnswer]] = {}
+    for path in head_paths:
+        head = read_head(path, screen_geometry())
+        if isinstance(head, ScreenHead):
+            answers[path.stem] = [head.decide(*tokens.of(index)) for index in range(len(tokens.rows))]
+        else:
+            answers[path.stem] = [head.decide(token) for token in tokens.cls]
+    result = {"split": split, "teste": report(tokens, answers),
+              "distribuito": report(tokens, {"esempi": shipped_answers(tokens)})["esempi"]}
+    out.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(result, indent=1, ensure_ascii=False))
+
+
 # ============================================================
 # A lot read as the desktop would
 # ============================================================
@@ -558,8 +583,16 @@ def main() -> None:
     measuring.add_argument("--head", type=Path, required=True)
     measuring.add_argument("--lot", type=Path, required=True)
     measuring.add_argument("--out", type=Path, required=True)
+    checking = commands.add_parser("check")
+    checking.add_argument("--head", type=Path, action="append", required=True)
+    checking.add_argument("--corpus", type=Path, required=True)
+    checking.add_argument("--embeddings", type=Path, required=True)
+    checking.add_argument("--split", required=True)
+    checking.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    if args.command == "embed":
+    if args.command == "check":
+        check(args.head, args.corpus, args.embeddings, args.split, args.out)
+    elif args.command == "embed":
         embed(read_rows(args.corpus / "examples.jsonl"), args.corpus / "captures", args.extraneous, args.out,
               args.workers)
     elif args.command == "fit":

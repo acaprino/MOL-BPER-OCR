@@ -92,6 +92,18 @@ def test_even_candidates_leave_the_simplest():
     assert choose({"patch": {**same, "identita_giusta": 91}, "esempi": same}) == "patch"
 
 
+def test_scaled_screens_have_their_own_column():
+    from tools.screen_head_corpus import plan
+    from tools.train_screen_head import breakdown
+
+    rows = [row for row in plan({"sim-001": (1, 2, 3, 4, 5, 6, 7, 8, 9)}, {}, per_page=5, scales=(1.0, 1.25))
+            if row["practice"]]
+    columns = breakdown(rows, [identity_of(row["label"]) for row in rows])
+    scaled = sum(row["scale"] == 1.25 for row in rows)
+    assert columns["scala 125%"] == f"{scaled}/{scaled}"
+    assert columns["scala 100%"] == f"{len(rows) - scaled}/{len(rows) - scaled}"
+
+
 def test_extraneous_label_names_nothing():
     assert identity_of(CLASSES[0]) == (None, None)
 

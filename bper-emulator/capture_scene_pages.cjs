@@ -4,9 +4,10 @@
 //
 //   node bper-emulator/capture_scene_pages.cjs --url http://127.0.0.1:8765 --plan captures.json --out DIR
 //
-// The plan is a JSON list of {practice, page, width, height}: page is a step 1-9, "home" or "ricerca".
-// Only practices of role `sintetica` are captured. Writes <practice>__<page>__<width>x<height>.png, skipping
-// the files already there, and fails on a step the practice does not have.
+// The plan is a JSON list of {practice, page, width, height, scale}: page is a step 1-9, "home" or "ricerca";
+// scale is the display scale the browser draws at (1 when absent), so the PNG is width x height times scale.
+// Only practices of role `sintetica` are captured. Writes <practice>__<page>__<width>x<height>[@scale].png,
+// skipping the files already there, and fails on a step the practice does not have.
 'use strict';
 
 const fs = require('node:fs');
@@ -17,8 +18,13 @@ const { waitStep } = require('./capture_training_archive.cjs');
 
 const WORKERS = 4;
 
+function scaleOf(item) {
+    return item.scale || 1;
+}
+
 function fileOf(item) {
-    return `${item.practice}__${item.page}__${item.width}x${item.height}.png`;
+    const scale = scaleOf(item) === 1 ? '' : `@${scaleOf(item)}`;
+    return `${item.practice}__${item.page}__${item.width}x${item.height}${scale}.png`;
 }
 
 async function capture(page, base, item, file) {
@@ -66,13 +72,17 @@ async function main() {
     let next = 0;
     try {
         await Promise.all(Array.from({ length: WORKERS }, async () => {
-            const page = await browser.newPage({ deviceScaleFactor: 1 });
-            page.setDefaultTimeout(20000);
+            const pages = new Map();  // one page per display scale: the scale belongs to the browser context
             while (next < todo.length) {
                 const item = todo[next++];
-                await capture(page, values.url, item, path.join(outDir, fileOf(item)));
+                if (!pages.has(scaleOf(item))) {
+                    const page = await browser.newPage({ deviceScaleFactor: scaleOf(item) });
+                    page.setDefaultTimeout(20000);
+                    pages.set(scaleOf(item), page);
+                }
+                await capture(pages.get(scaleOf(item)), values.url, item, path.join(outDir, fileOf(item)));
             }
-            await page.close();
+            for (const page of pages.values()) await page.close();
         }));
     } finally {
         await browser.close();
