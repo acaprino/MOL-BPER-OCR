@@ -276,9 +276,10 @@ def _strip_coverage(image: Image.Image, box: Rect, *, vertical: bool) -> float:
 def work_area(image: Image.Image) -> Rect:
     """The monitor less a desktop panel or taskbar along its top or bottom edge.
 
-    A panel ends at a line across the whole width of the monitor, near its edge; a window docked against it or
-    maximized under it starts there. Of such lines the one nearest the edge is the panel's: a maximized window's
-    own bars lie below it.
+    A panel ends at a line across the whole width of the monitor, from one side to the other, near its edge; a
+    window docked against it or maximized under it starts there. Of such lines the one nearest the edge is the
+    panel's. A window narrower than the monitor draws no such line, but a maximized window's own bars do: the
+    caller reads the work area only when the whole monitor makes a window look cut.
     """
     pixels = np.asarray(image.convert("RGB"), dtype=np.uint8)
     height, width = pixels.shape[:2]
@@ -288,7 +289,10 @@ def work_area(image: Image.Image) -> Rect:
 
     def lines(strip: np.ndarray) -> np.ndarray:
         """Indices i of the rows of `strip` whose change to the next row runs across the whole width."""
-        return np.flatnonzero(_channel_step(strip[1:], strip[:-1], COLOUR_STEP).mean(axis=1) >= WORK_AREA_COVER)
+        steps = _channel_step(strip[1:], strip[:-1], COLOUR_STEP)
+        edge = min(3, width)
+        reach = steps[:, :edge].all(axis=1) & steps[:, -edge:].all(axis=1)  # from one side of the monitor to the other
+        return np.flatnonzero((steps.mean(axis=1) >= WORK_AREA_COVER) & reach)
 
     tops = lines(pixels[: band + 1])
     bottoms = lines(pixels[height - band - 1:])
@@ -298,25 +302,31 @@ def work_area(image: Image.Image) -> Rect:
 
 
 def frame_window_in_work_area(image: Image.Image, content: Rect) -> tuple[Rect, WindowVisibility]:
-    """`frame_window` and `assess_visibility` within the work area: a window meeting a panel is framed at the
-    panel's edge and is not cut there, while the monitor's own edges still cut it."""
+    """`frame_window` and `assess_visibility`, then, if the window looks cut, again within the work area.
+
+    A window docked under a top panel, or maximized under it, meets the panel's edge and not the monitor's: framed
+    on the whole monitor it can look cut. Within the work area the panel's edge is the screen's top, so that side
+    is not a cut. A taskbar along the bottom is not such an edge: a window can run behind it, and the pixels cannot
+    tell that from a window resting on it, so a window that only fits once the taskbar is ignored stays partial.
+    """
+    rect = frame_window(image, content)
+    visibility = assess_visibility(image, rect)
+    if not visibility.partial:
+        return rect, visibility
     left, top, right, bottom = work_area(image)
+    if top == 0:
+        return rect, visibility
     usable = image.crop((left, top, right, bottom))
     local = (
         min(max(content[0] - left, 0), right - left), min(max(content[1] - top, 0), bottom - top),
         min(max(content[2] - left, 0), right - left), min(max(content[3] - top, 0), bottom - top),
     )
     found = frame_window(usable, local)
-    visibility = assess_visibility(usable, found)
-    # A window against a panel is docked there, not cut: only the monitor's own edges cut a window.
-    panels = {side for side, there in (("top", top > 0), ("bottom", bottom < image.height)) if there}
-    clipped = tuple(side for side in visibility.clipped_sides if side not in panels)
-    visibility = WindowVisibility(
-        partial=bool(clipped or visibility.covered_sides),
-        clipped_sides=clipped,
-        covered_sides=visibility.covered_sides,
-    )
-    return (found[0] + left, found[1] + top, found[2] + left, found[3] + top), visibility
+    inner = assess_visibility(usable, found)
+    clipped = tuple(side for side in inner.clipped_sides if side != "top")
+    if clipped or inner.covered_sides:
+        return rect, visibility
+    return (found[0] + left, found[1] + top, found[2] + left, found[3] + top), WindowVisibility(partial=False)
 
 
 def edges_hold(image: Image.Image, rect: Rect, *, min_cov: float = 0.50) -> bool:
@@ -353,7 +363,9 @@ def assess_visibility(image: Image.Image, rect: Rect) -> WindowVisibility:
     if not (0 <= left < right <= width and 0 <= top < bottom <= height):
         return WindowVisibility(partial=False)
 
-    # A maximized window's own border can stop the framing a pixel or two inside the monitor's edge.
+    # A maximized window's own border can stop the framing a pixel or two inside the monitor's edge. The slack also
+    # lets through a window within a few pixels of the monitor's width dragged past its top or bottom, as the exact
+    # width always did: requiring the exact edges stopped 16 maximized windows of 136 on lot 02.
     full_width = left <= BORDER_SNAP and right >= width - BORDER_SNAP
     full_height = top <= BORDER_SNAP and bottom >= height - TASKBAR_MARGIN
     clipped: list[str] = []

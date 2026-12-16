@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PIL import Image, ImageDraw
 
 from tools.window_finder import (
@@ -203,3 +205,51 @@ def test_a_window_past_the_side_of_the_monitor_under_a_panel_is_still_cut() -> N
     _rect, visibility = frame_window_in_work_area(frame, _content((900, 200)))
 
     assert visibility.clipped_sides == ("right",)
+
+
+def test_a_window_running_behind_a_bottom_taskbar_is_still_partial() -> None:
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    frame.paste(_window(), (300, 420))  # 420 + 420 runs 40 px past the taskbar's top
+    _panel(frame, 752, 800, fill=(70, 70, 80))  # the taskbar stays on top of every window
+
+    _rect, visibility = frame_window_in_work_area(frame, _content((300, 420)))
+
+    assert visibility.partial
+
+
+def test_a_window_almost_as_wide_as_the_monitor_past_its_top_is_still_cut() -> None:
+    # Without a panel, the full-width lines of a window 98% as wide as the monitor are its own, not a panel's.
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    frame.paste(_window((1256, 600)), (12, -60))
+
+    _rect, visibility = frame_window_in_work_area(frame, (42, 20, 1240, 500))
+
+    assert visibility.clipped_sides == ("top",)
+
+
+def test_a_maximized_window_above_a_bottom_taskbar_keeps_its_own_bars() -> None:
+    # A maximized window's tab bar runs across the monitor too: it is the window's, not a top panel's.
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    frame.paste(_window((1280, 752)), (0, 0))
+    _panel(frame, 752, 800, fill=(70, 70, 80))
+
+    rect, visibility = frame_window_in_work_area(frame, (30, 80, 1250, 740))
+
+    assert _close(rect, (0, 0, 1280, 752))
+    assert not visibility.partial
+
+
+LIVE_MAXIMIZED = Path(__file__).parent / "fixtures" / "desktop" / "chromium-massimizzato-sotto-pannello.png"
+
+
+def test_a_maximized_browser_under_a_live_top_panel_is_framed_whole() -> None:
+    # A frame of the live test on an Xfce desktop: Chromium maximized under the panel, the head's box from its log.
+    frame = Image.open(LIVE_MAXIMIZED).convert("RGB")
+    width, height = frame.size
+    box = (0, round(0.11 * height), width, height)
+    assert assess_visibility(frame, frame_window(frame, box)).partial  # the cut the monitor alone gives
+
+    rect, visibility = frame_window_in_work_area(frame, box)
+
+    assert not visibility.partial
+    assert rect[0] == 0 and rect[2] == width and rect[3] == height
