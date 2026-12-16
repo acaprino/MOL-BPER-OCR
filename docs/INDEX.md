@@ -13,6 +13,7 @@
 | Aggiornare e confrontare i due percorsi OCR con LiLT | [Modelli e ciclo di aggiornamento](ocr-lilt.md) · [Comandi](../src/training/README.md) |
 | Preparare training, validazione e test a partire da screenshot HD | [Corpus dell'emulatore](../src/training/README.md) · [Benchmark del router](adr/0044-corpus-emulatore-hd.md) · [Qualsiasi risoluzione e finestra](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) |
 | Generare schermate sintetiche multi-applicativo (cornici, AS/400, distrattori) | [Prompt per Nano Banana v1.1](prompt-nano-banana-desktop.md) · [Corpus separato genai](adr/0068-corpus-genai-multi-applicativo.md) |
+| Capire come il desktop riconosce lo schermo intero (esempi e testa per patch), riaddestrare la testa | [Guida tecnica](riconoscimento-schermo-intero.md) · [ADR 0067](adr/0067-schermo-intero-riconosciuto-per-esempi.md) · [ADR 0070](adr/0070-schermo-intero-letto-per-patch.md) · [ADR 0071](adr/0071-la-testa-decide-lo-scatto.md) |
 | Addestrare e verificare DINOv3 su Modal | [Prompt per il router e il riconoscimento a schermo intero](avvio-dinov3-desktop.md) |
 | Aggiungere una vista, uno step o un applicativo al flusso | [Procedura](../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo) · [Catalogo dei processi](../processes/README.md) |
 | Provare la navigazione senza aprire l’applicativo bancario | [Simulatore](../bper-emulator/README.md) · [Cattura e replay](../bper-emulator/live_test_README.md) · [Piano delle prove dinamiche](piano-prove-dinamiche-simulatore.md) |

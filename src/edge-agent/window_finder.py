@@ -45,6 +45,9 @@ BORDER_SNAP = 6    # max width (px) of a window's own outer frame/bezel snapped 
 TASKBAR_MARGIN = 64  # height margin under which a top-to-bottom window counts as full usable height
 COVER_PROBE_OFFSET = 10  # skip past the window's own bezel when testing if an edge overhangs a corner
 COVER_PROBE_LEN = 20
+WORK_AREA_MARGIN = 96  # deepest a panel or taskbar reaches from the monitor's edge: a 48 px taskbar at 200 %
+WORK_AREA_COVER = 0.97  # a panel's edge runs across the whole monitor; a window's edge seldom does
+WORK_AREA_AGREE = 0.5  # the work area's framing overrides the monitor's only when it overlaps the content this much
 
 
 def _channel_step(a: np.ndarray, b: np.ndarray, threshold: int) -> np.ndarray:
@@ -271,6 +274,83 @@ def _strip_coverage(image: Image.Image, box: Rect, *, vertical: bool) -> float:
     return float(_channel_step(strip[1:2, :], strip[0:1, :], COLOUR_STEP).mean())
 
 
+def iou(first: Rect, second: Rect) -> float:
+    """Intersection over union of two rectangles; 0 when either is empty."""
+    across = max(0, min(first[2], second[2]) - max(first[0], second[0]))
+    down = max(0, min(first[3], second[3]) - max(first[1], second[1]))
+    shared = across * down
+    union = (
+        max(0, first[2] - first[0]) * max(0, first[3] - first[1])
+        + max(0, second[2] - second[0]) * max(0, second[3] - second[1])
+        - shared
+    )
+    return shared / union if union > 0 else 0.0
+
+
+def work_area(image: Image.Image) -> Rect:
+    """The monitor less a desktop panel or taskbar along its top or bottom edge.
+
+    A panel ends at a line across the whole width of the monitor, from one side to the other, near its edge; a
+    window docked against it or maximized under it starts there. Of such lines the one nearest the edge is the
+    panel's. A window narrower than the monitor draws no such line, but a maximized window's own bars do: the
+    caller reads the work area only when the whole monitor makes a window look cut.
+    """
+    pixels = np.asarray(image.convert("RGB"), dtype=np.uint8)
+    height, width = pixels.shape[:2]
+    band = min(WORK_AREA_MARGIN, height // 4)
+    if band < 2:
+        return (0, 0, width, height)
+
+    def lines(strip: np.ndarray) -> np.ndarray:
+        """Indices i of the rows of `strip` whose change to the next row runs across the whole width."""
+        steps = _channel_step(strip[1:], strip[:-1], COLOUR_STEP)
+        edge = min(3, width)
+        reach = steps[:, :edge].all(axis=1) & steps[:, -edge:].all(axis=1)  # from one side of the monitor to the other
+        return np.flatnonzero((steps.mean(axis=1) >= WORK_AREA_COVER) & reach)
+
+    tops = lines(pixels[: band + 1])
+    bottoms = lines(pixels[height - band - 1:])
+    top = int(tops[0]) + 1 if len(tops) else 0
+    bottom = height - band + int(bottoms[-1]) if len(bottoms) else height
+    return (0, top, width, bottom) if bottom - top >= MIN_WINDOW_SIDE else (0, 0, width, height)
+
+
+def frame_window_in_work_area(image: Image.Image, content: Rect) -> tuple[Rect, WindowVisibility]:
+    """`frame_window` and `assess_visibility`, then, if the window looks cut, again within the work area.
+
+    A window docked under a top panel, or maximized under it, meets the panel's edge and not the monitor's: framed
+    on the whole monitor it can look cut. Within the work area the panel's edge is the screen's top, so that side
+    is not a cut. A taskbar along the bottom is not such an edge: a window can run behind it, and the pixels cannot
+    tell that from a window resting on it, so a window that only fits once the taskbar is ignored stays partial.
+    A framing that starts at the panel's edge is read again within the work area too: the panel's edge, the
+    monitor's sides and its bottom can close a rectangle around the desktop that looks whole, and a window inside
+    it can be covered.
+    """
+    rect = frame_window(image, content)
+    visibility = assess_visibility(image, rect)
+    left, top, right, bottom = work_area(image)
+    at_panel = abs(rect[1] - top) <= BORDER_SNAP
+    if top == 0 or not (visibility.partial or at_panel):
+        return rect, visibility
+    usable = image.crop((left, top, right, bottom))
+    local = (
+        min(max(content[0] - left, 0), right - left), min(max(content[1] - top, 0), bottom - top),
+        min(max(content[2] - left, 0), right - left), min(max(content[3] - top, 0), bottom - top),
+    )
+    found = frame_window(usable, local)
+    inner = assess_visibility(usable, found)
+    clipped = tuple(side for side in inner.clipped_sides if side != "top")
+    shifted = (found[0] + left, found[1] + top, found[2] + left, found[3] + top)
+    if clipped or inner.covered_sides:
+        # Whole on the monitor at the panel's edge: the cut holds only where the work area frames what was pointed at.
+        if visibility.partial or iou(found, local) < WORK_AREA_AGREE:
+            return rect, visibility
+        return shifted, WindowVisibility(partial=True, clipped_sides=clipped, covered_sides=inner.covered_sides)
+    if not visibility.partial:
+        return rect, visibility
+    return shifted, WindowVisibility(partial=False)
+
+
 def edges_hold(image: Image.Image, rect: Rect, *, min_cov: float = 0.50) -> bool:
     """Fast O(perimeter) check that a cached window rectangle's interior edges still hold.
 
@@ -305,8 +385,11 @@ def assess_visibility(image: Image.Image, rect: Rect) -> WindowVisibility:
     if not (0 <= left < right <= width and 0 <= top < bottom <= height):
         return WindowVisibility(partial=False)
 
-    full_width = left == 0 and right == width
-    full_height = top == 0 and bottom >= height - TASKBAR_MARGIN
+    # A maximized window's own border can stop the framing a pixel or two inside the monitor's edge. The slack also
+    # lets through a window within a few pixels of the monitor's width dragged past its top or bottom, as the exact
+    # width always did: requiring the exact edges stopped 19 maximized windows of 136 on lot 02.
+    full_width = left <= BORDER_SNAP and right >= width - BORDER_SNAP
+    full_height = top <= BORDER_SNAP and bottom >= height - TASKBAR_MARGIN
     clipped: list[str] = []
     if not full_width and not full_height:
         if left == 0:

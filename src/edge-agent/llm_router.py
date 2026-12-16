@@ -16,7 +16,7 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from PIL import Image
 
@@ -96,6 +96,16 @@ class MLPageRouter(PageRouter):
         """What the whole frame shows by its nearest examples (ADR 0067); None when the classifier has none."""
         recognize = getattr(self.classifier, "recognize_screen", None)
         return recognize(image) if callable(recognize) else None
+
+    def observe_screen(self, image: Image.Image) -> Tuple[Optional[Any], Optional[Any]]:
+        """What the whole frame shows by its examples and by the trained head, from one forward (ADR 0067, 0070)."""
+        observe = getattr(self.classifier, "observe_screen", None)
+        return observe(image) if callable(observe) else (None, None)
+
+    def reads_screen_head(self) -> Optional[bool]:
+        """Whether the classifier's screen head decides the captures (ADR 0071); None for a classifier without one."""
+        reads = getattr(self.classifier, "reads_screen_head", None)
+        return reads() if callable(reads) else None
 
     def verify_window(self, image: Image.Image) -> Optional[Any]:
         classify = getattr(self.classifier, "classify_detailed", None)

@@ -6,7 +6,7 @@ L'edge-agent distribuisce il rilevatore PP-OCRv6 small, il riconoscitore latino 
 
 | Operazione | Ingresso → uscita | Componente |
 |---|---|---|
-| Riconoscere la pagina BPER | Fotogramma inquadrato → variante di pagina o nessuna corrispondenza | `MLPageRouter` con DINOv3 ViT-S/16 a 448 px. Per [Gestione Fidi](adr/0050-vista-gestione-fidi-letta-dal-testo.md) e per l’[Elenco](adr/0065-vista-elenco-letta-dal-testo.md) il testo precisa la vista. |
+| Riconoscere la pagina BPER | Fotogramma inquadrato → variante di pagina o nessuna corrispondenza | `MLPageRouter` con DINOv3 ViT-S/16: la testa sulle patch dello schermo intero nomina la pagina degli scatti automatici ([ADR 0071](adr/0071-la-testa-decide-lo-scatto.md)); la testa a 448 px resta per gli scatti manuali che quella testa non nomina. Per [Gestione Fidi](adr/0050-vista-gestione-fidi-letta-dal-testo.md) e per l’[Elenco](adr/0065-vista-elenco-letta-dal-testo.md) il testo precisa la vista. |
 | Trovare e leggere il testo | Immagine → righe con testo, confidenza e quattro vertici in pixel | RapidOCR A1 o A0, oppure rilevatore PP-OCRv6 small + lettore latino Nano riaddestrato. Il Nano originale completo via LiteParse è un confronto OCR separato. |
 | Attribuire il testo ai campi | Parole e posizioni → ruolo per parola → valori dei 45 campi canonici | LiLT assegna i ruoli. `training.evaluation` ricostruisce i valori dalle parole osservate, anche per riga e colonna nelle tabelle. |
 

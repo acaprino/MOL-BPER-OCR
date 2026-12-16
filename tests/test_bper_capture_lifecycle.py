@@ -1257,6 +1257,7 @@ def routing_models(guided: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> 
         label="screen 4", score=0.72, margin=0.01, rejected_by=None,
     )
     local.classify.return_value = ("screen 4", 0.72)
+    local.reads_screen_head.return_value = None  # a classifier without a screen head: the router decides
     monkeypatch.setattr(dinov3_router, "DINOv3PageClassifier", lambda *_args, **_kwargs: local)
     monkeypatch.setattr(llm_router, "OpenAI", sdk)
     guided.worker.config.resolve_llm_settings = lambda: ("", "", "")

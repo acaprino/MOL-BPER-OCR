@@ -114,7 +114,7 @@ Valutazione, guardia di mismatch e consolidamento importano la stessa `normalize
 **Trigger:** avvio diretto dell'edge-agent e pulsante Avvia nella scheda Cattura. Il preflight precede l'import di `MainWindow`, quindi la prima configurazione dell'ambiente arriva prima dello snapshot del motore. `python main.py --gui` inoltra alla stessa UI ma ha già importato `extraction`; il launcher Windows avvia invece direttamente l'edge-agent.
 <!-- Source: src/edge-agent/edge_agent.py:63; src/edge-agent/edge_agent.py:74; main.py:4; run_edge_agent.bat:22; src/edge-agent/ui/capture_tab.py:192 -->
 
-`MainWindow` crea un `LocalExtractionClient` condiviso. Il worker riconosce la pagina con il router locale. Il client accoda lo scatto e il processo di lettura esegue OCR e LiLT offline. La cattura può proseguire durante l’estrazione.
+`MainWindow` crea un `LocalExtractionClient` condiviso. Il worker riconosce la pagina con la testa dello schermo del router locale ([ADR 0071](adr/0071-la-testa-decide-lo-scatto.md)). Il client accoda lo scatto e il processo di lettura esegue OCR e LiLT offline. La cattura può proseguire durante l’estrazione.
 <!-- Source: src/edge-agent/ui/main_window.py:36; src/edge-agent/ui/capture_tab.py:192; src/edge-agent/workers/capture/base_capture_worker.py:43; src/edge-agent/local_extraction_client.py:114 -->
 
 ### Dalla schermata a una visita
@@ -225,7 +225,7 @@ I compromessi sono espliciti negli [ADR 0013](adr/0013-risultati-nell-ordine-di-
 
 ## Routing di pagina (edge-agent)
 
-**Il client usa solo il router locale `ml`.** `MLPageRouter` riconosce le pagine con DINOv3 ViT-S/16 a 448 px. Per [Gestione Fidi](adr/0050-vista-gestione-fidi-letta-dal-testo.md) e per l’[Elenco](adr/0065-vista-elenco-letta-dal-testo.md) il testo precisa la vista. `PageRegistry` collega i nomi delle varianti ai template. La scelta di `screen 9` attiva la preparazione delle due immagini della nota anche con lo scatto manuale. Le cinque pagine di origine dei campi e i quattro gruppi di export restano distinti ([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)).
+**Il client usa solo il router locale `ml`.** `MLPageRouter` legge lo schermo intero con DINOv3 ViT-S/16: la testa sulle patch (`screen-head.json`) dice se lo schermo mostra il processo, quale pagina e dove, e decide lo scatto automatico ([ADR 0071](adr/0071-la-testa-decide-lo-scatto.md)); la testa lineare a 448 px e il localizzatore inquadrano solo gli scatti manuali che quella testa non nomina. Per [Gestione Fidi](adr/0050-vista-gestione-fidi-letta-dal-testo.md) e per l’[Elenco](adr/0065-vista-elenco-letta-dal-testo.md) il testo precisa la vista. `PageRegistry` collega i nomi delle varianti ai template. La scelta di `screen 9` attiva la preparazione delle due immagini della nota anche con lo scatto manuale. Le cinque pagine di origine dei campi e i quattro gruppi di export restano distinti ([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)).
 <!-- Source: src/edge-agent/llm_router.py:29; src/edge-agent/page_registry.py:69; src/extraction/field_definitions.py:1; src/extraction/page_definitions.py:5 -->
 
 ### Percorsi storici di riconoscimento

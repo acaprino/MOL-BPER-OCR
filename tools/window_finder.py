@@ -19,5 +19,7 @@ from window_finder import (  # noqa: E402, F401
     colour_steps,
     edges_hold,
     frame_window,
+    frame_window_in_work_area,
     side_candidates,
+    work_area,
 )

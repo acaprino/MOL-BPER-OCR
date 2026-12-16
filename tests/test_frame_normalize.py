@@ -255,3 +255,21 @@ def test_normalize_frame_survives_a_content_locator_that_raises():
 
     assert normalized.size == frame.size
     assert strategy == UNCHANGED
+
+
+def test_normalize_frame_leaves_a_uniform_desktop_to_the_locator_when_asked():
+    # The screen head reads what the locator reads, so a window on a plain desktop goes there too (ADR 0071).
+    frame = _desktop_with_window(Image.new("RGB", (420, 300), "white"), (120, 80))
+    calls: list[tuple[tuple[int, int], bool]] = []
+
+    def locator(img: Image.Image, within_os_window: bool):
+        calls.append((img.size, within_os_window))
+        return (120, 80, 540, 380)
+
+    normalized, strategy = normalize_frame(
+        frame, MONITOR, window_rect_provider=lambda: None, content_locator=locator, skip_background=True
+    )
+
+    assert calls == [(frame.size, False)]
+    assert normalized.size == (420, 300)
+    assert strategy == CONTENT_RECT

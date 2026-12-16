@@ -34,11 +34,12 @@ from header_signature import HeaderSignature, header_signature, same_practice, s
 from image_ops import preprocess_for_ocr
 import app_paths
 from page_registry import PageDef, PageRegistry
+from screen_decision import HEAD_BOX_MIN_IOU, ScreenDecision, box_to_pixels, decide_screen, iou
 from practice_consolidation import capture_owner_conflicts
 from stability import StabilityTracker
 from page_classifier import Classification, shows_nothing
 from text_views import TEXT_VIEW_PAGES, text_view_page
-from window_finder import edges_hold
+from window_finder import edges_hold, frame_window_in_work_area
 
 logger = logging.getLogger(__name__)
 
@@ -198,6 +199,15 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._framing_paused: bool = False  # paused for no window or a blank one: the next frame resumes the visit
         self._last_localization_sig: Optional[Tuple[Any, ...]] = None
         self._last_screen_sig: Optional[Tuple[Any, ...]] = None
+        self._last_head_sig: Optional[Tuple[Any, ...]] = None
+        # What the screen head decided about the last grab, consumed by _detect_page (ADR 0071); the decision of a
+        # cached window holds while its pixels do.
+        self._screen_decision: Optional[ScreenDecision] = None
+        self._cached_screen_decision: Optional[ScreenDecision] = None
+        self._last_decision_sig: Optional[Tuple[Any, ...]] = None
+        self._screen_head_alerted = False
+        # A manual shot is framed whatever the head reads: it is the operator's way past the head (ADR 0071).
+        self._manual_grab = False
         self._located_candidate: Optional[_LocatedCandidate] = None
         self._prepared_frame_identity: Optional[Tuple[Image.Image, Tuple[Tuple[int, int], str, bytes]]] = None
         self._prepared_route: Optional[Tuple[Image.Image, Tuple[str, ...], RouterResult]] = None
@@ -658,6 +668,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._cached_window_partial = False
         self._cached_window_clipped_sides = ()
         self._cached_window_rejected = False
+        self._cached_screen_decision = None
         self._window_partial = False
         self._window_clipped_sides = ()
         self._clear_prepared_frame()
@@ -691,6 +702,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._capture_step()
         finally:
             self._clear_prepared_frame()
+            self._screen_decision = None
 
     def _capture_step(self) -> None:
         if self._stop_requested:
@@ -1117,13 +1129,16 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._window_partial = False
             self._window_clipped_sides = ()
             self._clear_prepared_frame()
+            self._screen_decision = None
             locator = (
                 self._locate_window_in_frame
                 if self.router is not None and callable(getattr(self.router, "locate_window", None))
                 else None
             )
             img, strategy = normalize_frame(
-                img, mon, lambda: self._window_rect(after), content_locator=locator
+                img, mon, lambda: self._window_rect(after), content_locator=locator,
+                # The head reads what the locator reads, a plain desktop too (ADR 0071).
+                skip_background=locator is not None and self._screen_head_state() is True and not self._manual_grab,
             )
             self._bind_located_candidate(img, strategy)
             self._unframed = strategy == UNCHANGED
@@ -1178,22 +1193,143 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 img, candidate.verdict_clipped_sides, classification_to_router_result(candidate.verdict)
             )
 
+    def _screen_head_state(self) -> Optional[bool]:
+        """Whether the router's screen head decides the captures (ADR 0071): None for a router without one, False
+        when its head is missing or damaged, and then nothing is acquired automatically."""
+        reads = getattr(self.router, "reads_screen_head", None)
+        return reads() if callable(reads) else None
+
+    def _cached_crop(
+        self, frame: Image.Image, within_os_window: bool
+    ) -> Optional[Tuple[Image.Image, bytes]]:
+        """The cached window's pixels in `frame` and their digest, when the cache was made on a frame like it."""
+        if (
+            self._cached_window_rect is None
+            or self._cached_window_frame_size != frame.size
+            or self._cached_window_within_os != within_os_window
+        ):
+            return None
+        crop = frame.crop(self._cached_window_rect)
+        return crop, hashlib.blake2b(crop.tobytes(), digest_size=16).digest()
+
     def _locate_window_in_frame(
         self, frame: Image.Image, within_os_window: bool
     ) -> Optional[Tuple[int, int, int, int]]:
-        """Locate BPER inside `frame`, reusing the cached rectangle while its borders and page hold."""
+        """Locate BPER inside `frame`, reusing the cached rectangle while its borders and page hold.
+
+        With a screen head (ADR 0071) the head reads `frame` and frames the page itself: its box is snapped to the
+        window's edges, and a frame with no catalogue page is not framed at all."""
         self._located_candidate = None
         if self.router is None:
             return None
+        head = self._screen_head_state()
+        cached = self._cached_crop(frame, within_os_window)
+        if head is None:
+            return self._locate_window(frame, within_os_window, cached)
+        if (cached is not None and cached[1] == self._cached_window_crop_hash
+                and self._cached_screen_decision is not None):
+            # The same pixels: the same page, framed the same.
+            self._screen_decision = self._cached_screen_decision
+            self._window_partial = self._cached_window_partial
+            self._window_clipped_sides = self._cached_window_clipped_sides
+            return self._frame_candidate(frame, within_os_window, self._cached_window_rect, cached)
+        self._alert_screen_head_unavailable(head)
+        observed = self._observe_screen(frame) if head else None
+        match, reading = observed if observed is not None else (None, None)
+        if reading is None or reading.identity.page is None or reading.box is None:
+            if self._manual_grab:  # the operator names the page: frame it as before the head (ADR 0050, 0071)
+                self._cached_screen_decision = None  # the locator's cache must not pair new pixels with the old page
+                return self._locate_window(frame, within_os_window, cached)
+            self._clear_window_cache()
+            self._record_decision(frame, match, reading, None)
+            return None
+        box = box_to_pixels(reading.box, frame.size)
+        held = self._cached_window_rect
+        if (cached is not None and held is not None and edges_hold(frame, held)
+                and iou(held, box) >= HEAD_BOX_MIN_IOU):
+            rect = held  # the same window, another page in it: its borders hold where the head sees the page
+            partial, sides = self._cached_window_partial, self._cached_window_clipped_sides
+        else:
+            # A panel or taskbar is the edge of the screen a docked or maximized window meets, not a cut.
+            rect, visibility = frame_window_in_work_area(frame, box)
+            partial = visibility.partial
+            sides = tuple(dict.fromkeys((*visibility.clipped_sides, *visibility.covered_sides)))
+        self._window_partial, self._window_clipped_sides = partial, sides
+        decision = self._record_decision(frame, match, reading, rect)
+        crop = frame.crop(rect)
+        crop_hash = hashlib.blake2b(crop.tobytes(), digest_size=16).digest()
+        if decision.page is None:
+            self._clear_window_cache()
+            self._window_partial, self._window_clipped_sides = partial, sides
+        else:
+            self._cached_window_rect = rect
+            self._cached_window_frame_size = frame.size
+            self._cached_window_crop_hash = crop_hash
+            self._cached_window_within_os = within_os_window
+            self._cached_window_partial = partial
+            self._cached_window_clipped_sides = sides
+            self._cached_window_rejected = False
+            self._cached_screen_decision = decision
+        self._log_localization(rect, decision.page, decision.score, 0.0, f"head|partial={partial}", held == rect)
+        return self._frame_candidate(frame, within_os_window, rect, (crop, crop_hash))
 
-        if (
-            self._cached_window_rect is not None
-            and self._cached_window_frame_size == frame.size
-            and self._cached_window_within_os == within_os_window
-        ):
+    def _frame_candidate(
+        self,
+        frame: Image.Image,
+        within_os_window: bool,
+        rect: Tuple[int, int, int, int],
+        crop: Tuple[Image.Image, bytes],
+    ) -> Tuple[int, int, int, int]:
+        """Hand `rect` to the framing, with its digest so the duplicate check does not hash it again."""
+        self._located_candidate = _LocatedCandidate(
+            "crop", frame, within_os_window, rect, (crop[0].size, crop[0].mode, crop[1]),
+        )
+        return rect
+
+    def _alert_screen_head_unavailable(self, head: bool | None) -> None:
+        """Tell the operator once that automatic capture is suspended because the shipped head is missing."""
+        if head is not False or self._screen_head_alerted:
+            return
+        self._screen_head_alerted = True
+        self.alert.emit(
+            "screen_head_unavailable", "critical", "Riconoscimento dello schermo non disponibile",
+            "La cattura automatica è sospesa: il file della testa dello schermo manca o è danneggiato. "
+            "Lo scatto manuale resta disponibile. Ripristina il pacchetto completo di Edge Agent e riavvia l’app.",
+        )
+
+    def _record_decision(
+        self,
+        frame: Image.Image,
+        match: Any,
+        reading: Any,
+        rect: Optional[Tuple[int, int, int, int]],
+    ) -> ScreenDecision:
+        """Decide on `frame` from the head's reading and where its page was framed, and log it."""
+        decision = decide_screen(reading, frame.size, valid_crop_rect(rect, frame.size))
+        self._screen_decision = decision
+        self._log_examples(match, decision.page)
+        identity = getattr(reading, "identity", None)
+        sig = (getattr(identity, "application", None), getattr(identity, "page", None), decision.reason, rect)
+        if sig != self._last_decision_sig:
+            self._last_decision_sig = sig
+            box = getattr(reading, "box", None)
+            logger.info(
+                "screen_monitor.decide application=%s page=%s share=%.2f box=%s reason=%s framed=%s",
+                sig[0], sig[1], decision.score, "-" if box is None else ",".join(f"{value:.2f}" for value in box),
+                decision.reason or "-", rect,
+            )
+        return decision
+
+    def _locate_window(
+        self,
+        frame: Image.Image,
+        within_os_window: bool,
+        cached_crop: Optional[Tuple[Image.Image, bytes]],
+    ) -> Optional[Tuple[int, int, int, int]]:
+        """The window rectangle the router locates in `frame`, from the cache while its borders and page hold."""
+        if cached_crop is not None:
             cached = self._cached_window_rect
-            crop = frame.crop(cached)
-            crop_hash = hashlib.blake2b(crop.tobytes(), digest_size=16).digest()
+            crop, crop_hash = cached_crop
             if crop_hash == self._cached_window_crop_hash:
                 self._window_partial = self._cached_window_partial
                 self._window_clipped_sides = self._cached_window_clipped_sides
@@ -1257,21 +1393,45 @@ class BPERCaptureWorker(BaseCaptureWorker):
             )
         return location.rect
 
+    def _observe_screen(self, frame: Image.Image) -> Optional[Tuple[Any, Any]]:
+        """What the whole frame shows by its nearest examples and by the trained head; None when reading failed."""
+        observe = getattr(self.router, "observe_screen", None)
+        try:
+            if callable(observe):
+                return observe(frame)
+            recognize = getattr(self.router, "recognize_screen", None)
+            return (recognize(frame) if callable(recognize) else None), None
+        except Exception as exc:  # a failed reading acquires nothing, and the next frame is read again
+            logger.warning("screen_monitor.observe failed: %s", exc)
+            return None
+
     def _log_screen(self, frame: Image.Image, located_page: Optional[str]) -> None:
-        """Record what the whole frame shows by its nearest examples beside the located page (ADR 0067). The answer
-        is observed only: it changes no capture."""
-        recognize = getattr(self.router, "recognize_screen", None)
-        match = recognize(frame) if callable(recognize) else None
-        if match is None:
+        """Record what the whole frame shows, by its nearest examples (ADR 0067) and by the trained head (ADR 0070),
+        beside the located page, for a router whose head does not decide: the answers change no capture."""
+        observed = self._observe_screen(frame)
+        if observed is None:
             return
-        sig = (match.identity.application, match.identity.page, match.votes, located_page)
-        if sig == self._last_screen_sig:
-            return
-        self._last_screen_sig = sig
-        logger.info(
-            "screen_monitor.shows application=%s page=%s similarity=%.2f votes=%d located=%s",
-            match.identity.application, match.identity.page, match.similarity, match.votes, located_page,
-        )
+        match, reading = observed
+        self._log_examples(match, located_page)
+        if reading is not None:
+            sig = (reading.identity.application, reading.identity.page, located_page)
+            if sig != self._last_head_sig:
+                self._last_head_sig = sig
+                box = "-" if reading.box is None else ",".join(f"{value:.2f}" for value in reading.box)
+                logger.info(
+                    "screen_monitor.head application=%s page=%s share=%.2f box=%s located=%s",
+                    reading.identity.application, reading.identity.page, reading.share, box, located_page,
+                )
+
+    def _log_examples(self, match: Any, located_page: Optional[str]) -> None:
+        if match is not None:
+            sig = (match.identity.application, match.identity.page, match.votes, located_page)
+            if sig != self._last_screen_sig:
+                self._last_screen_sig = sig
+                logger.info(
+                    "screen_monitor.shows application=%s page=%s similarity=%.2f votes=%d located=%s",
+                    match.identity.application, match.identity.page, match.similarity, match.votes, located_page,
+                )
 
     def _log_localization(
         self,
@@ -1407,9 +1567,17 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
         prepared = self._prepared_route
         self._prepared_route = None
+        decision, self._screen_decision = self._screen_decision, None
+        head = self._screen_head_state() if self.router is not None else None
+        if decision is None and head is not None:
+            # A frame the head did not read, a plain desktop framed without it too, is not acquired.
+            self._alert_screen_head_unavailable(head)
+            decision, self._screen_decision = self._record_decision(img, None, None, None), None
         if self.router is not None:
             clipped = tuple(self._window_clipped_sides)
-            if prepared is not None and prepared[0] is img and prepared[1] == clipped:
+            if decision is not None:  # the screen head decides (ADR 0071): the router is not asked
+                res = RouterResult(decision.page, decision.score, {}, reason=decision.reason)
+            elif prepared is not None and prepared[0] is img and prepared[1] == clipped:
                 res: RouterResult = prepared[2]
             else:
                 if prepared is not None and prepared[0] is img and prepared[1] != clipped:
@@ -1526,7 +1694,11 @@ class BPERCaptureWorker(BaseCaptureWorker):
             if page is None:
                 return "Scatto annullato. Seleziona una vista PEF e riprova."
 
-            raw = self._grab_raw()
+            self._manual_grab = True
+            try:
+                raw = self._grab_raw()
+            finally:
+                self._manual_grab = False
             if self._capture_lock is not None:
                 return "Scatto annullato. Riprendi la cattura e riprova."
             self._camera_unavailable = raw is None and not self._source_paused

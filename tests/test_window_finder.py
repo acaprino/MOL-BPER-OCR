@@ -2,9 +2,18 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PIL import Image, ImageDraw
 
-from tools.window_finder import Rect, assess_visibility, edges_hold, frame_window
+from tools.window_finder import (
+    Rect,
+    assess_visibility,
+    edges_hold,
+    frame_window,
+    frame_window_in_work_area,
+    work_area,
+)
 
 MONITOR = (1280, 800)
 DESKTOP = (30, 32, 36)
@@ -111,6 +120,14 @@ def test_assess_visibility_treats_a_maximized_window_as_full() -> None:
     assert vis.clipped_sides == ()
 
 
+def test_assess_visibility_treats_a_maximized_window_framed_a_pixel_short_of_the_edge_as_full() -> None:
+    # A maximized window's own 1-2 px border can stop the framing just inside the monitor's edge.
+    frame = _window(MONITOR)
+    vis = assess_visibility(frame, (0, 1, MONITOR[0] - 1, MONITOR[1]))
+    assert vis.partial is False
+    assert vis.clipped_sides == ()
+
+
 def test_assess_visibility_reports_clipped_side_when_window_passes_monitor_edge() -> None:
     frame = Image.new("RGB", MONITOR, DESKTOP)
     frame.paste(_window(), (-80, 200))
@@ -126,3 +143,137 @@ def test_assess_visibility_reports_covered_side_when_another_window_overlaps() -
     vis = assess_visibility(frame, (300, 200, 760, 620))
     assert vis.partial is True
     assert "right" in vis.covered_sides
+
+
+# ------------------------------------------- the work area: the monitor less a desktop panel or taskbar
+
+
+def _panel(frame: Image.Image, top: int, bottom: int, fill: tuple[int, int, int] = (246, 245, 244)) -> None:
+    """A desktop panel as wide as the monitor, with a few icons on it."""
+    draw = ImageDraw.Draw(frame)
+    draw.rectangle((0, top, frame.width - 1, bottom - 1), fill=fill)
+    for x in (8, 40, 72, frame.width - 60):
+        draw.rectangle((x, top + 6, x + 18, bottom - 7), fill=(60, 120, 200))
+
+
+def test_a_panel_along_the_top_of_the_monitor_is_left_out_of_the_work_area() -> None:
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    _panel(frame, 0, 28)
+    frame.paste(_window(), (300, 200))
+
+    assert work_area(frame) == (0, 28, 1280, 800)
+
+
+def test_a_taskbar_along_the_bottom_of_the_monitor_is_left_out_of_the_work_area() -> None:
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    _panel(frame, 752, 800)
+    frame.paste(_window(), (300, 200))
+
+    assert work_area(frame) == (0, 0, 1280, 752)
+
+
+def test_a_monitor_without_panels_is_all_work_area() -> None:
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    frame.paste(_window(), (300, 200))
+
+    assert work_area(frame) == (0, 0, 1280, 800)
+
+
+def test_a_full_width_band_deeper_than_a_panel_is_not_a_panel() -> None:
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    _panel(frame, 0, 150)
+
+    assert work_area(frame) == (0, 0, 1280, 800)
+
+
+def test_a_window_docked_under_a_top_panel_is_framed_whole_and_not_cut() -> None:
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    _panel(frame, 0, 28, fill=(70, 70, 80))  # a dark panel: its edge shows against the window's light top
+    frame.paste(_window((1240, 600)), (20, 28))
+
+    rect, visibility = frame_window_in_work_area(frame, (50, 108, 1230, 600))
+
+    assert _close(rect, (20, 28, 1260, 628))
+    assert not visibility.partial
+
+
+def test_a_window_docked_under_a_top_panel_and_covered_is_still_partial() -> None:
+    # On the whole monitor the panel's edge, the monitor's sides and bottom close a rectangle around the desktop.
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    _panel(frame, 0, 28, fill=(70, 70, 80))
+    frame.paste(_window((800, 500)), (100, 28))
+    frame.paste(_window((450, 400)).transpose(Image.Transpose.FLIP_LEFT_RIGHT), (700, 200))
+
+    _rect, visibility = frame_window_in_work_area(frame, (100, 68, 900, 528))  # the page, as the head boxes it
+
+    assert visibility.partial
+
+
+def test_a_window_under_a_top_panel_running_behind_a_bottom_taskbar_is_still_partial() -> None:
+    # The work area is read here, as the top panel is there: only the panel's side is not a cut.
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    _panel(frame, 0, 28, fill=(70, 70, 80))
+    frame.paste(_window(), (300, 380))  # 380 + 420 runs past the taskbar's top
+    _panel(frame, 752, 800, fill=(70, 70, 80))
+
+    _rect, visibility = frame_window_in_work_area(frame, _content((300, 380)))
+
+    assert visibility.partial
+
+
+def test_a_window_past_the_side_of_the_monitor_under_a_panel_is_still_cut() -> None:
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    _panel(frame, 0, 28)
+    frame.paste(_window(), (900, 200))
+
+    _rect, visibility = frame_window_in_work_area(frame, _content((900, 200)))
+
+    assert visibility.clipped_sides == ("right",)
+
+
+def test_a_window_running_behind_a_bottom_taskbar_is_still_partial() -> None:
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    frame.paste(_window(), (300, 420))  # 420 + 420 runs 40 px past the taskbar's top
+    _panel(frame, 752, 800, fill=(70, 70, 80))  # the taskbar stays on top of every window
+
+    _rect, visibility = frame_window_in_work_area(frame, _content((300, 420)))
+
+    assert visibility.partial
+
+
+def test_a_window_almost_as_wide_as_the_monitor_past_its_top_is_still_cut() -> None:
+    # Without a panel, the full-width lines of a window 98% as wide as the monitor are its own, not a panel's.
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    frame.paste(_window((1256, 600)), (12, -60))
+
+    _rect, visibility = frame_window_in_work_area(frame, (42, 20, 1240, 500))
+
+    assert visibility.clipped_sides == ("top",)
+
+
+def test_a_maximized_window_above_a_bottom_taskbar_keeps_its_own_bars() -> None:
+    # A maximized window's tab bar runs across the monitor too: it is the window's, not a top panel's.
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    frame.paste(_window((1280, 752)), (0, 0))
+    _panel(frame, 752, 800, fill=(70, 70, 80))
+
+    rect, visibility = frame_window_in_work_area(frame, (30, 80, 1250, 740))
+
+    assert _close(rect, (0, 0, 1280, 752))
+    assert not visibility.partial
+
+
+LIVE_MAXIMIZED = Path(__file__).parent / "fixtures" / "desktop" / "chromium-massimizzato-sotto-pannello.png"
+
+
+def test_a_maximized_browser_under_a_live_top_panel_frames_its_page_and_is_not_cut() -> None:
+    # A frame of the live test on an Xfce desktop: Chromium maximized under the panel, the head's box from its log.
+    frame = Image.open(LIVE_MAXIMIZED).convert("RGB")
+    width, height = frame.size
+    box = (0, round(0.11 * height), width, height)
+    assert assess_visibility(frame, frame_window(frame, box)).partial  # the cut the monitor alone gives
+
+    rect, visibility = frame_window_in_work_area(frame, box)
+
+    assert not visibility.partial
+    assert rect == (0, 170, width, height)  # the page, below the browser's bars and its banner
