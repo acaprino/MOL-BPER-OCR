@@ -25,7 +25,7 @@ DINOv3 resta il modello di riferimento (scelta del proprietario, 16 dicembre 202
 | Classe | Ciò che una patch può essere. Nella testa di oggi sono 6: fuori dal processo, Elenco pratiche (`screen 1`), Elenco soggetti (`screen 4`), Gestione fidi (`screen 5`), Note da richiesta (`screen 9`), PEF senza pagina di catalogo (Home, Ricerca). |
 | Quota (`share`) | La frazione delle patch dello schermo che nominano il processo. |
 | Soglia (`min_share`) | La quota minima perché lo schermo sia «del processo»: 0,163 nella testa di oggi. |
-| Riquadro (`box`) | Dove sta la pagina, in frazioni dello schermo: sinistra, alto, destra, basso. |
+| Riquadro (`box`) | Dove sta la pagina, in frazioni dell'immagine letta (la finestra indicata dal sistema, se c'è, altrimenti il monitor): sinistra, alto, destra, basso. |
 
 ## Come funziona sul desktop
 

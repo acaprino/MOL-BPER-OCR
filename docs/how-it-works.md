@@ -117,10 +117,11 @@ BPERCaptureWorker (QThread)
   ├── Drains queued manual requests and extraction acknowledgements
   ├── Captures screenshot via mss (whole monitor)
   ├── Normalizes framing to the app window via frame_normalize.normalize_frame()
-  ├── With the shipped screen head, the head reads the frame and frames the page it names (ADR 0071); without it,
-  │   the uniform border or the router's locator frames the window
-  ├── Skips a frame left UNCHANGED (no window rectangle, no catalogue page named by the head, or without the head
-  │   no uniform border and no BPER window found by the locator): capture pauses and nothing is routed; the visit
+  ├── With the shipped screen head, the head reads the frame and frames the page it names (ADR 0071); with a
+  │   missing or damaged head only a uniform border frames an automatic frame and nothing is acquired; a router
+  │   that reports no head (reads_screen_head None) frames by the uniform border or its locator, as before
+  ├── Skips a frame left UNCHANGED (no window rectangle, no catalogue page named by the head, or with a router that
+  │   reports no head no uniform border and no BPER window found by its locator): capture pauses and nothing is routed; the visit
   │   shown before goes on when the window returns (ADR 0050)
   ├── Compares pixel identity: changed frame starts a new visit and stability interval
   ├── Skips unchanged visits whose extraction is pending or completed
