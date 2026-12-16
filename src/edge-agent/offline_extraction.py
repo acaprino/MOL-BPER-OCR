@@ -15,6 +15,7 @@ and strict fail-closed integrity checks on every local model artifact:
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import math
@@ -25,7 +26,7 @@ import threading
 import time
 import unicodedata
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -48,6 +49,8 @@ from training.evaluation import decode_fields  # noqa: E402
 from training.model import predict as lilt_predict  # noqa: E402
 from training.schema import field_role  # noqa: E402
 
+from screen_identity import ApplicationRule, identify  # noqa: E402
+from screen_workflow import load_installed_workflow  # noqa: E402
 from text_views import elenco_screen, fidi_screen  # noqa: E402
 
 # ============================================================
@@ -343,6 +346,13 @@ def _has_elenco_table_header(words: Sequence[dict[str, Any]]) -> bool:
         if has_abi and has_denom and (has_ndg or len(row_words) >= 3):
             return True
     return False
+
+
+@functools.lru_cache(maxsize=1)
+def _recognition_rules() -> tuple[ApplicationRule, ...]:
+    """How the applications of the installed process are told from their text (ADR 0066)."""
+    return tuple(application.recognition for application in load_installed_workflow().applications
+                 if application.recognition is not None)
 
 
 def is_bper_ocr_screen(
@@ -1025,7 +1035,9 @@ class OfflineExtractionPipeline:
             model_name=self._model_name,
             note_from_ocr=note_from_ocr,
         )
-        # The client reads each only for a frame captured as that page (ADR 0050, 0065).
+        # The application, page and phase the text shows (ADR 0066); the client reads each view only for a frame
+        # of that page (ADR 0050, 0065).
+        result["_screen"] = asdict(identify(lines, _recognition_rules()))
         result["_fidi_view"] = fidi_screen(lines)
         result["_elenco_view"] = elenco_screen(lines)
         if conflict:

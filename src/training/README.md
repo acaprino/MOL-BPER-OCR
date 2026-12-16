@@ -90,6 +90,7 @@ Ogni cattura ha una prova breve (`shapes-smoke`, `shapes-train-smoke`) da lancia
 | Testa misurata nell'artefatto del desktop | `tools/modal_train_shape_router.py::promote` |
 | Localizzatore della finestra, sul controllo | `tools/modal_train_shape_router.py::locate_rerun` e `::desktop_shipped` |
 | Guardia delle schermate vuote, sul controllo | `tools/modal_train_shape_router.py::blank_guard_run` |
+| Esempi di schermi interi per il riconoscimento ([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)) | `python tools/build_screen_references.py <cartella> --out <file>` |
 
 `freeze` scrive in `shape-router-v1/frozen/` e rifiuta ogni altra misura sul test finché
 quella cartella contiene un candidato.
@@ -188,6 +189,12 @@ dimensione di finestra.
    dalla barra in alto (pannello laterale, barra di stato, cornice di un applicativo
    desktop), chiare e scure. Le misure del 15 dicembre 2026 e ciò che lasciano aperto
    sono nell'[ADR 0065](../../docs/adr/0065-vista-elenco-letta-dal-testo.md#indipendenza-dal-contenitore).
+   Dichiara nel catalogo (`src/edge-agent/assets/workflow.json`, chiave `recognition`) le scritte
+   che dicono l'applicativo, le sue pagine e le sue fasi, e misurale su pagine nude, dentro
+   altre finestre e su schermate reali ([ADR 0066](../../docs/adr/0066-applicativo-pagina-e-fase-letti-dal-testo.md)).
+   Per il riconoscimento a immagini aggiungi schermate intere dell'applicativo alla cartella degli
+   esempi, almeno 3 per pagina, e ricostruisci il file con `tools/build_screen_references.py`
+   ([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)).
 9. **Test e documenti.** Aggiungi i casi ai test per forma e aggiorna questa pagina e
    [l'inventario dei modelli](../../models/README.md). Se cambia una regola, scrivi un
    nuovo ADR.

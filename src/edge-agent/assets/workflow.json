@@ -16,6 +16,52 @@
     {
       "id": "bper-pef",
       "name": "BPER PEF",
+      "recognition": {
+        "shows": {"any": ["Gestione Pratiche", "Ricerca Pratica", "Elenco Pratiche"], "min_any": 2},
+        "pages": [
+          {
+            "step": "screen 1",
+            "shows": {
+              "any": ["Filtri Attivi", "Esporta in Excel", "Legenda Icone", "Pratiche in attesa"],
+              "min_any": 2
+            }
+          },
+          {
+            "step": "screen 4",
+            "shows": {"any": ["Ruolo", "Fase di recupero", "Privacy", "Q.A.V"], "min_any": 3},
+            "navigator_step": "Elenco Soggetti"
+          },
+          {
+            "step": "screen 5",
+            "shows": {
+              "any": ["FIDI", "GARANZIE", "Totale accordato", "Totale garanzie", "Refresh Rapporti", "Tipo Op."],
+              "min_any": 3
+            },
+            "navigator_step": "Gestione Fidi e Garanzie"
+          },
+          {
+            "step": "screen 9",
+            "shows": {"all": ["Nota della richiesta"]},
+            "navigator_step": "Gestione Fidi e Garanzie"
+          }
+        ],
+        "phase": {
+          "heading": "Navigatore",
+          "names": ["Verifica Preliminare", "Richiesta", "Istruttoria", "Proposta", "Parere", "Delibera"],
+          "steps": [
+            "Note alla Restituzione",
+            "Elenco Soggetti",
+            "Note Delibere Precedenti",
+            "Gestione Fidi e Garanzie",
+            "Analisi Soggetti",
+            "Situazione Banche",
+            "Controlli di Fine Fase",
+            "Iter e Chiusura",
+            "Iter e Proposta",
+            "Delibera Pratica"
+          ]
+        }
+      },
       "steps": [
         {
           "prototype_key": "screen 1",

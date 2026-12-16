@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import math
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,10 @@ from page_classifier import (
     _shows_pef_table_sections,
     shows_nothing,
 )
+from screen_recognizer import ARTIFACT_NAME as SCREEN_ARTIFACT_NAME
+from screen_recognizer import ScreenMatch, ScreenReferences, read_references
+
+logger = logging.getLogger(__name__)
 
 BACKBONE = "vit_small_patch16_dinov3.lvd1689m"
 BACKBONE_REVISION = "3bf4720a82ec2066db88137180ff1f83a675cef0"
@@ -37,6 +42,13 @@ DATASETS = (
 )
 PATCH_SIZE = 16
 DIMENSION = 384
+SCREEN_WIDTH = 512  # a whole screen is embedded this wide at its own aspect (ADR 0067)
+SCREEN_MAX_HEIGHT = 2048  # a very tall strip is no screen; bounds the cost of one embedding
+
+
+def screen_geometry() -> dict[str, Any]:
+    """What an example and a live screen must share to be compared."""
+    return {"backbone": f"timm/{BACKBONE}", "backbone_revision": BACKBONE_REVISION, "width": SCREEN_WIDTH}
 
 
 def verify_weights(directory: Path) -> Path:
@@ -76,6 +88,18 @@ def read_router_artifact(path: Path) -> dict[str, Any]:
     return data
 
 
+def _read_screen_references(path: Path) -> ScreenReferences | None:
+    """The shipped examples of whole screens. They are optional: without them, or with a damaged file, the router
+    works as before and only the whole-screen answer is missing, which the log says."""
+    if not path.is_file():
+        return None
+    try:
+        return read_references(path, screen_geometry())
+    except ValueError as exc:
+        logger.warning("Whole-screen recognition disabled: %s", exc)
+        return None
+
+
 class DINOv3PageClassifier(BPERPagePrototypeClassifier):
     """Use one local ViT-S/16 for page routing, locating and identifying clipped windows."""
 
@@ -84,12 +108,15 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
 
     def __init__(self, templates_dir: Path, *, min_reject_margin: float = 0.0) -> None:
         self._side: int = SIDES[0]  # the artifact's own, read while the base class loads it
+        self._screen_references: ScreenReferences | None = None
         super().__init__(
             templates_dir,
             cache_path=templates_dir / ARTIFACT_NAME,
             similarity_threshold=0.35,
             min_reject_margin=min_reject_margin,
         )
+        if not self._disabled:
+            self._screen_references = _read_screen_references(templates_dir / SCREEN_ARTIFACT_NAME)
 
     def _read_shipped_prototypes(self) -> dict[str, Any]:
         data = read_router_artifact(self.cache_path)
@@ -110,6 +137,9 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
             transforms.Resize((self._side, self._side), interpolation=transforms.InterpolationMode.BICUBIC),
             transforms.ToTensor(),
             transforms.Normalize(cfg["mean"], cfg["std"]),
+        ])
+        self._screen_transform = transforms.Compose([
+            transforms.ToTensor(), transforms.Normalize(cfg["mean"], cfg["std"]),
         ])
 
     def _load_prototypes_from_cache(self, data: dict[str, Any]) -> None:
@@ -137,6 +167,23 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
 
     def _patch_tokens(self, tensor: Any) -> Any:
         return self.model.forward_features(tensor)[0, self.model.num_prefix_tokens:].cpu()
+
+    def embed_screen(self, image: Image.Image) -> Any | None:
+        """Class token of the whole image in one forward: SCREEN_WIDTH wide, its own aspect, whole patches."""
+        if self._disabled or self.model is None:
+            return None
+        height = round(image.height * SCREEN_WIDTH / image.width / PATCH_SIZE) * PATCH_SIZE
+        height = min(max(height, PATCH_SIZE), SCREEN_MAX_HEIGHT)
+        resized = image.convert("RGB").resize((SCREEN_WIDTH, height), Image.Resampling.BICUBIC)
+        with self._torch.inference_mode():
+            return self._class_token(self._screen_transform(resized).unsqueeze(0).to(self.device))[0].cpu().numpy()
+
+    def recognize_screen(self, image: Image.Image) -> ScreenMatch | None:
+        """The application and page the whole screen shows, by its nearest examples; None without examples."""
+        if self._screen_references is None or shows_nothing(image):
+            return None
+        embedding = self.embed_screen(image)
+        return None if embedding is None else self._screen_references.match(embedding)
 
     def classify_detailed(self, image: Image.Image) -> Classification:
         # The trained head expects the full viewport, including on wide windows.
