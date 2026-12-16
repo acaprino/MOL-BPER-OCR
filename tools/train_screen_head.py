@@ -1,0 +1,558 @@
+"""Train and measure heads that say what a whole monitor shows. An experiment: nothing here ships.
+
+One forward of the frozen DINOv3 on the whole screen, as wide as the desktop already embeds it (ADR 0067), gives a
+class token and one token per patch. Three ways to read them are compared with the shipped examples:
+
+    esempi   the nearest examples by class token: the shipped rule (screen_recognizer) with the new examples
+    lineare  a linear head on the class token
+    patch    a two-layer head on every patch: the screen shows the PEF when enough of its patches do, the page
+             is the one most of them name, and the patches also say where the page is
+
+A threshold comes from the validation split, the choice among the three from the control split by `choose`, and a
+robustness lot (ADR 0069) is read only afterwards by `measure`, which never sees its labels or boxes.
+
+Usage:
+    python -m tools.train_screen_head embed --corpus DIR --extraneous DIR --out DIR
+    python -m tools.train_screen_head fit --corpus DIR --embeddings DIR --out DIR [--control]
+    python -m tools.train_screen_head measure --head FILE --lot data/genai-desktop-v1 --out FILE
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import binascii
+import hashlib
+import json
+import multiprocessing
+import sys
+import time
+from collections.abc import Mapping, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "src" / "edge-agent"), str(ROOT / "src")]
+from screen_recognizer import ARTIFACT_NAME, Identity, ScreenReferences, read_references  # noqa: E402
+
+from tools.desktop_scenes import patch_labels  # noqa: E402
+from tools.screen_head_corpus import (  # noqa: E402
+    APPLICATION, CLASSES, EXTRANEOUS, OTHER_PEF, SPLITS, STEP_PAGE, Row, read_rows, render, scene_of,
+)
+
+# ============================================================
+# Constants
+# ============================================================
+
+HEAD_NAME = "screen-head.json"
+CANDIDATES = ("esempi", "lineare", "patch")  # from the simplest: an even choice goes to the first
+PATCHES_PER_PAGE_SCREEN = 128  # of a training screen that shows a page, half of them on the page
+PATCHES_PER_EXTRANEOUS_SCREEN = 256
+PATCH_HIDDEN = 512  # a line over the patch tokens took whole programs for the PEF on the validation split
+FALSE_ACCEPT_COST = 10.0  # an extraneous screen accepted weighs as many refused PEF screens
+ROW_SHARE = 0.5  # a row or column of patches is in the page's box with this share of the fullest one
+WIDTH_BUCKETS = (1100, 1600, 2200)
+LOT_PEF = "pef"  # how a lot's manifest names the application (data/genai-desktop-v1)
+
+
+# ============================================================
+# Reading the tokens
+# ============================================================
+
+@dataclass(frozen=True)
+class Classifier:
+    """Layers over tokens centred and divided by one scale, a ReLU between them: one layer is a linear head."""
+
+    centre: np.ndarray
+    scale: float
+    layers: tuple[tuple[np.ndarray, np.ndarray], ...]  # weight (outputs by inputs) and bias of each
+
+    def probabilities(self, tokens: np.ndarray) -> np.ndarray:
+        logits = (np.asarray(tokens, dtype=np.float32) - self.centre) / self.scale
+        for index, (weight, bias) in enumerate(self.layers):
+            logits = logits @ weight.T + bias
+            if index < len(self.layers) - 1:
+                logits = np.maximum(logits, 0.0)
+        logits -= logits.max(axis=-1, keepdims=True)
+        exponent = np.exp(logits)
+        return exponent / exponent.sum(axis=-1, keepdims=True)
+
+
+@dataclass(frozen=True)
+class ScreenAnswer:
+    identity: Identity  # application and page; neither for a program outside the process
+    score: float  # what the threshold was compared with
+    box: tuple[float, float, float, float] | None  # where the page is, as fractions of the screen
+
+
+def identity_of(label: str) -> Identity:
+    if label == EXTRANEOUS:
+        return None, None
+    return APPLICATION, None if label == OTHER_PEF else label
+
+
+@dataclass(frozen=True)
+class ScreenHead:
+    """The patch head: per patch a class of CLASSES, and the share of patches a PEF screen needs."""
+
+    classifier: Classifier
+    min_share: float
+
+    def decide(self, patches: np.ndarray, grid: tuple[int, int]) -> ScreenAnswer:
+        """What the screen shows from its patch tokens, rows by columns in reading order."""
+        probabilities = self.classifier.probabilities(patches)
+        on_page = probabilities.argmax(axis=1) != 0
+        share = float(on_page.mean())
+        if share < self.min_share:
+            return ScreenAnswer((None, None), share, None)
+        label = CLASSES[1 + int(probabilities[on_page, 1:].sum(axis=0).argmax())]
+        return ScreenAnswer(identity_of(label), share, _box(on_page.reshape(grid)))
+
+
+def _box(mask: np.ndarray) -> tuple[float, float, float, float]:
+    """The rectangle of the rows and columns that hold at least ROW_SHARE of the fullest one's patches."""
+    rows, columns = mask.sum(axis=1), mask.sum(axis=0)
+    in_rows = np.flatnonzero(rows >= ROW_SHARE * rows.max())
+    in_columns = np.flatnonzero(columns >= ROW_SHARE * columns.max())
+    return (float(in_columns[0] / mask.shape[1]), float(in_rows[0] / mask.shape[0]),
+            float((in_columns[-1] + 1) / mask.shape[1]), float((in_rows[-1] + 1) / mask.shape[0]))
+
+
+def decide_from_class_token(classifier: Classifier, token: np.ndarray, threshold: float) -> ScreenAnswer:
+    probabilities = classifier.probabilities(token)
+    score = float(1.0 - probabilities[0])
+    if score < threshold:
+        return ScreenAnswer((None, None), score, None)
+    return ScreenAnswer(identity_of(CLASSES[1 + int(probabilities[1:].argmax())]), score, None)
+
+
+def _pack(values: np.ndarray) -> dict[str, Any]:
+    raw = np.ascontiguousarray(values, dtype=np.float32)
+    return {"shape": list(raw.shape), "float32": base64.b64encode(raw.tobytes()).decode("ascii")}
+
+
+def _unpack(packed: Mapping[str, Any]) -> np.ndarray:
+    values = np.frombuffer(base64.b64decode(packed["float32"]), dtype=np.float32).reshape(packed["shape"])
+    if not np.isfinite(values).all():
+        raise ValueError("a value that is not finite")
+    return values
+
+
+def write_head(path: Path, head: ScreenHead, geometry: Mapping[str, Any], provenance: Mapping[str, Any]) -> None:
+    classifier = head.classifier
+    path.write_text(json.dumps({
+        "geometry": dict(geometry), "classes": list(CLASSES), "application": APPLICATION,
+        "min_share": head.min_share, "scale": classifier.scale, "centre": _pack(classifier.centre),
+        "layers": [{"weight": _pack(weight), "bias": _pack(bias)} for weight, bias in classifier.layers],
+        "provenance": dict(provenance),
+    }), encoding="utf-8")
+
+
+def read_head(path: Path, geometry: Mapping[str, Any]) -> ScreenHead:
+    """Read a head, refusing one of another geometry or of other classes, and a damaged one."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data["geometry"] != dict(geometry) or tuple(data["classes"]) != CLASSES:
+        raise ValueError(f"{path}: trained for another geometry or other classes")
+    try:
+        centre = _unpack(data["centre"])
+        layers = tuple((_unpack(layer["weight"]), _unpack(layer["bias"])) for layer in data["layers"])
+        width = centre.shape[0]
+        for weight, bias in layers:
+            if weight.ndim != 2 or weight.shape[1] != width or bias.shape != (weight.shape[0],):
+                raise ValueError("layers that do not follow one another")
+            width = weight.shape[0]
+        if not layers or width != len(CLASSES):
+            raise ValueError("no output per class")
+    except (KeyError, TypeError, ValueError, binascii.Error) as error:
+        raise ValueError(f"{path}: damaged head ({error})") from error
+    return ScreenHead(Classifier(centre, float(data["scale"]), layers), float(data["min_share"]))
+
+
+# ============================================================
+# Thresholds, scores and the choice
+# ============================================================
+
+def tune_threshold(pef: Sequence[float], extraneous: Sequence[float]) -> float:
+    """The threshold with the least cost on these scores, in the middle of the widest gap among the best.
+
+    The cost is the share of PEF screens refused plus FALSE_ACCEPT_COST times the share of extraneous accepted.
+    """
+    values = np.unique(np.concatenate([np.asarray(pef, dtype=np.float64), np.asarray(extraneous, dtype=np.float64)]))
+    if len(values) < 2:
+        raise ValueError("A threshold needs at least two different scores")
+    best: tuple[float, float, float] | None = None
+    for low, high in zip(values[:-1], values[1:], strict=True):
+        threshold = float((low + high) / 2)
+        cost = float(np.mean(np.asarray(pef) < threshold)
+                     + FALSE_ACCEPT_COST * np.mean(np.asarray(extraneous) >= threshold))
+        candidate = (cost, -float(high - low), threshold)
+        if best is None or candidate < best:
+            best = candidate
+    assert best is not None
+    return best[2]
+
+
+def score(answers: Sequence[Identity], truths: Sequence[Identity]) -> dict[str, int]:
+    """Counts of one candidate on one split: extraneous screens accepted and PEF screens named."""
+    counts = {"estranei": 0, "estranei_accettati": 0, "pef": 0, "pef_riconosciute": 0, "identita_giusta": 0,
+              "pagina_sbagliata": 0}
+    for answer, truth in zip(answers, truths, strict=True):
+        if truth[0] is None:
+            counts["estranei"] += 1
+            counts["estranei_accettati"] += answer[0] is not None
+            continue
+        counts["pef"] += 1
+        counts["pef_riconosciute"] += answer[0] == truth[0]
+        counts["identita_giusta"] += answer == truth
+        counts["pagina_sbagliata"] += answer[0] == truth[0] and answer != truth
+    return counts
+
+
+def choose(results: Mapping[str, Mapping[str, int]]) -> str:
+    """The candidate to keep: fewest extraneous screens accepted, then most PEF named right, then the simplest."""
+    return min((name for name in CANDIDATES if name in results),
+               key=lambda name: (results[name]["estranei_accettati"], -results[name]["identita_giusta"],
+                                 CANDIDATES.index(name)))
+
+
+def bucket_of(row: Mapping[str, Any]) -> list[str]:
+    """The columns of a report a PEF example counts in: the control size first, then window state and width."""
+    if row["reference"]:
+        return ["riferimento 1912x1012"]
+    scene = scene_of(row)
+    width = scene.content_size[0]
+    edges = [edge for edge in WIDTH_BUCKETS if width >= edge]
+    low = edges[-1] if edges else 0
+    high = WIDTH_BUCKETS[len(edges)] if len(edges) < len(WIDTH_BUCKETS) else None
+    return [f"finestra {scene.state}", f"larghezza {low}-{high}" if high else f"larghezza {low}+"]
+
+
+def breakdown(rows: Sequence[Mapping[str, Any]], answers: Sequence[Identity]) -> dict[str, str]:
+    """Per column, PEF screens named right over PEF screens."""
+    totals: dict[str, list[int]] = {}
+    for row, answer in zip(rows, answers, strict=True):
+        if row["label"] == EXTRANEOUS:
+            continue
+        for column in [*bucket_of(row), f"pagina {row['label']}"]:
+            cell = totals.setdefault(column, [0, 0])
+            cell[0] += answer == identity_of(row["label"])
+            cell[1] += 1
+    return {column: f"{right}/{total}" for column, (right, total) in sorted(totals.items())}
+
+
+def overlap(found: tuple[float, float, float, float], truth: tuple[float, float, float, float]) -> float:
+    """Intersection over union of two rectangles."""
+    width = max(0.0, min(found[2], truth[2]) - max(found[0], truth[0]))
+    height = max(0.0, min(found[3], truth[3]) - max(found[1], truth[1]))
+    union = ((found[2] - found[0]) * (found[3] - found[1]) + (truth[2] - truth[0]) * (truth[3] - truth[1])
+             - width * height)
+    return width * height / union if union > 0 else 0.0
+
+
+# ============================================================
+# Embedding
+# ============================================================
+
+def screen_picture(image: Image.Image) -> Image.Image:
+    """The screen resized as DINOv3PageClassifier.embed_screen does, which `tokens` checks."""
+    from dinov3_router import PATCH_SIZE, SCREEN_MAX_HEIGHT, SCREEN_WIDTH
+
+    height = round(image.height * SCREEN_WIDTH / image.width / PATCH_SIZE) * PATCH_SIZE
+    height = min(max(height, PATCH_SIZE), SCREEN_MAX_HEIGHT)
+    return image.convert("RGB").resize((SCREEN_WIDTH, height), Image.Resampling.BICUBIC)
+
+
+class Embedder:
+    """The desktop's own frozen backbone, read for every token of a whole screen."""
+
+    def __init__(self) -> None:
+        import app_paths
+        from dinov3_router import DINOv3PageClassifier, screen_geometry
+
+        self.classifier = DINOv3PageClassifier(app_paths.templates_dir())
+        if self.classifier.model is None:
+            raise RuntimeError("The DINOv3 backbone did not load: prepare models/dinov3 (tools/bundle_dinov3.py)")
+        self.geometry = screen_geometry()
+        self._checked = False
+
+    def tokens(self, picture: Image.Image) -> tuple[np.ndarray, np.ndarray, tuple[int, int]]:
+        """Class token, patch tokens and their (rows, columns) for a picture `screen_picture` made."""
+        classifier = self.classifier
+        torch = classifier._torch  # the classifier's own transform: the same pixels reach the backbone
+        with torch.inference_mode():
+            output = classifier.model.forward_features(classifier._screen_transform(picture).unsqueeze(0))[0]
+        prefix = classifier.model.num_prefix_tokens
+        class_token, patches = output[0].numpy(), output[prefix:].numpy()
+        if not self._checked:  # once: this reading and the desktop's embed_screen are the same embedding
+            if not np.allclose(class_token, classifier.embed_screen(picture), atol=1e-4):
+                raise RuntimeError("The class token differs from DINOv3PageClassifier.embed_screen")
+            self._checked = True
+        return class_token, patches, (picture.height // classifier.patch_size, picture.width // classifier.patch_size)
+
+
+def _prepare(job: tuple[Row, str, str]) -> tuple[np.ndarray, np.ndarray]:
+    """In a worker: an example's picture as the backbone takes it, and the class of each of its patches."""
+    row, captures, extraneous = job
+    image, box = render(row, Path(captures), Path(extraneous))
+    picture = screen_picture(image)
+    return np.asarray(picture), patch_labels(image.size, box, CLASSES.index(row["label"]), picture.width)
+
+
+def embed(rows: Sequence[Row], captures: Path, extraneous: Path, out: Path, workers: int) -> None:
+    """Write, per split, the tokens and patch classes of its examples to <out>/<split>.npz."""
+    out.mkdir(parents=True, exist_ok=True)
+    with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
+        embedder = Embedder()
+        for split in SPLITS:
+            target = out / f"{split}.npz"
+            chosen = [row for row in rows if row["split"] == split]
+            if target.exists() or not chosen:
+                continue
+            class_tokens, patches, labels, grids = [], [], [], []
+            started = time.monotonic()
+            jobs = [(row, str(captures), str(extraneous)) for row in chosen]
+            for index, (pixels, classes) in enumerate(pool.map(_prepare, jobs, chunksize=4)):
+                class_token, tokens, grid = embedder.tokens(Image.fromarray(pixels))
+                if classes.shape != grid:
+                    raise RuntimeError(f"{chosen[index]['id']}: {classes.shape} patch classes for a {grid} grid")
+                class_tokens.append(class_token)
+                patches.append(tokens.astype(np.float16))
+                labels.append(classes.reshape(-1).astype(np.int8))
+                grids.append(grid)
+                if index % 200 == 199:
+                    print(f"{split}: {index + 1}/{len(chosen)} in {time.monotonic() - started:.0f} s", flush=True)
+            np.savez(target, ids=np.array([row["id"] for row in chosen]), cls=np.stack(class_tokens),
+                     patches=np.concatenate(patches), labels=np.concatenate(labels),
+                     offsets=np.cumsum([0, *(len(item) for item in labels)]), grids=np.array(grids))
+
+
+@dataclass(frozen=True)
+class Tokens:
+    """The embedded examples of one split, in the order of their rows."""
+
+    rows: list[Row]
+    cls: np.ndarray
+    patches: np.ndarray
+    labels: np.ndarray
+    offsets: np.ndarray
+    grids: np.ndarray
+
+    def of(self, index: int) -> tuple[np.ndarray, tuple[int, int]]:
+        grid = (int(self.grids[index][0]), int(self.grids[index][1]))
+        return self.patches[self.offsets[index]:self.offsets[index + 1]].astype(np.float32), grid
+
+    @property
+    def truths(self) -> list[Identity]:
+        return [identity_of(row["label"]) for row in self.rows]
+
+
+def read_tokens(path: Path, rows: Sequence[Row]) -> Tokens:
+    by_id = {row["id"]: row for row in rows}
+    with np.load(path) as data:
+        return Tokens([by_id[str(name)] for name in data["ids"]], data["cls"], data["patches"], data["labels"],
+                      data["offsets"], data["grids"])
+
+
+# ============================================================
+# Training
+# ============================================================
+
+def fit_classifier(
+    features: np.ndarray, labels: np.ndarray, *, epochs: int, hidden: int = 0, seed: int = 0,
+) -> Classifier:
+    """A class-weighted classifier over CLASSES trained on the CPU: linear, or with one hidden layer."""
+    import torch
+
+    torch.manual_seed(seed)
+    centre = features.mean(axis=0, dtype=np.float64).astype(np.float32)
+    scale = float(np.sqrt(np.mean((features[:: max(1, len(features) // 50_000)] - centre) ** 2, dtype=np.float64)))
+    inputs = torch.from_numpy(((features - centre) / scale).astype(np.float32))
+    targets = torch.from_numpy(labels.astype(np.int64))
+    counts = torch.bincount(targets, minlength=len(CLASSES)).clamp(min=1).float()
+    weights = (len(targets) / (len(CLASSES) * counts)).clamp(max=2.0)
+    sizes = [features.shape[1], *([hidden] if hidden else []), len(CLASSES)]
+    linears = [torch.nn.Linear(inputs_, outputs) for inputs_, outputs in zip(sizes[:-1], sizes[1:], strict=True)]
+    modules: list[Any] = []
+    for linear in linears:
+        modules += [linear, torch.nn.ReLU()]
+    network = torch.nn.Sequential(*modules[:-1])
+    optimizer = torch.optim.AdamW(network.parameters(), lr=1e-3, weight_decay=1e-4)
+    steps = epochs * (len(inputs) // 2048 + 1)
+    schedule = torch.optim.lr_scheduler.OneCycleLR(optimizer, max_lr=3e-3, total_steps=steps)
+    generator = torch.Generator().manual_seed(seed)
+    for _ in range(epochs):
+        for batch in torch.randperm(len(inputs), generator=generator).split(2048):
+            optimizer.zero_grad()
+            torch.nn.functional.cross_entropy(network(inputs[batch]), targets[batch], weight=weights).backward()
+            optimizer.step()
+            schedule.step()
+    return Classifier(centre, scale, tuple(
+        (linear.weight.detach().numpy().copy(), linear.bias.detach().numpy().copy()) for linear in linears))
+
+
+def training_patches(tokens: Tokens, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """Patches of every screen: of one that shows a page half on the page, of an extraneous one more of them."""
+    rng = np.random.default_rng(seed)
+    chosen: list[np.ndarray] = []
+    for index in range(len(tokens.rows)):
+        labels = tokens.labels[tokens.offsets[index]:tokens.offsets[index + 1]]
+        on_page, off_page = np.flatnonzero(labels > 0), np.flatnonzero(labels == 0)
+        half = PATCHES_PER_PAGE_SCREEN // 2 if len(on_page) else 0
+        picked = [rng.choice(on_page, min(half, len(on_page)), replace=False)] if half else []
+        rest = half or PATCHES_PER_EXTRANEOUS_SCREEN
+        picked.append(rng.choice(off_page, min(rest, len(off_page)), replace=False))
+        chosen.append(np.concatenate(picked) + tokens.offsets[index])
+    indices = np.sort(np.concatenate(chosen))
+    return tokens.patches[indices].astype(np.float32), tokens.labels[indices].astype(np.int64)
+
+
+def shipped_answers(tokens: Tokens) -> list[ScreenAnswer]:
+    """What the shipped examples (ADR 0067) answer, with their pages named as CLASSES names them."""
+    import app_paths
+    from dinov3_router import screen_geometry
+
+    references = read_references(app_paths.templates_dir() / ARTIFACT_NAME, screen_geometry())
+    answers: list[ScreenAnswer] = []
+    for token in tokens.cls:
+        shown = references.match(token).identity
+        page = STEP_PAGE[int(shown.page.split()[-1])] if shown.page else None
+        answers.append(ScreenAnswer((shown.application, page), 0.0, None))
+    return answers
+
+
+def candidates_answers(
+    train: Tokens, validation: Tokens, target: Tokens, geometry: Mapping[str, Any],
+) -> tuple[dict[str, list[ScreenAnswer]], ScreenHead, dict[str, float]]:
+    """Fit the three candidates on train, set their thresholds on validation and answer the target split."""
+    train_labels = np.array([CLASSES.index(row["label"]) for row in train.rows])
+    extraneous = np.array([row["label"] == EXTRANEOUS for row in validation.rows])
+    references = ScreenReferences(train.cls, [identity_of(row["label"]) for row in train.rows], geometry)
+    nearest = [references.match(token).identity for token in target.cls]
+    answers = {"esempi": [ScreenAnswer((shown.application, shown.page), 0.0, None) for shown in nearest]}
+
+    on_class = fit_classifier(train.cls, train_labels, epochs=300)
+    scores = np.array([decide_from_class_token(on_class, token, 0.0).score for token in validation.cls])
+    class_threshold = tune_threshold(scores[~extraneous], scores[extraneous])
+    answers["lineare"] = [decide_from_class_token(on_class, token, class_threshold) for token in target.cls]
+
+    on_patches = fit_classifier(*training_patches(train), epochs=12, hidden=PATCH_HIDDEN)
+    open_head = ScreenHead(on_patches, 0.0)
+    shares = np.array([open_head.decide(*validation.of(index)).score for index in range(len(validation.rows))])
+    head = ScreenHead(on_patches, tune_threshold(shares[~extraneous], shares[extraneous]))
+    answers["patch"] = [head.decide(*target.of(index)) for index in range(len(target.rows))]
+    return answers, head, {"lineare": class_threshold, "patch": head.min_share}
+
+
+def report(tokens: Tokens, answers: Mapping[str, Sequence[ScreenAnswer]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for name, given in answers.items():
+        identities = [answer.identity for answer in given]
+        result[name] = {**score(identities, tokens.truths), "per_colonna": breakdown(tokens.rows, identities)}
+        overlaps = [overlap(answer.box, _truth_box(row)) for row, answer in zip(tokens.rows, given, strict=True)
+                    if answer.box is not None and row["practice"]]
+        if overlaps:
+            result[name]["riquadro_iou_mediano"] = round(float(np.median(overlaps)), 3)
+            result[name]["riquadro_iou_sotto_0.8"] = int(np.sum(np.array(overlaps) < 0.8))
+    return result
+
+
+def _truth_box(row: Mapping[str, Any]) -> tuple[float, float, float, float]:
+    scene = scene_of(row)
+    width, height = scene.monitor
+    left, top, right, bottom = scene.content
+    return left / width, top / height, right / width, bottom / height
+
+
+def fit(corpus: Path, embeddings: Path, out: Path, control: bool) -> None:
+    """Fit on train, tune on validation, report validation or (with `control`) the control split and the choice."""
+    from dinov3_router import screen_geometry
+
+    rows = read_rows(corpus / "examples.jsonl")
+    train, validation = (read_tokens(embeddings / f"{split}.npz", rows) for split in SPLITS[:2])
+    target = read_tokens(embeddings / f"{SPLITS[2]}.npz", rows) if control else validation
+    answers, head, thresholds = candidates_answers(train, validation, target, screen_geometry())
+    result: dict[str, Any] = {
+        "split": SPLITS[2] if control else SPLITS[1], "soglie": thresholds,
+        "candidati": report(target, answers),
+        "distribuito": report(target, {"esempi": shipped_answers(target)})["esempi"],
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    if control:
+        result["scelto"] = choose(result["candidati"])
+        digest = hashlib.sha256((corpus / "examples.jsonl").read_bytes()).hexdigest()
+        write_head(out / HEAD_NAME, head, screen_geometry(), {
+            "examples_sha256": digest, "train": len(train.rows), "validation": len(validation.rows)})
+    name = "controllo.json" if control else "validazione.json"
+    (out / name).write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(result, indent=1, ensure_ascii=False))
+
+
+# ============================================================
+# A lot read as the desktop would
+# ============================================================
+
+def measure(head_path: Path, lot: Path, out: Path) -> None:
+    """Answer every picture of a lot from its pixels alone, then set the answers beside the lot's labels."""
+    embedder = Embedder()
+    head = read_head(head_path, embedder.geometry)
+    answers: list[Identity] = []
+    truths: list[Identity] = []
+    states: list[str] = []
+    with out.open("w", encoding="utf-8") as stream:
+        for line in (lot / "manifest.jsonl").read_text(encoding="utf-8").splitlines():
+            entry = json.loads(line)
+            with Image.open(lot / entry["file"]) as picture:
+                started = time.perf_counter()
+                _, patches, grid = embedder.tokens(screen_picture(picture))
+                answer = head.decide(patches, grid)
+                seconds = time.perf_counter() - started
+            answers.append(answer.identity)
+            truths.append((APPLICATION, entry["pagina"]) if entry["applicativo"] == LOT_PEF else (None, None))
+            states.append(entry["window_state"])
+            stream.write(json.dumps({
+                "file": entry["file"], "application": answer.identity[0], "page": answer.identity[1],
+                "share": round(answer.score, 4), "box": answer.box, "seconds": round(seconds, 3),
+                "label": {key: entry.get(key) for key in ("modalita", "applicativo", "pagina", "container",
+                                                          "window_state", "viewport_box", "dimensione")},
+            }) + "\n")
+    summary: dict[str, Any] = {"tutti": score(answers, truths)}
+    for state in sorted(set(states)):
+        chosen = [index for index, value in enumerate(states) if value == state]
+        summary[state] = score([answers[index] for index in chosen], [truths[index] for index in chosen])
+    print(json.dumps(summary, indent=1))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    embedding = commands.add_parser("embed")
+    embedding.add_argument("--corpus", type=Path, required=True, help="examples.jsonl and captures/")
+    embedding.add_argument("--extraneous", type=Path, required=True)
+    embedding.add_argument("--out", type=Path, required=True)
+    embedding.add_argument("--workers", type=int, default=3)
+    fitting = commands.add_parser("fit")
+    fitting.add_argument("--corpus", type=Path, required=True)
+    fitting.add_argument("--embeddings", type=Path, required=True)
+    fitting.add_argument("--out", type=Path, required=True)
+    fitting.add_argument("--control", action="store_true", help="read the control split and choose; once")
+    measuring = commands.add_parser("measure")
+    measuring.add_argument("--head", type=Path, required=True)
+    measuring.add_argument("--lot", type=Path, required=True)
+    measuring.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    if args.command == "embed":
+        embed(read_rows(args.corpus / "examples.jsonl"), args.corpus / "captures", args.extraneous, args.out,
+              args.workers)
+    elif args.command == "fit":
+        fit(args.corpus, args.embeddings, args.out, args.control)
+    else:
+        measure(args.head, args.lot, args.out)
+
+
+if __name__ == "__main__":
+    main()
