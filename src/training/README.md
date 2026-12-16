@@ -56,9 +56,31 @@ raccolte pubbliche): sul controllo, 992 estranei e 572 schermate PEF.
 | `lineare` | 0 | 539 |
 | `patch` | 1 | 561 |
 
-La regola tiene `lineare`. Le teste addestrate non sono nel repository. La fonte e la licenza degli schermi
-estranei restano una decisione del proprietario (ADR 0067), e le pagine ingrandite dallo zoom del browser o
-dalla scala dello schermo non sono nel corpus.
+La regola tiene `lineare` per un solo esempio. Il 16 dicembre 2026 il proprietario ha scelto `patch` come
+candidata: la testa è stata congelata (SHA-256 `29420be6…`) e misurata una volta sul **lotto 02 nativo**, mai
+letto prima: le 15 pratiche sintetiche di ruolo `controllo` (`VAL_SYNTH_PRACTICES`), che la testa non ha mai
+visto, a scala dello schermo 100%, 125% e 150%, e 1.594 schermi estranei da fonti non usate prima (OmniACT e
+altre pagine WebSight).
+
+```bash
+python -m tools.screen_head_corpus --url <simulatore con --profiles> --practices <controllo.txt> \
+    --extraneous <cartella nuova> --content-only <prefisso> --per-page 6 \
+    --scale 1 --scale 1.25 --scale 1.5 --lot lotto-02 --seed 2 --out <lotto>
+python -m tools.train_screen_head check --head <esito>/screen-head-patch.json --corpus <lotto> \
+    --embeddings <token del lotto> --split lotto-02 --out <file>
+```
+
+| Lettura sul lotto 02 | Estranei accettati (su 1.594) | PEF giuste (su 1.440) | Scala 100% | Scala 125% | Scala 150% |
+|---|---|---|---|---|---|
+| Esempi distribuiti | 4 | 1.111 | 367/480 | 373/480 | 371/480 |
+| `lineare` | 1 | 1.367 | 450/480 | 460/480 | 457/480 |
+| `patch` (congelata) | 0 | 1.410 | 475/480 | 468/480 | 467/480 |
+
+`patch` riconosce come PEF tutte le 1.440 schermate; le 30 pagine sbagliate sono scambi tra le tre pagine di
+dettaglio, 22 su 30 dove la pagina ha meno di 500 px di altezza e mostra solo la parte comune. La conferma della
+pagina dal testo (ADR 0066) resta necessaria. Le teste addestrate non sono nel repository. Restano da decidere
+fonte e licenza degli schermi estranei (ADR 0067) e da misurare cornici di programmi non disegnate da
+`tools/desktop_scenes.py`: il lotto 01 è l'unica misura di quel tipo, ed era già stato letto.
 
 ## Qualsiasi risoluzione e dimensione di finestra
 
