@@ -1,6 +1,6 @@
 # 0070 — Leggere lo schermo intero per patch con una testa addestrata, in osservazione
 
-- **Stato:** Proposto; i punti 4 e 5 sono sostituiti dalla [0071](0071-la-testa-decide-lo-scatto.md)
+- **Stato:** Proposto; i punti 4 e 5 e il limite del punto 6 («finché la risposta è solo scritta nel log») sono sostituiti dalla [0071](0071-la-testa-decide-lo-scatto.md)
 - **Data della proposta:** 2026-12-16
 - **Integra:** [0067](0067-schermo-intero-riconosciuto-per-esempi.md), di cui riusa la passata sullo schermo intero e la regola sugli esempi estranei e rivede due alternative scartate (vedi «Che cosa cambia rispetto alla 0067»); [0069](0069-test-robustezza-desktop.md) per l'uso del lotto 01
 - **Scheda:** [EA-04](../problemi-edge-agent.md#ea-04)

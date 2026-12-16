@@ -31,7 +31,7 @@ DINOv3 resta il modello di riferimento (scelta del proprietario, 16 dicembre 202
 
 I nomi sono quelli del codice in `src/edge-agent/`.
 
-1. **Il fotogramma.** `BPERCaptureWorker._grab_raw()` cattura il monitor e lo passa a `normalize_frame`. Con la testa nel pacchetto, l'immagine che riceve la testa è quella che prima riceveva il localizzatore: la finestra che il sistema indica, se c'è, altrimenti il monitor intero, anche quando lo sfondo è di un colore solo (`skip_background=True`). `_locate_window_in_frame` la legge con `observe_screen`, a meno che i pixel della finestra già trovata siano identici a quelli del fotogramma prima: allora vale la decisione di prima.
+1. **Il fotogramma.** `BPERCaptureWorker._grab_raw()` cattura il monitor e lo passa a `normalize_frame`. Con la testa nel pacchetto, l'immagine che riceve la testa è quella che prima riceveva il localizzatore: la finestra che il sistema indica, se c'è, altrimenti il monitor intero, anche quando lo sfondo è di un colore solo (`skip_background=True`). Vale per i fotogrammi automatici: uno scatto manuale su uno sfondo di un colore solo è inquadrato dal rilevatore dello sfondo senza leggere la testa, come prima. `_locate_window_in_frame` la legge con `observe_screen`, a meno che i pixel della finestra già trovata siano identici a quelli del fotogramma prima: allora vale la decisione di prima.
 2. **Schermo vuoto.** `shows_nothing(image)` scarta un fotogramma bianco o di caricamento: nessuna risposta.
 3. **Riduzione.** `DINOv3PageClassifier._screen_tensor()` porta l'immagine a 512 px di larghezza, l'altezza in proporzione arrotondata a multipli di 16 (al massimo 2048), e la normalizza come vuole il modello.
 4. **Un passaggio del modello.** `observe_screen()` chiama `forward_features` una volta. Dal risultato prende il vettore di classe (posizione 0) e i vettori delle patch (dopo i vettori speciali, `num_prefix_tokens`), in ordine di righe per colonne.
@@ -49,7 +49,7 @@ I nomi sono quelli del codice in `src/edge-agent/`.
    4. `_detect_page` prende la pagina dalla decisione, con la quota come punteggio, e non interroga il router. La vista di Elenco e Gestione Fidi e, se le scritte la nominano, la pagina vengono poi dal testo (ADR 0065, 0066).
 8. **Log.** `screen_monitor.decide` a ogni decisione nuova, `screen_monitor.shows` per gli esempi. Se la lettura fallisce, `screen_monitor.observe failed`: quel fotogramma non scatta e il successivo è letto di nuovo.
 
-Tempo nel contenitore di prova (4 core): la testa da sola 2,5 ms per schermo; aggancio ai bordi 0,16 s di mediana; cattura, decisione e pagina 0,24 s di mediana sul lotto 02, contro 1,76 s del percorso col localizzatore.
+Tempo nel contenitore di prova (4 core): la testa da sola 2,5 ms per schermo; aggancio ai bordi 0,16 s di mediana sui 1.260 schermi PEF della misura dell'aggancio (0,14 s sui 263 schermi di catalogo su cui è misurato anche il localizzatore, che ne mette 1,59); cattura, decisione e pagina 0,24 s di mediana sul lotto 02, contro 1,76 s del percorso col localizzatore.
 
 ### Leggere le righe del log
 

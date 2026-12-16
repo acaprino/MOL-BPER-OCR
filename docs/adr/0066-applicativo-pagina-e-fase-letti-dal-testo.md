@@ -1,6 +1,6 @@
 # 0066 — Riconoscere dal testo l'applicativo, la pagina e la fase di una schermata
 
-- **Stato:** Proposto
+- **Stato:** Proposto; quando il testo non nomina la pagina, lo scatto tiene quella della testa dello schermo dalla [0071](0071-la-testa-decide-lo-scatto.md)
 - **Data della proposta:** 2026-12-15
 - **Integra:** [0065](0065-vista-elenco-letta-dal-testo.md), di cui chiude in parte la sezione «Indipendenza dal contenitore», e [0050](0050-vista-gestione-fidi-letta-dal-testo.md)
 - **Scheda:** [EA-04](../problemi-edge-agent.md#ea-04)

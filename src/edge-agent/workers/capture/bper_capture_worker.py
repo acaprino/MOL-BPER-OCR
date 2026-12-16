@@ -34,7 +34,7 @@ from header_signature import HeaderSignature, header_signature, same_practice, s
 from image_ops import preprocess_for_ocr
 import app_paths
 from page_registry import PageDef, PageRegistry
-from screen_decision import HEAD_BOX_MIN_IOU, HEAD_UNAVAILABLE, ScreenDecision, box_to_pixels, decide_screen, iou
+from screen_decision import HEAD_BOX_MIN_IOU, ScreenDecision, box_to_pixels, decide_screen, iou
 from practice_consolidation import capture_owner_conflicts
 from stability import StabilityTracker
 from page_classifier import Classification, shows_nothing
@@ -1233,17 +1233,12 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._window_partial = self._cached_window_partial
             self._window_clipped_sides = self._cached_window_clipped_sides
             return self._frame_candidate(frame, within_os_window, self._cached_window_rect, cached)
-        if head is False and not self._screen_head_alerted:
-            self._screen_head_alerted = True
-            self.alert.emit(
-                "screen_head_unavailable", "critical", "Riconoscimento dello schermo non disponibile",
-                "La cattura automatica è sospesa: il file della testa dello schermo manca o è danneggiato. "
-                "Lo scatto manuale resta disponibile. Ripristina il pacchetto completo di Edge Agent e riavvia l’app.",
-            )
+        self._alert_screen_head_unavailable(head)
         observed = self._observe_screen(frame) if head else None
         match, reading = observed if observed is not None else (None, None)
         if reading is None or reading.identity.page is None or reading.box is None:
             if self._manual_grab:  # the operator names the page: frame it as before the head (ADR 0050, 0071)
+                self._cached_screen_decision = None  # the locator's cache must not pair new pixels with the old page
                 return self._locate_window(frame, within_os_window, cached)
             self._clear_window_cache()
             self._record_decision(frame, match, reading, None)
@@ -1290,6 +1285,17 @@ class BPERCaptureWorker(BaseCaptureWorker):
             "crop", frame, within_os_window, rect, (crop[0].size, crop[0].mode, crop[1]),
         )
         return rect
+
+    def _alert_screen_head_unavailable(self, head: bool | None) -> None:
+        """Tell the operator once that automatic capture is suspended because the shipped head is missing."""
+        if head is not False or self._screen_head_alerted:
+            return
+        self._screen_head_alerted = True
+        self.alert.emit(
+            "screen_head_unavailable", "critical", "Riconoscimento dello schermo non disponibile",
+            "La cattura automatica è sospesa: il file della testa dello schermo manca o è danneggiato. "
+            "Lo scatto manuale resta disponibile. Ripristina il pacchetto completo di Edge Agent e riavvia l’app.",
+        )
 
     def _record_decision(
         self,
@@ -1562,8 +1568,11 @@ class BPERCaptureWorker(BaseCaptureWorker):
         prepared = self._prepared_route
         self._prepared_route = None
         decision, self._screen_decision = self._screen_decision, None
-        if decision is None and self.router is not None and self._screen_head_state() is not None:
-            decision = ScreenDecision(None, 0.0, HEAD_UNAVAILABLE)  # a frame the head did not read is not acquired
+        head = self._screen_head_state() if self.router is not None else None
+        if decision is None and head is not None:
+            # A frame the head did not read, a plain desktop framed without it too, is not acquired.
+            self._alert_screen_head_unavailable(head)
+            decision, self._screen_decision = self._record_decision(img, None, None, None), None
         if self.router is not None:
             clipped = tuple(self._window_clipped_sides)
             if decision is not None:  # the screen head decides (ADR 0071): the router is not asked

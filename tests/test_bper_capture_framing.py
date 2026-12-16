@@ -1277,6 +1277,50 @@ def test_without_a_screen_head_a_framed_window_is_not_acquired_automatically(mon
     assert (router.route_calls, worker._last_route_reason) == (0, "SCARTO-testa-non-disponibile")
 
 
+def test_without_a_screen_head_the_operator_is_told_on_a_plain_desktop_too(monkeypatch, caplog) -> None:
+    worker = _deciding_worker(monkeypatch, _DecidingRouter(has_head=False), _monitor_with_window())
+
+    with caplog.at_level("INFO", logger="workers.capture.bper_capture_worker"):
+        _hold(worker)
+
+    head_alerts = [alert[:2] for alert in worker.alerts if alert[0] == "screen_head_unavailable"]
+    assert head_alerts == [("screen_head_unavailable", "critical")]
+    assert any(
+        "screen_monitor.decide" in rec.getMessage() and "reason=SCARTO-testa-non-disponibile" in rec.getMessage()
+        for rec in caplog.records
+    )
+
+
+def test_after_a_manual_shot_another_program_is_not_framed_by_the_locator(monkeypatch) -> None:
+    router = _DecidingRouter(page="screen 4")
+    worker = _deciding_worker(monkeypatch, router)
+    worker._execute_manual_capture(worker.registry.resolve("screen 4").name)
+    router.reading = SimpleNamespace(identity=SimpleNamespace(application=None, page=None), share=0.0, box=None)
+    worker._mss_ctx = _FakeMss(_busy_frame_with_window(WINDOW_AT, fill=(240, 245, 252)))
+
+    _hold(worker)
+
+    assert worker.ingested == [worker.registry.resolve("screen 4").name]  # the manual shot only
+    assert router.locate_calls == 0
+    assert worker._process_state == "paused"
+
+
+def test_a_manual_shot_not_taken_does_not_leave_the_previous_page_on_new_pixels(monkeypatch) -> None:
+    router = _DecidingRouter(page="screen 4")
+    worker = _deciding_worker(monkeypatch, router)
+    worker._tracks_selection = True
+    worker._capture_once()  # the head names screen 4 in the window
+    worker._rechecking_after_lock = True  # capture just resumed after a lock: a list view is not taken
+    router.reading = SimpleNamespace(identity=SimpleNamespace(application=None, page=None), share=0.0, box=None)
+    worker._mss_ctx = _FakeMss(_busy_frame_with_window(WINDOW_AT, fill=(240, 245, 252)))
+    feedback = worker._execute_manual_capture(worker.registry.resolve("screen 1").name)
+
+    _hold(worker)
+
+    assert not feedback.startswith("Scatto accodato")
+    assert worker.ingested == []  # the new pixels are read by the head, which names no page
+
+
 def test_a_new_page_in_the_same_window_is_read_again_by_the_head(monkeypatch) -> None:
     router = _DecidingRouter(page="screen 4")
     worker = _deciding_worker(monkeypatch, router)
