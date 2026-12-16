@@ -4,6 +4,7 @@
 - **Data della proposta:** 2026-12-16
 - **Integra:** [0067](0067-schermo-intero-riconosciuto-per-esempi.md), di cui riusa la passata sullo schermo intero e la regola sugli esempi estranei e rivede due alternative scartate (vedi «Che cosa cambia rispetto alla 0067»); [0069](0069-test-robustezza-desktop.md) per l'uso del lotto 01
 - **Scheda:** [EA-04](../problemi-edge-agent.md#ea-04)
+- **Guida tecnica:** [Riconoscere lo schermo intero](../riconoscimento-schermo-intero.md)
 
 ## Contesto
 

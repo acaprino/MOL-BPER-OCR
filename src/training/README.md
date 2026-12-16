@@ -21,6 +21,7 @@ e non alimenta il fit, la calibrazione o gli esempi di riferimento.
 intero: una schermata del PEF (e quale pagina) oppure un programma estraneo al processo. Usano lo stesso
 passaggio del modello con cui il desktop già confronta lo schermo con gli esempi
 ([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)), quindi una sola lettura a 512 px.
+La tecnica, passo per passo, è nella [guida tecnica](../../docs/riconoscimento-schermo-intero.md).
 La testa `patch` scelta dal proprietario è nel pacchetto, in sola osservazione
 ([ADR 0070](../../docs/adr/0070-schermo-intero-letto-per-patch.md)): scrive nel log e non cambia la cattura.
 
