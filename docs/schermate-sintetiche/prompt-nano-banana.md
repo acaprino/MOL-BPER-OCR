@@ -103,9 +103,8 @@ Quote suggerite per un primo lotto di 2.000 immagini: 40 % PEF e Scheda Privati 
 ## 3. Modalità B: cornice generata + PEF incollata (consigliata per la PEF)
 
 Il modello disegna desktop e contenitore e lascia un rettangolo di colore pieno dove andrà il contenuto.
-Uno script incolla poi lo screenshot nativo dell'emulatore in quel rettangolo, scalandolo solo se la
-finestra è più piccola, e scrive il manifest con le coordinate. Il rettangolo si trova cercando il colore
-`#FF00FF`.
+Lo script misura il rettangolo, cattura la pagina dell'emulatore a quella misura e la incolla 1:1.
+Per le soglie, la pulizia del bordo e la verifica del contenitore usa la [procedura del lotto 01](lancio-lotto-01.md).
 
 ```text
 ### TASK
@@ -131,15 +130,10 @@ Valori di esempio: `tab_title` = "Nuova PEF", "PEF 3.0 - Gestione Pratica", "BSp
 `fake_url` = un indirizzo inventato del tipo "pef.intranet.local/nuovapef/pratica" (mai l'indirizzo vero
 della banca). `occlusion_over_viewport` = "nothing" nel 70 % dei casi.
 
-Controllo automatico dopo la generazione (corretto dopo il pilota, sezione 10): il modello restituisce un
-JPEG, quindi il magenta non è mai `#FF00FF` esatto. Cercare i pixel entro ±35 per canale da `#FF00FF`: un
-solo componente, rettangolare (riempimento > 98 % del suo riquadro), largo almeno 600 pixel. Altrimenti
-scartare. Lo stesso riquadro va nel manifest come `viewport_box` e va usato per l'incolla.
-
-Incolla (corretta dopo il pilota): **prima** si misura il riquadro magenta, **poi** si cattura l'emulatore
-nativamente con il viewport di quella stessa larghezza e altezza (`capture_window_sizes.cjs`) e lo si
-incolla 1:1. Non si rimpicciolisce uno screenshot già fatto: lascia una fascia bianca o taglia la pagina,
-rende il testo più piccolo del vero ed è vietato dall'ADR 0049.
+Il JPEG del pilota altera il colore del riquadro anche quando sembra uniforme. Usa lo stesso rettangolo
+interno per la cattura nativa (`capture_window_sizes.cjs`), l'incolla e il campo `viewport_box` del manifest.
+Il margine della pagina a destra della barra di scorrimento è distinto dall’alone esterno della cornice
+(vedi sezione 10).
 
 ---
 
@@ -379,3 +373,70 @@ Due osservazioni utili al riconoscimento, oltre al corpus:
 - **Modalità A:** i valori grandi ora reggono, il testo piccolo no («Non Dieponibile», «Analizi Soggetti»,
   «Fillare», «BPI Mutuai»). Resta valida solo per applicativo e pagina.
 - **C e D:** confermate. Griglia 5250 allineata in entrambe, Excel credibile.
+
+### Lotto 01 del 16/12/2026 — 90 immagini su 100, quota esaurita
+
+Il rapporto registra 97 immagini prodotte e l’arresto per quota esaurita (HTTP 429).
+In `outputs/nano-banana-lotto-01/` le 97 righe di `manifest.jsonl` corrispondono a 90 PNG
+accettati dai controlli automatici e 7 scarti. Le 90 schede di `indice.html` coincidono con
+il manifest. La distanza pHash minima è 6 fra `015` e `020`, sopra la soglia di 4.
+
+| Modalità | Accettate / previste | Riscontro |
+|---|---:|---|
+| B | 39 / 40 | 39 pratiche diverse. Scartate la prova di ingresso, tre cornici con più componenti magenta e tre con riempimento sotto il 98 %. |
+| A | 6 / 6 | Contenitori coerenti. In tutte le righe `testo_affidabile` è falso e `fase` è nulla. |
+| C | 22 / 24 | 16 griglie richieste a 24 × 80 e 6 a 27 × 132. Le tre schermate di errore mostrano il messaggio rosso. La precisione della griglia resta da misurare. |
+| D | 23 / 30 | I cinque PDF sono in Acrobat (3) e in Edge (2). Mancano entrambi i desktop vuoti. |
+
+**Risoluzione.** La prova con richiesta 2K è uscita a 1344 × 756. I PNG sono a scala dichiarata
+100 % e misurano 1344 × 756 (55), 1248 × 832 (17) o 1152 × 864 (18). Tutti i rapporti coincidono
+con quelli richiesti. Nessuna immagine raggiunge 2000 px. Mancano 21:9 e 5:4.
+
+**Incolla B.** In 39 casi su 39 il riquadro a ±10 coincide con `viewport_box` e i pixel RGB al
+suo interno sono identici alla cattura nativa. Nessuna modifica alla cornice oltre i 6 px esterni.
+In B2 del pilota e in `002.png` ci sono 39 px tra la fine del cursore verticale e il bordo destro.
+Il margine è già nella cattura nativa di `002.png`, coerente con [il CSS di dettaglio](../../bper-emulator/site/detail.css).
+Va conservato.
+
+**Bordo esterno.** Zero pixel entro ±60 per canale da `#FF00FF` in tutte le B, ma in 39 su 39
+resta un filetto rosa su almeno un lato. In `001.png` i tre pixel sopra la pagina al centro
+sono RGB (255, 189, 255), in `018.png` i due più vicini sono (224, 98, 223). La pulizia può
+ricopiare un pixel già tinto dal magenta. Nei 6 px esterni, il criterio `min(R, B) − G ≥ 45`
+con `|R − B| < 60` segnala più del 75 % della lunghezza di almeno un lato in ogni B.
+L’efficacia della pulizia proposta nel [prompt di lancio](lancio-lotto-01.md) resta da verificare.
+
+**Contenitori e finestre.** Il manifest conserva `container_verificato: false`. Dal confronto
+visivo con le barre dei programmi emergono due problemi da tenere distinti.
+
+- Tutte e cinque le app web installate (`015`, `018`, `022`, `028`, `037`) mostrano una barra con URL.
+  Il prompt la chiedeva anche nella variante senza indirizzo. Queste cornici vanno scartate, senza cambiare etichetta.
+- Almeno `003`, `068`, `076`, `077` e `079` lasciano visibile parte del desktop o un’altra finestra
+  pur essendo dichiarate massimizzate. In `003`, `068` e `079` il prompt chiedeva anche una finestra visibile dietro.
+
+**Gestione Fidi.** Solo 4 dei 16 esempi con tooltip lo mostrano intero. L’OCR legge il titolo
+comune alle quattro viste anche quando il tooltip è fuori campo. Mancano tre esempi validi per
+ciascuno degli stati `s7` e `s8`, perché l’unico tooltip `s7` intero è nella PWA `037` da scartare.
+Per le cornici riutilizzabili ripetere la cattura portando `#pd-tip` in vista e verificarne la
+posizione come in [capture_training_archive.cjs](../../bper-emulator/capture_training_archive.cjs).
+
+| Vista | Tooltip intero | Assente o tagliato |
+|---|---|---|
+| `s6` | 025, 035, 082 | 014, 024 |
+| `s7` | 037 | 031 (solo bordo superiore), 036, 038, 083 |
+| `s8` | nessuno | 015, 026, 027, 028, 078, 084 |
+
+**Ripresa.** Secondo `scripts/plan.json` e `scripts/state.json` mancano dieci posizioni, prima degli
+scarti visivi. I numeri sono quelli del piano, distinti dai nomi progressivi dei PNG. Estrarre dai
+file in `scripts/briefs/` solo le voci indicate, perché contengono anche posizioni già completate.
+Il filtro `rec_*.txt` salta `rec6_1.txt`.
+
+| File | Posizioni mancanti |
+|---|---|
+| `rec_2.txt` | B 13 (tentativo 2) |
+| `rec_4.txt` | C 64, 67 |
+| `rec_5.txt` | D 81–84 |
+| `rec6_1.txt` | D 94–96 |
+
+Le immagini restano fuori dai dataset dei modelli (ADR 0044). Per la modalità C resta da identificare
+l’applicativo AS/400 del processo. Una schermata autorizzata potrà guidare la riscrittura locale
+dei prompt, senza inviarla al generatore.
