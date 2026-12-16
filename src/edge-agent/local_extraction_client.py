@@ -140,10 +140,13 @@ def _log_extraction(job_id: str, result: Dict[str, Any]) -> None:
     """
     meta = result.get("_meta_agg") or {}
     sources = result.get("_field_sources") or {}
+    shown = result.get("_screen") if isinstance(result.get("_screen"), dict) else {}
 
     print(
         f"[EXTRACT] job={job_id} screen={result.get('screen_id')!r} "
         f"page={result.get('_page_type')!r} status={result.get('_status')} "
+        # What the text shows (ADR 0066), beside the page the reading was given.
+        f"shows={shown.get('application')}/{shown.get('page')}/{shown.get('phase')} "
         f"calls={meta.get('calls', 0)} tokens={meta.get('total_tokens', 0)} "
         f"cost=${float(meta.get('estimated_cost_usd', 0.0) or 0.0):.6f} "
         f"latency={meta.get('latency_ms', 0)}ms"
@@ -838,8 +841,8 @@ class LocalExtractionClient(QtCore.QObject):
         pool raises RuntimeError without emitting frame_queued.
         `header_signature` is the serialized identity strip of the frame as
         captured (header_signature.py); it is published with the result.
-        `view_from_text` marks a frame captured as Elenco Pratiche or Gestione Fidi: its view is the one its text
-        shows (ADR 0050, 0065).
+        `view_from_text` marks an automatic capture: its page is the one its text shows, and so is its view
+        when the page is Elenco Pratiche or Gestione Fidi (ADR 0050, 0065, 0066).
         """
         # Reserve only accepted slots. A fast completion waits for this lock,
         # so it cannot publish before the sequence has been committed.
@@ -930,12 +933,20 @@ class LocalExtractionClient(QtCore.QObject):
     def _capture_stamp(self, img: Image.Image, name: str, view_from_text: bool) -> CaptureStamp:
         page = self._pages.resolve(name) if self._pages is not None else None
         digest = None
-        if page is not None and text_view_page(page.template) is not None:
+        if page is not None:
+            # A reading left to review is replaced by a later capture of the same pixels.
             pixels = hashlib.blake2b(f"{img.mode}:{img.size}".encode(), digest_size=16)
             pixels.update(img.tobytes())
             digest = pixels.hexdigest()
-        templates = (sorted(self._text_views(name)[1]) if view_from_text
-                     else (page.template,) if page is not None else ())
+        captured = self.workflow.step_for(page.template) if page is not None else None
+        if not view_from_text:
+            templates: Sequence[str] = (page.template,) if page is not None else ()
+        elif captured is None:
+            templates = sorted(self._text_views(name)[1])
+        else:
+            # The text may name any page on the same side of the practice (ADR 0066).
+            templates = [other.prototype_key for application in self.workflow.applications
+                         for other in application.steps if other.practice_view == captured.practice_view]
         requirements = tuple((key, step.required_fields) for key in templates
                              if (step := self.workflow.step_for(key)) is not None)
         return CaptureStamp(self.workflow.id, self.workflow.revision, digest, requirements)
@@ -1007,7 +1018,7 @@ class LocalExtractionClient(QtCore.QObject):
             result["_practice_view"] = practice_view
         if header_signature is not None:
             result["_header_signature"] = header_signature
-        view = self._view_read(result, page_type) if view_from_text else None
+        view = self._view_read(result, self._page_read(result, page_type)) if view_from_text else None
         if view_from_text:
             page_no, page_type = self._view_from_text(result, view, page_no, page_type)
             result["_unresolved_view"] = view is None
@@ -1064,8 +1075,29 @@ class LocalExtractionClient(QtCore.QObject):
         page = self._pages.resolve(page_type) if self._pages is not None else None
         return TEXT_VIEW_PAGES[(text_view_page(page.template) if page is not None else None) or FIDI_PAGE]
 
-    def _view_read(self, result: dict[str, Any], page_type: str) -> str | None:
-        """The view the reader read from the text, among those of the page the frame was captured as."""
+    def _page_read(self, result: dict[str, Any], page_type: str) -> str | None:
+        """The page of a frame captured as `page_type`: the one its text shows, else the captured one (ADR 0066).
+
+        The text may move a frame among the pages of the list or among those of the open practice. A text that
+        shows the other side contradicts the capture, and the frame has no page: it is left to review.
+        """
+        screen = result.get("_screen")
+        shown = screen.get("page") if isinstance(screen, dict) else None
+        if self._pages is None or not isinstance(shown, str) or result.get("_status") == "ERROR":
+            return page_type
+        page = self._pages.resolve(page_type)
+        captured = self.workflow.step_for(page.template) if page is not None else None
+        named = self.workflow.step_for(shown)
+        if named is None or captured is None or self._pages.resolve(named.prototype_key) is None:
+            return page_type
+        return named.prototype_key if named.practice_view == captured.practice_view else None
+
+    def _view_read(self, result: dict[str, Any], page_type: str | None) -> str | None:
+        """The view the reader read from the text, among those of a page that has several; a page of one view
+        is its own."""
+        page = self._pages.resolve(page_type) if self._pages is not None and page_type else None
+        if page_type is None or (page is not None and text_view_page(page.template) is None):
+            return page.template if page is not None else None
         key, screens = self._text_views(page_type)
         label = result.get(key)
         return label if label in screens else None

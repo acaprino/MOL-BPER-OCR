@@ -92,6 +92,11 @@ class MLPageRouter(PageRouter):
             return None
         return locate(image, within_os_window=within_os_window)
 
+    def recognize_screen(self, image: Image.Image) -> Optional[Any]:
+        """What the whole frame shows by its nearest examples (ADR 0067); None when the classifier has none."""
+        recognize = getattr(self.classifier, "recognize_screen", None)
+        return recognize(image) if callable(recognize) else None
+
     def verify_window(self, image: Image.Image) -> Optional[Any]:
         classify = getattr(self.classifier, "classify_detailed", None)
         if not callable(classify):

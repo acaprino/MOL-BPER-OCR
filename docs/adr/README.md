@@ -1,6 +1,6 @@
 # Decisioni architetturali
 
-L’indice include le decisioni fino alla [0065](0065-vista-elenco-letta-dal-testo.md) del 15 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati. Il [collaudo del pacchetto Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) verifica le funzioni presenti nell’eseguibile distribuito.
+L’indice include le decisioni fino alla [0068](0068-corpus-genai-multi-applicativo.md) del 15 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati. Il [collaudo del pacchetto Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) verifica le funzioni presenti nell’eseguibile distribuito.
 
 | Domanda | Da dove partire |
 |---|---|
@@ -10,7 +10,7 @@ L’indice include le decisioni fino alla [0065](0065-vista-elenco-letta-dal-tes
 | Perché una nota visibile può bloccare l’export? | [Visibilità del riquadro](0063-visibilita-nota-della-richiesta.md) · [Doppia lettura di cifre e segni](0064-doppia-lettura-nota.md) |
 | Quale Excel di una pratica è quello buono, e chi l’ha prodotto? | [Export per pratica](0056-export-per-pratica-tra-sessioni.md) · [Versioni e operatore](0057-versioni-export-acquisizioni-operatore.md) · [Nessun export parziale](0058-nessun-export-parziale.md) · [Chiudere una lettura da verificare](0059-chiusura-letture-da-verificare.md) · [Operatore mancante e decisioni sigillate](0060-operatore-mancante-e-decisioni-sigillate.md) |
 | Cosa si recupera dopo un blocco? | [Processo del lettore](0046-processo-locale-di-estrazione.md) · [Sessione e correzioni](0039-recupero-sessioni.md) |
-| Quali immagini si possono usare per misurare un nuovo modello? | [Corpus HD e split per pratica](0044-corpus-emulatore-hd.md) · [Qualsiasi risoluzione e finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) · [Ruoli dell’archivio storico](0027-ogni-pratica-ha-un-ruolo.md) |
+| Quali immagini si possono usare per misurare un nuovo modello? | [Corpus HD e split per pratica](0044-corpus-emulatore-hd.md) · [Qualsiasi risoluzione e finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) · [Corpus separato genai](0068-corpus-genai-multi-applicativo.md) · [Ruoli dell’archivio storico](0027-ogni-pratica-ha-un-ruolo.md) |
 | Cosa serve per aggiungere una vista, uno step o un applicativo al flusso? | [Qualsiasi risoluzione e finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) · [Procedura](../../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo) |
 
 ## Desktop offline e distribuzione
@@ -27,7 +27,9 @@ L’indice include le decisioni fino alla [0065](0065-vista-elenco-letta-dal-tes
 - [0002 · Confrontare le pagine DINOv2 sul contenuto della finestra](0002-riconoscimento-pagina-roi-e-coseno-centrato.md)
 - [0038 · Rifiutare una falsa pagina Note quando sono visibili intestazioni tabellari](0038-evidenze-del-router.md)
 - [0050 · Leggere dal testo la vista di Gestione Fidi](0050-vista-gestione-fidi-letta-dal-testo.md) · integrata dalla [0065](0065-vista-elenco-letta-dal-testo.md) nei punti 1 e 9
-- [0065 · Leggere dal testo la vista dell'Elenco e riconoscere la pagina senza la cornice della finestra che la ospita](0065-vista-elenco-letta-dal-testo.md) · proposta
+- [0065 · Leggere dal testo la vista dell'Elenco e riconoscere la pagina senza la cornice della finestra che la ospita](0065-vista-elenco-letta-dal-testo.md) · proposta, integrata dalla [0066](0066-applicativo-pagina-e-fase-letti-dal-testo.md)
+- [0066 · Riconoscere dal testo l'applicativo, la pagina e la fase di una schermata](0066-applicativo-pagina-e-fase-letti-dal-testo.md) · proposta, integrata dalla [0067](0067-schermo-intero-riconosciuto-per-esempi.md)
+- [0067 · Riconoscere lo schermo intero con DINOv3, per esempi](0067-schermo-intero-riconosciuto-per-esempi.md) · proposta
 - [0051 · Verifica delle catture PEF](0051-verifica-delle-catture-pef.md)
 - [0052 · Verifica prima dell’export Excel](0052-verifica-prima-dell-export.md) · superata in parte dalla [0056](0056-export-per-pratica-tra-sessioni.md) e dalla [0058](0058-nessun-export-parziale.md)
 
@@ -84,6 +86,7 @@ L’indice include le decisioni fino alla [0065](0065-vista-elenco-letta-dal-tes
 - [0027 · Conservare il ruolo e la tracciabilità delle pratiche storiche](0027-ogni-pratica-ha-un-ruolo.md)
 - [0044 · Screenshot HD nativi dell'emulatore per i dataset dei modelli](0044-corpus-emulatore-hd.md)
 - [0049 · Riconoscere ed estrarre a qualsiasi risoluzione e dimensione di finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md)
+- [0068 · Corpus separato `genai` per riconoscimento multi-applicativo e distrattori](0068-corpus-genai-multi-applicativo.md)
 
 ## Alternative valutate e rifiutate
 

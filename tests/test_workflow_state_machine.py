@@ -227,6 +227,44 @@ def test_rejects_a_prototype_key_shared_by_multiple_steps(
         load_workflow(tmp_path / "workflow.json", [first_application, second_application])
 
 
+def test_reads_how_an_application_is_told_from_its_text(tmp_path: Path, first_application: dict[str, Any]) -> None:
+    first_application["recognition"] = {
+        "shows": {"all": ["Scheda pratica"]},
+        "pages": [{"step": "notes", "shows": {"all": ["Note"]}}],
+    }
+
+    [application] = load_workflow(tmp_path / "workflow.json", [first_application]).applications
+
+    assert application.recognition is not None
+    assert (application.recognition.id, [page.step for page in application.recognition.pages]) == ("first", ["notes"])
+
+
+def test_an_application_without_recognition_rules_has_none(tmp_path: Path, first_application: dict[str, Any]) -> None:
+    [application] = load_workflow(tmp_path / "workflow.json", [first_application]).applications
+
+    assert application.recognition is None
+
+
+def test_rejects_a_recognition_rule_for_a_page_that_is_not_a_step(
+    tmp_path: Path, first_application: dict[str, Any],
+) -> None:
+    first_application["recognition"] = {
+        "shows": {"all": ["Scheda pratica"]},
+        "pages": [{"step": "missing", "shows": {"all": ["Note"]}}],
+    }
+
+    with pytest.raises(ValueError):
+        load_workflow(tmp_path / "workflow.json", [first_application])
+
+
+def test_the_installed_workflow_tells_its_application_from_the_text() -> None:
+    [application] = WorkflowDefinition.load(app_paths.app_dir() / "assets" / "workflow.json").applications
+
+    assert application.recognition is not None
+    # One rule for each page the router names: the views of a page are told by text_views.py.
+    assert [page.step for page in application.recognition.pages] == ["screen 1", "screen 4", "screen 5", "screen 9"]
+
+
 def test_installed_workflow_matches_the_page_registry() -> None:
     workflow = WorkflowDefinition.load(app_paths.app_dir() / "assets" / "workflow.json")
     registry = PageRegistry.load(app_paths.templates_dir() / "prompts.json")

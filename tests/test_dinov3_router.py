@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
 
+import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
@@ -14,9 +15,14 @@ import app_paths
 import bootstrap
 import offline_extraction
 from config import AgentConfig
-from dinov3_router import ARTIFACT_NAME, WEIGHTS_NAME, DINOv3PageClassifier, read_router_artifact
+from dinov3_router import (
+    ARTIFACT_NAME, DIMENSION, WEIGHTS_NAME, DINOv3PageClassifier, read_router_artifact, screen_geometry,
+)
 from frame_normalize import normalize_frame
 from llm_router import MLPageRouter, RouterResult
+from screen_identity import ScreenIdentity
+from screen_recognizer import ARTIFACT_NAME as SCREEN_ARTIFACT_NAME
+from screen_recognizer import ScreenReferences, write_references
 from text_views import FIDI_SCREENS
 from tools.dino_router_benchmark import Example, route_metrics, routing_examples
 from tools.emulator_hd_corpus import HD_ROOT, read_hd_corpus
@@ -105,6 +111,84 @@ def test_router_embeds_frames_at_the_side_its_artifact_names(tmp_path: Path) -> 
     classifier = DINOv3PageClassifier(tmp_path)
 
     assert tuple(classifier.transform(Image.new("RGB", (1912, 1012))).shape) == (3, 448, 448)
+
+
+def _classifier_in(directory: Path) -> DINOv3PageClassifier:
+    """The shipped router in a directory of its own, where a test may add or damage the screen examples."""
+    pytest.importorskip("torch")
+    if not (app_paths.models_dir() / "dinov3" / WEIGHTS_NAME).is_file():
+        pytest.skip("Prepare the local DINOv3 weights with tools/bundle_dinov3.py before running Modal tests")
+    for name in ("prompts.json", ARTIFACT_NAME):
+        shutil.copy(app_paths.templates_dir() / name, directory / name)
+    return DINOv3PageClassifier(directory)
+
+
+def _terminal(size: tuple[int, int]) -> Image.Image:
+    image = Image.new("RGB", size, "black")
+    draw = ImageDraw.Draw(image)
+    for row in range(12):
+        draw.text((20, 20 + 22 * row), f"{row + 1}. Interrogazione anagrafica   F3=Fine", fill=(0, 220, 0))
+    return image
+
+
+def _document(size: tuple[int, int]) -> Image.Image:
+    image = Image.new("RGB", size, (243, 243, 243))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 0, size[0], 30), fill=(43, 87, 154))
+    draw.rectangle((size[0] // 5, 110, size[0] * 4 // 5, size[1]), fill="white")
+    for row in range(10):
+        draw.text((size[0] // 5 + 40, 150 + 26 * row), "Si comunica l'esito della delibera.", fill="black")
+    return image
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(("size", "expected"), [((1920, 1080), (288, 512)), ((1280, 1024), (416, 512))])
+def test_a_whole_screen_is_embedded_once_at_its_own_aspect(
+    tmp_path: Path, size: tuple[int, int], expected: tuple[int, int],
+) -> None:
+    classifier = _classifier_in(tmp_path)
+    seen: list[tuple[int, ...]] = []
+    forward = classifier._class_token
+    classifier._class_token = lambda tensor: seen.append(tuple(tensor.shape)) or forward(tensor)  # type: ignore[method-assign]
+
+    embedding = classifier.embed_screen(Image.new("RGB", size, "white"))
+
+    assert seen == [(1, 3, *expected)]
+    assert embedding.shape == (DIMENSION,)
+
+
+@pytest.mark.slow
+def test_a_router_without_screen_examples_recognizes_no_screen(tmp_path: Path) -> None:
+    assert _classifier_in(tmp_path).recognize_screen(_terminal((1366, 768))) is None
+
+
+@pytest.mark.slow
+def test_a_router_with_screen_examples_names_the_screen_by_them(tmp_path: Path) -> None:
+    plain = _classifier_in(tmp_path)
+    sizes = ((1366, 768), (1536, 864), (1920, 1080))
+    examples = [(_terminal(size), ("as400", None)) for size in sizes] + [(_document(size), (None, None)) for size in sizes]
+    write_references(tmp_path / SCREEN_ARTIFACT_NAME, ScreenReferences(
+        np.stack([plain.embed_screen(image) for image, _ in examples]), [identity for _, identity in examples],
+        screen_geometry(),
+    ))
+
+    classifier = DINOv3PageClassifier(tmp_path)
+
+    assert classifier.recognize_screen(_terminal((1600, 900))).identity == ScreenIdentity("as400")
+    assert classifier.recognize_screen(_document((1600, 900))).identity == ScreenIdentity()
+    assert classifier.recognize_screen(Image.new("RGB", (1600, 900), "white")) is None  # nothing shown
+
+
+@pytest.mark.slow
+def test_damaged_screen_examples_leave_the_router_working(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    (tmp_path / SCREEN_ARTIFACT_NAME).write_text("{}", encoding="utf-8")
+
+    with caplog.at_level("WARNING", logger="dinov3_router"):
+        classifier = _classifier_in(tmp_path)
+
+    assert classifier.recognize_screen(_terminal((1366, 768))) is None
+    assert classifier.classify_detailed(_terminal((1366, 768))).label is None
+    assert any("Whole-screen recognition disabled" in rec.message for rec in caplog.records)
 
 
 @pytest.fixture(scope="module")

@@ -1004,6 +1004,68 @@ def test_an_elenco_frame_requires_the_fields_of_the_view_its_text_shows(view: st
     assert result["_missing_required_fields"] == missing
 
 
+# ============================================================
+# Page read from the text (ADR 0066)
+# ============================================================
+
+
+def _shows(page: str | None, phase: str | None = "Istruttoria") -> dict[str, Any]:
+    """What the reader says a screen shows (screen_identity.py), as it reports it with a reading."""
+    return {"_screen": {"application": "bper-pef", "page": page, "phase": phase}}
+
+
+def test_a_frame_takes_the_page_its_text_shows() -> None:
+    result, row = _read_elenco_frame(_shows("screen 9"), captured_as=4)
+
+    assert (result["_page_type"], result["_page_no"], row) == (PAGE_NAMES[9], 9, PAGE_NAMES[9])
+    assert result["_unresolved_view"] is False
+
+
+def test_a_frame_whose_text_shows_gestione_fidi_takes_the_view_of_that_page() -> None:
+    result, _row = _read_elenco_frame({**_shows("screen 5"), "_fidi_view": "screen 7"}, captured_as=9)
+
+    assert (result["_page_type"], result["_page_no"]) == (PAGE_NAMES[7], 7)
+
+
+@pytest.mark.parametrize("reading", [
+    {}, _shows(None), _shows("screen 12"), {"_screen": "screen 9"}, {"_screen": {"page": ["screen 9"]}},
+    {**_shows("screen 9"), "_status": "ERROR"},
+], ids=["without-identity", "page-not-named", "unknown-page", "malformed", "malformed-page", "reader-error"])
+def test_a_frame_keeps_its_page_when_the_text_names_none(reading: dict[str, Any]) -> None:
+    result, _row = _read_elenco_frame(reading, captured_as=4)
+
+    assert (result["_page_type"], result["_page_no"]) == (PAGE_NAMES[4], 4)
+    assert result["_unresolved_view"] is False
+
+
+def test_a_frame_whose_text_shows_the_other_side_of_the_practice_is_left_to_review() -> None:
+    # Captured as a page of the open practice while its text shows the list of practices: neither name is safe.
+    result, _row = _read_elenco_frame(_shows("screen 1", None), captured_as=4)
+
+    assert (result["_page_type"], result["_page_no"]) == (PAGE_NAMES[4], 4)
+    assert result["_unresolved_view"] is True
+
+
+def test_a_manual_capture_keeps_the_chosen_page() -> None:
+    result, _row = _read_elenco_frame(_shows("screen 9"), captured_as=4, view_from_text=False)
+
+    assert (result["_page_type"], result["_page_no"]) == (PAGE_NAMES[4], 4)
+
+
+def test_a_frame_requires_the_fields_of_the_page_its_text_shows() -> None:
+    reading = {**_shows("screen 9"), "fields": {"ndg": _field("123"), "ndg_1": _field("123")}}
+
+    result, _row = _read_elenco_frame(reading, captured_as=4, practice_view="detail")
+
+    assert result["_missing_required_fields"] == ["note_della_richiesta"]
+
+
+def test_a_reading_keeps_what_its_text_says_the_screen_shows() -> None:
+    result, _row = _read_elenco_frame(_shows("screen 9"), captured_as=9)
+
+    assert result["_screen"] == {"application": "bper-pef", "page": "screen 9", "phase": "Istruttoria"}
+
+
 # Sessions saved while views 7 and 8 were named by the guarantee row open on the same views under their current
 # names (src/edge-agent/assets/templates/bper/prompts.json, former_names).
 CURRENT_VIEW_NAMES = {7: "Gestione Fidi e Garanzie - Tooltip CONSAP DR BIS", 8: "Gestione Fidi e Garanzie - Tooltip IPOTECA"}
