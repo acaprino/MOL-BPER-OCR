@@ -795,3 +795,19 @@ test("finding a different assignment and coming back restores the original unsav
   assert.equal(await p.inputValue('[data-bind="da_04"]'),"135.900");
   assert.equal((await state(p)).values.da_04,"122.000");
 });
+
+test("document-specific previews separate identity, income and mortgage figures",async t=>{
+  const page=await open(t,"documents","001");
+  const x=(await state(page)).p;
+  for (const [name,needle] of [["Documento di identità","Codice fiscale"],["Redditi PF","Reddito annuo netto"],
+      ["Domanda Fondo prima casa","Quota richiesta"],["ISEE","Componenti nucleo"]]) {
+    await page.locator(".gd-file[aria-label*='"+name+"']").first().click();
+    await page.waitForSelector(".pv-view:not([data-empty])");
+    const text=await page.locator(".pv-sheet").innerText();
+    assert.ok(text.includes(needle),name);
+    assert.ok(text.includes(x.flow.sourcePeople[0].ndg));
+    assert.doesNotMatch(text,/undefined|NaN|\bnull\b/);
+    if(name==="Documento di identità")assert.doesNotMatch(text,/Tasso|Istruttoria|Rata/);
+    await page.click(".gd-indietro");
+  }
+});

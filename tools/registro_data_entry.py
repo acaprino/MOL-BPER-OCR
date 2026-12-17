@@ -1,6 +1,6 @@
 """Generate an offline, searchable audit of the operator workflow, without images or customer records."""
 import argparse
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from itertools import pairwise
 from collections.abc import Iterable
 from typing import Any
@@ -10,7 +10,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bper-emulator"))
-from confronta_mutui import FLOW, INDEX, analogue, annotate, read
+from confronta_mutui import FLOW, INDEX, analogue, annotate, document, read
 from mutui import workflow
 
 EFFECTS = {
@@ -48,6 +48,57 @@ def times(occurrences: list[dict[str, Any]]) -> str:
         stamps = x.get("timestamps") or [x.get("start_ts", "") + "–" + x.get("end_ts", "")]
         parts.extend(x["video_id"]+" "+s for s in stamps if s.strip("–"))
     return " · ".join(parts) or "Tempo non disponibile"
+
+
+def classify_gap(app: str, title: str) -> str:
+    """Describe the limitation without inferring the identity of an unseen screen."""
+    if app == "Teams / Desktop / OS":
+        return "Fuori processo"
+    if app == "Da identificare":
+        return "Evidenza insufficiente"
+    title = title.lower()
+    if any(part in title for part in ("logout", "chiusura", "avviso", "legacy")):
+        return "Uscita o avviso da scomporre"
+    if any(part in title for part in ("loading", "caricamento", "avanzamento")):
+        return "Caricamento o passaggio transitorio"
+    if any(part in title for part in ("->", "→", "onedrive", "bspace")):
+        return "Più viste o applicativi"
+    return "Vista da riesaminare"
+
+
+def review_pairs(changes: list[dict], edges: list[dict]) -> list[dict]:
+    """Show up to two intermediate windows, without applying effects or satisfying guards."""
+    neighbours = defaultdict(set)
+    for edge in edges:
+        if not edge["effect"] and not edge["condition"]:
+            neighbours[edge["src"]].add(edge["dst"])
+
+    def suggestion(src: str, dst: str) -> str:
+        pending = deque([[src]])
+        visited = {src}
+        while pending:
+            path = pending.popleft()
+            if len(path) >= 4:
+                continue
+            for key in sorted(neighbours[path[-1]] - visited):
+                if key == dst:
+                    return " → ".join([*path, key])
+                visited.add(key)
+                pending.append([*path, key])
+        return ""
+
+    gaps = defaultdict(list)
+    for row in changes:
+        if row["Arco nel simulatore"] == "Senza arco diretto":
+            gaps[row["Da"], row["A"]].append(f'{row["Video"]} {row["Caso"]} {row["Intervallo"]}')
+    result = []
+    for (src, dst), references in sorted(gaps.items(), key=lambda entry: (-len(entry[1]), entry[0])):
+        path = suggestion(src, dst)
+        question = ("Verificare il passaggio intermedio o il cambio di finestra."
+                    if path else "Identificare comando, condizioni ed eventuale conferma con MOL.")
+        result.append({"Da":src, "A":dst, "Occorrenze":len(references), "Percorso ipotetico":path,
+                       "Verifica richiesta":question, "Riferimenti":" · ".join(references)})
+    return result
 
 
 def register() -> dict[str, list[dict[str, Any]]]:
@@ -111,7 +162,10 @@ def register() -> dict[str, list[dict[str, Any]]]:
         events.append({"Video":r["video"],"Da":r["inizio"],"A escluso":r["fine_esclusa"],"Caso":r["pratica"],
                        "Applicativo":r["bucket_verificato"],"Vista del registro":r["schermata_verificata"],
                        "Titolo precedente":correction.get("original_title",""),
-                       "Analogo":key,"Criterio":method,"Riesame":correction.get("reason",""),
+                       "Analogo":key,"Criterio":method,
+                       "Classificazione":"" if key else classify_gap(r["bucket_verificato"], r["schermata_verificata"]),
+                       "Facsimile PDF":document(r["schermata_verificata"]) if key == "viewer" else "",
+                       "Riesame":correction.get("reason",""),
                        "Indicazione iniziale":r["candidati"],"Verifica":r["stato_verifica"],"Cambio":r.get("passaggio","")})
     # A matched pair describes order only. It cannot establish a click or confirm a write.
     changes = []
@@ -163,7 +217,7 @@ def register() -> dict[str, list[dict[str, Any]]]:
     return {"Passi":steps,"Archi":links,"Campi":fields,"Controlli":controls,"Trasferimenti":transfers,
             "Eccezioni":exceptions, "Gesti":gestures, "PEF":g["pef"],"Q-Task":g["qtask"],
             "Esercizi":exercises,"Varianti":variants,"Video":videos,"Riletture":read(INDEX/"riletture.csv"),
-            "Cambi":changes,"Intervalli":events,"Senza analogo":[r for r in events if not r["Analogo"]]}
+            "Cambi":changes,"Coppie da verificare":review_pairs(changes, g["edges"]),"Intervalli":events,"Senza analogo":[r for r in events if not r["Analogo"]]}
 
 
 def write_register(out: Path) -> None:

@@ -515,6 +515,37 @@
       style="ratio";
       title="Simulazione · Rapporto rata/reddito";
       content=[identity+amount,amount+address,income+identity,income+amount,amount+income][number-1];
+    } else if (row.type==="Documento di identità") {
+      style="income";
+      title="Documento di identità · facsimile";
+      headings[1]="Residenza e identificativi";
+      content=identity;
+      if(number===2)content+=table("Riscontro anagrafico",[["NDG",contact.pr_05],["Codice fiscale",contact.pr_08],
+        ["Residenza",contact.co_04]]);
+    } else if (["Busta paga","Redditi PF","Cedolino pensione"].includes(row.type)) {
+      style="income";
+      title=escapeText(row.type);
+      headings[1]="Reddito e periodicità";
+      const paid=table("Dettaglio del reddito",[["Inquadramento",person.contract],
+        ["Datore di lavoro",person.employer || "—"],["Dal",person.since || "—"],
+        ["Netto per periodo",money(person.pay)+" EUR"],["Periodi annui",person.periods]]);
+      content=number===1?identity+income:paid+income;
+    } else if (row.type==="Domanda Fondo prima casa") {
+      style="quote";
+      title="Fondo di garanzia per la prima casa";
+      content=identity+table("Garanzia",[["Quota richiesta",f.coverage+" %"],["Finanziamento",p.creditTotal+" EUR"]]);
+      if(number===2)content+=address;
+    } else if (row.type==="ISEE") {
+      style="income";
+      title="ISEE · nucleo familiare";
+      content=identity+table("Nucleo",[["Componenti nucleo",f.household],["Persone a carico",f.dependents],
+        ["Indicatore ISEE","Da verificare sul documento"]]);
+      if(number===2)content+=income;
+    } else if (row.type==="APE") {
+      style="land";
+      title="Attestato di prestazione energetica";
+      content=table("Classificazione energetica",[["Classe",f.energy],["Comune",f.town]])+address;
+      if(number===2)content+=identity;
     } else if (row.type!=="Preventivo MutuiOnline") {
       style="income";
       title=escapeText(row.type);
@@ -525,9 +556,8 @@
           ["Cartolarizzazione",v.su_05],["Data cessione",v.su_15]]):
         row.type==="Mandato mediatore"?table("Mediatore",[["Rete",v.da_12],["Provvigione",v.da_16]]):
         row.type==="Perizia"?table("Perizia",[["OMV",money(f.value)],["Stima finale",money(f.final)]]):
-        ["Busta paga","Redditi PF","Cedolino pensione"].includes(row.type)?income:
-        ["Planimetria","Atto di provenienza","Preliminare","Preventivo lavori","Prima erogazione SAL","APE"].includes(row.type)?
-          table(f.origin,[["Classe",f.energy],["Prezzo",v.sa_03],["Lavori",v.sa_04]])+address:amount;
+        ["Planimetria","Atto di provenienza","Preliminare","Preventivo lavori","Prima erogazione SAL","Rogito"].includes(row.type)?
+          table(f.origin,[["Classe",f.energy],["Prezzo",v.sa_03 || "—"],["Lavori",v.sa_04 || "—"]])+address:amount;
       content=number===1?identity+details:details+identity;
     } else {
       style="quote";

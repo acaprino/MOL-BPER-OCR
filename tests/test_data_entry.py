@@ -125,3 +125,26 @@ def test_variants_reference_existing_cases_without_replacing_catalogue_entries()
     with (ROOT / "data/processo-mutui/riscontro-campi.csv").open(encoding="utf-8-sig") as src:
         rules = {r["chiave"]:(r["requisito"], r["applicabilita"]) for r in csv.DictReader(src)}
     assert rules == {r["Chiave"]:(r["Requisito"], r["Applicabilità"]) for r in result["Campi"]}
+
+
+def test_visual_gaps_are_audited_without_inventing_bank_commands() -> None:
+    from tools.registro_data_entry import register
+    result = register()
+    gaps = result["Senza analogo"]
+    assert gaps and all(r["Classificazione"] and r["Da"] and r["Video"] for r in gaps)
+    assert all(r["Classificazione"] == "Fuori processo" for r in gaps if r["Applicativo"] == "Teams / Desktop / OS")
+    missing = [c for c in result["Cambi"] if c["Arco nel simulatore"] == "Senza arco diretto"]
+    pairs = result["Coppie da verificare"]
+    assert {(c["Da"], c["A"]) for c in missing} == {(p["Da"], p["A"]) for p in pairs}
+    assert sum(p["Occorrenze"] for p in pairs) == len(missing)
+    graph = workflow(operational=True)
+    safe_links = {(e["src"],e["dst"]) for e in graph["edges"] if not e["effect"] and not e["condition"]}
+    for p in pairs:
+        assert p["Riferimenti"] and p["Verifica richiesta"]
+        path = p["Percorso ipotetico"]
+        if path:
+            chain = path.split(" → ")
+            assert chain[0] == p["Da"] and chain[-1] == p["A"] and len(chain)>2
+            assert set(zip(chain, chain[1:])) <= safe_links
+    counts = [e["Facsimile PDF"] for e in result["Intervalli"] if e["Analogo"] == "viewer"]
+    assert "identita" in counts and "redditi" in counts and 0 < counts.count("generico") < 1149
