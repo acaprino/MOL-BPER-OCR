@@ -31,12 +31,12 @@ from frame_normalize import (
     valid_crop_rect,
 )
 from header_signature import (
-    INSTRUCTION_TAB, HeaderSignature, header_signature, same_practice, signature_to_string, visible_detail_page,
+    HeaderSignature, header_signature, same_practice, signature_to_string,
 )
 from image_ops import preprocess_for_ocr
 import app_paths
 from page_registry import PageDef, PageRegistry
-from screen_decision import HEAD_BOX_MIN_IOU, OUTSIDE_PROCESS, ScreenDecision, box_to_pixels, decide_screen, iou
+from screen_decision import HEAD_BOX_MIN_IOU, ScreenDecision, box_to_pixels, decide_page, iou
 from practice_consolidation import capture_owner_conflicts
 from stability import StabilityTracker
 from page_classifier import Classification, shows_nothing
@@ -1303,16 +1303,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         rect: Optional[Tuple[int, int, int, int]],
     ) -> ScreenDecision:
         """Decide on `frame` from the head's reading and where its page was framed, and log it."""
-        decision = decide_screen(reading, frame.size, valid_crop_rect(rect, frame.size))
-        # Only disambiguate an accepted PEF detail. A visible tab cannot admit
-        # an unknown application, a missing head or a disagreement on framing.
-        if (rect is not None and decision.page in ("screen 4", "screen 5", "screen 9")
-                and reading.identity.application == "bper-pef"):
-            visible = visible_detail_page(frame.crop(rect))
-            if visible == INSTRUCTION_TAB:
-                decision = ScreenDecision(None, decision.score, OUTSIDE_PROCESS)
-            elif visible is not None and visible != decision.page:
-                decision = ScreenDecision(visible, decision.score, None)
+        decision = decide_page(frame, reading, valid_crop_rect(rect, frame.size))
         self._screen_decision = decision
         self._log_examples(match, decision.page)
         identity = getattr(reading, "identity", None)
