@@ -13,7 +13,7 @@ HEADER = ("Schermata", "Campo", "Valore", "Esito", "Stato revisione", "Riga Exce
 
 
 def _archive(tmp_path: Path, practice: str = "123") -> Path:
-    """The older archive in miniature: the practice folder and the per-practice workbook beside it (ADR 0029)."""
+    """The older archive in miniature: the practice folder and the per-practice workbook beside it (ADR 0027)."""
     folder = tmp_path / "pratiche" / practice
     folder.mkdir(parents=True)
     workbook = Workbook()

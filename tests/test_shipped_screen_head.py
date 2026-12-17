@@ -1,4 +1,4 @@
-"""The screen head shipped with the desktop is one its router can read, and names only the process (ADR 0070)."""
+"""The screen head shipped with the desktop is one its router can read, and names only the process (ADR 0071)."""
 
 import pytest
 

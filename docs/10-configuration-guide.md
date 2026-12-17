@@ -1,6 +1,6 @@
 # Guida alla configurazione e all'uso
 
-Questo progetto si configura quasi interamente con variabili d'ambiente, con un'eccezione: l'edge-agent PyQt6 legge le proprie impostazioni da `src/edge-agent/config.ini`. Non c'è database da predisporre né server da avviare. La CLI legge screenshot e ground truth; Tkinter accetta immagini con valutazione opzionale, mentre l’edge-agent acquisisce il monitor senza CSV di riferimento. Questa guida costruisce una configurazione funzionante da zero, spiega la scelta OpenAI-vs-Gemini che guida la maggior parte del setup, offre ricette copia-incolla per le manopole che girerai davvero, elenca i comandi ricorrenti (Windows/PowerShell-first -- la macchina di sviluppo è Windows 11 con Python 3.13) e documenta gli errori che incontrerai quando qualcosa non va.
+CLI e Tkinter elaborano file tramite il provider VLM configurato. La CLI richiede anche dati di riferimento. Il desktop PyQt6 usa `src/edge-agent/config.ini`, modelli e archivio locali. Non occorre predisporre un server.
 
 Per il catalogo completo di ogni variabile d'ambiente e chiave di configurazione, vedi [Anatomia del progetto](09-project-anatomy.md). Per il primo setup, vedi [Come iniziare](07-getting-started.md). Per dipendenze e dettagli sui provider, vedi [Tech Stack](03-tech-stack.md).
 
@@ -16,15 +16,15 @@ py -3.13 -m venv .venv
 pip install -r requirements.txt
 ```
 
-Il download di torch/torchvision è la parte lenta; serve solo al router ML di pagina dell'edge-agent. Se ti serve solo la CLI, basta un'installazione minimale (`langchain-core langchain-openai langchain-google-genai pillow pandas python-dotenv`).
+Il desktop richiede le dipendenze ML e gli [asset locali](adr/0041-edge-agent-solo-offline.md). Con il pacchetto portable le dipendenze sono già incluse.
 
-**Passo 2 -- Creare il tuo `.env`.** Copia il template:
+**Passo 2 per CLI e Tkinter.** Preparare `.env` per il provider VLM da file. Per la sola cattura PyQt6 saltare la configurazione delle credenziali.
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-`main.py:7` chiama `load_dotenv()` prima di importare il package `extraction`, quindi tutto ciò che sta in `.env` è nell'ambiente prima che `src/extraction/config.py` lo legga. L'edge-agent carica esplicitamente la stessa `.env` di root (`src/edge-agent/edge_agent.py:9-13`). `.env` è in gitignore (`.gitignore` copre `.env*`) -- che rimanga così.
+CLI e Tkinter caricano `.env` prima del motore. Il desktop da sorgente legge le opzioni locali dalla radice del repository. Il portable cerca il file accanto all’eseguibile. Conserva `.env` fuori da Git.
 
 **Passo 3 — Configurare la chiave per CLI e Tkinter.** `LLM_API_KEY` è la sola variabile che devi fornire; tutto il resto ha default funzionanti. Senza, `create_chat_model()` solleva in `src/extraction/llm_factory.py:41-44`:
 
@@ -32,17 +32,17 @@ Copy-Item .env.example .env
 API key required. Set LLM_API_KEY env var or pass api_key=.
 ```
 
-Sostituisci il placeholder di `.env.example` con una chiave reale. Anche `gui_app.py` carica `.env` prima del motore, senza sovrascrivere le variabili già esportate. Il campo API key è precompilato con la regola della CLI (`resolve_api_key()`): `LLM_API_KEY` se non è vuota, altrimenti `OPENAI_API_KEY` o `GEMINI_API_KEY` secondo il provider, anche quando lo si cambia nel menu; una chiave inserita manualmente resta. I selettori iniziali usano provider e modello effettivi ([ADR 0021](adr/0021-dotenv-prima-del-motore-nella-gui-tkinter.md)).
+Inserisci la chiave solo nella copia locale `.env`. Lascia invariato `.env.example`. Anche `gui_app.py` carica `.env` prima del motore, senza sovrascrivere le variabili già esportate. Il campo API key è precompilato con la regola della CLI (`resolve_api_key()`): `LLM_API_KEY` se non è vuota, altrimenti `OPENAI_API_KEY` o `GEMINI_API_KEY` secondo il provider, anche quando lo si cambia nel menu; una chiave inserita manualmente resta. I selettori iniziali usano provider e modello effettivi ([ADR 0016](adr/0016-adapter-per-famiglia-di-modelli.md)).
 
 **Passo 4 -- Scegliere provider e modello (opzionale).** I default in `src/extraction/config.py:17-18` sono `LLM_PROVIDER=openai` e `LLM_MODEL=gpt-4o`. Con una chiave OpenAI non cambi nulla. Per passare a Gemini, vedi Profili d'ambiente -- provider e modello devono muoversi insieme o la factory li rifiuta.
 
-**Passo 5 -- Mettere i dati dove la CLI li cerca.** La CLI legge gli screenshot da `INPUT_DIR`, default `data/dataset/pratiche/51350695` (la pratica di riferimento), e la verità da un `dati.csv` in quella cartella oppure dalle righe della pratica in `data/dataset/valori.csv` (ADR 0032). Per le pratiche dell'archivio non serve preparare nulla. La GUI Tkinter e l'edge-agent non ne hanno bisogno: la GUI Tkinter è l'alternativa per estrarre **senza** ground truth.
+**Passo 5 -- Mettere i dati dove la CLI li cerca.** La CLI legge gli screenshot da `INPUT_DIR`, default `data/dataset/pratiche/51350695` (la pratica di riferimento), e la verità da un `dati.csv` in quella cartella oppure dalle righe della pratica in `data/dataset/valori.csv` (ADR 0027). Per le pratiche dell'archivio non serve preparare nulla. La GUI Tkinter e l'edge-agent non ne hanno bisogno: la GUI Tkinter è l'alternativa per estrarre **senza** ground truth.
 
 **Desktop offline.** Il preflight verifica modelli e cache locali prima di avviare la cattura.
 
-### Dipendenze d'ordine che mordono
+### Ordine di configurazione
 
-- `INPUT_DIR` va impostata **prima** dell'avvio del processo: `GROUND_TRUTH_CSV` e `DEBUG_CROP_DIR` sono calcolate da essa all'import (`src/extraction/config.py:9,94`). Esportarla dopo il lancio non fa nulla.
+- Imposta `INPUT_DIR` e `OUTPUT_DIR` prima dell’avvio. Il batch calcola `GROUND_TRUTH_CSV` dal primo e `DEBUG_CROP_DIR` dal secondo.
 - `LLM_PROVIDER` e `LLM_MODEL` devono essere coerenti (provider OpenAI vuole un modello OpenAI e viceversa). La factory lo impone -- vedi Risoluzione dei problemi.
 - L’edge-agent esegue `bootstrap.run_preflight()` prima dell’import di `ui.main_window` per verificare gli asset locali.
 
@@ -161,9 +161,7 @@ PARALLEL_ENABLED=1
 
 Risultato: il batch runner usa un `ThreadPoolExecutor` a 8 thread quando c'è più di una schermata (`src/extraction/cli.py::BatchRunner.run`). Default: `4` e `1` (`src/extraction/config.py:11-12`) -- il default nel codice e quello in `.env.example` oggi coincidono. Imposta `PARALLEL_ENABLED=0` per forzare l'elaborazione sequenziale -- utile per leggere l'output per schermata o isolare un guasto.
 
-Per il desktop, imposta `EDGE_AGENT_MAX_JOBS=2` nel file `.env` accanto a `EdgeAgent.exe` e riavvia l’applicazione per elaborare al massimo due screenshot alla volta. Il limite si applica a tutte le sessioni insieme. Gli screenshot in attesa restano nell’archivio locale.
-
-I nuovi pacchetti usano `EDGE_AGENT_MAX_JOBS=auto`. Il calcolo usa il numero di CPU logiche disponibili meno una, con un minimo di un lavoro e un massimo di quattro. Con quattro CPU logiche partono fino a tre lavori. Una configurazione esistente che omette la variabile continua a usare `PARALLEL_WORKERS`.
+Nel desktop standard il client invia al processo locale una lettura alla volta. `EDGE_AGENT_MAX_JOBS` interviene solo quando si inietta una pipeline. In tal caso `auto` riserva una CPU logica se possibile e sceglie da uno a quattro lavori. Questo limite è distinto dai thread interni di calcolo. [Processo locale](adr/0046-processo-locale-di-estrazione.md)
 
 Il timeout desktop `EDGE_AGENT_JOB_TIMEOUT_SECONDS` vale **600 secondi per tentativo**. Comprende l'invio dei pixel e l'attesa del risultato. Se scade, il dispatcher riavvia il lettore condiviso. Le letture interrotte possono riprovare una volta ciascuna. Un secondo tentativo può ripetere chiamate già arrivate al provider. I risultati già salvati e le schermate ancora in coda mantengono il loro progressivo. [Stati visibili in Coda](02-features.md#risultati-dal-vivo-ed-esportazione-excel)
 
@@ -214,7 +212,7 @@ Esegui i comandi dalla root del progetto con la venv attiva (`.venv\Scripts\Acti
 python main.py
 ```
 
-Cosa fa (`src/extraction/cli.py::main`): trova la verità di `INPUT_DIR` (ADR 0032), elenca ogni immagine in `INPUT_DIR`, esegue l'estrazione multi-passaggio (in parallelo con più di un'immagine), valuta rispetto alla ground truth e scrive i risultati. Output atteso, grosso modo in ordine:
+Cosa fa (`src/extraction/cli.py::main`): trova la verità di `INPUT_DIR` (ADR 0027), elenca ogni immagine in `INPUT_DIR`, esegue l'estrazione multi-passaggio (in parallelo con più di un'immagine), valuta rispetto alla ground truth e scrive i risultati. Output atteso, grosso modo in ordine:
 
 - `Parallel enabled: workers=4, screens=9` (`src/extraction/cli.py::BatchRunner.run`)
 - `Done screen 1` ... per ogni schermata completata (`src/extraction/cli.py::BatchRunner.run`)
@@ -247,7 +245,7 @@ python main.py --gui
 
 Chi configura la postazione imposta la frequenza e il filtro del titolo della finestra con `fps` e `window_title_contains` nella sezione `[agent]` di `config.ini`. Riavvia l’app dopo una modifica. Questi parametri restano esclusi dai comandi dell’operatore.
 
-In **Cattura**, lascia **Nuova sessione** e premi **Avvia**, oppure scegli una sessione salvata e premi **Riprendi**. Porta PEF in primo piano sul monitor configurato. I frame stabili vengono accodati; un processo locale legge le immagini con OCRia-nano e LiLT. Dati Estratti mostra una riga per pratica e consente l’export Excel. «Acquisisci ora» accoda uno scatto della pagina scelta nel thread di cattura: non interrompe un routing già in corso. Un errore consente un nuovo tentativo; una visita completata non viene ripetuta finché il frame resta identico. Il riepilogo conta le schermate acquisite, quelle ancora in elaborazione e le pratiche estratte. `get_results()` attende i risultati precedenti prima di rendere visibili quelli successivi ([API Python](12-python-api.md), ADR [0013](adr/0013-risultati-nell-ordine-di-acquisizione.md), [0014](adr/0014-acquisizione-per-visita-con-esito.md), [0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md)).
+In **Cattura**, lascia **Nuova sessione** e premi **Avvia**, oppure scegli una sessione salvata e premi **Riprendi**. Porta PEF in primo piano sul monitor configurato. I frame stabili vengono accodati; un processo locale legge le immagini con OCRia-nano e LiLT. Dati Estratti mostra una riga per pratica e consente l’export Excel. «Acquisisci ora» accoda uno scatto della pagina scelta nel thread di cattura: non interrompe un routing già in corso. Un errore consente un nuovo tentativo; una visita completata non viene ripetuta finché il frame resta identico. Il riepilogo conta le schermate acquisite, quelle ancora in elaborazione e le pratiche estratte. `get_results()` attende i risultati precedenti prima di rendere visibili quelli successivi ([API Python](12-python-api.md), ADR [0013](adr/0046-processo-locale-di-estrazione.md), [0014](adr/0014-acquisizione-per-visita-con-esito.md), [0014](adr/0014-acquisizione-per-visita-con-esito.md)).
 
 ### Creare il portable Windows dell’edge-agent
 
@@ -278,7 +276,7 @@ Ogni sintomo qui sotto è ancorato a una stringa d'errore o a un comportamento r
 FileNotFoundError: No dati.csv in <INPUT_DIR> and no archive workbook at <cartella superiore>\pratiche.xlsx
 ```
 
-**Causa:** `INPUT_DIR` non contiene un `dati.csv` e non sta dentro `data/dataset/pratiche`, dove `valori.csv` dà i valori di ogni pratica (`resolve_ground_truth()`, ADR 0032).
+**Causa:** `INPUT_DIR` non contiene un `dati.csv` e non sta dentro `data/dataset/pratiche`, dove `valori.csv` dà i valori di ogni pratica (`resolve_ground_truth()`, ADR 0027).
 
 **Soluzione:** punta `INPUT_DIR` a una cartella di `data/dataset/pratiche`, oppure metti un `dati.csv` in `INPUT_DIR` (formato in `docs/07-getting-started.md`: colonne `Fotogramma`, `Denominazione da attribuire`, `Valore rilevato`). Per estrarre senza ground truth, usa `python gui_app.py` -- lì il CSV è opzionale (`gui_app.py:263`).
 
@@ -381,7 +379,7 @@ e la schermata indicata è proprio quella che l'operatore ha davanti. Un nome pa
 
 **Come confermarlo:** confronta i valori estratti con le schermate della pratica di riferimento in `data/dataset/pratiche/51350695`. Se corrispondono a una pagina **diversa** da quella nel log, l'estrazione sta funzionando e il problema è il routing.
 
-Controlla il monitor scelto, porta in primo piano la finestra PEF e rendila interamente visibile. Se hai configurato un filtro titolo, verifica che corrisponda alla finestra. [Selezione della finestra](adr/0042-inquadratura-finestra-attiva-e-guardie-non-bper.md)
+Controlla il monitor scelto, porta in primo piano la finestra PEF e rendila interamente visibile. Se hai configurato un filtro titolo, verifica che corrisponda alla finestra. [Selezione della finestra](adr/0001-normalizzazione-inquadratura-frame.md)
 
 ### Launcher: nessun Python adatto / venv rotta
 

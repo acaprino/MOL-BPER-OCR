@@ -79,7 +79,7 @@ class ExtractionPipeline:
     def extract_anchors(
         self, content_img: Image.Image, screen_id: str, *, calibrated: bool = True
     ) -> Dict[str, Any]:
-        """Pass 1: extract NDG + Denominazione.
+        """Pass 1: extract NDG, denomination and any readable PEF number.
 
         On the calibrated family the identifiers live in the top band of the
         content area, so the pass reads HEADER_IN_CONTENT only. Off calibration
@@ -130,18 +130,13 @@ class ExtractionPipeline:
     ) -> Dict[str, Any]:
         """Full multi-pass extraction for a single PIL image.
 
-        `allow_content_crop` defaults to False because this is the live entry
-        point: every operator has a different window resolution, so no framing
-        arriving here is ever the one CONTENT_CROP was calibrated on. Even an
-        aspect that matches by coincidence is a false positive: the navigator is
-        laid out in CSS pixels, and on any window not rendered at the reference's
-        848px width its share of the width differs, so the calibrated fractions
-        amputate columns regardless of aspect. Only extract_from_screen(), which
-        serves the reference files on disk, opts in; even then the aspect guard
-        still has to agree (ADR 0009).
+        In-memory images have unknown geometry. Even at the same aspect
+        ratio, CSS layout changes the width of the navigation pane relative
+        to the image. Cropping is opt-in. The file reader enables it subject
+        to both size and aspect checks (ADR 0004).
         """
         started = time.monotonic()
-        # Bound oversized raw frames (edge-agent path skips normalize_image);
+        # Bound oversized raw images (in-memory input skips normalize_image).
         # no-op for the already-normalized CLI path.
         img = clamp_long_side(img, MAX_IMAGE_LONG_SIDE)
         crop_box = select_content_crop(img.size) if allow_content_crop else None

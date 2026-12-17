@@ -137,8 +137,8 @@ Quattro livelli di navigazione, dal più esterno al più interno:
 - L’**NDG** identifica il cliente. Lo stesso NDG può avere più pratiche: restano righe distinte.
 - L’**ABI** identifica la banca del gruppo; in tutto il materiale è quello di BPER.
 - In una cointestazione la testata porta l’NDG della cointestazione, la Scheda Privati quello del singolo titolare.
-- Nella Scheda Privati l’NDG ha uno zero iniziale che in PEF manca: `normalize_ndg()` li unifica ([ADR 0017](adr/0017-identita-ndg-condivisa-tra-valutazione-e-consolidamento.md)).
-- L’NDG del **Fondo di garanzia per la prima casa** compare come garante in molte pratiche: è un’istituzione, non un’identità ([ADR 0024](adr/0024-ndg-del-fondo-di-garanzia-non-e-identita.md)).
+- Nella Scheda Privati l’NDG ha uno zero iniziale che in PEF manca: `normalize_ndg()` li unifica ([ADR 0054](adr/0054-valutazione-vlm-identificativi-ed-esiti.md)).
+- L’NDG del **Fondo di garanzia per la prima casa** compare come garante in molte pratiche: è un’istituzione, non un’identità ([ADR 0027](adr/0027-ogni-pratica-ha-un-ruolo.md)).
 
 ### 2.2 Tipologie di pratica
 
@@ -544,7 +544,7 @@ Sotto le garanzie la pagina prosegue con **Strategie Politiche Creditizie**, **D
 
 *Il fondo della pagina, pratica 52068422. **[O]***
 
-I sei campi vengono dalla **prima riga di FIDI**, anche quando c’è una seconda linea ([ADR 0026](adr/0026-celle-fidi-lette-per-colonna.md)). I tooltip si aprono puntando la Descrizione ([2.7](#27-fidi-e-garanzie)). Schede interne della pagina: **Gestione Fidi e Garanzie**, **Note da Richiesta**, **Note a Istruttoria**, **Dettaglio BPI**.
+I sei campi vengono dalla **prima riga di FIDI**, anche quando c’è una seconda linea ([ADR 0028](adr/0028-tabelle-elenco-e-soggetti-lette-per-colonna.md)). I tooltip si aprono puntando la Descrizione ([2.7](#27-fidi-e-garanzie)). Schede interne della pagina: **Gestione Fidi e Garanzie**, **Note da Richiesta**, **Note a Istruttoria**, **Dettaglio BPI**.
 
 ### 4.5 Note da Richiesta
 
@@ -717,7 +717,7 @@ In **Cattura → Guida alla pratica** controlla l’NDG, il nome della vista e i
 | La schermata è in caricamento, appartiene a un altro applicativo oppure è stata identificata male. | Seleziona il nome corretto in **Cattura** e usa **Acquisisci ora**. Se l’agent è sul monitor da acquisire, si riduce a icona. Hai tre secondi per mostrare la pagina PEF o aprire il tooltip. Lasciala visibile durante lo scatto. Se usi un secondo monitor per l’agent, lo scatto viene richiesto subito. |
 | Torni alla ricerca e selezioni un altro risultato. | Scorri l’elenco, scegli la riga e apri il dettaglio PEF. Mostra la testata con il numero pratica. La guida avvia la checklist del fascicolo aperto. Se le Note sono già in coda e la testata è illeggibile, rendila nuovamente visibile prima di aprire un terzo risultato. Per verificare due righe con lo stesso NDG, confronta la colonna **Numero pratica**. |
 
-All’avvio l’edge-agent chiede nome e cognome dell’operatore (finestra **EdgeAgent · Operatore**), e li chiede di nuovo a ogni avvio di cattura dopo il primo; **Cambia operatore** nell’intestazione li aggiorna. Il nome firma acquisizioni, correzioni, decisioni ed export; se manca, le pagine restano disattivate finché non viene indicato ([Operatore mancante](adr/0060-operatore-mancante-e-decisioni-sigillate.md)). Per una pratica PEF il pulsante è **Esporta pratica N**: scrive una nuova versione solo quando la pratica è completa in tutte le sue sessioni. Una pratica incompleta non produce file, nemmeno parziale: resta in lavorazione e si riprende in seguito ([Nessun export parziale](adr/0058-nessun-export-parziale.md)). **Storico versioni** mostra versioni, acquisizioni, correzioni e decisioni. Se due sessioni hanno letto la pratica con NDG diversi, escludi quella errata indicando il motivo. [Versioni e operatore](adr/0057-versioni-export-acquisizioni-operatore.md)
+All’avvio l’edge-agent chiede nome e cognome dell’operatore (finestra **EdgeAgent · Operatore**), e li chiede di nuovo a ogni avvio di cattura dopo il primo; **Cambia operatore** nell’intestazione li aggiorna. Il nome firma acquisizioni, correzioni, decisioni ed export; se manca, le pagine restano disattivate finché non viene indicato ([Operatore mancante](adr/0057-versioni-export-acquisizioni-operatore.md)). Per una pratica PEF il pulsante è **Esporta pratica N**: scrive una nuova versione solo quando la pratica è completa in tutte le sue sessioni. Una pratica incompleta non produce file, nemmeno parziale: resta in lavorazione e si riprende in seguito ([Nessun export parziale](adr/0058-nessun-export-parziale.md)). **Storico versioni** mostra versioni, acquisizioni, correzioni e decisioni. Se due sessioni hanno letto la pratica con NDG diversi, escludi quella errata indicando il motivo. [Versioni e operatore](adr/0057-versioni-export-acquisizioni-operatore.md)
 
 Prima dell’export, verifica che le elaborazioni attese siano terminate. Una vista elaborata indica che l’edge-agent ha ricevuto un esito per quella lettura. Per stabilire che i valori sono corretti, confrontali con le celle, le righe e i tooltip del gestionale. In **Dati estratti** puoi correggere le celle di una pratica con NDG identificato e usare **Ripristina originale** dal menu della cella. L’NDG è protetto dalle modifiche. Le correzioni confermate si recuperano anche dopo la chiusura e confluiscono nell’Excel. Il testo di una cella ancora in modifica riappare come bozza. [Ripresa dopo un arresto](recupero-sessioni.md)
 

@@ -350,7 +350,7 @@ def _has_elenco_table_header(words: Sequence[dict[str, Any]]) -> bool:
 
 @functools.lru_cache(maxsize=1)
 def _recognition_rules() -> tuple[ApplicationRule, ...]:
-    """How the applications of the installed process are told from their text (ADR 0066)."""
+    """How the applications of the installed process are told from their text (ADR 0050)."""
     return tuple(application.recognition for application in load_installed_workflow().applications
                  if application.recognition is not None)
 
@@ -1035,8 +1035,8 @@ class OfflineExtractionPipeline:
             model_name=self._model_name,
             note_from_ocr=note_from_ocr,
         )
-        # The application, page and phase the text shows (ADR 0066); the client reads each view only for a frame
-        # of that page (ADR 0050, 0065).
+        # The application, page and phase the text shows (ADR 0050); the client reads each view only for a frame
+        # of that page (ADR 0050).
         result["_screen"] = asdict(identify(lines, _recognition_rules()))
         result["_fidi_view"] = fidi_screen(lines)
         result["_elenco_view"] = elenco_screen(lines)

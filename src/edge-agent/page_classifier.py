@@ -3,19 +3,11 @@ from __future__ import annotations
 """
 page_classifier.py
 
-Classificatore ML per le pagine BPER basato su prototipi di embedding
+Legacy BPER classifier and spatial routines shared with DINOv3
 (DINOv2 ViT-S/14 + cosine similarity).
 
-Importantissimo:
-    - Se torch/torchvision non sono disponibili o non si caricano (es. DLL mancanti
-      su Windows), il classificatore NON fa crashare l'app:
-        * si mette in stato "disabled"
-        * classify() restituisce sempre (None, 0.0)
-        * info() spiega perché è disabilitato
-
-In questo modo:
-    - l'applicazione gira anche senza motore ML
-    - puoi sistemare l'ambiente Torch con calma
+Missing Torch dependencies disable this legacy classifier. Desktop startup
+checks the local DINOv3 assets separately (ADR 0041).
 """
 
 import base64
@@ -101,7 +93,7 @@ WIDE_CROP_ASPECT = 1.45
 # errore. Tre classi separate per tipo (BPER fuori processo, altro applicativo, schermate
 # vuote) portano i falsi positivi dal 44% al 20% senza perdere accuratezza; un unico
 # prototipo mediato si ferma al 44%, perche' media categorie che non si somigliano.
-# Vedi docs/adr/0008.
+# Historical DINOv2 results are in models/README.md.
 REJECT_PREFIX = "SCARTO"
 
 
@@ -448,7 +440,7 @@ class BPERPagePrototypeClassifier:
                 Solo fuori dall'app (tools/build_prototypes.py, test): costruisce i
                 prototipi da queste immagini e li scrive in cache_path. Senza, il
                 classificatore carica i prototipi distribuiti con l'app e non legge
-                immagini (ADR 0030).
+                immagini (ADR 0041).
         """
         self.templates_dir = Path(templates_dir)
         try:
@@ -624,7 +616,7 @@ class BPERPagePrototypeClassifier:
         return h.hexdigest()
 
     def _read_shipped_prototypes(self) -> Dict:
-        """I prototipi distribuiti con l'app; l'app non li ricalcola mai (ADR 0030)."""
+        """Load the precomputed prototypes of the historical DINOv2 classifier (ADR 0041)."""
         if not self.cache_path.exists():
             raise FileNotFoundError(
                 f"Prototipi delle pagine assenti: {self.cache_path}. "
@@ -1006,7 +998,7 @@ class BPERPagePrototypeClassifier:
                 )
             # The head was trained on pages alone: whatever the host window draws above one (a browser's toolbar,
             # another application's title and menu bars) moves its answer among the views of a page, at times to
-            # another page. So it reads the viewport, and the strip above only tells the window (ADR 0065).
+            # another page. So it reads the viewport, and the strip above only tells the window (ADR 0050).
             self._os_viewport = (image.size, rect, _toolbar_digest(image, rect))
             page = self.classify_detailed(image.crop(rect))
             reason = "direct-os-window" if page.label is not None else f"rejected:{page.rejected_by or 'unrecognized'}"

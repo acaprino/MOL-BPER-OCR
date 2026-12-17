@@ -182,8 +182,8 @@ Con queste, ogni pagina del processo ha esempi reali.
 
 `no-tooltip/` contiene 21 catture dirette delle **pagine base senza
 tooltip**, richieste per costruire un set di prototipi interamente dentro la
-popolazione live (l'ADR 0011 documenta perche' mescolare popolazioni dentro una
-classe distrugge i prototipi). Stessa operatrice, stessa forma dei 17 scatti
+popolazione live. Mescolare popolazioni nella stessa classe peggiorava i
+[prototipi storici](../../../models/README.md#confronti-storici-dei-router). Stessa operatrice, stessa forma dei 17 scatti
 precedenti: finestra intera ~1890x1015.
 
 Verificate immagine per immagine; due avvertenze dal verbale

@@ -9,7 +9,7 @@ Per il processo mutui completo (12 video, 23 pratiche con Q-Task + 1 solo PEF, 1
 
 ## Mappa delle raccolte in `data/` per dominio di governance
 
-Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 0032](../docs/adr/0032-data-in-una-sola-radice.md), [ADR 0044](../docs/adr/0044-corpus-emulatore-hd.md), [ADR 0068](../docs/adr/0068-corpus-genai-multi-applicativo.md), [ADR 0073](../docs/adr/0073-grafo-mutui-e-desktop.md)):
+Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 0027](../docs/adr/0027-ogni-pratica-ha-un-ruolo.md), [ADR 0044](../docs/adr/0044-corpus-emulatore-hd.md), [ADR 0077](../docs/adr/0077-desktop-multiapp.md), [ADR 0073](../docs/adr/0073-grafo-mutui-e-desktop.md)):
 
 ### 1. Fonti reali riservate (contengono PII bancaria — **vietato** inviarle all'esterno o usarle nei pesi)
 
@@ -121,6 +121,6 @@ La colonna `Ruolo` di `pratiche.csv` distingue **18 pratiche di addestramento**,
 
 Nessuna delle voci seguenti ha scelto un parametro di un modello:
 - **2026-11-22, confronto del classificatore di pagine (DINOv2 e DINOv3):** calcolati gli embedding delle 240 schermate (nessuna immagine guardata; risultato scartato e rifatto sulle sole 20 pratiche di addestramento e controllo) e prova di `frame_normalize` sulle 240 schermate.
-- **2026-11-22, prova di OXR-1.0 e LightOnOCR-3** (ADR 0034): lettura di `51027430`.
+- **2026-11-22, prova di OXR-1.0 e LightOnOCR-3** (ADR 0022): lettura di `51027430`.
 
-`tools/build_dataset_archive.py` ha costruito `data/dataset/` verificando gli SHA-256 rispetto al vecchio albero rimosso il 2026-11-22 ([ADR 0032](../docs/adr/0032-data-in-una-sola-radice.md), commit storico `b2d4b80`).
+`tools/build_dataset_archive.py` ha costruito `data/dataset/` verificando gli SHA-256 rispetto al vecchio albero rimosso il 2026-11-22 ([ADR 0027](../docs/adr/0027-ogni-pratica-ha-un-ruolo.md), commit storico `b2d4b80`).

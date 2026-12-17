@@ -1,45 +1,32 @@
-# 0058 — Nessun export parziale: una pratica incompleta resta in lavorazione
+# 0058 — Chiusura delle verifiche e consegna del solo Excel completo
 
-- **Stato:** Accettato
-- **Data della decisione:** 2026-12-11
-- **Sostituisce in parte:** [0052](0052-verifica-prima-dell-export.md) («Esporta parziale» con letture in sospeso o da verificare, «Continua al salvataggio» con viste mancanti), [0055](0055-excel-parziale-riconoscibile.md) (nome `-PARZIALE` e foglio «Stato export» proposti dalla GUI), [0056](0056-export-per-pratica-tra-sessioni.md) («Esporta parziale…» con motivo) e [0057](0057-versioni-export-acquisizioni-operatore.md) (versioni `parziale` dalla GUI e `parziale-emergenza` da `--recovery-export`; copia non registrata di una pratica incompleta)
-- **Interessa:** `src/edge-agent/ui/workbook_export.py`, `src/edge-agent/recovery_export.py`, `src/edge-agent/ui/widgets.py`, `src/edge-agent/local_extraction_client.py` (`export_practice()`, `export_unregistered_copy()`, `export_workbook_with_status()`), `src/edge-agent/practice_versions.py` (`PracticeExportStatus.complete_but_unrecordable`, `practice_file_name()`), `src/edge-agent/excel_export.py`
-- **Test:** `tests/test_workbook_export_coverage.py`, `tests/test_practice_export.py`, `tests/test_recovery_export.py`, `tests/test_session_recovery.py`, `tests/test_practice_versions.py`, `tests/test_local_extraction_client.py`, `tests/test_main_window.py`, `tests/test_excel_export.py`
-- **Correlati:** [0039](0039-recupero-sessioni.md) · [0056](0056-export-per-pratica-tra-sessioni.md) · [0057](0057-versioni-export-acquisizioni-operatore.md)
+**Accettata il 2026-12-11 · Aggiornata il 2026-12-17**  
+Assorbe 0020, la verifica 0052 senza stato esplicito e 0059 accettata. Sostituisce 0055 e le eccezioni parziali di 0056 e 0057. Implementata sia nella GUI sia in `recovery_export.py`.
 
-## Contesto
+## Contesto e regola unica
 
-Le ADR 0052, 0055, 0056 e 0057 lasciavano uscire un Excel incompleto: dalla GUI per sessione con «Esporta parziale», per pratica con «Esporta parziale…» e un motivo; dalla riga di comando con una versione `parziale-emergenza` per ogni pratica. Il file era marcato, ma restava un Excel della pratica in circolazione prima che il lavoro fosse finito. Il responsabile del progetto ha stabilito che una pratica si esporta solo a processo concluso, anche nell’esportazione di emergenza. Una pratica a metà resta un lavoro in corso, da riprendere e continuare. Una pratica conclusa si può aggiornare e riesportare, anche dopo una correzione a mano.
+Un file incompleto può circolare anche se marcato. Il responsabile richiede la conclusione del processo per ogni consegna. L’interruzione lascia il lavoro nell’archivio. Le versioni storiche `parziale` e `parziale-emergenza` sono ancora leggibili.
 
-## Decisione
+Per [pratica PEF](0056-export-per-pratica-tra-sessioni.md) servono letture concluse, verifiche chiuse, copertura obbligatoria secondo il catalogo o indisponibilità motivate, NDG coerente fra sessioni, modifiche confermate, operatore e archivio scrivibile. Una nuova lettura aperta blocca la versione successiva. Una correzione confermata permette di riesportare una pratica completa.
 
-**Pratica PEF.** «Esporta pratica N» scrive una versione solo se la pratica è completa: nessuna lettura in sospeso o da verificare, viste obbligatorie acquisite o dichiarate non disponibili, nessun NDG in conflitto, nessuna modifica non confermata, archivio scrivibile. Altrimenti il dialogo «Pratica non completa» elenca i blocchi e offre solo ciò che li chiude: «Vista non disponibile: …» ed «Escludi Sessione N…», con motivo obbligatorio, poi «Chiudi». Non esiste più «Esporta parziale…». La pratica resta nell’archivio cifrato, anche in un’altra sessione o dopo un riavvio, e si esporta quando è completa.
+## Come si chiude una verifica
 
-**Riesportazione.** Una correzione confermata su una pratica completa non aggiunge blocchi: la pratica si riesporta come nuova versione. Una nuova lettura in sospeso, da verificare o con una vista mancante blocca la versione successiva finché non si chiude.
+La Coda conserva tutti gli esiti aperti oltre la finestra degli ultimi risultati. Prima scelta è una nuova cattura valida pertinente. Ogni decisione manuale richiede motivo, operatore e ora, sopravvive al riavvio e resta riconducibile a sessione e progressivo.
 
-**Excel di sessione delle righe senza numero PEF.** «Esporta Excel» non scrive nulla finché la sessione ha letture in sospeso o da verificare. Il dialogo spiega perché e offre solo «Attendi» o «Torna ai dati». Il nome proposto non porta più `-PARZIALE`. Il riepilogo delle viste mancanti non compare più qui: queste righe non hanno viste obbligatorie per pratica, e le pratiche PEF escono con «Esporta pratica N» ([ADR 0056](0056-export-per-pratica-tra-sessioni.md)).
+| Situazione | Effetto ammesso |
+|---|---|
+| Scatto non attribuibile, in conflitto, fallito o scaduto | Escludere la lettura. Resta l’esito originale. L’errore escluso sostituisce i pixel del retry. Un’esclusione non aggiunge una vista mancante. |
+| Lettura incompleta attribuita | «Accetta così» conserva i campi letti e conta la vista. I vuoti si correggono a parte. Escluderla perderebbe valori validi. |
+| [Discordanza numerica della nota](0064-doppia-lettura-nota.md) | Nessuna delle due azioni sulla singola lettura. Serve una nuova lettura coerente. |
+| Vista indisponibile o NDG discordante | Dichiarare indisponibile la vista o escludere la sessione con motivo. La sessione esclusa resta consultabile e riammettibile. |
 
-**Copia non registrata.** Se l’archivio di recupero non scrive, «Salva copia non registrata…» compare solo quando l’archivio è l’unico blocco della pratica. Il file si chiama `pratica-<N>_non-registrata_<data>.xlsx`, senza `-PARZIALE`. Il foglio «Stato export» e le proprietà lo marcano «NON REGISTRATA». Il promemoria e la registrazione al riavvio restano quelli dell’[ADR 0057](0057-versioni-export-acquisizioni-operatore.md).
+## Contratto del file e arresti
 
-**Esportazione di emergenza.** `--recovery-export` segue la stessa regola.
+- Una riga dati per `pratica-<N>_v<K>.xlsx`, con [registro versioni](0057-versioni-export-acquisizioni-operatore.md). I testi, incluse formule digitate, si scrivono come stringhe. NDG e denominazione aprono le 45 colonne. Numero PEF anche nel commento dell’NDG. La preparazione usa un temporaneo nella destinazione e la pubblicazione protegge un file già esistente.
+- `field_definitions.py` distingue cinque sorgenti dai quattro gruppi di `excel_export.py`. I 13 campi di `scheda_privati` mantengono `export_group_key=note_da_richiesta`. `resolve_field_export_group_key` usa altrimenti `page_key`. La correzione della provenienza non cambia colonne, etichette personalizzate o viste del router.
+- Le righe storiche senza numero hanno Excel di sessione senza versionamento PEF. Nessuna uscita con letture in corso o da verificare. In emergenza `--recovery-export` richiede `--operatore`, esclude anche le righe di sessione con bozze pendenti e riporta il lavoro da riprendere in `riepilogo.txt` senza NDG.
+- Solo se l’unico blocco è la scrittura dell’archivio, `complete_but_unrecordable` consente `pratica-<N>_non-registrata_<data>.xlsx`. Foglio Stato export e proprietà indicano NON REGISTRATA. Un promemoria con ID, pratica, file, data, digest e operatore, senza valori di campo, viene acquisito nel registro alla riapertura.
 
-- Una pratica PEF conclusa riceve la versione successiva `pratica-<N>_v<K>.xlsx`, di tipo `completo`, firmata dall’operatore di `--operatore`. Se l’archivio non scrive, esce la copia non registrata descritta sopra.
-- Una pratica non conclusa non produce file. `riepilogo.txt` la elenca come «da riprendere», con i blocchi senza NDG.
-- Le righe senza numero PEF di una sessione escono in `sessione-NNN.xlsx` solo se la sessione non ha letture in sospeso o da verificare e nessuna bozza su queste righe. Altrimenti il riepilogo le conta come «da riprendere».
-- I dati restano nell’archivio cifrato. Al rilancio dell’agent si completano e si esportano.
+La completezza riguarda il processo. Una vista accettata può contenere valori vuoti e la guida in corso può aggiornarsi più tardi del riepilogo. La qualità dei valori resta da verificare.
 
-**Versioni già scritte.** Il registro è in sola aggiunta. Le versioni `parziale` e `parziale-emergenza` scritte prima di questa decisione si leggono ancora nello Storico versioni e nel foglio «Versioni». Non se ne scrivono di nuove.
-
-## Alternative valutate
-
-- **Export parziale con motivo obbligatorio.** È la scelta dell’ADR 0056, ora superata: un file incompleto della pratica circolerebbe comunque, anche se marcato.
-- **Export parziale solo per sessione, non per pratica.** Le righe senza numero PEF sono comunque pratiche consegnate alla banca, e la regola vale per tutte.
-- **Copia non registrata anche di una pratica incompleta.** Sarebbe un export parziale che passa dalla porta del guasto all’archivio.
-- **Export parziale solo dalla riga di comando, con operatore obbligatorio.** Era la decisione 4 della strategia. È stata scartata: la regola vale ovunque, e la pratica a metà non si perde perché resta nell’archivio cifrato.
-
-## Conseguenze e verifica
-
-- Una lettura da verificare si chiude solo con una nuova cattura riuscita della stessa vista o, se non è attribuita, con «Escludi questa lettura» in Coda. Una lettura incompleta o fallita su una vista che la banca mostra vuota tiene la pratica in lavorazione. Come chiuderla dalla GUI va deciso a parte.
-- `export_workbook()` rifiuta sempre l’Excel di sessione con letture aperte (`ExportPendingError`). `export_practice(emergency=True)` non scrive più una versione parziale: permette solo la copia non registrata di una pratica completa.
-
-`tests/test_workbook_export_coverage.py` verifica che il dialogo «Pratica non completa» non offra un export parziale, che non scriva nulla e che la copia non registrata compaia solo per una pratica completa, con il nome senza `-PARZIALE`. `tests/test_practice_export.py` verifica il rifiuto della copia non registrata di una pratica incompleta e la marcatura della copia completa. `tests/test_local_extraction_client.py` verifica il rifiuto dell’Excel di sessione con letture in sospeso. `tests/test_main_window.py` verifica i soli pulsanti «Attendi» e «Torna ai dati». `tests/test_excel_export.py` verifica la marcatura «NON REGISTRATA» della copia completa. `tests/test_practice_export.py` e `tests/test_recovery_export.py` verificano che l’esportazione di emergenza scriva una versione `completo` della pratica conclusa, nessun file per quella da riprendere, la sessione conclusa e il riepilogo «da riprendere». `tests/test_session_recovery.py` verifica il rifiuto su un archivio ripreso.
+[Uso](../navigazione-edge.md) · [Coda](../../tests/test_queue_review.py) · [Copertura](../../tests/test_workbook_export_coverage.py) · [Excel](../../tests/test_excel_export.py) · [Emergenza](../../tests/test_recovery_export.py)

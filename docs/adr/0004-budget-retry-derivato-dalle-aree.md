@@ -1,18 +1,23 @@
-# 0004 — Leggere prima l’identità, poi il contenuto e infine le aree deboli
+# 0004 — Estrazione VLM da file, ritagli e riletture selettive
 
-- **Stato:** Accettato
-- **Data della decisione:** 2026-08-17
+**Accettata il 2026-08-17 · Aggiornata il 2026-12-17**  
+Integra 0010, 0018 e 0019 accettate. Implementata in `src/extraction/pipeline.py` per CLI e Tkinter con gli [adapter](0016-adapter-per-famiglia-di-modelli.md).
 
-CLI e Tkinter condividono la stessa pipeline VLM per screenshot. Una pagina può contenere una sola nota e nessuna tabella: l’assenza di molti campi è quindi normale. Il motore conserva le letture affidabili e concentra i passaggi successivi sulle aree deboli.
+## Problema e ingresso
 
-## Ordine delle decisioni
+Ogni pagina mostra un sottoinsieme dei campi. Una tabella vuota può essere corretta. Rileggere bande contenenti il Navigatore può produrre soggetti inventati. Ritagliare per sola proporzione può troncare il cliente perché i pannelli usano pixel CSS.
 
-1. **Anchor.** Leggere NDG e denominazione. Un valore sotto `ANCHOR_CONF_MIN` (default 0,95) viene annullato prima di costruire il suggerimento per il main. Un anchor accettato prevale sulla lettura main dello stesso identificatore. Con `STOP_ON_ANCHOR_UNCERTAIN` attivo e entrambi gli anchor nulli, il motore termina dopo questa passata.
-2. **Main e retry.** Leggere campi e tabelle, applicare gli anchor e normalizzare `tipo`. Rileggere HEADER, BODY e FOOTER nell’ordine dichiarato quando esistono campi assenti o sotto `RETRY_CONF_MIN`. I cinque tooltip transitori sono letti nel main. [Geometria dei ritagli](0010-ritaglio-autorizzato-dal-percorso-e-dalla-famiglia.md) · [Ammissione delle righe](0019-filtro-soggetti-da-retry-su-tabella-vuota.md)
-3. **Coerenza e pubblicazione.** Applicare le regole sui tooltip dopo i retry. Se un retry ha recuperato `tipo`, quel valore sopravvive anche in presenza del tooltip BMB. Appiattire i primi quattro soggetti, produrre le voci canoniche e calcolare lo stato sull’identità finale. [Merge e provenienza dei soggetti](0018-appiattimento-soggetti-con-merge-e-provenienza.md)
+I file sono candidati a `CONTENT_CROP` solo entro il 5% di 848/679 e con lato lungo fra 800 e 900 px. In memoria occorre abilitare `allow_content_crop`. Quando calibrato, il main riceve il contenuto e l’anchor la fascia alta. Altrimenti entrambi ricevono il frame intero dopo il limite dimensionale. `_content_crop` e i ritagli di debug esplicitano la scelta. Una geometria compatibile non prova l’origine del file.
 
-## Perché il budget dipende dalle aree
+## Decisione e precedenze
 
-Il default è `2 + len(AREA_TO_FIELDS)`, oggi cinque passate logiche. Con quattro, su «Note da Richiesta» header e corpo possono consumare entrambi i retry perché hanno campi assenti. Proprio la nota in fondo resta senza rilettura. Un override più basso sacrifica le ultime aree deboli.
+1. **Anchor.** NDG e denominazione sotto `ANCHOR_CONF_MIN` (0,95) sono annullati prima del suggerimento al main. Gli anchor ammessi prevalgono. Per `_practice_number` servono stessa soglia e sole cifre ASCII. Con `STOP_ON_ANCHOR_UNCERTAIN` attivo e i due anchor nulli ci si ferma.
+2. **Main e retry.** Leggere campi, tabelle e cinque tooltip transitori. Normalizzare `tipo`. Rileggere HEADER, BODY e FOOTER in ordine per valori mancanti o sotto `RETRY_CONF_MIN` (0,60). Il default `MAX_CALLS_PER_SCREEN = 2 + len(AREA_TO_FIELDS)` permette cinque passate logiche. Con quattro la nota in fondo può perdere il retry. Tentativi di rete, token, costo stimato e latenza restano distinti dal budget.
+3. **Tabelle.** Fuori taratura un retry può solo riempire una tabella vuota. In taratura prevale una tabella più lunga o, a pari lunghezza, con confidenza media maggiore. Per inizializzare Soggetti vuota ammettere singolarmente righe con confidenza almeno pari alla soglia e NDG o denominazione presenti. Il solo ruolo non identifica una persona.
+4. **Pubblicazione.** Applicare coerenza dei tooltip preservando un `tipo` recuperato anche con tooltip BMB. Per i primi quattro soggetti NDG, denominazione e ruolo competono con gli scalari tramite `pick_best`. Prevalgono valore presente, confidenza maggiore, poi scalare esistente. `table_sources` è locale alla singola estrazione. Solo se vince la cella `_field_sources` prende `CONTENT_MAIN` o `RETRY_BODY` della tabella accettata. Generare voci canoniche e stato dall’identità finale.
 
-Ogni risposta alimenta il riepilogo di token, costo stimato e latenza. Gli errori transitori del provider possono provocare tentativi di rete all’interno di una passata. Il budget limita le aree rilette e non determina una spesa massima. [Sequenza nel motore](../../src/extraction/pipeline.py) · [Test del budget](../../tests/test_pipeline_retry.py) · [Test di precedenza e coerenza](../../tests/test_pipeline_postprocessing.py)
+## Limiti
+
+Fuori geometria un retry scalare può ancora leggere la zona sbagliata. Una riga plausibile ma errata può superare il filtro. Le immagini affidate al provider seguono un confine diverso dal [desktop offline](0041-edge-agent-solo-offline.md).
+
+[Ritagli](../../tests/test_content_crop.py) · [Budget](../../tests/test_pipeline_retry.py) · [Soggetti](../../tests/test_pipeline_retry_subjects.py) · [Postprocessing](../../tests/test_pipeline_postprocessing.py) · [Flussi](../05-workflows.md)

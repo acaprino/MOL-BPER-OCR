@@ -442,7 +442,7 @@ def test_router_locates_a_window_in_a_remote_desktop_the_size_of_the_browser_win
 def test_router_reads_a_plain_browser_window_below_the_top_of_its_toolbar(
     locator: MLPageRouter, evaluation: list[Example],
 ) -> None:
-    # ADR 0065: the head reads the viewport the locator frames, which starts at an edge of the toolbar or under it.
+    # ADR 0050: the head reads the viewport the locator frames, which starts at an edge of the toolbar or under it.
     page = _read(next(r for r in evaluation if r.label == "4"))
 
     location = locator.locate_window(_browser_window(page), within_os_window=True)

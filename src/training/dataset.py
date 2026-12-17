@@ -22,7 +22,7 @@ EXTRA_SPLIT_OF_ROLE = {"addestramento": "train", "controllo": "val_synth"}
 TEST_SPLIT = "test"
 KNOWN_SPLITS = ("train", "val", "val_synth", TEST_SPLIT)
 # NDGs of institutions, not of clients. The Fondo di garanzia per la prima casa guarantees first-home mortgages and
-# is a subject of a large share of the practices: finding it in two of them says nothing about the two (ADR 0024).
+# is a subject of a large share of the practices: finding it in two of them says nothing about the two (ADR 0027).
 # 99800000 is the simulator's synthetic equivalent (bper_synthetic_db.FUND_NDG).
 INSTITUTIONAL_NDGS = frozenset({"11153238", "99800000"})
 # Outcomes of a reviewed value. Text goes with TRASCRITTO, PARZIALE and DERIVATO; the others record an absence.
@@ -194,7 +194,7 @@ def apply_supervision(words: list[dict[str, Any]], alignments: Mapping[str, dict
 def audit_splits(examples: list[dict[str, Any]]) -> dict[str, Any]:
     """Fail closed if related practices, identities or images cross a split boundary.
 
-    An institution's NDG is not an identity: it relates no practice to another (ADR 0024).
+    An institution's NDG is not an identity: it relates no practice to another (ADR 0027).
     """
     from extraction.normalization import normalize_ndg
 

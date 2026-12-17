@@ -24,10 +24,9 @@ Le procedure seguenti documentano gli esperimenti storici su altri corpus. I ris
 `tools/train_screen_head.py` addestra, su DINOv3 congelato, teste che dicono che cosa mostra il monitor
 intero: una schermata del PEF (e quale pagina) oppure un programma estraneo al processo. Usano lo stesso
 passaggio del modello con cui il desktop già confronta lo schermo con gli esempi
-([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)), quindi una sola lettura a 512 px.
+([ADR 0071](../../docs/adr/0071-la-testa-decide-lo-scatto.md)), quindi una sola lettura a 512 px.
 La tecnica, passo per passo, è nella [guida tecnica](../../docs/riconoscimento-schermo-intero.md).
-La testa `patch` scelta dal proprietario è nel pacchetto ([ADR 0070](../../docs/adr/0070-schermo-intero-letto-per-patch.md))
-e decide lo scatto automatico ([ADR 0071](../../docs/adr/0071-la-testa-decide-lo-scatto.md)): una testa nuova
+La testa `patch` scelta dal proprietario è versionata e decide lo scatto automatico ([ADR 0071](../../docs/adr/0071-la-testa-decide-lo-scatto.md)). Una testa nuova
 cambia quello che il desktop acquisisce, quindi si sostituisce solo dopo una nuova misura.
 
 - **Esempi.** `tools/screen_head_corpus.py` campiona finestre (massimizzate, libere, a metà schermo) su monitor
@@ -86,7 +85,7 @@ python -m tools.train_screen_head check --head <esito>/screen-head-patch.json --
 
 `patch` riconosce come PEF tutte le 1.440 schermate; le 30 pagine sbagliate sono scambi tra le tre pagine di
 dettaglio, 22 su 30 dove la pagina ha meno di 500 px di altezza e mostra solo la parte comune. La conferma della
-pagina dal testo (ADR 0066) resta necessaria.
+pagina dal testo (ADR 0050) resta necessaria.
 
 Nel pacchetto la testa nomina le famiglie con le chiavi del catalogo (`screen 1`, `screen 4`, `screen 5`,
 `screen 9`), come gli esempi della 0067: `fit --control` la scrive nel formato del desktop (`screen_head.py`),
@@ -138,9 +137,8 @@ manifest leggono le etichette per riga.
 | `emulator-shapes-v2` | test | 160 | 48 | 112 |
 | `emulator-shapes-train-v1` | addestramento | 1.586 | 655 | 1.029 |
 
-Il desktop chiede al router solo la pagina Gestione Fidi e legge le viste da 5 a 8 dal
-testo del tooltip ([ADR 0050](../../docs/adr/0050-vista-gestione-fidi-letta-dal-testo.md),
-proposto). Il riconoscimento della pagina non dipende dalle etichette 7 e 8.
+La testa propone Gestione Fidi. La [regola Fidi accettata](../../docs/adr/0050-vista-gestione-fidi-letta-dal-testo.md)
+ricava la vista 5–8 dal testo. Il riconoscimento della pagina non dipende dalle etichette 7 e 8.
 
 ### Set per forma di finestra
 
@@ -154,7 +152,7 @@ e la cattura rifiuta di sovrascriverla.
 | `emulator-shapes-train-v1` | addestramento | le stesse forme, 3 dimensioni casuali per pratica (360), anche scorse fino in fondo, 377 Home |
 | `emulator-shapes-control-random-v1` | controllo | 6 dimensioni casuali per pratica (90, 18 per fascia di larghezza e 30 per fascia di proporzione), la colonna 1912 × 1012, la Home in ogni forma, viste 7 e 8 dal testo |
 | `emulator-shapes-control-small-v1` | controllo | 3 dimensioni casuali per pratica sotto i 1400 px di larghezza (45, da 1029 a 1397 px), la colonna 1912 × 1012, la Home in ogni forma, viste 7 e 8 dal testo. Serve alla fascia sotto i 1400 px, che nel gruppo di test di `emulator-shapes-v2` ha solo 17 viste |
-| `emulator-shapes-test-random-v1` | test, letto una volta | come il controllo, con altre 90 dimensioni; il lettore lo apre solo con `unseal=True`. Misura unica del candidato congelato il 5 dicembre 2026 (ADR 0050): 724 viste su 733, la cella più bassa al 98,34 %. Non va più usato per scegliere o tarare |
+| `emulator-shapes-test-random-v1` | test, letto una volta | come il controllo, con altre 90 dimensioni; il lettore lo apre solo con `unseal=True`. Misura unica del candidato congelato il 5 dicembre 2026 ([risultati](../../models/README.md#confronti-storici-dei-router)): 724 viste su 733, la cella più bassa al 98,34 %. Non va più usato per scegliere o tarare |
 
 Le dimensioni casuali vanno da 1024 a 3840 px di larghezza e da 600 a 2100 di altezza,
 con proporzioni tra 1,2 e 2,6. Le estrae un seme ricavato dalla pratica. Il lettore
@@ -179,7 +177,7 @@ Ogni cattura ha una prova breve (`shapes-smoke`, `shapes-train-smoke`) da lancia
 | Testa misurata nell'artefatto del desktop | `tools/modal_train_shape_router.py::promote` |
 | Localizzatore della finestra, sul controllo | `tools/modal_train_shape_router.py::locate_rerun` e `::desktop_shipped` |
 | Guardia delle schermate vuote, sul controllo | `tools/modal_train_shape_router.py::blank_guard_run` |
-| Esempi di schermi interi per il riconoscimento ([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)) | `python tools/build_screen_references.py <cartella> --out <file>` |
+| Esempi di schermi interi per il riconoscimento ([ADR 0071](../../docs/adr/0071-la-testa-decide-lo-scatto.md)) | `python tools/build_screen_references.py <cartella> --out <file>` |
 
 `freeze` scrive in `shape-router-v1/frozen/` e rifiuta ogni altra misura sul test finché
 quella cartella contiene un candidato.
@@ -219,7 +217,7 @@ Il corpus pubblicato contiene 2.050 screenshot e 143.962 ritagli di righe OCR.
 Il riepilogo della cattura si trova in `archive-meta/capture_summary.json`, quello
 dei ritagli in `ocr-lines.json` e quello dei bundle LiLT in `ocr-datasets-<rec-run>.json`.
 Il bundle di test LiLT contiene le sole 205 schermate riservate. Il benchmark DINO
-usa le viste PEF etichettate per il router. [Risultati e criteri](../../docs/adr/0044-corpus-emulatore-hd.md)
+usa le viste PEF etichettate per il router. [Risultati](../../models/README.md#confronti-storici-dei-router) · [Criteri](../../docs/adr/0044-corpus-emulatore-hd.md)
 
 ## Addestrare e misurare
 
@@ -277,17 +275,16 @@ dimensione di finestra.
    dipendere dal programma che ospita la pagina: ripeti la prova con cornici diverse
    dalla barra in alto (pannello laterale, barra di stato, cornice di un applicativo
    desktop), chiare e scure. Le misure del 15 dicembre 2026 e ciò che lasciano aperto
-   sono nell'[ADR 0065](../../docs/adr/0065-vista-elenco-letta-dal-testo.md#indipendenza-dal-contenitore).
+   sono nella [guida alle misure](../../docs/riconoscimento-schermo-intero.md#diagnostica-del-15-dicembre-2026).
    Dichiara nel catalogo (`src/edge-agent/assets/workflow.json`, chiave `recognition`) le scritte
    che dicono l'applicativo, le sue pagine e le sue fasi, e misurale su pagine nude, dentro
-   altre finestre e su schermate reali ([ADR 0066](../../docs/adr/0066-applicativo-pagina-e-fase-letti-dal-testo.md)).
+   altre finestre e su schermate reali ([ADR 0050](../../docs/adr/0050-vista-gestione-fidi-letta-dal-testo.md)).
    Per il riconoscimento a immagini aggiungi schermate intere dell'applicativo alla cartella degli
    esempi, almeno 3 per pagina, e ricostruisci il file con `tools/build_screen_references.py`
-   ([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)). La testa per patch
+   ([ADR 0071](../../docs/adr/0071-la-testa-decide-lo-scatto.md)). La testa per patch
    (`screen-head.json`) conosce solo le pagine con cui è stata addestrata: aggiungi la pagina a `PAGES` e
    `PAGE_KEY` in `tools/screen_head_corpus.py`, ricostruisci gli esempi, riaddestra e rimisura la testa
-   ([ADR 0070](../../docs/adr/0070-schermo-intero-letto-per-patch.md)); fino ad allora la chiama estranea o
-   «PEF senza pagina» e, poiché la testa decide lo scatto ([ADR 0071](../../docs/adr/0071-la-testa-decide-lo-scatto.md)),
+   ([ADR 0071](../../docs/adr/0071-la-testa-decide-lo-scatto.md)). Fino ad allora l’applicazione può essere scartata e
    il desktop non la acquisisce in automatico.
 9. **Test e documenti.** Aggiungi i casi ai test per forma e aggiorna questa pagina e
    [l'inventario dei modelli](../../models/README.md). Se cambia una regola, scrivi un

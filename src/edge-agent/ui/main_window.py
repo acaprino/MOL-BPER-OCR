@@ -186,7 +186,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.recovery_notice.setMargin(10)
         self.recovery_notice.hide()
         layout.addWidget(self.recovery_notice)
-        # Shown while the declared operator is missing: the pages below are locked (ADR 0060).
+        # Shown while the declared operator is missing: the pages below are locked (ADR 0057).
         self.operator_notice = QtWidgets.QLabel(OPERATOR_MISSING_NOTICE, self)
         self.operator_notice.setTextFormat(QtCore.Qt.TextFormat.PlainText)
         self.operator_notice.setWordWrap(True)
@@ -271,7 +271,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _sync_operator(self) -> None:
         """Show who signs. While the declared operator is missing the pages are locked: nothing is signed
-        "non registrato" by someone who did not give a name (ADR 0060)."""
+        "non registrato" by someone who did not give a name (ADR 0057)."""
         missing = self.extraction_client.operator_missing
         self.header.set_operator(self.extraction_client.operator, missing=missing)
         self.stack.setEnabled(not missing)
@@ -289,7 +289,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         Leaving the question unanswered clears the operator, stops the capture and locks the pages
         until «Cambia operatore» gives a name: nothing is captured, corrected, decided or exported
-        without one (ADR 0060).
+        without one (ADR 0057).
         """
         self.restore_from_tray()
         name = self._ask_operator()

@@ -3,6 +3,8 @@
 @AGENTS.md
 
 The [repository instructions](AGENTS.md) apply to all changes, including architecture, testing, commit authorship and local build restrictions. Start with the [documentation index](docs/INDEX.md).
+Use the [ADR index](docs/adr/README.md) for current decisions and historical IDs. Keep the offline Edge Agent separate from VLM file processing. Confirm Windows release contents independently of source changes. The [operational graph](docs/adr/0073-grafo-mutui-e-desktop.md) and [exercise catalog](docs/adr/0075-catalogo-mutui.md) do not extend the client's capture catalog.
+
 
 ## Only drive D
 

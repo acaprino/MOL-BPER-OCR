@@ -1,5 +1,5 @@
 """Which application a screen shows, which of its pages and which phase, read from its OCR text
-(src/edge-agent/screen_identity.py, ADR 0066)."""
+(src/edge-agent/screen_identity.py, ADR 0050)."""
 
 from __future__ import annotations
 

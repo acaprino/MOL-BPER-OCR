@@ -256,11 +256,11 @@ def test_is_correctable_excludes_ndg_and_records_without_ndg() -> None:
 
 **Files:**
 - Modify: `requirements.txt` (togliere `qt-material`), `edge_agent.spec` (togliere `collect_data_files("qt_material")`, aggiungere `hiddenimports += ["PyQt6.QtSvg"]`), `CLAUDE.md` e `AGENTS.md` (righe che citano `qt-material`: UI e dipendenze), `docs/01-overview.md`, `docs/03-tech-stack.md`, `docs/09-project-anatomy.md`, `docs/10-configuration-guide.md`, `docs/adr/README.md`
-- Create: `docs/adr/0033-correzioni-dell-operatore-e-tema-proprio.md` (italiano: la correzione dell'operatore vince sul consolidato, solo in memoria e perché; NDG e righe senza NDG non modificabili; tema proprio al posto di `qt-material`; Mica come extra; niente `pywinstyles`)
+- Decisioni consolidate in [correzioni per pratica](../../adr/0056-export-per-pratica-tra-sessioni.md) e [tema Qt](../../adr/0040-daemon-system-tray-e-notifiche.md). La persistenza delle correzioni supera l’ipotesi iniziale in memoria.
 
 - [ ] **Step 1:** Applicare le modifiche sopra; nell'ADR indicare i test che lo tengono vero (`test_practice_consolidation.py`, `test_local_extraction_client.py`, `test_data_table_tab.py`).
 - [ ] **Step 2:** `python -m pytest tests` — atteso tutto verde (riportare l'output reale).
-- [ ] **Step 3:** Costruire con `build_exe.bat` (chiede la chiave di pacchetto o `EDGE_AGENT_PACKAGE_KEY`) e avviare `dist\EdgeAgent\EdgeAgent.exe` con `EDGE_AGENT_SMOKE=1`: atteso finestra con icone visibili e uscita dopo ~5 s. Se la macchina non regge la build, dichiararlo come **non verificato** e lasciarlo all'utente.
+- [ ] **Step 3:** Per il collaudo attuale del pacchetto senza chiavi seguire il [playbook Windows](../../playbook-edge-agent.md#collaudo-del-pacchetto-windows).
 - [ ] **Step 4: Commit.**
 
 ### Task 12: Mica e barra del titolo (opzionale, ultimo)

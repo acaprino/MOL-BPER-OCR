@@ -899,7 +899,7 @@ def test_late_results_attach_anonymous_views_using_capture_order(guided: SimpleN
 
 def test_initial_anonymous_view_joins_the_first_identified_practice(guided: SimpleNamespace) -> None:
     visit(guided, 3)
-    first = finish(guided, 0, page=guided.names[3])  # The reader names the Elenco view from its text (ADR 0065).
+    first = finish(guided, 0, page=guided.names[3])  # The reader names the Elenco view from its text (ADR 0050).
     assert first["practice_ndg"] is None
     assert first["captured"] == [guided.names[3]]
     visit(guided, 1)
@@ -994,7 +994,7 @@ def test_unavailable_tooltips_are_scoped_to_the_identified_practice(guided: Simp
 
 
 # The views of Elenco Pratiche, and those of Gestione Fidi, are one page for the router; the reader names the view
-# from its text (ADR 0050, 0065).
+# from its text (ADR 0050).
 
 
 @pytest.mark.parametrize("screen", [5, 6, 7, 8])
@@ -1034,7 +1034,7 @@ def test_note_capture_retains_the_original_greyscale_before_enlargement(
 
 @pytest.mark.parametrize("screen", [4, 9])
 def test_every_automatic_capture_leaves_its_page_to_the_text(guided: SimpleNamespace, screen: int) -> None:
-    """The router proposes the page of a capture; the reader's text names it (ADR 0066)."""
+    """The router proposes the page of a capture; the reader's text names it (ADR 0050)."""
     visit(guided, screen)
 
     [frame] = guided.client.frames
@@ -1556,7 +1556,7 @@ def test_a_failed_manual_shot_does_not_make_its_window_the_flow_window(
     assert (state["process_state"], state["status"]) == ("active", "unrecognized")
 
 
-# ------------------------------------------------- header signature (ADR 0048)
+# ------------------------------------------------- header signature (ADR 0043)
 
 ARCHIVE = Path(__file__).resolve().parents[1] / "data" / "dataset" / "pratiche"
 

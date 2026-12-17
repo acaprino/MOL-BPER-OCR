@@ -54,7 +54,7 @@ Una condizione che cala di oltre 10 punti è un blocco. Il calo si calcola rispe
 ## Regole
 
 - Le pratiche vere di test si possono leggere con l'OCR. I loro valori si usano una volta sola sul candidato congelato
-  (ADR 0027 e 0035). Il registratore dinamico usa le pratiche sintetiche ammesse dal proprio scenario.
+  (ADR 0027). Il registratore dinamico usa le pratiche sintetiche ammesse dal proprio scenario.
 - Le pratiche con cui si addestra non si usano per misurare.
 - Il simulatore non contiene dati di clienti, quindi inviarlo a Modal non è un problema di privacy; si chiede comunque
   il via prima di ogni invio.

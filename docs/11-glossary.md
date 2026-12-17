@@ -70,9 +70,9 @@ Se sei nuovo del progetto, leggi prima la [Sintesi per tutti](00-executive-summa
 | **pHash dedup** | Confronto percettivo per ridurre il routing dei frame simili. La visita è distinta invece dall’impronta esatta dei pixel normalizzati, così anche una piccola modifica dell’NDG consente una nuova acquisizione. |
 | **distanza di Hamming** | Quanti bit differiscono tra due hash; una distanza piccola significa frame quasi duplicati. |
 | **cancello di stabilità** | Il requisito di "stare fermi" 2 secondi prima che una pagina riconosciuta venga catturata -- evita di estrarre a metà scroll. |
-| **page routing / router** | Decidere quale pagina è a schermo. `ml` usa il classificatore locale; `llm` il provider configurato; `hybrid` prova LLM e poi ML. `local-first` valuta prima margine e classi di scarto locali e consulta il provider LLM per i casi incerti. |
-| **classificatore a prototipi** (DINOv2) | Il router ML locale: trasforma l'area applicativa della pagina in un embedding di 384 numeri e lo confronta con prototipi per pagina in cache, per similarità del coseno **centrata**. |
-| **coseno centrato** | Il confronto usato dal classificatore: prima di misurare la similarità si sottrae il centroide dei prototipi sia alla query sia ai prototipi. Pagine diverse dello stesso applicativo condividono quasi tutti i pixel, e la componente condivisa domina il coseno grezzo; togliendola resta soltanto ciò che distingue una pagina dalle altre. Non cambia quale pagina vince, moltiplica per trenta il margine con cui vince. |
+| **Router locale** | `MLPageRouter` usa DINOv3. I nomi delle strategie remote sopravvivono nelle configurazioni storiche. |
+| **Testa dello schermo** | Classificatore sulle patch che indica presenza di PEF, famiglia di pagina e posizione. L’ammissione automatica richiede accordo con i bordi visibili. |
+| **Esempi di schermo** | I cinque vicini del vettore globale alimentano il log. I prototipi a coseno centrato appartengono al precedente DINOv2. |
 | **inquadratura normalizzata** | Il ritaglio applicato in `_grab_raw()` per riportare una cattura a schermo intero sulla finestra applicativa. Serve perché ogni ritaglio del sistema è espresso in coordinate relative tarate su screenshot di finestra. |
 | **embedding** | Un'impronta numerica di un'immagine che rende misurabile la somiglianza visiva. |
 | **similarità del coseno** | La matematica usata per misurare quanto due embedding sono simili. |
@@ -82,10 +82,10 @@ Se sei nuovo del progetto, leggi prima la [Sintesi per tutti](00-executive-summa
 | **Tkinter / PyQt6** | I due toolkit UI desktop: quello integrato in Python (la GUI semplice) e quello più ricco (l'edge-agent). |
 | **mss** | La libreria usata per la cattura veloce dell'intero monitor. |
 | **FPS** | Frame al secondo -- quanto spesso l'edge-agent guarda il monitor. |
-| **thread pool** | Gruppo di thread che esegue più estrazioni in parallelo. Il batch e il client live condividono ciascuno una pipeline fra i propri worker; il client live usa thread daemon. |
+| **thread pool** | Insieme di thread di lavoro. Il batch può leggere file in parallelo. Il client offline invia un lavoro alla volta al processo figlio. |
 | **visita** | Permanenza su un frame normalizzato identico. Ha uno stato in attesa o completato; `ERROR` consente un nuovo tentativo, un cambiamento dei pixel avvia una visita nuova. |
 | **sequenza di acquisizione** | Numero progressivo `_capture_sequence` assegnato al frame accettato per un job. Impedisce che l’ordine di completamento alteri l’associazione dei frame senza NDG alla pratica precedente. |
-| **consolidamento** | Unione dei campi di più frame per numero pratica PEF (le righe storiche senza numero per NDG normalizzato), con la stessa scelta `pick_best()` del motore; le righe soggetto si fondono per soggetto, non per numero di riga (ADR 0053). Tra sessioni diverse della stessa pratica vince la lettura più recente di ogni campo (ADR 0056). Produce una riga per pratica nella UI e nel workbook. |
+| **consolidamento** | Unione dei campi di più frame per numero pratica PEF (le righe storiche senza numero per NDG normalizzato), con la stessa scelta `pick_best()` del motore; le righe soggetto si fondono per soggetto, non per numero di riga (ADR 0056). Tra sessioni diverse della stessa pratica vince la lettura più recente di ogni campo (ADR 0056). Produce una riga per pratica nella UI e nel workbook. |
 | **operatore** | La persona che lavora alla postazione, indicata nella finestra **EdgeAgent · Operatore** a ogni avvio e a ogni cattura dopo la prima. Il nome firma acquisizioni, correzioni, decisioni ed export (ADR 0057). |
 | **pratica completa / in lavorazione** | Completa: viste obbligatorie acquisite o dichiarate non disponibili, nessuna lettura in sospeso o da verificare, nessuna bozza, stesso NDG in ogni sessione, archivio scrivibile. Solo allora si esporta. Altrimenti resta in lavorazione e non produce file (ADR 0058). |
 | **versione di export** (`vK`) | Ogni export di una pratica completa: `pratica-N_vK.xlsx`, con numero mai riusato e un file esistente mai sostituito. |

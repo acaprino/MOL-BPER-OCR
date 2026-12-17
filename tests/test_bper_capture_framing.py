@@ -443,7 +443,7 @@ def test_cached_window_rect_runs_full_search_when_window_moves_and_logs_decision
 
 
 class _RecognizingRouter(_LocatingRouter):
-    """A locating router that also names the whole frame by its examples (ADR 0067)."""
+    """A locating router that also names the whole frame by its examples (ADR 0071)."""
 
     def recognize_screen(self, image: Image.Image) -> Any:
         self.recognized_size = image.size
@@ -471,7 +471,7 @@ def test_what_the_whole_frame_shows_is_logged_beside_the_located_page(monkeypatc
 
 
 class _ObservingRouter(_RecognizingRouter):
-    """A router that reads the whole frame once, by its examples and by its trained head (ADR 0070)."""
+    """A router that reads the whole frame once, by its examples and by its trained head (ADR 0071)."""
 
     def __init__(self, rect: tuple[int, int, int, int], *, with_examples: bool = True) -> None:
         super().__init__(rect)

@@ -2,7 +2,7 @@
 
 `bper-emulator/live_test.py` fa girare il **vero** percorso di cattura dell'edge-agent contro l'emulatore: il vero
 `BPERCaptureWorker` (con `frame_normalize`, `preprocess_for_ocr`, dedup pHash e `StabilityTracker`), il vero
-classificatore DINOv2 (router `ml`, nessun LLM) e il vero registro pagine, dentro una `QCoreApplication` senza
+classificatore DINOv3 ([testa dello schermo](../docs/adr/0071-la-testa-decide-lo-scatto.md)) e il registro pagine, dentro una `QCoreApplication` senza
 finestre. Un "operatore" scritto (`bper-emulator/live_driver.cjs`, Chrome DevTools Protocol, solo eventi di input
 CDP: mouse e tastiera del sistema non vengono toccati) apre le pratiche dall'interfaccia vera (Home → Ricerca
 Pratica → Elenco → menu a tre puntini → pratica), visita Soggetti, Fidi e Garanzie con i tooltip, la Nota, gli stati

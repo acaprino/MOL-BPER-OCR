@@ -236,7 +236,7 @@ class ExportEvent:
     export_id: str | None = None
     archive: str | None = None
     # The view and reading decisions recorded when the version was reserved, sealed in the chain
-    # with it (ADR 0060); None for entries saved before they were sealed.
+    # with it (ADR 0057); None for entries saved before they were sealed.
     decisions: tuple[SealedDecision, ...] | None = None
 
 
@@ -692,7 +692,7 @@ class PracticeLedger:
         """Reserve the next version: changes compare with the last written version of any kind.
 
         `decisions` are the practice's history decisions at this moment: those on views and readings
-        are sealed in the entry, so the version keeps saying what made it complete (ADR 0060).
+        are sealed in the entry, so the version keeps saying what made it complete (ADR 0057).
         """
         if kind not in _EXPORT_KINDS:
             raise ValueError("Tipo di export non valido.")

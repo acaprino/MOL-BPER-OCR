@@ -1,32 +1,24 @@
-# 0054 — Valutare i codici come identificativi e solo i valori misurabili dell'archivio
+# 0054 — Identificativi, quantità ed esiti misurabili
 
-- **Stato:** Accettato
-- **Data della decisione:** 2026-12-11
-- **Interessa:** `src/extraction/normalization.py` (`classify_field()`), `src/extraction/evaluation.py` (`load_dataset_truth()`, `eval_outputs()`, `build_debug_report()`), `bper-emulator/live_test.py` (`compare_record()`, che usa `classify_field()`)
-- **Test:** `tests/test_normalization.py`, `tests/test_evaluation_outcomes.py`
-- **Correlati:** [0017](0017-identita-ndg-condivisa-tra-valutazione-e-consolidamento.md) · [0027](0027-ogni-pratica-ha-un-ruolo.md) · [0032](0032-data-in-una-sola-radice.md)
+**Accettata il 2026-12-11 · Aggiornata il 2026-12-17**  
+Integra 0017 accettata e sostituisce il suo trattamento numerico di `n_fido`. Implementata in `src/extraction/normalization.py` ed `evaluation.py`.
 
-## Contesto
+## Problema e decisione
 
-Il valutatore della CLI e della GUI Tkinter confrontava `n_fido` come una quantità: `norm_number_str()` toglie ogni carattere che non sia una cifra o un punto e formatta il risultato con due decimali. Nell'archivio `n_fido` vale `F1`, quindi `G1` e `1` diventavano `1.00` come il valore atteso e risultavano `OK`. `rapporto` passava dal confronto testuale: i suoi valori, come `034 0744 0017 05502254`, superano 20 caratteri e il confronto approssimato (`SequenceMatcher` ≥ 0,85) accettava un rapporto con una cifra diversa. Il valutatore di training (`src/training/evaluation.py`, `normalize_value()`) tratta invece entrambi come codici. I due valutatori davano quindi esiti diversi sulla stessa lettura.
+Trattare ogni sequenza di cifre come importo rende F1 e G1 indistinguibili. La somiglianza testuale può accettare un rapporto lungo con una cifra errata. L’identità deve essere coerente fra valutazione, replay e [consolidamento](0056-export-per-pratica-tra-sessioni.md).
 
-`data/dataset/valori.csv` registra per ogni valore un `Esito`. Il training misura solo `TRASCRITTO`, `VUOTO` e `NON VISIBILE` (`SCORED_OUTCOMES` in `src/training/dataset.py`). `PARZIALE` conserva un testo incompleto, `DERIVATO` un valore ricavato da altre pagine e `NON LEGGIBILE` l'assenza di una lettura affidabile. Il caricatore della CLI ignorava la colonna e valutava anche queste righe: una lettura completa di un valore `PARZIALE` risultava `WRONG`, qualunque lettura di un valore `NON LEGGIBILE` risultava `HALLUCINATED`, e un NDG `DERIVATO` poteva attivare `dataset_mismatch_guard()` ed escludere la schermata dalla metrica FILTERED.
+| Campo | Regola |
+|---|---|
+| `ndg` e `ndg_1`…`ndg_4` | `normalize_ndg` conserva lettere ASCII maiuscole e cifre. Rimuove zeri iniziali solo per codici interamente numerici. Mancante → `None`. Uguaglianza esatta, quindi 12.345 equivale a 12345 e 0012345/A resta distinto da 12345/B. |
+| `n_fido` e `rapporto` | `classify_field` riusa `normalize_value` del training. NFKC, confronto senza spazi o distinzione di maiuscole, preservando lettere e zeri. |
+| `importo_euro` | Solo questa chiave esatta usa la normalizzazione delle quantità. |
 
-## Decisione
+`dataset_mismatch_guard` confronta l’identità di testata, può usare i soggetti in assenza di NDG e confronta la denominazione con `norm_text`. Un identificativo assente da solo non prova un’incompatibilità.
 
-- `n_fido` e `rapporto` sono identificativi. `classify_field()` li confronta con `normalize_value()` del valutatore di training: normalizzazione NFKC, maiuscole e minuscole equivalenti, spazi ignorati. Non c'è confronto numerico né approssimato. `importo_euro` resta l'unico campo confrontato come quantità, per chiave esatta e non per sottostringa. Il confronto degli NDG con `normalize_ndg()` non cambia.
-- `load_dataset_truth()` tiene come verità solo le righe con un esito in `SCORED_OUTCOMES`, importato da `src/training/dataset.py` per non duplicarne l'elenco. Le altre righe finiscono in `GroundTruth.unscored` con il loro esito.
-- Le righe non misurabili restano fuori da RAW, FILTERED, dettaglio per campo e report di debug. Anche `dataset_mismatch_guard()` vede solo i valori misurabili della testata. `eval_outputs()` stampa e restituisce il loro numero come `not_measurable`.
-- `dati.csv` e il workbook dell'archivio precedente non hanno esiti: i loro caricatori restano invariati e tutte le righe vengono valutate.
+## Denominatore e limiti
 
-## Alternative valutate
+`load_dataset_truth` nella CLI e in Tkinter riusa `SCORED_OUTCOMES` per `valori.csv` dell’[archivio](0027-ogni-pratica-ha-un-ruolo.md). Sono misurabili TRASCRITTO, VUOTO e NON VISIBILE, inclusi i casi in cui un valore inventato va rilevato. PARZIALE, DERIVATO e NON LEGGIBILE non attestano il valore completo visibile. `GroundTruth.unscored` ne mantiene motivo e conteggio `not_measurable`. Restano fuori da RAW, FILTERED, guardia, dettaglio e debug.
 
-- **Mantenere `n_fido` come quantità e aggiungere la lettera al confronto.** Un codice non ha separatori decimali né zeri da ignorare: la normalizzazione delle quantità resterebbe un rischio per ogni nuovo formato.
-- **Copiare in `src/extraction/` l'elenco degli esiti misurabili.** Due elenchi possono divergere. `training.dataset` usa solo la libreria standard e Pillow, che il motore già richiede.
-- **Valutare le righe `PARZIALE` per sottostringa e le `DERIVATO` come valori normali.** Il training non le misura. Un valore parziale non dice quale lettura completa sia corretta, e un valore derivato non è sulla schermata.
+Il vecchio workbook e `dati.csv` senza esiti valutano tutte le righe. La pratica di riferimento 51350695 mantiene il denominatore. Altrove le percentuali precedenti richiedono ricalcolo. Il replay `bper-emulator/live_test.py` condivide il confronto dei codici. La misura delle parole OCR rimane distinta dalla correttezza del campo.
 
-## Conseguenze e verifica
-
-Le accuratezze della CLI sulle pratiche dell'archivio diverse da quella di riferimento cambiano: le righe non misurabili escono dal denominatore, e una lettera o una cifra sbagliata in `n_fido` o `rapporto` diventa `WRONG`. La pratica di riferimento `51350695` contiene solo righe `TRASCRITTO` e `VUOTO`, quindi il suo denominatore non cambia. Anche `compare_record()` del test live sull'emulatore usa il nuovo confronto dei codici.
-
-`tests/test_normalization.py` verifica che `F1` e `G1`, `F1` e `1`, o due rapporti diversi per una cifra siano `WRONG`, e che spazi e maiuscole non contino. Il test precedente che applicava a `n_fido` il contratto delle quantità è stato limitato a `importo_euro`. `tests/test_evaluation_outcomes.py` verifica che le righe `NON LEGGIBILE`, `DERIVATO` e `PARZIALE` non entrino nel punteggio e siano contate come non misurabili, che `NON VISIBILE` resti misurata, che un NDG derivato non attivi la guardia di mismatch e che un `dati.csv` sia valutato per intero.
+[Archivio](../../data/README.md) · [Normalizzazione](../../tests/test_normalization.py) · [Esiti](../../tests/test_evaluation_outcomes.py) · [Replay](../../tests/test_bper_live_harness.py)

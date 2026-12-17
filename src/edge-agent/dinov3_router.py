@@ -44,7 +44,7 @@ DATASETS = (
 )
 PATCH_SIZE = 16
 DIMENSION = 384
-SCREEN_WIDTH = 512  # a whole screen is embedded this wide at its own aspect (ADR 0067)
+SCREEN_WIDTH = 512  # a whole screen is embedded this wide at its own aspect (ADR 0071)
 SCREEN_MAX_HEIGHT = 2048  # a very tall strip is no screen; bounds the cost of one embedding
 
 
@@ -103,7 +103,7 @@ def _read_screen_references(path: Path) -> ScreenReferences | None:
 
 
 def _read_screen_head(path: Path) -> ScreenHead | None:
-    """The shipped head over the whole screen's patches (ADR 0070): optional and observed only, like the examples."""
+    """Load the patch head required for automatic capture (ADR 0071)."""
     if not path.is_file():
         return None
     try:
@@ -213,8 +213,8 @@ class DINOv3PageClassifier(BPERPagePrototypeClassifier):
         return None if self._disabled else self._screen_head is not None
 
     def observe_screen(self, image: Image.Image) -> tuple[ScreenMatch | None, ScreenReading | None]:
-        """What the whole screen shows by its nearest examples (ADR 0067) and by the trained head (ADR 0070), both
-        from one forward; each None when it is not shipped, both None for a screen that shows nothing."""
+        """Read the diagnostic example vote and the capture head in one forward (ADR 0071).
+        Missing assets yield None for their own result. Blank screens yield neither result."""
         references, head = self._screen_references, self._screen_head
         if (self._disabled or self.model is None or (references is None and head is None)
                 or shows_nothing(image)):

@@ -3,7 +3,7 @@
 Percorsi di lettura della [documentazione ufficiale](INDEX.md) per orientarsi
 tra architettura, funzionamento, dati e API.
 
-## Architettura: tre ingressi, un motore di estrazione
+## Tre ingressi e due percorsi di estrazione
 
 [Architettura](04-architecture.md) presenta CLI, GUI Tkinter ed edge-agent,
 i moduli condivisi e il diagramma dei componenti.
@@ -30,7 +30,7 @@ spiega come i risultati diventano disponibili in ordine di acquisizione.
 
 ## Dati che attraversano i confini
 
-Durante la cattura il worker BPER aggiorna la copertura per NDG e la invia alla guida Qt. [Worker](../src/edge-agent/workers/capture/bper_capture_worker.py) · [Stato per pratica](../src/edge-agent/capture_navigation.py) · [Guida Qt](../src/edge-agent/ui/navigation_card.py). I due percorsi di addestramento e i loro dati di controllo sono descritti nella [guida OCR e LiLT](ocr-lilt.md).
+La [guida Qt](../src/edge-agent/ui/navigation_card.py) riceve dal [worker](../src/edge-agent/workers/capture/bper_capture_worker.py) la copertura per [pratica PEF](adr/0043-stato-pratica-e-blocco-cattura.md). Per le decisioni sul lettore e sulle misure vedere [OCR e LiLT](ocr-lilt.md).
 
 Il [modello dei dati](06-data-model.md) descrive il risultato dell'estrazione,
 i metadati, i campi canonici, il consolidamento per pratica PEF (per NDG le righe storiche) e il formato Excel.

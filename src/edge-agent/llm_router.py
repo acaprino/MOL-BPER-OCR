@@ -3,12 +3,8 @@ from __future__ import annotations
 """
 llm_router.py
 
-Router di pagina ed estrazione campi basato su:
- - MLPageRouter: uses the offline DINOv3 page classifier
- - LLMPageRouter: usa OpenAI Vision per routing + estrazione
-
-Nota: L'LLMPageRouter è implementato in modo resiliente: se manca API key o
-fallisce la chiamata, ritorna (None, 0.0, {}).
+MLPageRouter delegates to the offline DINOv3 classifier (ADR 0071).
+The legacy LLM path is disabled for desktop capture (ADR 0041).
 """
 
 import json
@@ -93,12 +89,12 @@ class MLPageRouter(PageRouter):
         return locate(image, within_os_window=within_os_window)
 
     def recognize_screen(self, image: Image.Image) -> Optional[Any]:
-        """What the whole frame shows by its nearest examples (ADR 0067); None when the classifier has none."""
+        """What the whole frame shows by its nearest examples (ADR 0071); None when the classifier has none."""
         recognize = getattr(self.classifier, "recognize_screen", None)
         return recognize(image) if callable(recognize) else None
 
     def observe_screen(self, image: Image.Image) -> Tuple[Optional[Any], Optional[Any]]:
-        """What the whole frame shows by its examples and by the trained head, from one forward (ADR 0067, 0070)."""
+        """What the whole frame shows by its examples and by the trained head, from one forward (ADR 0071)."""
         observe = getattr(self.classifier, "observe_screen", None)
         return observe(image) if callable(observe) else (None, None)
 
@@ -115,11 +111,7 @@ class MLPageRouter(PageRouter):
 
 
 class LLMPageRouter(PageRouter):
-    """
-    Router LLM (OpenAI Vision). Legge un file prompts.json con definizione delle pagine
-    e dei campi da estrarre e costruisce un prompt strutturato con richiesta
-    di output JSON.
-    """
+    """Legacy template and page metadata support. Remote inference is disabled (ADR 0041)."""
 
     def __init__(
             self,

@@ -149,7 +149,7 @@ class SelectedPracticeFlow:
         self._list_rows: dict[str, list[tuple[int, dict]]] = {}
         self._pending: list[tuple[int, dict]] = []
         # {practice number: {serialized signature: signature}} of the numbered
-        # frames of the current capture context (ADR 0048), and the numbers whose
+        # frames of the current capture context (ADR 0043), and the numbers whose
         # own frames compared as different: that capture is not pixel-stable.
         self._headers: dict[str, dict[str, HeaderSignature]] = {}
         self._unstable_headers: set[str] = set()
@@ -305,7 +305,7 @@ class SelectedPracticeFlow:
         known[text] = header
 
     def _attachable_pending(self, number: str) -> list[tuple[int, dict]]:
-        """Pending frames that join `number`, unless their header signature refuses it (ADR 0048).
+        """Pending frames that join `number`, unless their header signature refuses it (ADR 0043).
 
         "Same" only keeps frames together and "different" only refuses an attachment:
         on captures resampled between frames a "different" can be wrong, so it never
@@ -450,7 +450,7 @@ class _CreditRow:
 
 
 # A subject row is (ndg_i, denominazione_i, ruolo_i): its three cells describe one
-# person only when they belong to the same subject (ADR 0053).
+# person only when they belong to the same subject (ADR 0056).
 _SUBJECT_SLOTS = 4
 _SUBJECT_COLUMNS = ("ndg", "denominazione", "ruolo")
 _SUBJECT_KEYS = frozenset(f"{column}_{slot}" for slot in range(1, _SUBJECT_SLOTS + 1) for column in _SUBJECT_COLUMNS)
@@ -677,8 +677,8 @@ def consolidate_practice(
     as in PracticeEngine; across sessions the session that read the field most recently
     wins, not the higher confidence, because the practice can change between sessions
     (final specification, point 4). Verified list readings of stato and fase follow the
-    acquisition rank, subject rows merge per subject (ADR 0053) and credit cells
-    only merge within the same credit (ADR 0061). With a single session the record
+    acquisition rank, subject rows merge per subject (ADR 0056) and credit cells
+    only merge within the same credit (ADR 0056). With a single session the record
     equals that session's PracticeEngine row.
     """
     if not readings:

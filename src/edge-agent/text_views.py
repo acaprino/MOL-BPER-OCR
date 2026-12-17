@@ -1,6 +1,6 @@
-"""The view a frame shows among those of its page, read from its OCR text (ADR 0050, 0065).
+"""The view a frame shows among those of its page, read from its OCR text (ADR 0050).
 
-The router recognizes the page; the text tells its views apart, because they differ by a small box or a few columns.
+OCR can refine an admitted page and identify its view from a small box or a few columns.
 
 Gestione Fidi e Garanzie has four views. The page draws one tooltip at a time, a code, a dash and its meaning
 ("310910 - MUTUO FONDIARIO ABITAZIONE", "55-IPOTECA DI PRIMO GRADO"): six digits for a credit, two or three for a
@@ -12,7 +12,7 @@ practices were read (ADR 0049).
 
 Elenco Pratiche has three. View 3 shows the tooltip of evidence B, "Origination BSTORE". Without it, the header of
 the results table tells the scroll: view 1 shows N° or Tipo, the first columns to pass under the pinned ABI, NDG and
-Denom., so it can give the fields of view 1; view 2 shows neither (ADR 0065).
+Denom., so it can give the fields of view 1; view 2 shows neither (ADR 0050).
 
 Standard library only: the reader process and the measurement tools (tools/view_rules.py) import it.
 """

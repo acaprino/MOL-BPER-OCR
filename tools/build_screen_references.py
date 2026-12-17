@@ -1,4 +1,4 @@
-"""Build the examples the desktop names a whole screen by (ADR 0067).
+"""Build the examples the desktop names a whole screen by (ADR 0071).
 
 Each screenshot is a full screen or a full application window, as the capture grabs it, and its folder says what
 it shows:

@@ -17,7 +17,7 @@ Base di lavoro `develop` · `10479a1` · 13 dicembre 2026
 
 | Problema riprodotto | Risultato atteso dopo la correzione |
 |---|---|
-| F1 da 100 euro e F2 da 900 euro generavano F1 da 900 euro. | I sei campi restano associati allo [stesso fido](adr/0061-identita-fido.md). Riaprire l'archivio ed esportare un fido diverso con rapporto mancante deve lasciare la cella vuota. |
+| F1 da 100 euro e F2 da 900 euro generavano F1 da 900 euro. | I sei campi restano associati allo [stesso fido](adr/0056-export-per-pratica-tra-sessioni.md). Riaprire l'archivio ed esportare un fido diverso con rapporto mancante deve lasciare la cella vuota. |
 | Un numero pratica non valido arrivava allo storico. Una confidenza fuori scala poteva prevalere. | Il client registra la lettura fallita prima del consolidamento. Il [test di recupero](../tests/test_local_extraction_client.py) verifica che la pagina successiva venga comunque elaborata. |
 | La GUI Tkinter terminava il lavoro lasciando i pulsanti disabilitati. | Il thread della finestra riceve i risultati in ordine, riabilita i comandi e conserva la [selezione iniziale](../tests/test_gui_run_snapshot.py). |
 | L'operatore poteva interpretare una nuova sessione come separazione dei fascicoli. | Il [manuale](manuale-utente.md#47-blocco-di-sicurezza-cattura-in-pausa) indica come verificare il numero in testata, nella coda e sul pulsante di export. |

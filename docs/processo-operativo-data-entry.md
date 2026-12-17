@@ -95,7 +95,7 @@ La chiusura del data entry, l’esito motivato e l’inoltro sono punti di arres
 
 ## Confronto con le registrazioni
 
-[Specifica del processo](processo-mutui.md) · [Struttura del grafo](../data/processo-mutui/README.md) · [Chiusura del data entry](adr/0074-chiusura-data-entry.md) · [Grafo eseguibile](adr/0076-grafo-eseguibile-data-entry.md)
+[Specifica del processo](processo-mutui.md) · [Struttura del grafo](../data/processo-mutui/README.md) · [Chiusura del data entry](adr/0075-catalogo-mutui.md) · [Grafo eseguibile](adr/0073-grafo-mutui-e-desktop.md)
 
 I tempi sono relativi al singolo video V01–V12, in ore, minuti e secondi. La seconda colonna documenta una schermata, un gesto o un esito. Quando il gesto è fuori inquadratura vale solo la lettura dello stato. La terza colonna indica come ripetere il passaggio con il parametro `percorso`. Per le singole occorrenze consultare il [confronto locale](#rigenerare-e-navigare-il-confronto-locale).
 

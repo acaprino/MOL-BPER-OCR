@@ -76,12 +76,9 @@ class StabilityTracker:
     def confirm(self, now: float) -> Optional[str]:
         """Count an unchanged frame as another observation of the current candidate.
 
-        A duplicate frame is direct evidence that the page on screen has not
-        changed, which is what the second concordant observation was standing in
-        for. It matters because the page router costs one VLM call per answer:
-        demanding two answers means demanding that the operator hold a screen
-        still for two routing round-trips, which with the LLM router is 10-24
-        seconds rather than the 2 seconds the thresholds were written for.
+        Unchanged pixels can confirm the candidate without a second inference
+        (ADR 0014). Originally this also avoided waiting 10-24 seconds for
+        two remote router responses. The desktop now routes locally.
 
         The trade is deliberate and worth stating: confirmation is *stronger*
         evidence that the screen is stable, and *weaker* evidence that the label

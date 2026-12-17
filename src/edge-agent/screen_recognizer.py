@@ -1,7 +1,7 @@
-"""Name a whole screen by the examples it most resembles (ADR 0067).
+"""Name a whole screen by the examples it most resembles (ADR 0071).
 
 The examples are data: one embedding of a whole screenshot each, with the application and page it shows, or neither for
-a program outside the process. Adding an application means adding examples of its screens, not code or training.
+a program outside the process. New examples extend observation only. Automatic capture uses the patch head.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import numpy as np
 from screen_identity import ScreenIdentity
 
 ARTIFACT_NAME = "screen-references.json"
-NEIGHBOURS = 5  # measured with five (ADR 0067)
+NEIGHBOURS = 5  # measured with five (ADR 0071)
 
 Identity = tuple[str | None, str | None]  # application and page; neither for a program outside the process
 

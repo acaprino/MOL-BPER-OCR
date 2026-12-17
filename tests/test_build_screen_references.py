@@ -1,4 +1,4 @@
-"""The whole-screen examples are built from folders of screenshots (ADR 0067)."""
+"""The whole-screen examples are built from folders of screenshots (ADR 0071)."""
 
 from pathlib import Path
 

@@ -1,5 +1,7 @@
 # Documentazione MutuiOnline BPER
 
+[Decisioni architetturali](adr/README.md) · Percorso di lettura, stato delle proposte, limiti di distribuzione e corrispondenza degli identificativi.
+
 ## Operazioni e modelli
 
 | Obiettivo | Documento |
@@ -15,9 +17,9 @@
 | Capire prossima vista, ritorni, errori e viste mancanti per pratica | [Navigazione dell’edge-agent](navigazione-edge.md) |
 | Riprendere una sessione, una bozza o una copia di sicurezza | [Recupero dopo un arresto](recupero-sessioni.md) |
 | Aggiornare e confrontare i due percorsi OCR con LiLT | [Modelli e ciclo di aggiornamento](ocr-lilt.md) · [Comandi](../src/training/README.md) |
-| Preparare training, validazione e test a partire da screenshot HD | [Corpus dell'emulatore](../src/training/README.md) · [Benchmark del router](adr/0044-corpus-emulatore-hd.md) · [Qualsiasi risoluzione e finestra](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) |
+| Preparare training, validazione e test | [Corpus nativo](adr/0044-corpus-emulatore-hd.md) · [Misure del router](../models/README.md#confronti-storici-dei-router) · [Risoluzioni e finestre](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) |
 | Generare schermate sintetiche multi-applicativo (cornici, AS/400, distrattori) | [Cattura nativa](../data/desktop-multiapp/README.md#riproduzione) · [Contratto](adr/0077-desktop-multiapp.md) |
-| Capire come il desktop riconosce lo schermo intero (esempi e testa per patch), riaddestrare la testa | [Guida tecnica](riconoscimento-schermo-intero.md) · [ADR 0067](adr/0067-schermo-intero-riconosciuto-per-esempi.md) · [ADR 0070](adr/0070-schermo-intero-letto-per-patch.md) · [ADR 0071](adr/0071-la-testa-decide-lo-scatto.md) |
+| Capire lo scatto automatico | [Guida tecnica](riconoscimento-schermo-intero.md) · [Testa e osservazione](adr/0071-la-testa-decide-lo-scatto.md) · [Bordi e visibilità](adr/0001-normalizzazione-inquadratura-frame.md) · [Viste dal testo](adr/0050-vista-gestione-fidi-letta-dal-testo.md) |
 | Addestrare e verificare DINOv3 su Modal | [Prompt per il router e il riconoscimento a schermo intero](avvio-dinov3-desktop.md) |
 | Aggiungere una vista, uno step o un applicativo al flusso | [Procedura](../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo) · [Catalogo dei processi](../processes/README.md) |
 | Provare la navigazione senza aprire l’applicativo bancario | [Simulatore](../bper-emulator/README.md) · [Cattura e replay](../bper-emulator/live_test_README.md) · [Piano delle prove dinamiche](piano-prove-dinamiche-simulatore.md) |

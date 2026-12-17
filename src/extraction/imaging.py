@@ -60,7 +60,7 @@ def select_content_crop(size: Tuple[int, int]) -> Optional[Tuple[float, float, f
 
     None means: send the full image. This gate is only consulted on the file
     path (extract_from_screen); the live path never crops, because no operator
-    window is ever the reference rendered at 848px (ADR 0010). A future second
+    window is ever the reference rendered at 848px (ADR 0004). A future second
     reference family adds a calibration entry here, not a new consumer.
     """
     width, height = size

@@ -145,7 +145,7 @@ def _log_extraction(job_id: str, result: Dict[str, Any]) -> None:
     print(
         f"[EXTRACT] job={job_id} screen={result.get('screen_id')!r} "
         f"page={result.get('_page_type')!r} status={result.get('_status')} "
-        # What the text shows (ADR 0066), beside the page the reading was given.
+        # What the text shows (ADR 0050), beside the page the reading was given.
         f"shows={shown.get('application')}/{shown.get('page')}/{shown.get('phase')} "
         f"calls={meta.get('calls', 0)} tokens={meta.get('total_tokens', 0)} "
         f"cost=${float(meta.get('estimated_cost_usd', 0.0) or 0.0):.6f} "
@@ -232,7 +232,7 @@ class PracticeExportBlocked(ExportPendingError):
 
 
 class OperatorRequired(ValueError):
-    """The operator who was working left the question unanswered: nothing is signed until a name is given (ADR 0060)."""
+    """The operator who was working left the question unanswered: nothing is signed until a name is given (ADR 0057)."""
 
     def __init__(self) -> None:
         super().__init__("Operatore non indicato. Premi «Cambia operatore» e inserisci nome e cognome per continuare.")
@@ -378,7 +378,7 @@ class LocalExtractionClient(QtCore.QObject):
             raise ValueError("L'esportazione di recupero richiede un archivio esistente.")
         # The operator recorded with every capture, edit, decision and export (ADR 0057).
         self._operator = clean_operator_name(operator) if operator is not None else None
-        # Once a name was given, every signed action needs one: a withdrawn name refuses them (ADR 0060).
+        # Once a name was given, every signed action needs one: a withdrawn name refuses them (ADR 0057).
         self._operator_declared = self._operator is not None
         self._clock = clock or UtcClock()
         if self._operator is not None:
@@ -842,7 +842,7 @@ class LocalExtractionClient(QtCore.QObject):
         `header_signature` is the serialized identity strip of the frame as
         captured (header_signature.py); it is published with the result.
         `view_from_text` marks an automatic capture: its page is the one its text shows, and so is its view
-        when the page is Elenco Pratiche or Gestione Fidi (ADR 0050, 0065, 0066).
+        when the page is Elenco Pratiche or Gestione Fidi (ADR 0050).
         """
         # Reserve only accepted slots. A fast completion waits for this lock,
         # so it cannot publish before the sequence has been committed.
@@ -944,7 +944,7 @@ class LocalExtractionClient(QtCore.QObject):
         elif captured is None:
             templates = sorted(self._text_views(name)[1])
         else:
-            # The text may name any page on the same side of the practice (ADR 0066).
+            # The text may name any page on the same side of the practice (ADR 0050).
             templates = [other.prototype_key for application in self.workflow.applications
                          for other in application.steps if other.practice_view == captured.practice_view]
         requirements = tuple((key, step.required_fields) for key in templates
@@ -1071,12 +1071,12 @@ class LocalExtractionClient(QtCore.QObject):
 
     def _text_views(self, page_type: str) -> tuple[str, frozenset[str]]:
         """Where a reading names the view of a frame captured as this page, and the views it may name. A page saved
-        before ADR 0065, or one the catalog no longer resolves, is Gestione Fidi: only it was read from the text."""
+        before text-based list views (ADR 0050), or one the catalog no longer resolves, is Gestione Fidi: only it was read from the text."""
         page = self._pages.resolve(page_type) if self._pages is not None else None
         return TEXT_VIEW_PAGES[(text_view_page(page.template) if page is not None else None) or FIDI_PAGE]
 
     def _page_read(self, result: dict[str, Any], page_type: str) -> str | None:
-        """The page of a frame captured as `page_type`: the one its text shows, else the captured one (ADR 0066).
+        """The page of a frame captured as `page_type`: the one its text shows, else the captured one (ADR 0050).
 
         The text may move a frame among the pages of the list or among those of the open practice. A text that
         shows the other side contradicts the capture, and the frame has no page: it is left to review.

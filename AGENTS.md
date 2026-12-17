@@ -1,10 +1,9 @@
 # AGENTS.md -- poc-data-extraction
 
-AI-powered extraction of structured fields from Italian BPER banking screenshots.
-A multi-pass Vision-LLM pipeline reads each screenshot, evaluates the result against a
-ground-truth CSV, and reports per-field accuracy plus token/cost breakdowns. The same
-extraction engine is exposed through three front-ends: a CLI batch runner, a Tkinter
-desktop GUI, and a PyQt6 edge-agent that captures the screen live.
+The CLI and Tkinter send selected screenshots through the configured multi-pass VLM pipeline.
+The PyQt6 Edge Agent captures the desktop and uses local models only. They share field definitions
+and normalization. Start with the [architecture decisions](docs/adr/README.md) for boundaries,
+implementation status, superseded identifiers and release evidence.
 
 - **Language/runtime:** Python 3.12/3.13 (practical target: `run_edge_agent.bat` probes
   `py -3.13`, then `py -3.12`, then `python` on PATH; no packaging metadata pins a version)
@@ -21,20 +20,19 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
   when the issue is found. Keep the same ID for recurrences. Record the evidence, what allowed the failure,
   the fix and the regression test. Update the [playbook](docs/playbook-edge-agent.md) with the repeatable check.
   Track source fixes and verification of the Windows release ZIP separately.
-- **Model dataset policy.** Use only native production-style HD screenshots from the
-  [versioned BPER emulator corpus](src/training/README.md) for model training, calibration,
-  validation and test. Each synthetic practice stays in one split. Video frames and historical
-  screenshots are source material for emulator fidelity and are excluded from model datasets.
-  The dataset and evaluation contract is recorded in [ADR 0044](docs/adr/0044-corpus-emulatore-hd.md),
-  with window sizes in [ADR 0049](docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md).
+- **Model dataset policy.** Use native emulator PNGs and practice-level splits for field reading
+  ([ADR 0044](docs/adr/0044-corpus-emulatore-hd.md)). Keep historical images and video frames
+  out of new model datasets. For screen classification use the [desktop-multiapp contract](docs/adr/0077-desktop-multiapp.md).
+  Only `examples.jsonl` supplies trainer inputs. Choose on validation and reserve `controllo` for
+  the frozen candidate. Keep robustness images out of fitting, calibration and reference sets.
+  Never send archive images, recordings or test practices to image generation services.
 - **Any resolution, any window size (owner requirement, 2026-12-04).** The edge-agent must
   recognize every view and extract its fields at any monitor resolution and any browser
   window size, maximized or not. This binds every offline model (DINOv3 router, OCR, LiLT)
   and every view, step or application added to the flow later. `emulator-hd-v1` holds one
-  PEF size (1912 x 1012). The shipped router head (448 px) is trained on the window-shape
-  corpus and was measured once on the sealed test lot at random sizes (ADR 0050); the field
-  reading (OCR + LiLT) is verified at window sizes only by the ADR 0049 measurements and drops
-  past about 2800 px of width. Every new dataset captures each
+  PEF size (1912 x 1012). The 448 px router and the field reader were measured separately
+  on window shapes ([results](models/README.md)). Field accuracy falls above about 2800 px.
+  This does not certify the current screen head or a Windows build. Each new native corpus captures each
   view and the off-catalogue pages (PEF Home, Note a Istruttoria) natively at many window
   sizes, never by resizing screenshots, and every measurement reports per shape and per
   size bucket, with the 1912 x 1012 control column checked first. Before adding a view,
@@ -46,27 +44,29 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
   so the agent recognizes the application and what is inside it. Measure every router
   change inside containers other than a top toolbar too (side panel, status bar, a desktop
   application's frame, light and dark). The first measurement and what it leaves open are in
-  [ADR 0065](docs/adr/0065-vista-elenco-letta-dal-testo.md#indipendenza-dal-contenitore).
-  Application, page and phase are read from the screen's text with marks declared as data in
-  `src/edge-agent/assets/workflow.json` (`recognition`, read by `screen_identity.py`); an automatic
-  capture takes the page its text shows ([ADR 0066](docs/adr/0066-applicativo-pagina-e-fase-letti-dal-testo.md)).
-  Add an application by adding marks there, not code in the reader.
+  [the container measurements](docs/riconoscimento-schermo-intero.md#diagnostica-del-15-dicembre-2026).
+  Declare application, page and phase marks under `recognition` in `src/edge-agent/assets/workflow.json`.
+  Text can correct an automatic capture within the same list or detail context. A conflict across
+  contexts requires review ([ADR 0050](docs/adr/0050-vista-gestione-fidi-letta-dal-testo.md)).
+  New automatic classes also need a trained and evaluated screen head.
   The router can also name a whole frame in one DINOv3 forward by its nearest example screens
   (`screen_recognizer.py`, examples built by `tools/build_screen_references.py`); today the answer is only
   logged. The shipped examples (`assets/templates/bper/screen-references.json`) are the trial set, kept for
-  observation only ([ADR 0067](docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)). The same forward also
+  observation only ([ADR 0071](docs/adr/0071-la-testa-decide-lo-scatto.md)). The same forward also
   feeds a trained head over the patch tokens (`screen_head.py`, `assets/templates/bper/screen-head.json`, written by
   `tools/train_screen_head.py`) that says whether the screen shows the process, which page and where. That head decides
   automatic captures (`screen_decision.py`, owner's choice of 2026-12-16): nothing outside the process is framed, the
   page is the head's, its box is snapped to the window edges, and without a shipped head nothing is acquired
   automatically ([ADR 0071](docs/adr/0071-la-testa-decide-lo-scatto.md), logged as `screen_monitor.decide`). It was
-  trained with public screenshots of other programs, which the owner accepted ([ADR 0070](docs/adr/0070-schermo-intero-letto-per-patch.md)).
+  trained with [public sources accepted for the experiment](docs/riconoscimento-schermo-intero.md#fonti-delle-schermate-estranee).
+  The current weights predate desktop-multiapp. Keep the 366 synthetic training exercises separate
+  from model data ([simulator](docs/adr/0075-catalogo-mutui.md), [workflow](docs/adr/0073-grafo-mutui-e-desktop.md)).
 - For the bank operator's steps, clues on screen and field list read [the data-entry guide](docs/guida-pef.md).
 - The desktop replica and its history default to `backup/` next to the entry script or portable executable. Release archives include that directory empty.
 - For crash recovery, drafts, backup paths and offline export read [session recovery](docs/recupero-sessioni.md).
 - For per-practice guidance, the process map, capture locks, revisits and missing views, read
   [edge navigation](docs/navigazione-edge.md) and [ADR 0043](docs/adr/0043-stato-pratica-e-blocco-cattura.md).
-- Maintain both offline OCR paths with their matching LiLT checkpoint. See [OCR + LiLT](docs/ocr-lilt.md) for the detector and reader used in each measured run, baseline scores and lineage, [models/README.md](models/README.md) for the promoted models, and [training](src/training/README.md) for commands. The desktop edge-agent runs strictly offline on OCRia-nano (`models/ocria-nano-rec/rec_latin.onnx`) + LiLT (`models/lilt/`) + DINOv3 ViT-S/16 (`MLPageRouter`; automatic captures are decided by the whole-screen patch head, ADR 0071, and a package without a valid head acquires nothing automatically; the locator and the 448 px linear head trained on window shapes frame manual shots the head does not name and serve routers that do not expose `reads_screen_head`; the Elenco Pratiche and Gestione Fidi views are read from the text, ADR 0050 and 0065), with all remote modes disabled (ADR 0041); the CLI batch (`main.py`) and Tkinter GUI (`gui_app.py`) keep using the configured VLM.
+- Maintain both offline OCR paths with their matching LiLT checkpoints. See [OCR + LiLT](docs/ocr-lilt.md) for detector and reader lineage, [models](models/README.md) for promoted assets and [training](src/training/README.md) for commands. The desktop uses OCRia-nano and LiLT locally. The operator selects manual pages. The locator can frame those shots when the screen head has no page. The 448 px classifier supports routers without screen-head capability.
 
 ## How It Works
 
@@ -112,7 +112,7 @@ The batch defaults are in `src/extraction/config.py`. The desktop job limit is r
 | `LLM_API_KEY` | *(required)* | API credential (OpenAI or Gemini key) |
 | `LLM_MODEL` | `gpt-4o` | Model for the main pass |
 | `LLM_MODEL_ANCHOR` | same as `LLM_MODEL` | Model for the anchor pass |
-| `INPUT_DIR` | `data/dataset/pratiche/51350695` | Screenshot folder. Its truth is a `dati.csv` in it, else its rows of `data/dataset/valori.csv` (ADR 0032) |
+| `INPUT_DIR` | `data/dataset/pratiche/51350695` | Screenshot folder. Its truth is a `dati.csv` in it, else its rows of `data/dataset/valori.csv` (ADR 0027) |
 | `OUTPUT_DIR` | `outputs/<INPUT_DIR folder name>` | CLI results (`poc_outputs_improved.json`, `poc_debug_improved.csv`) and `debug_crops/`, kept out of the archive |
 | `PARALLEL_WORKERS` | `4` | Batch concurrency and fallback for existing desktop configurations |
 | `EDGE_AGENT_MAX_JOBS` | `auto` in new desktop configurations | Maximum simultaneous jobs for injected test and replay readers. The shipped offline reader processes one screenshot at a time. |
@@ -151,8 +151,8 @@ the capture stability tracker, the daemon thread pool, the async local-extractio
 catalog, frame normalization (`test_frame_normalize.py`), the worker's capture framing
 (`test_bper_capture_framing.py`), page recognition from live-shaped frames
 (`test_page_classifier.py`), retry-area selection (`test_pipeline_retry.py`) and the content-crop
-family gate with off-calibration anchor/table behavior (`test_content_crop.py`), the API key
-baked into a packaged `.env` (`test_env_key.py`), a price for every shipped default model
+family gate with off-calibration anchor/table behavior (`test_content_crop.py`), the legacy key
+helper (`test_env_key.py`), the offline boundary (`test_offline_only_mode.py`), default prices
 (`test_pricing.py`), the per-family model adapters (`test_llm_factory.py`) and how each family is
 asked and read by `call_vlm()` (`test_vlm_call.py`, provider SDK faked). Core behavioral tests
 cover the anchor confidence gate, scalar merge order, tooltip coherence and subject flattening
@@ -202,9 +202,8 @@ verify changes manually:
 4. **Tkinter GUI smoke test:** `python gui_app.py` -- upload a screenshot, verify results display.
 5. **Ground-truth eval:** `eval_outputs()` classifies each field as OK / WRONG / MISSING /
    HALLUCINATED / OK_NULL.
-6. **Edge-agent smoke test:** `python src/edge-agent/edge_agent.py` -- start capture in BPER mode, verify
-   `ingest_frame()` is called and that one screen's worth of capture yields **one** row in Dati
-   Estratti, not one per frame; export the workbook and check the two-level header.
+6. **Edge-agent smoke test.** On a test installation, follow the [Windows playbook](docs/playbook-edge-agent.md#collaudo-del-pacchetto-windows).
+   Verify one row per PEF practice, the incomplete export block and both worksheet headers after completion.
 
 ## Test-Suite Rules
 
@@ -276,7 +275,7 @@ downstream effects.
    read at *import time* in `src/extraction/config.py`. Env (or `.env`) must be populated before
    importing `extraction`. In the edge-agent this is why `edge_agent.main()` imports
    `ui.main_window` (which transitively imports `extraction`) only *after*
-   `bootstrap.run_preflight()` has created/loaded the local `.env` -- do not hoist that import
+   `bootstrap.run_preflight()` has loaded the optional local `.env` -- do not hoist that import
    to module scope.
    The theme follows the same rule: `src/edge-agent/theme.py` is top-level, never in `ui/` (whose
    `__init__` imports `main_window`), does not import `extraction`, and is applied before the
@@ -298,7 +297,7 @@ downstream effects.
    non-null wins, then higher confidence, with the current scalar winning ties. A winning table
    candidate records the accepted table's origin (CONTENT_MAIN or RETRY_BODY); a rejected retry
    table must not change that origin. Table origins stay local to each extraction, with no new
-   output metadata (ADR 0018). Caveats: main-pass labels include absent fields, coherence repairs
+   output metadata (ADR 0004). Caveats: main-pass labels include absent fields, coherence repairs
    do not record a new origin, and flattened table candidates still omit `evidence_text`.
 7. **Dataset mismatch guard** -- `dataset_mismatch_guard()` detects when extracted NDG/DENOMINAZIONE
    differs from ground truth, preventing false negatives in evaluation. See
@@ -327,51 +326,31 @@ downstream effects.
     re-exports lazily via `__getattr__` so edge-agent imports of pure schema/normalization modules
     never pull in LangChain, OpenAI, or `prompts/`. Do not reintroduce remote routing, VLM calls,
     API-key prompts, or online weight downloads into the edge-agent path.
-12. **Edge-agent preprocessing** -- `BPERCaptureWorker` preprocesses via
-    `image_ops.preprocess_for_ocr()` before calling `ingest_frame()`, so `LocalExtractionClient` calls
-    `extract_from_image()` (not `extract_from_screen()`), bypassing `normalize_image()`. The router reads
-    the normalized raw viewport before OCR preprocessing. Capture and
-    extraction are decoupled: `ingest_frame()` queues and returns. The dispatcher sends one slot at a time to the local reader so the deadline starts when a shot reaches the reader.
+12. **Edge-agent preprocessing.** The patch head reads the OS window or monitor. The worker
+    checks framing and visibility and identifies the visit before `image_ops.preprocess_for_ocr()`.
+    Keep the native grayscale crop as well for screen 9 ([ADR 0064](docs/adr/0064-doppia-lettura-nota.md)).
+    `ingest_frame()` persists the frame and queues it. The offline dispatcher submits one job
+    at a time. Its deadline starts when it reaches the reader.
     `PracticeEngine` merges the ordered results off the GUI thread during live capture. The table and Excel use the same published rows.
-13. **Every relative crop assumes window framing** -- the classifier ROI and the pipeline's
-    `RETRY_AREAS` bands are fractions calibrated on the 848x679 window screenshots of the reference practice `data/dataset/pratiche/51350695`
-    (`CONTENT_CROP`/`HEADER_IN_CONTENT` now apply only on the file path over the calibrated
-    family, ADR 0010; off calibration the anchor pass reads the whole image). `_grab_raw()` captures the whole monitor, so
-    `frame_normalize.normalize_frame()` must run there, before dedup, routing and extraction: with a
-    full-monitor frame the same fractions point at different content and page recognition drops to
-    1 page out of 9. Do not move the normalization into a single consumer, and do not add a consumer
-    that re-derives crops from a raw monitor grab.
-    See `docs/adr/0001-normalizzazione-inquadratura-frame.md`.
-14. **Prompts are data** -- every LLM prompt lives in `prompts/*.json` (one file per prompt) and is
-    read once at import by the shared `src/prompt_store.py`, then served from memory. Do not re-add
-    prompt literals to Python: `src/extraction/prompts.py`, `vlm_client.py`, `pipeline.py` and the
-    edge-agent `llm_router.py` all resolve theirs through the store. The store is stdlib-only and
-    lives outside `src/extraction/` on purpose, so the edge-agent router can read a prompt without
-    importing LangChain. Notes:
-    - `CATALOG` declares, per prompt id, the `parts` the code looks up and the `{placeholder}`
-      fields it formats. Both are validated at load, so a stray brace fails at startup instead of
-      raising `KeyError` mid-capture; write `{{` for a literal brace. Adding a prompt or a
-      placeholder means updating `CATALOG` and the JSON file together.
-    - **Fail-fast is deliberate, and asymmetric with the page catalog.** A corrupt prompt is worse
-      than a missing file: the pipeline would keep running and emit wrong fields that look right.
-      `src/edge-agent/assets/templates/bper/prompts.json` does the opposite and degrades to an empty
-      spec, because a missed page detection is visible to the operator. Keep that asymmetry.
-    - Candidate directories are tried in order and the first that *loads* wins, so a damaged
-      editable copy next to the exe falls back to the bundled one. `bootstrap._ensure_files()`
-      re-seeds `prompts/` from the bundle only when it is missing or empty, never overwriting
-      hand-edited files. `catalog_source()` reports which copy is live; it is logged by
-      `LocalExtractionClient.__init__()` and by the CLI.
-    - There is deliberately no reload: consumers bind their prompts to module constants at import,
-      so a partial reload would update some and not others.
-    - `llm_router.py` imports the store *lazily* (inside `_load_prompt_templates()`) so an unreadable
-      catalog raises inside `_init_router()`'s handler, disabling only the router, instead of
-      failing the `ui.main_window` import chain and taking the app down. This is **not** about the
-      bootstrap order of constraint 3: `llm_router` is only reachable via `ui.main_window`, which is
-      already imported after `run_preflight()`.
+13. **Coordinate systems.** VLM file crops and retry bands use the calibrated 848 × 679 family
+    ([ADR 0004](docs/adr/0004-budget-retry-derivato-dalle-aree.md)). The desktop works in monitor and
+    window coordinates. Keep OS selection, screen inference, edge alignment and visibility checks
+    before visit deduplication and OCR. Use one normalized crop for all downstream consumers.
+    See [ADR 0001](docs/adr/0001-normalizzazione-inquadratura-frame.md).
+14. **Prompts are data.** Keep LLM prompts in `prompts/*.json`. Load them once through
+    `src/prompt_store.py`, a standard-library module outside `src/extraction/`. Do not put
+    prompt literals in Python. See [ADR 0016](docs/adr/0016-adapter-per-famiglia-di-modelli.md).
+    - Update `CATALOG` and the JSON together for every new prompt, part or placeholder.
+      Escape literal braces as `{{`. Invalid templates must fail before extraction.
+    - An explicit `PROMPTS_DIR` is authoritative. Otherwise the first fully valid catalog wins.
+      The CLI reports `catalog_source()`. Keep the same in-memory templates for the entire run.
+    - The offline page catalog (`assets/templates/bper/prompts.json`) is a separate asset.
+      The preflight checks its presence. The legacy `LLMPageRouter` retains a lazy template
+      loader but cannot call a provider. The active desktop path requires no VLM prompts.
 15. **Edge-agent shows business data only** -- the UI presents the 45 canonical fields, one row per
     consolidated practice. Confidence, status, cost, tokens, latency and field provenance go to
     `edge-agent.log` via `_log_extraction()`, never back into a tab. Notes:
-    - **One row = one practice.** The router recognises 9 screen variants. Field metadata names
+    - **One row = one practice.** Four PEF page families cover nine views. Field metadata names
       five source pages; `PAGE_SHEET_ORDER` defines four export groups for the 45 columns. The
       13 Scheda Privati fields have `page_key=scheda_privati` and `export_group_key=note_da_richiesta`;
       `resolve_field_export_group_key()` owns this layout mapping. A scrolled table or an open tooltip
@@ -383,12 +362,13 @@ downstream effects.
       before dispatch. A context can bind to one practice only. A conflicting number closes
       the context and requires a fresh capture. Delayed results and replay use the original
       capture metadata regardless of the currently displayed window.
-      Both paths use `pick_best()` for field values, except the subject rows: `ndg_i`,
-      `denominazione_i` and `ruolo_i` are merged per subject, matched by normalized subject NDG
-      (or by the same name when the NDG is new, a misread), never by row number, and within one
-      subject each cell uses `pick_best()`, so an exported row never mixes two people (ADR 0053). Verified list readings of `stato` and `fase` follow acquisition order because those values can change during a session.
-      A PEF practice is one row across every session that read it (`consolidate_practice()`): within a
-      session `pick_best()` chooses, across sessions the most recent reading of a field wins (ADR 0056).
+      Within each session apply `pick_best()` only to comparable cells. Match subjects by
+      normalized NDG or an unassigned matching name. Preserve anonymous tuples. Merge credit
+      cells only with at least one shared identifier and agreement on all comparable identifiers.
+      Verified list readings of `stato` and `fase` follow acquisition order. Across sessions
+      `consolidate_practice()` uses the latest useful reading for each field of the same PEF
+      practice ([ADR 0056](docs/adr/0056-export-per-pratica-tra-sessioni.md)).
+    - **Note conflicts.** For `note_conflict` require a fresh consistent reading for the same practice, session, view and revision. Neither manual acceptance nor exclusion of that reading is available ([ADR 0064](docs/adr/0064-doppia-lettura-nota.md)).
     - **Operator corrections are a durable overlay.** `consolidate(results, corrections)`
       applies edits keyed by `pef:<practice number>` (legacy records use the normalized NDG) after the frame merge (the operator wins and a later
       frame cannot undo it; `pick_best()` stays the frame-merge rule, applied per subject for the subject rows). `LocalExtractionClient`
@@ -398,7 +378,7 @@ downstream effects.
       pending or to review. A reading to review closes only with a later successful capture of its view, or in
       Coda with a reason signed by the operator: `exclude_reading()` for an unattributed, conflicting, failed or
       timed-out reading (a failed one is saved with its exclusion and never re-read), `accept_reading()` for an
-      incomplete one, whose read fields count and whose view counts as captured (ADR 0059). Corrections of a
+      incomplete one, whose read fields count and whose view counts as captured (ADR 0058). Corrections of a
       PEF practice are ledger entries: the latest wins across sessions. The NDG and records without one are not correctable. The GUI commits accepted captures, results, edits, drafts and navigation decisions to an encrypted local recovery store with a transactional replica. Successful extraction replaces the saved pixels. Resume pending slots with their original sequence numbers. See [ADR 0039](docs/adr/0039-recupero-sessioni.md).
     - **Ledger, versions and operator (ADR 0057).** Every grab `gN`, correction, session exclusion,
       version `vN` with its outcome and file SHA-256, restore and unregistered copy is an entry
@@ -409,13 +389,13 @@ downstream effects.
       name, a withdrawn one (`operator_missing`) refuses every signed action with `OperatorRequired` and the window
       locks its pages until «Cambia operatore» gives a name; a client never given one still signs "non registrato".
       Each version entry seals the view and reading decisions recorded when it was reserved
-      (`ExportEvent.decisions`), and the Versioni sheet reads them from there (ADR 0060). Logs carry operator,
+      (`ExportEvent.decisions`), and the Versioni sheet reads them from there (ADR 0057). Logs carry operator,
       practice, versions and field keys, never values, reasons or NDGs.
     - **`normalize_ndg()` is not `norm_number_str()`.** The latter is a *quantity* normalizer: it
       turns `12.345` into `12.35` (splitting one practice across two rows) and `12345/A` into
       `12345.00` (merging two distinct practices). An NDG is an identifier.
       `normalize_ndg()` lives in `src/extraction/normalization.py` and is shared by consolidation,
-      `classify_field()` for `ndg`/`ndg_1..4`, and `dataset_mismatch_guard()` (ADR 0017).
+      `classify_field()` for `ndg`/`ndg_1..4`, and `dataset_mismatch_guard()` (ADR 0054).
     - **In xlsx, neutralize formulas with `cell.data_type = "s"`, never `escape_csv_formula()`.**
       The apostrophe is the CSV convention and stays visible in a spreadsheet cell, and the function
       also prefixes `-` and `+`, which would corrupt every negative amount.
@@ -444,8 +424,7 @@ downstream effects.
 
 ## BPER Domain
 
-The extractor targets **9 BPER banking screens** (the screenshots of the reference practice `data/dataset/pratiche/51350695`; the page catalog names them `screen 1` ... `screen 9`, and `tools/reference_screens.py` maps each label to its page), each a
-different page of the BPER credit-management application.
+The capture catalog maps **nine BPER views** to Elenco, Soggetti, Gestione Fidi and Note. `tools/reference_screens.py` maps `screen 1` through `screen 9` to reference screenshots of practice `51350695`. Scheda Privati contributes fields to the schema separately.
 
 **Extracted fields** -- 45 entries in `FIELD_KEYS` (`src/extraction/fields.py`):
 
@@ -459,14 +438,14 @@ different page of the BPER credit-management application.
 | Scheda Privati (separate application) | `dal`, `datore_di_lavoro_anagrafica`, `di_cui_percepiscono_reddito`, `importo_totale_annuo_nucleo`, `note_scheda_privati`, `nr_altri_componenti_nucleo`, `numero_mensilita`, `professione_principale`, `rating_ufficiale`, `retribuzione_annua_netta`, `score_cgs`, `tipo_contratto`, `ultima_validazione_scheda` |
 
 **Crop regions** (relative coords, `src/extraction/config.py`):
-- `CONTENT_CROP = (0.18, 0.12, 0.98, 0.98)` -- full content area (main pass); applied only on the file path (`extract_from_screen()`) and only when the image matches the calibration family in BOTH aspect (within 5% of 848/679) and size (long side 800-900px) -- aspect alone is not identity: 1280x1024 sits 0.09% from the calibrated aspect (`select_content_crop()`, ADR 0010). The live path (`extract_from_image()`) never crops, and off calibration the anchor pass reads the whole image and retry tables may only fill, never replace
+- `CONTENT_CROP = (0.18, 0.12, 0.98, 0.98)` applies to VLM main passes when enabled and calibrated. `extract_from_screen()` enables the check and `extract_from_image()` defaults to full frame. Require aspect within 5% of 848/679 and long side 800–900 px. A 1280 × 1024 image is only 0.09% off in aspect. Off calibration, anchors read the full frame and retry tables can only fill empty tables (ADR 0004).
 - `HEADER_IN_CONTENT = (0.00, 0.00, 1.00, 0.22)` -- header strip (anchor pass)
 - Per-area retry crops in `RETRY_AREAS`; field-to-area mapping in `AREA_TO_FIELDS`, including
   `creazione` in HEADER. `UNRETRIED_FIELDS` explicitly excludes only the five tooltip fields.
 
 ## Data & Evaluation
 
-**Ground truth of the CLI** (`resolve_ground_truth()`, ADR 0032): a `dati.csv` in `INPUT_DIR`, else the folder's rows of `data/dataset/valori.csv` (`Schermata` as `<id>/<page>-<NN>`, `Campo`, `Valore`, keyed by file stem like `elenco-01`). A `dati.csv` uses three columns: `Fotogramma` (screen ID),
+**Ground truth of the CLI** (`resolve_ground_truth()`, ADR 0027): a `dati.csv` in `INPUT_DIR`, else the folder's rows of `data/dataset/valori.csv` (`Schermata` as `<id>/<page>-<NN>`, `Campo`, `Valore`, keyed by file stem like `elenco-01`). A `dati.csv` uses three columns: `Fotogramma` (screen ID),
 `Denominazione da attribuire` (field name), `Valore rilevato` (expected value). `load_ground_truth()`
 in `src/extraction/evaluation.py` auto-detects alternative column names (`Screenshot`/`Screen`,
 `Campo`/`Field`, `Valore`/`Value`) via `_find_column()`.
@@ -507,9 +486,9 @@ stay at the repository root:
 | `main.py` | Adds `src/` to `sys.path`. `python main.py --gui` enters the desktop bootstrap before importing extraction. Batch and Python import paths load `.env` and re-export the extraction API. |
 | `gui_app.py` | Tkinter GUI: adds `src/` to `sys.path`, loads `.env` before importing `extraction`, initializes matching provider/model menus, uploads screenshots, processes, displays and exports CSV/JSON via the shared batch runner. |
 | `src/gui_run.py` | Tk-free half of the Tkinter GUI: the immutable run snapshot taken on the Tk thread before the worker starts, and the per-run output directory written with temporary files and `os.replace`. |
-| `src/edge-agent/edge_agent.py` | PyQt6 entry point: loads `.env`, creates `AgentConfig`, launches `MainWindow`. `--debug` adds the Debug LLM tab (`ui/debug_tab.py`), but the router traffic only reaches it when `config.ini` also has `[debug] show_llm_tab = true`, which gates the `llm_debug` signal. Both are required. |
+| `src/edge-agent/edge_agent.py` | PyQt6 startup, local preflight and `MainWindow`. The optional `--debug` tab does not enable remote routing. |
 | `run_edge_agent.bat` | Windows launcher: bootstraps/self-heals `.venv` (Python 3.13, then 3.12), installs `requirements.txt`, starts `src\edge-agent\edge_agent.py`. |
-| `src/prompt_store.py` | Prompt catalog loader shared by `src/extraction/` and the edge-agent router. Stdlib-only and deliberately outside `src/extraction/`, so reading a prompt does not import LangChain. `CATALOG`, `get_text()`, `get_part()`, `catalog_source()`. |
+| `src/prompt_store.py` | Standard-library prompt loader for VLM files and legacy templates. `CATALOG`, `get_text()`, `get_part()`, `catalog_source()`. |
 
 ### `src/extraction/` package (core engine)
 
@@ -536,17 +515,15 @@ Flat package, no sub-packages, one module per concern. Grouped by role:
 
 Flat modules plus two sub-packages: `ui/` (one module per PyQt6 tab, plus `main_window.py` and the
 `overlay.py` capture border) and `workers/capture/` (`BaseCaptureWorker` with one subclass per
-capture mode). `assets/templates/bper/` holds the page catalog (`prompts.json`) and the page prototypes
-(`bper_page_prototypes.json`), no screenshot: the app loads the prototypes and never computes them
-(ADR 0030). `tools/build_prototypes.py` builds them offline; a rebuild changes recognition and must
-pass the slow tests of `test_page_classifier.py`.
+capture mode). `assets/templates/bper/` holds the page catalog, `dinov3-router.json`,
+`screen-head.json` and optional observational `screen-references.json`. The DINOv2 prototypes
+remain historical comparison data. Rebuilding them does not update the DINOv3 router.
 
-The capture chain, in order: `bper_capture_worker.py` grabs → `frame_normalize.py` reframes →
-`image_ops.py` preprocesses → `llm_router.py` / `page_classifier.py` identify the page →
-`stability.py` gates it → `page_registry.py` names it → `local_extraction_client.py` queues it onto
-`extraction_pool.py`. Results reach `ui/data_table_tab.py`, where `practice_consolidation.py` groups
-frames by selected PEF number (legacy frames by normalized NDG), merging with `pick_best()` (subject rows per subject, ADR 0053), and `excel_export.py` writes the workbook
-(two-level header, one row per practice).
+`BPERCaptureWorker` frames the OS window or monitor using the patch head and visible edges.
+Stability and practice state gate automatic capture before OCR preprocessing. The client persists
+the frame and queues one offline job at a time ([ADR 0046](docs/adr/0046-processo-locale-di-estrazione.md)).
+`practice_consolidation.py` merges the published prefix by PEF number (legacy rows by normalized
+NDG), keeping subjects and credit rows coherent. Excel requires a completed practice.
 
 Called out individually, because the filename alone does not tell you:
 
@@ -561,27 +538,26 @@ Called out individually, because the filename alone does not tell you:
   edge-agent bootstrap or `build_exe.bat`).
 - `error_report.py` -- stdlib-only `install_excepthook()`: an exception that escapes a Qt slot is
   logged and shown. The recovery store also protects accepted work if the process terminates. Installed first thing in `main()`.
-- `bootstrap.py` -- `run_preflight()` creates/loads the local `.env` and verifies offline model
+- `bootstrap.py` -- `run_preflight()` reads an optional local `.env` and verifies offline model
   readiness (DINOv3, OCRia-nano, LiLT and `PP-OCRv6_det_small.onnx`), failing
   closed without network calls or API-key prompts. Must run *before* `ui.main_window` is
   imported (Constraint 3).
 - `frame_normalize.py` -- reframes a full-monitor grab onto the app window (Constraint 13).
-- `header_signature.py` -- OCR-free fingerprint of the practice identity strip, computed on the raw normalized frame: "same" keeps a capture context, "different" only refuses an attachment (ADR 0048).
-- `page_classifier.py` -- the shipped prototypes record their `embedding_geometry()`; the app refuses
-  prototypes of another geometry (changed ROI, resize, model or scoring rule) instead of silently
-  mismatching them, and `tools/build_prototypes.py` must rebuild them.
+- `header_signature.py` -- OCR-free fingerprint of the practice identity strip, computed on the raw normalized frame: "same" keeps a capture context, "different" only refuses an attachment (ADR 0043).
+- `page_classifier.py` provides shared spatial routines and the legacy DINOv2 classifier.
+  `dinov3_router.py` loads the local model. `screen_decision.py` checks the patch head against the frame.
+  `screen_monitor.shows` is diagnostic. `screen_monitor.detail` records visible detail corrections.
 - `config.py` -- `AgentConfig` reads `config.ini`, **not** env vars; enforces `router_mode = "ml"`
   and `resolve_llm_settings()` always returns `("", "", "")` (ADR 0041).
-- `local_extraction_client.py` -- `ingest_frame()` enqueues and returns immediately; extraction runs
-  on the daemon pool, not on the capture thread.
+- `local_extraction_client.py` persists captures and queues work for the local reader process.
 - `default_capture_worker.py` -- generic remote-upload mode is disabled (ADR 0041); emits an error
   and stops without making HTTP requests (Constraint 11).
 
 ### `src/training/` package (offline OCR + LiLT training and evaluation)
 
 Offline package for building the token-classification dataset and training/evaluating LiLT.
-The [HD emulator corpus](src/training/README.md) is the source of the current datasets,
-calibration and held-out evaluation.
+[Native emulator corpora](src/training/README.md) cover field reading across window shapes.
+The screen head has its own [desktop dataset](data/desktop-multiapp/README.md).
 
 - `schema.py` -- reads `FIELD_KEYS` and `CSV_TO_SCHEMA` from `src/extraction/fields.py` via AST without
   importing the VLM runtime; maps the 45 fields onto 36 semantic roles plus `O`.
@@ -594,10 +570,10 @@ calibration and held-out evaluation.
   (`alignment_name()`), applies role supervision (`apply_supervision()`), audits practice/NDG/image isolation
   across splits (`audit_splits()`, refused outright) and seals the bundle (`build_dataset()`, `seal_dataset()`).
   The role of a practice in `pratiche.csv` is its split (ADR 0027): `addestramento` is `train`, `controllo` is
-  `val`, `test` is `test`; the test practices are read only with `include_test` (an explicit opt-in; OCR on them is allowed, ADR 0035), and their values never choose or tune a model: they are measured once, on a frozen candidate.
+  `val`, `test` is `test`; the test practices are read only with `include_test` (an explicit opt-in; historical OCR scope in ADR 0027), and their values never choose or tune a model: they are measured once, on a frozen candidate.
   `INSTITUTIONAL_NDGS` lists the NDGs of institutions, today the Fondo di garanzia per la prima casa
   (`11153238`): it is a guarantor in a large share of the practices, so it is not an identity in any check
-  (ADR 0024). A new institution goes in that list, without moving a practice.
+  (ADR 0027). A new institution goes in that list, without moving a practice.
 - `model.py` -- normalizes word boxes to `0..1000`, builds 512-subword chunks without splitting the
   `FIDI` table block from its header (`encode_chunks()`), augments training copies with geometry and digit
   jitter (`_augment()`) and with other framings of the page, cropped or taller (`_reframe()`), because LiLT reads
@@ -607,9 +583,8 @@ calibration and held-out evaluation.
   `validate_reviewed_dataset()` accepts only a dataset of the archive's version whose manifest agrees with its
   examples and its content digest.
 - `evaluation.py` -- reconstructs the 45 fields from predicted word roles (`decode_fields()`, which
-  reads the FIDI cells of the topmost table row by column under the table header, ADR 0023 and 0026, reads
-  the Soggetti table by column and keeps the Elenco roles in their columns, ADR 0028, and reads the header from
-  the line `NDG: number - name`, ADR 0025) and
+  reads FIDI and Soggetti cells by column, constrains the Elenco roles by their headers and reads the identity from
+  the line `NDG: number - name`, ADR 0028) and
   reports strict whole-field accuracy, content availability, and word-level F1
   (`evaluate_predictions()`, `word_metrics()`); `evaluate_field_values()` scores field-level
   extractors (per screen `{"fields": ..., "abstained": [...]}`) with the same records, comparators
@@ -634,7 +609,7 @@ calibration and held-out evaluation.
 | File | Purpose |
 |---|---|
 | `data/README.md` | Map of `data/dataset`: layout, naming, tables, outcomes and roles |
-| `data/dataset/` | The clean practice archive (ADR 0032): `pratiche/<id>/<page>-<NN>.png` (240 in-scope screenshots of 33 practices), `valori.csv` (the corrected truth, 2,051 values by screen and field), `schermate.csv` (page, variant, SHA-256, size) and `pratiche.csv` (role: training, control, test). Built by `tools/build_dataset_archive.py`; read `data/README.md` |
+| `data/dataset/` | The clean practice archive (ADR 0027): `pratiche/<id>/<page>-<NN>.png` (240 in-scope screenshots of 33 practices), `valori.csv` (the corrected truth, 2,051 values by screen and field), `schermate.csv` (page, variant, SHA-256, size) and `pratiche.csv` (role: training, control, test). Built by `tools/build_dataset_archive.py`; read `data/README.md` |
 | `tools/reference/` | `dati.csv` and `fotogrammi.json` of the reference practice (`screen 1..9`), read by the simulator and the page-catalog tests |
 | `prompts/*.json` | LLM prompt catalog: one file per prompt, loaded at startup by `src/prompt_store.py` |
 | `src/edge-agent/assets/templates/bper/prompts.json` | Page catalog (names, order, template, hints) for the router and `page_registry.py` -- not a prompt file |
@@ -668,12 +643,11 @@ openpyxl>=3.1.2         # Excel export (src/edge-agent/excel_export.py)
 ```
 PyQt6>=6.5.0            # Desktop UI framework
 mss>=9.0.0             # Fast screenshot capture
-pyscreenshot>=3.1      # Screenshot fallback (Linux-only env marker)
-imagehash>=4.3.0       # pHash for frame dedup
-torch, torchvision, timm  # DINOv3 ViT-S/16 offline router (src/edge-agent/dinov3_router.py)
-openai>=1.51.0         # SDK for the page router in `llm` mode; endpoint and model come from
-                       # config.ini [llm], so it also talks to non-OpenAI providers
-requests>=2.31.0       # Remote upload in DefaultCaptureWorker (generic mode only)
+imagehash>=4.3.0       # pHash for similar frames, exact identity uses BLAKE2b
+torch, torchvision, timm==1.0.31  # DINOv3 ViT-S/16 offline router
+onnxruntime>=1.20      # OCRia-nano and PP-OCRv6
+rapidocr>=3.10,<4      # line detection
+transformers>=5.15,<6  # LiLT
 ```
 
 **Build tooling** (in `requirements.txt`, imported by no module):

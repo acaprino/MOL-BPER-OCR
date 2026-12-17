@@ -1,10 +1,9 @@
 """Prompt store — loads the JSON prompt catalog once and keeps it in memory.
 
 Every prompt the project sends to an LLM lives in `prompts/`, one JSON file per
-prompt. This module is the single loader, shared by the extraction engine and by
-the edge-agent page router. It sits at the repo root, outside both, and imports
-nothing beyond the stdlib: reading a prompt must not drag in LangChain, which
-`src/extraction/__init__.py` would.
+prompt. This standard-library module lives in src/ and serves the extraction
+engine and legacy router templates (ADR 0016). Offline desktop capture uses
+a separate page catalog and has no provider dependency (ADR 0041).
 
 Directory resolution — `PROMPTS_DIR` when set (strict, no fallback), otherwise
 `<repo root>/prompts` from source; when frozen, `<exe dir>/prompts` first with the

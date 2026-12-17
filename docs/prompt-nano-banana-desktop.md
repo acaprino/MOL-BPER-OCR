@@ -19,12 +19,7 @@ prima del lancio: le fonti trovate non concordano su quali modelli siano corrent
    **Come immagini di partenza usare solo l'emulatore** (`bper-emulator`, pratiche `sim-*`), mai con
    `--include-reference` (aggiunge la pratica reale e la Scheda Privati di un cliente vero).
 2. **Le pratiche con ruolo `test` non si usano mai**, neppure come riferimento visivo ([ADR 0027](adr/0027-ogni-pratica-ha-un-ruolo.md)).
-3. **Separazione dai corpus nativi dell'emulatore.** L'[ADR 0044](adr/0044-corpus-emulatore-hd.md) riserva
-   i dataset dei modelli ai PNG nativi dell'emulatore; l'[ADR 0068](adr/0068-corpus-genai-multi-applicativo.md)
-   ammette le immagini generate qui solo in un corpus separato con provenienza `genai`, usato per (a) la
-   classe **applicativo** e i **distrattori** (AS/400, Word, altri siti), (b) una prova di robustezza su
-   cornici e desktop. La lettura dei campi (OCR + LiLT) resta sull'emulatore: Nano Banana riscrive il testo
-   e sbaglia cifre e lettere, quindi un'immagine generata non può fare da verità per un valore.
+3. **Provenienza e utilizzo.** Gli [esempi nativi](adr/0044-corpus-emulatore-hd.md) forniscono la verità per OCR e LiLT. Le immagini generate conservano provenienza `genai` e servono alla misura di applicativo, pagina e distrattori. Le due serie pubblicate sono in [desktop-multiapp](adr/0077-desktop-multiapp.md), riservate alla robustezza a candidato fissato. Le regole di generazione e i manifest di origine qui descritti non cambiano la destinazione dei file nel manifest unificato.
 4. **L'etichetta viene dai parametri del prompt, non dall'immagine.** Ogni immagine accettata ha una riga
    di manifest (sezione 8). Un'immagine in cui il contenuto non corrisponde ai parametri si scarta, non si
    rietichetta.

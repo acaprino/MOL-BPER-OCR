@@ -1,4 +1,4 @@
-"""What a whole screen shows, read from its patch tokens by a trained head (screen_head.py, ADR 0070)."""
+"""What a whole screen shows, read from its patch tokens by a trained head (screen_head.py, ADR 0071)."""
 
 import base64
 import json

@@ -1,67 +1,21 @@
-# 0064 — Bloccare la nota quando le due letture dei numeri divergono
+# 0064 — Visibilità della nota e accordo di cifre e segni
 
-- Data 2026-12-13
-- Stato accettato
+**Accettata il 2026-12-13 · Aggiornata il 2026-12-17**  
+Integra 0063 accettata. Implementata in `image_ops.py`, `offline_extraction.py`, `session_frames.py` e client locale.
 
 ## Contesto
 
-Il [controllo del riquadro](0063-visibilita-nota-della-richiesta.md) può riuscire
-anche se manca una cifra in una riga visibile. Il [confronto dei lettori](../confronto-ocr-note.md)
-ha riprodotto due errori diversi con OCRia-nano. L’immagine preparata perde una
-cifra a 1912 × 1012. Sull’originale ne compare una in più a 2845 × 1966.
-Sostituire il riconoscitore con RapidOCR Small o Medium ha prodotto più errori
-numerici sulle stesse schermate.
+Un’anteprima di 70 caratteri su 818 poteva soddisfare il campo obbligatorio. Anche un testo interamente visibile può perdere o acquistare una cifra in funzione del ridimensionamento. Lunghezza minima, confidenza LiLT e sostituzione generalizzata con RapidOCR Small o Medium non risolvono entrambi i problemi.
 
-## Decisione
+## Decisione e ordine
 
-1. Per i nuovi scatti della vista 9, automatici e manuali, conservare il fotogramma
-   della finestra già normalizzata in scala di grigi, prima di ingrandimento,
-   contrasto e nitidezza. Il router continua a lavorare sull’immagine abituale.
-2. Sull’immagine preparata usare lo stesso rilevatore RapidOCR. Da 2800 pixel
-   di larghezza **nativa** portare il limite del lato maggiore a 4096 per la
-   singola lettura. Ripristinare il limite precedente sotto lo stesso blocco
-   di inferenza, anche su errore. Applicare 4096 a tutte le finestre peggiorava
-   [il controllo a 1912 × 1012](../problemi-edge-agent.md#ea-16).
-3. Dopo la verifica di PEF e del riquadro, riportare le coordinate delle sole
-   righe del corpo sull’originale. Arrotondare e applicare i due pixel di margine
-   nella scala di destinazione. Leggere con lo stesso OCRia-nano offline.
-4. Confrontare per riga i gruppi numerici in ordine. Conservare segno iniziale,
-   virgola, punto e barra tra cifre, percentuale e per mille. Tollerare gli spazi
-   attorno alla punteggiatura. Un gruppo diviso, una riga persa nella rilettura o
-   una discordanza impediscono di scegliere uno dei due testi. In caso di accordo,
-   usare le righe originali con provenienza `OFFLINE_OCR_NOTE`.
-5. In caso di discordanza scartare anche il candidato LiLT per
-   `note_della_richiesta`. Salvare il segnale `_note_digit_conflict`. Una volta
-   attribuita alla pratica, la lettura rimane in Coda come `note_conflict`.
-   L’operatore deve [riacquisire la nota](../navigazione-edge.md#se-la-coda-indica-nota--verifica-cifre-e-segni).
+1. Dopo l’ammissione PEF verificare titolo «Nota della richiesta», riga incorniciata dell’autore e bordo inferiore. Solo il confronto dell’intero titolo senza spazi tollera una singola modifica. L’altezza della riga autore calibra corpo e freccia. Una riga interamente visibile può bastare. Da due righe occorre espansione. Incertezza, taglio o corpo vuoto lasciano `note_della_richiesta` incompleto, senza titolo né autore.
+2. Per i nuovi scatti inizialmente identificati come vista 9, anche manuali, conservare il ritaglio nativo in grigio prima del preprocess. Da 2800 px di larghezza nativa portare a 4096 il limite del lato maggiore del detector per la singola lettura, ripristinandolo sotto lo stesso lock anche in errore. Applicarlo sempre peggiorava il caso 1912 × 1012.
+3. Rimappare le sole righe del corpo sull’originale, arrotondare e aggiungere due pixel nella scala finale. Ripetere OCRia-nano. Confrontare in ordine per riga gruppi numerici, segno iniziale, virgola, punto e barra tra cifre, percentuale e per mille. Tollerare gli spazi attorno alla punteggiatura. Se concordano, usare il testo originale `OFFLINE_OCR_NOTE`.
+4. Gruppo diviso, riga persa nella rilettura o discordanza eliminano anche il candidato LiLT. `_note_digit_conflict` attribuito diventa `note_conflict`. Blocca anche l’emergenza. Nessuna accettazione o esclusione della singola lettura. Serve un successivo scatto valido per stessa pratica, vista, sessione e revisione. Restano distinte le regole sulle sessioni escluse e sulle normali [incompletezze](0058-nessun-export-parziale.md).
 
-## Recupero ed export
+## Recupero e limiti
 
-La [cattura in attesa](../../src/edge-agent/session_frames.py) mantiene l’intestazione
-`P1`. Per una nota con due immagini il contenuto inizia con `N1\n`, lunghezza
-del PNG originale su quattro byte in ordine di rete, PNG originale e PNG preparato.
-Il contenuto resta nell’archivio cifrato e nella replica. Il risultato `R1`
-sostituisce le immagini nello stato corrente e conserva il segnale anche al riavvio.
-Gli scatti precedenti con un solo PNG seguono la lettura precedente. I risultati
-storici non si rivalutano. Evitare di aprire un archivio con nuove catture in
-attesa usando una versione precedente.
+Nel pendente `P1` il contenuto `N1` precede lunghezza su quattro byte in ordine di rete, PNG originale e PNG preparato. `R1` conserva il segnale. Con un solo PNG, anche quando la pagina emerge solo dopo l’OCR, non si può ricostruire il nativo. Il percorso singolo conserva LiLT se coincide ignorando gli spazi, altrimenti usa le righe OCR ordinate con confidenza minima. Nessun ricalcolo dello storico.
 
-Una discordanza attribuita impedisce l’export della pratica, anche in recupero.
-Le [decisioni per una lettura incompleta](0059-chiusura-letture-da-verificare.md)
-restano disponibili per gli altri casi. Per la discordanza non sono disponibili
-né accettazione né esclusione della singola lettura. Serve uno scatto valido
-successivo della stessa vista e pratica, nella stessa sessione e revisione del
-processo. Restano valide le regole sulle correzioni dell’operatore, sulle intere
-sessioni escluse e sull’identificazione della pratica.
-
-## Limiti e verifica
-
-I due passaggi condividono modello e riquadri. Una cifra letta male due volte
-nello stesso modo, una riga mai rilevata o un errore nelle lettere possono
-sfuggire. Una diversa spaziatura fra cifre può richiedere un altro scatto anche
-con tutte le cifre giuste. Verificare sempre la cella sul testo PEF.
-
-Le [prove sul lettore](../../tests/test_offline_extraction.py),
-sul [recupero dei pixel](../../tests/test_session_frames.py) e
-sull’[export](../../tests/test_practice_export.py) accompagnano il
-[collaudo sul corpus](../confronto-ocr-note.md#verifica-del-client-con-doppia-lettura).
+I due passaggi condividono detector e modello. Errori uguali, righe mai rilevate e lettere sbagliate possono passare. Resta il confronto con PEF. [Esperimenti](../confronto-ocr-note.md) · [Lettore](../../tests/test_offline_extraction.py) · [Pixel](../../tests/test_session_frames.py) · [Blocchi](../../tests/test_practice_export.py)

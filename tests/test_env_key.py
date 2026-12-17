@@ -1,9 +1,7 @@
-"""Tests for src/edge-agent/env_key.py: the API key written into a packaged .env.
+"""Legacy .env writer compatibility tests.
 
-A beta tester cannot be expected to know what a Gemini key is, so the build can
-bake one into the portable package's .env. These tests drive the same entry
-point build_exe.bat calls and read the result the way the app does at startup
-(python-dotenv), so they pin what the first run will actually see.
+These tests cover the helper in isolation. The offline package contains
+no provider key and its build does not use this helper (ADR 0041).
 """
 
 import os

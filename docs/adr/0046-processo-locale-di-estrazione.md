@@ -1,24 +1,19 @@
-# 0046 — Isolare il lettore in un processo con concorrenza limitata
+# 0046 — Isolamento del lettore e ordine di pubblicazione
 
-- **Stato:** Accettato
-- **Documentato il:** 2026-12-03, dal comportamento già implementato
+**Accettata, documentata il 2026-12-03 · Aggiornata il 2026-12-17**  
+Assorbe 0013 e la parte esecutiva di 0051. Implementata nel client offline.
 
-Un’estrazione lenta deve lasciare all’operatore la possibilità di cambiare vista. Un blocco del runtime del modello deve poter essere interrotto anche quando il lettore non risponde più. Il desktop accetta la cattura con un progressivo e delega l’inferenza a un processo figlio locale.
+## Problema e decisione
 
-## Risorse e isolamento
+Il runtime di inferenza può bloccarsi mentre l’operatore cambia pagina. Tenerlo in Qt fermerebbe la finestra, replicare un processo per immagine moltiplicherebbe la memoria dei pesi. `LocalExtractionClient` assegna sessione, progressivo, pagina e contesto, [salva i pixel](0039-recupero-sessioni.md) e delega a `ExtractionService` in un processo figlio locale riutilizzabile.
 
-Il processo carica una sola pipeline e la condivide fra i thread di lettura. Ogni screenshot in elaborazione ha un canale esclusivo. Un processo per screenshot replicherebbe i pesi. Un solo thread nell’interfaccia bloccherebbe Qt durante l’inferenza. Il limite `EDGE_AGENT_MAX_JOBS=auto` riserva una CPU logica quando possibile e ammette da uno a quattro lavori simultanei. Un intero positivo imposta un limite esplicito. [Servizio di estrazione](../../src/edge-agent/extraction_service.py)
+**Una lettura offline alla volta.** Con `pipeline is None` il client crea servizio e pool con limite 1. I frame in coda aspettano prima che parta il timeout. Il servizio generico supporta più canali e una pipeline condivisa. `worker_limit` con `EDGE_AGENT_MAX_JOBS=auto` considera da uno a quattro lavori, riservando se possibile una CPU logica, oppure accetta un limite esplicito. Questa opzione interviene nel client con pipeline iniettata. I test concorrenti del servizio non descrivono il parallelismo del desktop.
 
-## Cosa succede durante un guasto
+## Invarianti ed effetti
 
-| Evento | Comportamento |
-|---|---|
-| Inferenza lenta o invio dei pixel bloccato | La scadenza per tentativo comprende trasferimento e lettura. Alla scadenza il dispatcher termina il processo condiviso. |
-| Processo caduto o terminato per scadenza | Le letture interrotte possono ripartire una volta sullo stesso progressivo. Il riavvio può interrompere anche letture sane contemporanee. |
-| Il modello restituisce un errore applicativo | Il servizio propaga la causa. Il retry automatico del processo è riservato a interruzione e timeout. |
+- La scadenza per tentativo (`EDGE_AGENT_JOB_TIMEOUT_SECONDS`, 600 s di default) copre invio e inferenza. Il dispatcher può terminare il figlio e riprovare una volta dopo morte o timeout sullo stesso progressivo. In uso concorrente ne risentono anche gli altri canali. Un errore applicativo viene restituito al chiamante.
+- Prima della pubblicazione si controllano formato del numero PEF, valori scalari e confidenze. Un risultato malformato diventa errore e permette alla coda di proseguire.
+- L’esito conferma la [visita](0014-acquisizione-per-visita-con-esito.md). Per guida, tabella e file `PracticeEngine` pubblica per sessione il solo prefisso contiguo. Con 0 e 2 pronti espone 0, poi 1 e 2 quando 1 termina, anche in errore. Altre sessioni avanzano indipendentemente. Ripristino e parità di confidenza producono lo stesso ordine.
+- Un timeout senza vista risolta di Fidi può essere superato da una lettura valida con stessa revisione, pratica o contesto compatibile e stessi pixel. Una somiglianza fra pagine non basta.
 
-Con due catture successive, la seconda può finire prima che la prima abbia completato il retry. Il progressivo originale consente di pubblicarle nell’ordine corretto senza creare una nuova visita. Un riavvio dell’intera applicazione usa i pixel dell’archivio di recupero. [Ordine di pubblicazione](0013-risultati-nell-ordine-di-acquisizione.md) · [Durabilità della cattura](0039-recupero-sessioni.md)
-
-## Verifica
-
-I test avviano un processo reale con lettori controllati. Verificano letture simultanee nello stesso PID, recupero dopo la morte del figlio, riuso del progressivo e rilascio del posto dopo un timeout ripetuto. [Processo e recupero](../../tests/test_edge_extraction_service.py) · [Timeout e coda](../../tests/test_edge_work_queue.py)
+Il limite protegge il lettore, ma una lettura lenta può far crescere la coda. I tempi effettivi dipendono dalla postazione. [Processo](../../src/edge-agent/extraction_service.py) · [Test di arresto](../../tests/test_edge_extraction_service.py) · [Coda](../../tests/test_edge_work_queue.py) · [Ordine](../../tests/test_local_extraction_client.py) · [Recupero](../recupero-sessioni.md)

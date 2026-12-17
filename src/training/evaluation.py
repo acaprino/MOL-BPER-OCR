@@ -33,9 +33,9 @@ LIST_OTHER_HEADERS = ("abi", "ndg", "denom", "importo", "data", "ass./del", "ass
 LIST_CELL_MARGIN = 1.0
 LIST_OTHER_MARGIN = 2.0
 # A wrapped subject cell sits around the NDG at the middle of its row: its lines stay within 0.56 word heights of
-# it, and two rows are at least 1.47 heights apart on every reviewed screen (ADR 0025).
+# it, and two rows are at least 1.47 heights apart on every reviewed screen (ADR 0028).
 SUBJECT_CELL_REACH = 0.75
-# The words of a Fidi row stay within 0.61 word heights of its number, a tooltip or the next row start from 1.18 (ADR 0026).
+# The words of a Fidi row stay within 0.61 word heights of its number, a tooltip or the next row start from 1.18 (ADR 0028).
 FIDI_CELL_REACH = 0.9
 FIDI_HEADERS = (("rapporto", "rapporto"), ("descrizione", "descrizione"), ("scadenza", "scadenza"),
                 ("importo", "importo_euro"), ("tipo", "tipo_op"))
@@ -235,7 +235,7 @@ def _fidi_columns(words: list[dict[str, Any]], anchor: dict[str, Any]) -> list[t
 
 
 def _fidi_cells(words: list[dict[str, Any]], by_role: dict[str, list[dict[str, Any]]]) -> None:
-    """Read the first row by column: the model finds the row, the header says what each word in it is (ADR 0026)."""
+    """Read the first row by column: the model finds the row, the header says what each word in it is (ADR 0028)."""
     anchors = by_role.get("n_fido", [])
     if not anchors:
         return

@@ -6,7 +6,7 @@ L'edge-agent distribuisce il rilevatore PP-OCRv6 small, il riconoscitore latino 
 
 | Operazione | Ingresso → uscita | Componente |
 |---|---|---|
-| Riconoscere la pagina BPER | Fotogramma inquadrato → variante di pagina o nessuna corrispondenza | `MLPageRouter` con DINOv3 ViT-S/16: la testa sulle patch dello schermo intero nomina la pagina degli scatti automatici ([ADR 0071](adr/0071-la-testa-decide-lo-scatto.md)); la testa a 448 px resta per gli scatti manuali che quella testa non nomina. Per [Gestione Fidi](adr/0050-vista-gestione-fidi-letta-dal-testo.md) e per l’[Elenco](adr/0065-vista-elenco-letta-dal-testo.md) il testo precisa la vista. |
+| Riconoscere la pagina BPER | Finestra o monitor → pagina e zona oppure astensione | La [testa sulle patch di DINOv3](adr/0071-la-testa-decide-lo-scatto.md) propone lo scatto automatico. Il localizzatore può inquadrare il manuale, dove la pagina è scelta dall’operatore. Il classificatore a 448 px resta per compatibilità. Il [testo di Elenco e Fidi](adr/0050-vista-gestione-fidi-letta-dal-testo.md) precisa la vista automatica. |
 | Trovare e leggere il testo | Immagine → righe con testo, confidenza e quattro vertici in pixel | RapidOCR A1 o A0, oppure rilevatore PP-OCRv6 small + lettore latino Nano riaddestrato. Il Nano originale completo via LiteParse è un confronto OCR separato. |
 | Attribuire il testo ai campi | Parole e posizioni → ruolo per parola → valori dei 45 campi canonici | LiLT assegna i ruoli. `training.evaluation` ricostruisce i valori dalle parole osservate, anche per riga e colonna nelle tabelle. |
 
@@ -15,7 +15,7 @@ L'edge-agent distribuisce il rilevatore PP-OCRv6 small, il riconoscitore latino 
 Per i nuovi scatti della **vista 9** RapidOCR individua le righe. **OCRia-nano legge due volte lo stesso scatto**, prima sull’immagine ingrandita con contrasto e nitidezza regolati, poi sull’originale in scala di grigi. Nel [confronto a parità di ritagli](confronto-ocr-note.md) i riconoscitori RapidOCR Small e Medium hanno prodotto più errori sulle cifre di Nano.
 
 1. **Individuare le righe.** Il rilevatore PP-OCRv6 Small lavora sull’immagine preparata. Se la finestra originale è larga almeno 2800 px, per questo scatto il limite del lato maggiore passa da 2000 a 4096 px. Al termine torna al valore precedente, anche in caso di errore. Vedi [EA-16](problemi-edge-agent.md#ea-16).
-2. **Isolare il corpo.** Il [controllo del riquadro](adr/0063-visibilita-nota-della-richiesta.md) cerca titolo, riga dell’autore e bordo inferiore. Il lettore riporta le coordinate delle sole righe del corpo sull’originale in scala di grigi, arrotonda e applica il margine di due pixel alla nuova scala.
+2. **Isolare il corpo.** Il [controllo del riquadro](adr/0064-doppia-lettura-nota.md) cerca titolo, riga dell’autore e bordo inferiore. Il lettore riporta le coordinate delle sole righe del corpo sull’originale in scala di grigi, arrotonda e applica il margine di due pixel alla nuova scala.
 3. **Confrontare i numeri per riga.** Il [lettore offline](../src/edge-agent/offline_extraction.py) confronta i gruppi nell’ordine di lettura. Contano il segno iniziale, i separatori `.`, `,` e `/` fra cifre e i suffissi `%` e `‰`. Gli spazi attorno alla punteggiatura sono tollerati. `12,50` e `1250` discordano, come `1 23` e `12 3`.
 
 Se i gruppi coincidono, il candidato per `note_della_richiesta` viene dall’originale (`OFFLINE_OCR_NOTE`). Se divergono o una riga sparisce alla seconda lettura, il client scarta anche il candidato LiLT per quel campo e registra `_note_digit_conflict`. Il [flusso in Coda](05-workflows.md#esito-della-doppia-lettura-della-nota) richiede una nuova acquisizione.
@@ -72,3 +72,102 @@ Per i risultati dettagliati servono `outputs/synth-retrain-20261201/`, `outputs/
 2. **Preparare una cache per lettura.** Per RapidOCR usare `training.modal_ocr --archive-dir` con il corpus HD. Per OCRia-nano usare `tools/modal_synth_retrain.py --stage ocr-dataset`. Ripetere la lettura quando cambia il rilevatore, il lettore o il preprocessing.
 3. **Addestrare LiLT sulla rispettiva cache.** Costruire i bundle HD con `training.dataset` o con il runner Modal. Conservare separati cache, tokenizer, ordine delle classi e pesi di ogni coppia. [Comandi PowerShell](../src/training/README.md)
 4. **Confrontare e passare la consegna.** Riportare per entrambi lettura esatta, campi strict e conteggi per gruppo, errori su identificativi, cifre e note, mediane per profilo sullo stesso host e risultati per seme. Annotare cosa cambia rispetto alla coppia precedente, indicare come recuperare i due modelli e mantenere l'identità della versione precedente. Restano da verificare la stabilità fra ulteriori semi LiLT, la resa dopo il preprocessing di cattura e il tempo end-to-end su PC/VDI. [Prove dinamiche con il simulatore](piano-prove-dinamiche-simulatore.md)
+
+## Misure storiche del decoder
+
+Il passaggio alla geometria Fidi non ha perso celle supervisionate su 574 valori di addestramento, 126 di controllo e 287 di altre pratiche. Le celle erano entro 0,61 altezze e tooltip o riga seguente da 1,18. Su nove pratiche due modelli passavano da 275 a 312 e da 307 a 340 campi esatti su 360. Fidi non vuoti 88/106 e 104/106. In validazione entrambi a 139/146 con G5 a 22/25 rispetto a 23/25 richiesti.
+
+Con `strict-v6-table-columns`, sulle stesse predizioni del confronto successivo, Elenco e Soggetti hanno portato il risultato da 342 a 348 su 360, Soggetti 51/51. Restavano 12 errori OCR. Nessun campo supervisionato perso su 638, 126 e 287 valori dei tre gruppi. Le nove pratiche hanno guidato le regole e non costituiscono una misura indipendente. Le soglie in uso sono in [0028](adr/0028-tabelle-elenco-e-soggetti-lette-per-colonna.md).
+
+## Alternative al lettore locale
+
+### LightOnOCR, OXR e Surya, 22 novembre 2026
+
+Solo due modelli sono stati provati; gli altri due sono stati scartati senza prova (surya_layout2 e
+surya-ocr-2.5).
+
+- **LightOnOCR-3-0.8B su CPU** (transformers, float32, circa 4,2 GB di RAM), una schermata da 2.054 token
+  in ingresso: caricamento con download dei pesi 68 s, poi oltre 9 minuti di generazione senza
+  terminare; la prova è stata interrotta. Due kernel (`causal_conv1d`, `flash-linear-attention`) giravano
+  nella versione di riserva lenta, quindi il tempo è pessimistico. Il risultato del testo non c'è.
+- **OXR-1.0-DFINE-layout su Modal** (CPU 4 thread, CrispEmbed alla revisione
+  `893293336fd51c2d4c2086bd93b986c8b8a45624`, build portabile AVX2, pesi con SHA-256 verificato), nove
+  schermate da circa 1913x1077:
+  - 16-17 s a pagina (codificatore circa 16 s, decodificatore circa 0,6 s), contro 1,4-2,3 s che la
+    documentazione di CrispEmbed dichiara per lo stesso modello su 4 thread. La causa dello scarto non
+    è verificata.
+  - Nessun riquadro `Table` in nessuna delle 18 letture. Di solito un solo `Picture` a tutta pagina; in
+    `soggetti-01` e `note-01`, le due viste a occhio, anche il pannello dell'applicazione come `Picture`,
+    la riga della data come `Text`, schede del browser e barra delle applicazioni come intestazione e
+    piè di pagina. La tabella Elenco Soggetti e il blocco «Nota della richiesta» non sono stati trovati.
+  - La seconda lettura di ogni schermata, incollata su una tela 1920x1080, non vale: le schermate erano
+    già grandi quanto la tela e sono state tagliate. Vale solo la lettura «com'è».
+
+- LightOnOCR: troppo lento su CPU per leggere le schermate qui, senza ONNX né tempi pubblicati.
+- OXR: non trova le tabelle sulle schermate dell'applicazione (addestrato su documenti) ed è molto più
+  lento di quanto dichiarato.
+- Surya: non provato; le soglie della licenza (oltre 5 milioni di dollari di ricavi o di finanziamenti, o
+  un prodotto che compete con quelli del licenziante, senza eccezione di ricerca per quest'ultimo caso)
+  non sono state valutate per l'organizzazione che usa il progetto.
+- OXR ha soglie proprie (uso commerciale libero solo sotto 2 milioni di dollari di ricavi e di
+  finanziamenti, citazione obbligatoria in un servizio online): la licenza è stata riconosciuta dallo
+  sviluppatore che ha chiesto la prova, per la sola prova, non per un uso.
+#### Limite di indipendenza della prova
+
+La prova ha letto una pratica di test, `51027430`, contro la regola allora vigente dell'ADR 0027, modificata il 24 novembre: LightOnOCR su `gestione-fidi-01`, OXR su tutte e nove le
+schermate, caricate su Modal, e due immagini di risultato aperte. Nessun parametro di modello è stato
+scelto su quella lettura, ma il suo esito ha pesato su questa decisione: chi legge la misura finale su
+`51027430` deve saperlo. I file temporanei e la cache dei pesi sono stati cancellati; il caricamento su
+Modal non è cancellabile dal progetto.
+
+
+### ScreenVLM, 24 novembre 2026
+
+Confronto storico prima della scelta di OCRia-nano. Modello `docling-project/ScreenVLM`, Apache 2.0, 316 milioni di parametri.
+
+Revisione `78df0cc8498bbea1a03eb2816056fc0a76d2f63d` (`main`, checkpoint ScreenParse v2), zero-shot, fotogramma
+intero, prompt e parametri della scheda del modello (`max_tokens` 6192, decodifica greedy), su Modal con
+vLLM 0.34.0. Schermate: le 149 delle 20 pratiche di addestramento e di controllo; nessuna pratica di test.
+Confronto: le letture RapidOCR A1 delle stesse schermate (`outputs/ocr-A1-archivio`, RapidOCR 3.9.2).
+
+Metro: il valore rivisto (`TRASCRITTO`, con chiave canonica, almeno 4 caratteri, spazi normalizzati) compare
+identico nel testo letto dalla schermata. Non usa l'allineatore.
+
+| Tipo di valore | RapidOCR A1 | ScreenVLM v2 |
+|---|---|---|
+| ID (NDG, n. fido, rapporto) | 192/210 (91,4%) | 16/210 (7,6%) |
+| Importi | 64/64 (100%) | 0/64 (0%) |
+| Date | 99/106 (93,4%) | 23/106 (21,7%) |
+| Nomi e ruoli | 241/276 (87,3%) | 11/276 (4,0%) |
+| Note e tooltip | 86/115 (74,8%) | 0/115 (0%) |
+| Altri | 88/120 (73,3%) | 0/120 (0%) |
+| Tutti | 770/891 (86,4%) | 50/891 (5,6%) |
+
+- Con l'allineatore del progetto (`build_dataset`, `exact_text`) RapidOCR A1 dà 1052/1119 (94,0%). Lo stesso
+  punteggio per ScreenVLM è stato interrotto prima della fine.
+- 51 schermate su 149 non terminano la generazione e arrivano al limite di 6192 token.
+- Il testo viene anche inventato: su `51185037/note-01` importi inesistenti ripetuti («Fase 5: 1.000€ -
+  1.000€ - 1.000€») al posto della nota; su `51350695/soggetti-01` 5 elementi («Previous Next», «Lista de
+  desejos: 0») contro i 103 di RapidOCR.
+- Le 9 schermate da 846x677 della pratica `51350695`, dove il pannello riempie il fotogramma, danno 0/64
+  contro 56/64 di RapidOCR.
+- Tempi: con vLLM 50 schermate in 70-85 s su una L4; con `transformers` circa 25 s a schermata, perché
+  `generation_config.json` del modello ha `use_cache: false`. L'attesa di un container GPU è stata di 11-16
+  minuti a lancio.
+
+Dal paper (arXiv 2602.14276): ScreenParse è fatto di pagine web renderizzate, le metriche sono tutte di
+localizzazione (PageIoU, Recall@50, mAP@50) e la trascrizione del testo non è misurata; su ScreenSpot il
+Recall@50 scende da 0,557 (web) a 0,222 (PC).
+
+#### Limiti della prova
+
+- **Il controllo positivo non c'è.** Quattro pagine di ScreenParse lette con lo stesso percorso vLLM erano
+  state lanciate per verificare il setup e sono state interrotte prima del risultato. Il 5,6% misura questa
+  condizione (zero-shot, fotogramma intero, ricetta della scheda con vLLM 0.34.0 e `transformers` 5.24.0,
+  mentre il checkpoint è stato scritto con la 4.55.2); non esclude un errore di setup e non è il tetto del
+  modello.
+- **Non provati:** il ritaglio sul solo pannello dell'applicazione (i ritagli sono pronti, non letti), la
+  lettura a riquadri, il checkpoint `v1`, l'addestramento sulle nostre schermate.
+- `transformers` e vLLM hanno dato output diversi sulla stessa schermata con decodifica greedy
+  (`51185037/soggetti-01`: 843 token con fine-testo contro 6192 al limite).
+

@@ -986,7 +986,7 @@ def test_entries_saved_before_the_chain_still_load() -> None:
 
 
 # ============================================================
-# A version seals the decisions that made it complete (ADR 0060)
+# A version seals the decisions that made it complete (ADR 0057)
 # ============================================================
 
 SESSION_LABEL = "Sessione 1 · 09/12/2026 09:14"

@@ -1,6 +1,6 @@
 # Fotogrammi di desktop dal vivo
 
-Fotogrammi presi dalla prova dal vivo del 16 dicembre 2026 ([ADR 0071](../../../docs/adr/0071-la-testa-decide-lo-scatto.md#verifica)):
+Fotogrammi presi dalla prova dal vivo del 16 dicembre 2026 ([misure di inquadratura](../../../docs/riconoscimento-schermo-intero.md#misure)):
 Xvfb 1920 × 1080 con Xfce, Chromium sul simulatore BPER guidato da `bper-emulator/live_driver.cjs`. Mostrano solo
 pratiche del simulatore, nessun dato reale.
 

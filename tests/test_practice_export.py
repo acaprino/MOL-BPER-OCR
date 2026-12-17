@@ -1457,7 +1457,7 @@ def test_a_failed_reading_cannot_be_accepted(client: lec.LocalExtractionClient, 
 
 
 # ============================================================
-# A withdrawn operator signs nothing (ADR 0060)
+# A withdrawn operator signs nothing (ADR 0057)
 # ============================================================
 
 
@@ -1567,7 +1567,7 @@ def test_client_never_given_an_operator_misses_none(qapp: QApplication, reader: 
 
 
 # ============================================================
-# A version seals and declares the decisions that made it complete (ADR 0060)
+# A version seals and declares the decisions that made it complete (ADR 0057)
 # ============================================================
 
 

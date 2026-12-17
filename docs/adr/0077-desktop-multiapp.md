@@ -1,21 +1,30 @@
-# 0077 — Un solo dataset desktop-multiapp per la testa DINOv3
+# 0077 — Desktop multiapplicativi, separazione degli usi e addestramento della testa
 
-Decisione del 17 dicembre 2026. Integra [0069](0069-test-robustezza-desktop.md), [0071](0071-la-testa-decide-lo-scatto.md) e [0073](0073-grafo-mutui-e-desktop.md). Sostituisce la separazione fisica delle raccolte desktop.
+**Decisione del 2026-12-17 · Aggiornata il 2026-12-17**  
+Consolida 0068 e 0069 accettate. Sostituisce la separazione fisica delle raccolte. Inventario e trainer implementati. Nessun aggiornamento implicito dei pesi di [0071](0071-la-testa-decide-lo-scatto.md).
 
-## Motivo
+## Problema e contratto
 
-Gli usi sperimentali registrati alla fonte erano incompatibili con la destinazione di 100 immagini di robustezza. Alcune pratiche sono già note all’emulatore. Gli 800 monitor del processo conservano split per pratica, ma le annotazioni disponibili non permettono di certificare retroattivamente la visibilità del testo o di tutti i tooltip.
+Uno split originario può indicare addestramento anche per un’immagine riservata alla robustezza. Le vecchie annotazioni non dimostrano retroattivamente visibilità di testo e tooltip. Il [manifest](../../data/desktop-multiapp/manifest.jsonl) governa ID, `file`, origine e uso di 3.949 PNG. [Tracciabilità](../../data/desktop-multiapp/tracciabilita.csv) conserva le chiavi precedenti.
 
-## Decisione
+| Popolazione | Uso ammesso |
+|---|---|
+| Piano nativo, 96 pratiche `schermo-*` in 12 famiglie | Solo le 2.949 righe con `ammesso_trainer=true` in `examples.jsonl`. Fit 1.405, validazione 772, test interno 772 (split `controllo`). |
+| Ex `mutui-desktop`, 48 chiavi della guida | 600 per consultazione e 200 per controllo congelato. Nessuna entra nell’ingresso del trainer. |
+| Ex `genai-desktop-v1` e serie v2 | 100 + 100 per `test_robustezza` dopo il congelamento. Le 46 pratiche PEF del primo lotto sono già note all’emulatore. Nessun fit, selezione, calibrazione, riferimento dei vicini, misura di fase o verità OCR. |
 
-Un solo [manifest](../../data/desktop-multiapp/manifest.jsonl) governa l’inventario, gli ID e l’uso dei 3.949 PNG. Il campo `origine` e la [tracciabilità](../../data/desktop-multiapp/tracciabilita.csv) conservano gli identificativi precedenti. Per tutti gli strumenti i percorsi correnti sono quelli del campo `file`.
+Quattro immagini di regressione restano nelle fixture. Il lotto 02 delle prove storiche sulla testa è una popolazione diversa dalla serie v2. Le raccolte precedenti non vanno sommate di nuovo all’inventario.
 
-Il solo [ingresso del trainer](../../data/desktop-multiapp/examples.jsonl) contiene le 2.949 righe con `ammesso_trainer=true`. La generazione confronta chiavi, NDG, nominativi e numeri con i profili locali. Le pratiche secondarie e i portafogli sono dello stesso split. L’istituzione che garantisce i mutui CONSAP è condivisa intenzionalmente. Le immagini del piano provengono dal rendering dell’emulatore e dei controlli nel browser. Sono esclusi i fotogrammi.
+## Invarianti del trainer
 
-La scelta delle soglie e del candidato usa la validazione. `embed` esclude il controllo per impostazione predefinita. Il fit rifiuta `--control` per questo dataset. `check` legge il test a candidato fissato. I bersagli per patch escludono le parti coperte della finestra obiettivo. Prima della ponderazione, il campionamento limita senza rimpiazzo la classe più numerosa al doppio della più rara.
+1. Separare per pratica anche secondari e portafogli. Verificare chiavi, NDG, nominativi, numeri e impronte. L’ente CONSAP comune è intenzionale. Fra i [366 esercizi](0075-catalogo-mutui.md) e il piano ci sono 96 sovrapposizioni di numeri e NDG con soggetti diversi. Usare chiavi complete, escludere i casi sovrapposti da importazioni e ripetere il confronto sui volumi completi prima di unire raccolte.
+2. Il trainer riceve il monitor intero. Identità, testo DOM, geometrie e stati del [grafo](0073-grafo-mutui-e-desktop.md) sono annotazioni. Classe e zona obiettivo riguardano il catalogo PEF. Escludere le parti occluse dai bersagli e limitare senza rimpiazzo le patch a due volte la classe più rara prima della ponderazione.
+3. `embed` salta per default il test. Il fit rifiuta `--control` per questo dataset. Scegliere modello e soglie in validazione. `check` legge il controllo a candidato fissato. `measure` seleziona solo robustezza. Il solo split del manifest includerebbe anche immagini di consultazione.
 
-Le 600 immagini di consultazione, i 200 monitor di robustezza e i 200 di controllo congelato mantengono le proprie impronte e assegnazioni di origine. `measure` seleziona i soli esempi con uso `test_robustezza`. Quattro immagini di regressione restano nelle fixture dei test. La decisione lascia invariati i pesi, il catalogo delle nove viste e la politica del client.
+## Provenienza e limiti
 
-## Riscontro e limiti
+Per produzione di immagini con servizi esterni usare solo riferimenti sintetici `sim-*` di addestramento. Esclusi dati reali, archivio, test, registrazioni ed export con riferimento. Congelare parametri, seme, modello, impronte, classe attesa e geometria. Scartare output difformi, senza rietichettarli. Separare per pratica o blocco di seme e scartare quasi duplicati (distanza pHash ≤ 4).
 
-Il [contratto](../../data/desktop-multiapp/README.md) descrive i controlli di pubblicazione e le fonti. I casi restano sintetici anche quando una funzione è documentata nei filmati. Il dominio grafico comune limita l’indipendenza della verifica. L’audit locale non consente di attestare l’assenza di collisioni con file remoti indisponibili. Qualsiasi unione successiva richiede un confronto delle identità e delle impronte sul volume completo. Le annotazioni DOM servono alla localizzazione e alla verifica visiva. I test eseguibili sono in `tests/test_desktop_multiapp.py`.
+B inserisce PEF nativa 1:1 in una cornice generata. A rielabora PEF e richiede controllo delle etichette, testo inaffidabile e fase nulla. C riproduce il terminale 5250, D altri applicativi e distrattori. Per leggere campi servono [pixel nativi](0044-corpus-emulatore-hd.md), anche per un futuro terminale. Le eccezioni del lotto 01 restano circoscritte alla sua provenienza. Grafica condivisa e indisponibilità di alcuni volumi remoti limitano la prova di indipendenza.
+
+[Dataset e audit](../../data/desktop-multiapp/README.md) · [Generazione](../prompt-nano-banana-desktop.md) · [Trainer](../../tools/train_screen_head.py) · [Test dati](../../tests/test_desktop_multiapp.py) · [Test fit](../../tests/test_train_screen_head.py)

@@ -1,30 +1,30 @@
 # Funzionalità
 
-Il progetto fa una cosa sola al suo cuore (trasformare uno screenshot bancario BPER in dati strutturati e valutati) e la avvolge in tre interfacce più un layer di intelligenza per la cattura dal vivo. Le funzionalità sono raggruppate qui per ciò che fanno per te, non per directory. Ognuna indica il proprio entry point nel codice. Per le tracce end-to-end vedi [Workflow](05-workflows.md); per le forme dei dati vedi [Data Model](06-data-model.md); per le definizioni in parole semplici dei termini bancari italiani (`ndg`, `fido`, `soggetti`, …) vedi il [Glossario](11-glossary.md).
+CLI e Tkinter estraggono dati da file tramite un provider VLM. L’Edge Agent cattura e legge lo schermo in locale. I due percorsi condividono campi e normalizzazione. [Flussi](05-workflows.md) · [Dati](06-data-model.md) · [Glossario](11-glossary.md)
 
-## Motore di estrazione
+## Motore VLM da file
 
-Tutto il resto esiste per alimentare questo motore o per riferire sui suoi risultati. Vive interamente nel pacchetto senza UI **`src/extraction/`**.
+Il pacchetto `src/extraction/` contiene la pipeline per i file e i moduli condivisi.
 
 ### Lettura multi-pass degli screenshot
 
 Consegni al motore un'immagine e ricevi un record con ogni campo che è riuscito a leggere. Lavora in tre passaggi anziché uno, perché un singolo prompt che copre 45 campi su una schermata bancaria densa legge peggio di più prompt mirati. L'orchestrazione è `ExtractionPipeline.extract_from_image()` / `extract_from_screen()` in **`src/extraction/pipeline.py`**:
 
-- **Passaggio anchor** (`extract_anchors()`) legge la striscia di intestazione sulla famiglia calibrata, l’immagine intera fuori calibrazione, ed estrae `ndg` e `denominazione` contro `AnchorResponse`. Annulla i valori sotto `ANCHOR_CONF_MIN` (0.95); con `STOP_ON_ANCHOR_UNCERTAIN=1` esce in anticipo se entrambi gli anchor risultano nulli dopo il filtro.
-- **Passaggio principale** invia la regione del contenuto (`CONTENT_CROP` sulla famiglia calibrata, il frame intero altrimenti: ADR 0010) con i suggerimenti degli anchor ("NDG atteso: …") ed estrae tutti i campi scalari più le tabelle `soggetti` / `fidi` / `garanzie` in un'unica chiamata.
+- **Passaggio anchor** (`extract_anchors()`) legge la testata in calibrazione o l’intera immagine. Filtra NDG e denominazione sotto `ANCHOR_CONF_MIN` (0,95). Se entrambi mancano e `STOP_ON_ANCHOR_UNCERTAIN=1`, si ferma. Per il numero pratica servono la stessa soglia e sole cifre ASCII.
+- **Passaggio principale** invia la regione del contenuto (`CONTENT_CROP` sulla famiglia calibrata, il frame intero altrimenti: ADR 0004) con i suggerimenti degli anchor ("NDG atteso: …") ed estrae tutti i campi scalari più le tabelle `soggetti` / `fidi` / `garanzie` in un'unica chiamata.
 - **Passaggio di retry** individua le aree (HEADER / BODY / FOOTER, mappate in `AREA_TO_FIELDS`) che contengono campi nulli o con confidenza sotto `RETRY_CONF_MIN` (default 0.60) e rilegge ciascuna con un ritaglio dedicato da `RETRY_AREAS`, contrasto e nitidezza extra e un prompt specifico per area. I retry girano in un thread pool annidato, con tetto di passaggi logici a `MAX_CALLS_PER_SCREEN - 2` (i tentativi di rete interni possono essere più numerosi), e le aree vengono scelte nell'ordine di dichiarazione di `AREA_TO_FIELDS` (non alfabetico). `MAX_CALLS_PER_SCREEN` è derivato da `2 + len(AREA_TO_FIELDS)` (= 5) perché il tetto copra un retry per area: con un tetto minore le aree in coda restano irraggiungibili, e su una pagina a sezione singola sono proprio quelle a contenere il dato utile ([ADR 0004](adr/0004-budget-retry-derivato-dalle-aree.md)). Per ogni campo, `pick_best()` in **`src/extraction/normalization.py`** decide il vincitore (il non-nullo batte il nullo; a parità vince la confidenza più alta); le tabelle si fondono per numero di righe e poi per confidenza in `_merge_tables()`.
 
 > **Gate applicato**: gli anchor a bassa confidenza vengono azzerati nelle copie effettivamente restituite da `extract_anchors()`, prima dei suggerimenti al main, dell’uscita anticipata e del merge (`src/extraction/pipeline.py`).
 
-Quando il retry BODY riempie una tabella `soggetti` vuota, ammette solo righe con confidenza almeno `RETRY_CONF_MIN` e con NDG o denominazione non nulli, sia sulla famiglia calibrata sia fuori calibrazione. Le righe deboli o anonime vengono scartate singolarmente prima del flatten. I criteri di sostituzione delle tabelle già popolate e quelli di `fidi`/`garanzie` restano invariati ([ADR 0019](adr/0019-filtro-soggetti-da-retry-su-tabella-vuota.md)).
+Quando il retry BODY riempie una tabella `soggetti` vuota, ammette solo righe con confidenza almeno `RETRY_CONF_MIN` e con NDG o denominazione non nulli, sia sulla famiglia calibrata sia fuori calibrazione. Le righe deboli o anonime vengono scartate singolarmente prima del flatten. I criteri di sostituzione delle tabelle già popolate e quelli di `fidi`/`garanzie` restano invariati ([ADR 0004](adr/0004-budget-retry-derivato-dalle-aree.md)).
 
-I due metodi di ingresso differiscono per scelta progettuale: `extract_from_screen(path)` (CLI, GUI Tkinter) prima normalizza l'immagine; `extract_from_image(img, screen_id)` (edge-agent) salta `normalize_image()` perché il frame è già stato pre-elaborato a monte.
+`extract_from_screen(path)` normalizza il file e abilita la verifica della geometria. `extract_from_image(img, screen_id)` accetta immagini in memoria e conserva per default il frame intero, entro il limite del lato lungo.
 
 I prompt vivono in **`prompts/*.json`** (un file per prompt) e vengono caricati una sola volta all'avvio da `src/prompt_store.py` (nella root, fuori da `src/extraction/`, così leggere un prompt non tira dentro LangChain); `src/extraction/prompts.py` si limita a esporre le costanti storiche (`PROMPT`, `ANCHOR_PROMPT`, `FIELD_RETRY_PROMPTS`) lette dal catalogo. Sono scritti in italiano di proposito: le schermate, le etichette e i termini bancari sono italiani, e le chiavi di campo (`professione_principale`, `filiale_relazione`, …) sono vocabolario di dominio portante che non va tradotto.
 
 ### Backend LLM indipendente dal provider
 
-Una sola variabile d'ambiente (`LLM_PROVIDER`) commuta tra OpenAI (default, `gpt-4o`) e Google Gemini; nient'altro cambia. La factory unica è `create_chat_model()` in **`src/extraction/llm_factory.py`**: importa in modo lazy il pacchetto del provider giusto, applica le safety settings di Gemini, delega a un adapter per famiglia di modelli (`src/extraction/model_adapters.py`) costruzione, profondità di ragionamento (`LLM_THINKING_LEVEL`, oggi per la famiglia Gemini 3) e strategia di output, e rifiuta con un errore chiaro sia i nomi che non appartengono a nessuna famiglia sia le combinazioni provider/modello incoerenti. Le chiamate passano per `call_vlm()` / `call_vlm_with_retry()` in **`src/extraction/vlm_client.py`**; i retry coprono solo gli errori transitori, mentre i fallimenti di parsing (`ValueError`) e i rifiuti del provider (HTTP 4xx diverso da 408 e 429, riconosciuti dall'adapter della famiglia) vengono risollevati subito. L'unica eccezione deliberata alla factory: `LLMPageRouter` nell'edge-agent usa l'SDK `openai` grezzo, solo per il routing delle pagine. Vedi [Architettura](04-architecture.md) per il perché questa cucitura conta.
+`LLM_PROVIDER` seleziona OpenAI (default `gpt-4o`) o Gemini. `create_chat_model()` in `src/extraction/llm_factory.py` carica il provider e delega all’[adapter della famiglia](adr/0016-adapter-per-famiglia-di-modelli.md) la costruzione, il livello di ragionamento e il formato di risposta. `call_vlm_with_retry()` in `src/extraction/vlm_client.py` ritenta solo gli errori transitori. Parsing fallito e rifiuto definitivo interrompono la chiamata.
 
 ### Output strutturato e validato da schema
 
@@ -32,7 +32,7 @@ Ogni risposta deve rispettare uno schema Pydantic: OpenAI e Gemini 1.5 usano l�
 
 ### Confidenza e provenienza per campo
 
-La mappa `_field_sources`, costruita in `src/extraction/pipeline.py` ed esposta come `source_attempt` nel report di debug, registra il passaggio vincente (`ANCHOR_HEADER`, `CONTENT_MAIN` o `RETRY_{HEADER|BODY|FOOTER}`). L'appiattimento dei soggetti confronta ciascuna delle dodici chiavi `ndg_1..4`/`denominazione_1..4`/`ruolo_1..4` con il valore scalare già presente usando `pick_best()`: il non nullo prevale sul nullo, poi conta la confidenza e a parità resta il corrente. Se vince il valore tabellare, la sorgente diventa quella della tabella accettata, `CONTENT_MAIN` o `RETRY_BODY` ([ADR 0018](adr/0018-appiattimento-soggetti-con-merge-e-provenienza.md)). Restano limiti diagnostici: il main assegna una sorgente anche ai campi assenti e le correzioni di coerenza non registrano una nuova provenienza. I campi prodotti dal flatten non aggiungono `evidence_text` (vedi [Data Model](06-data-model.md)).
+La mappa `_field_sources`, costruita in `src/extraction/pipeline.py` ed esposta come `source_attempt` nel report di debug, registra il passaggio vincente (`ANCHOR_HEADER`, `CONTENT_MAIN` o `RETRY_{HEADER|BODY|FOOTER}`). L'appiattimento dei soggetti confronta ciascuna delle dodici chiavi `ndg_1..4`/`denominazione_1..4`/`ruolo_1..4` con il valore scalare già presente usando `pick_best()`: il non nullo prevale sul nullo, poi conta la confidenza e a parità resta il corrente. Se vince il valore tabellare, la sorgente diventa quella della tabella accettata, `CONTENT_MAIN` o `RETRY_BODY` ([ADR 0004](adr/0004-budget-retry-derivato-dalle-aree.md)). Restano limiti diagnostici: il main assegna una sorgente anche ai campi assenti e le correzioni di coerenza non registrano una nuova provenienza. I campi prodotti dal flatten non aggiungono `evidence_text` (vedi [Data Model](06-data-model.md)).
 
 ### Regole di coerenza di dominio e normalizzazione
 
@@ -40,7 +40,7 @@ Dopo il merge, regole bancarie cablate riparano l'output (`_coherence_check()` i
 
 ### Mappatura canonica di campi e pagine
 
-Un layer di denominazione rivolto al cliente mappa ogni chiave di schema a un nome visualizzato e a una delle cinque pagine di origine: `risultato_ricerca`, `elenco_soggetti`, `gestione_fidi_e_garanzie`, `note_da_richiesta`, `scheda_privati`. I tredici campi Scheda Privati hanno `page_key=scheda_privati` e `export_group_key=note_da_richiesta`: `resolve_field_export_group_key()` conserva quattro gruppi e 45 colonne nell'Excel e l'ordine delle voci canoniche. I pezzi sono **`src/extraction/field_definitions.py`**, **`src/extraction/page_definitions.py`** e `build_canonical_field_entries()` in **`src/extraction/canonical_mapping.py`**. CSV e albero Tkinter leggono le voci canoniche; tabella ed Excel live usano i campi consolidati e il gruppo di export ([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)). Il metadato di origine non riduce i retry e non dipende dal nome restituito dal router.
+Un layer di denominazione rivolto al cliente mappa ogni chiave di schema a un nome visualizzato e a una delle cinque pagine di origine: `risultato_ricerca`, `elenco_soggetti`, `gestione_fidi_e_garanzie`, `note_da_richiesta`, `scheda_privati`. I tredici campi Scheda Privati hanno `page_key=scheda_privati` e `export_group_key=note_da_richiesta`: `resolve_field_export_group_key()` conserva quattro gruppi e 45 colonne nell'Excel e l'ordine delle voci canoniche. I pezzi sono **`src/extraction/field_definitions.py`**, **`src/extraction/page_definitions.py`** e `build_canonical_field_entries()` in **`src/extraction/canonical_mapping.py`**. CSV e albero Tkinter leggono le voci canoniche; tabella ed Excel live usano i campi consolidati e il gruppo di export ([ADR 0058](adr/0058-nessun-export-parziale.md)). Il metadato di origine non riduce i retry e non dipende dal nome restituito dal router.
 
 ## Valutazione di accuratezza e costi
 
@@ -48,11 +48,11 @@ Leggere le schermate è metà del punto; il progetto esiste per misurare quanto 
 
 ### Valutazione su ground truth
 
-Ogni campo estratto viene confrontato con il valore atteso della sua pratica: un `dati.csv` nella cartella di `INPUT_DIR`, altrimenti le righe della pratica in `data/dataset/valori.csv` (ADR 0032). Il `dati.csv` ha formato lungo: `Fotogramma` / `Denominazione da attribuire` / `Valore rilevato`; il loader in **`src/extraction/evaluation.py`** tollera nomi di colonna alternativi via `_find_column()`). `classify_field()` in `src/extraction/normalization.py` etichetta ogni campo come **OK**, **WRONG**, **MISSING** (atteso un valore, ricevuto null), **HALLUCINATED** (atteso null, prodotto un valore) o **OK_NULL**.
+Ogni campo estratto viene confrontato con il valore atteso della sua pratica: un `dati.csv` nella cartella di `INPUT_DIR`, altrimenti le righe della pratica in `data/dataset/valori.csv` (ADR 0027). Il `dati.csv` ha formato lungo: `Fotogramma` / `Denominazione da attribuire` / `Valore rilevato`; il loader in **`src/extraction/evaluation.py`** tollera nomi di colonna alternativi via `_find_column()`). `classify_field()` in `src/extraction/normalization.py` etichetta ogni campo come **OK**, **WRONG**, **MISSING** (atteso un valore, ricevuto null), **HALLUCINATED** (atteso null, prodotto un valore) o **OK_NULL**.
 
 ### Metriche RAW e FILTERED
 
-L'accuratezza viene riportata due volte. **RAW** conta ogni schermata; **FILTERED** scarta le schermate in cui `dataset_mismatch_guard()` (`src/extraction/normalization.py`) rileva che `ndg`/`denominazione` estratti non concordano con la ground truth: se il motore ha letto il cliente sbagliato, valutare gli altri campi sarebbe solo rumore. Gli NDG, compresi `ndg_1..4`, vengono confrontati con `normalize_ndg()`, la stessa funzione usata dal consolidamento live: separatori e zeri iniziali dei soli identificatori numerici non creano differenze, mentre i suffissi alfanumerici restano distinti ([ADR 0017](adr/0017-identita-ndg-condivisa-tra-valutazione-e-consolidamento.md)).
+L'accuratezza viene riportata due volte. **RAW** conta ogni schermata; **FILTERED** scarta le schermate in cui `dataset_mismatch_guard()` (`src/extraction/normalization.py`) rileva che `ndg`/`denominazione` estratti non concordano con la ground truth: se il motore ha letto il cliente sbagliato, valutare gli altri campi sarebbe solo rumore. Gli NDG, compresi `ndg_1..4`, vengono confrontati con `normalize_ndg()`, la stessa funzione usata dal consolidamento live: separatori e zeri iniziali dei soli identificatori numerici non creano differenze, mentre i suffissi alfanumerici restano distinti ([ADR 0054](adr/0054-valutazione-vlm-identificativi-ed-esiti.md)).
 
 ### Conteggio di token e costi
 
@@ -64,7 +64,7 @@ Ogni chiamata VLM popola un blocco `_meta` (modello, token di prompt/completion,
 
 ## Interfacce
 
-Tre interfacce, un motore. Nessuna reimplementa l'estrazione; la CLI e la GUI Tkinter condividono persino lo stesso runner batch, `run_extraction_batch()` in **`src/extraction/cli.py`**: non duplicare altrove la sua logica di thread pool.
+CLI e Tkinter condividono `run_extraction_batch()` in `src/extraction/cli.py`. Il desktop PyQt6 usa `LocalExtractionClient`.
 
 ### Runner batch da CLI
 
@@ -72,7 +72,7 @@ Tre interfacce, un motore. Nessuna reimplementa l'estrazione; la CLI e la GUI Tk
 
 ### GUI desktop Tkinter
 
-`python gui_app.py` apre un'app a finestra (**`gui_app.py`**, Tkinter di libreria standard): carica `.env` prima del motore e inizializza provider e modello dalla configurazione effettiva, conservando anche un modello personalizzato. Puoi inserire la chiave API, cambiare provider/modello, selezionare screenshot e un CSV di ground truth opzionale ed eseguire in un thread in background. Chiama lo stesso `run_extraction_batch()` sulla selezione letta all'avvio e scrive `poc_results_gui.csv`, con un CSV di GT `poc_debug_gui.csv` e per ultimo `poc_outputs_gui.json` in una nuova cartella `outputs/gui/<data e ora UTC>/` accanto a `gui_app.py`, una per esecuzione. I risultati sono mostrati per pagina di origine con i totali di accuratezza e costo ([ADR 0021](adr/0021-dotenv-prima-del-motore-nella-gui-tkinter.md)).
+`python gui_app.py` apre un'app a finestra (**`gui_app.py`**, Tkinter di libreria standard): carica `.env` prima del motore e inizializza provider e modello dalla configurazione effettiva, conservando anche un modello personalizzato. Puoi inserire la chiave API, cambiare provider/modello, selezionare screenshot e un CSV di ground truth opzionale ed eseguire in un thread in background. Chiama lo stesso `run_extraction_batch()` sulla selezione letta all'avvio e scrive `poc_results_gui.csv`, con un CSV di GT `poc_debug_gui.csv` e per ultimo `poc_outputs_gui.json` in una nuova cartella `outputs/gui/<data e ora UTC>/` accanto a `gui_app.py`, una per esecuzione. I risultati sono mostrati per pagina di origine con i totali di accuratezza e costo ([ADR 0016](adr/0016-adapter-per-famiglia-di-modelli.md)).
 
 ### Edge-agent PyQt6
 
@@ -80,15 +80,15 @@ Tre interfacce, un motore. Nessuna reimplementa l'estrazione; la CLI e la GUI Tk
 
 ## Cattura dal vivo (edge-agent)
 
-Queste funzionalità trasformano il motore batch in uno strumento in tempo reale. Si configurano tramite **`src/edge-agent/config.ini`**, non con variabili d'ambiente.
+Le impostazioni di cattura risiedono in `src/edge-agent/config.ini`. Il preflight verifica gli [asset locali](adr/0041-edge-agent-solo-offline.md).
 
 ### Cattura del monitor e pre-elaborazione
 
-`BPERCaptureWorker` (**`src/edge-agent/workers/capture/bper_capture_worker.py`**, un QThread) cattura il monitor configurato via `mss` agli FPS configurati, poi pre-elabora ogni frame (upscale adattivo, unsharp mask, autocontrasto) via `preprocess_for_ocr()` in **`src/edge-agent/image_ops.py`**. Poiché la pre-elaborazione avviene qui, l'estrazione usa `extract_from_image()` e bypassa intenzionalmente `normalize_image()` del motore.
+`BPERCaptureWorker` (`src/edge-agent/workers/capture/bper_capture_worker.py`) legge il monitor con `mss`. Inquadra la pagina e confronta i pixel prima del preprocess di `image_ops.py`. Per la vista 9 conserva anche il ritaglio originale in grigio per la [seconda lettura](adr/0064-doppia-lettura-nota.md).
 
 ### Rilevamento e routing delle pagine
 
-Il worker usa `MLPageRouter` per classificare la finestra con DINOv3 ViT-S/16 e una testa lineare a 224 × 224. I token spaziali dello stesso modello localizzano la finestra e allineano le viste parziali. Il preflight verifica i pesi e la geometria dei riferimenti locali prima dell’avvio. [Benchmark del router](adr/0044-corpus-emulatore-hd.md) · [Modalità offline](adr/0041-edge-agent-solo-offline.md)
+Il worker passa la finestra di sistema o il monitor a DINOv3 ViT-S/16. La [testa sulle patch](adr/0071-la-testa-decide-lo-scatto.md) decide l’ammissione visiva. I vicini sul vettore globale alimentano solo il log. Il worker verifica [bordi e dettagli](adr/0001-normalizzazione-inquadratura-frame.md). Dopo lo scatto il [testo](adr/0050-vista-gestione-fidi-letta-dal-testo.md) precisa pagina e vista. Senza testa valida resta la scelta manuale.
 
 ### Deduplica dei frame e gate di stabilità
 
@@ -96,7 +96,7 @@ Il worker confronta prima i pixel del frame normalizzato: ogni cambiamento avvia
 
 ### Guida all'operatore e forzatura manuale
 
-La [guida alla pratica](navigazione-edge.md) mostra la prossima vista raggiungibile e le viste ancora da acquisire per numero pratica PEF. «Acquisisci ora» accoda un comando: il loop di cattura esegue lo scatto nel proprio thread e mantiene la pagina scelta anche dopo un errore di estrazione, finché il frame non cambia. Il comando non interrompe un routing già in corso ([ADR 0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md)). I contatori distinguono frame inviati ed elaborati; gli errori non sono annunciati come estrazioni riuscite. Un bordo rosso (`ui/overlay.py`) marca il monitor osservato.
+La [guida alla pratica](navigazione-edge.md) mostra la prossima vista raggiungibile e le viste ancora da acquisire per numero pratica PEF. «Acquisisci ora» accoda un comando: il loop di cattura esegue lo scatto nel proprio thread e mantiene la pagina scelta anche dopo un errore di estrazione, finché il frame non cambia. Il comando non interrompe un routing già in corso ([ADR 0014](adr/0014-acquisizione-per-visita-con-esito.md)). I contatori distinguono frame inviati ed elaborati; gli errori non sono annunciati come estrazioni riuscite. Un bordo rosso (`ui/overlay.py`) marca il monitor osservato.
 
 ### Risultati dal vivo ed esportazione Excel
 
@@ -111,18 +111,19 @@ Apri **Coda** nella barra laterale per seguire le catture di tutte le sessioni, 
 | In attesa delle precedenti | La lettura è finita. Il motore aspetta una cattura precedente della stessa sessione per attribuire i dati alla pratica corretta. |
 | Elaborata / Elaborata · identificazione incerta | Il risultato è stato integrato. L'identificazione incerta indica che il lettore non ha confermato entrambi i campi di intestazione. |
 | Lettura fallita / Tempo di lettura scaduto | La schermata salvata resta disponibile per un nuovo tentativo alla riapertura. «Escludi questa lettura», con un motivo, la chiude senza rileggerla. |
-| Lettura incompleta · da riacquisire | Mancano campi obbligatori della vista. Una nuova acquisizione la sostituisce; «Accetta così», con un motivo, tiene i campi letti e lascia correggere a mano quelli vuoti ([ADR 0059](adr/0059-chiusura-letture-da-verificare.md)). |
+| Lettura incompleta · da riacquisire | Mancano campi obbligatori della vista. Una nuova acquisizione la sostituisce; «Accetta così», con un motivo, tiene i campi letti e lascia correggere a mano quelli vuoti ([ADR 0058](adr/0058-nessun-export-parziale.md)). |
+| Nota · verifica cifre e segni | Le due letture discordano. Riacquisire la nota nella stessa sessione e revisione della pratica. Il conflitto blocca l’export anche in emergenza ([ADR 0064](adr/0064-doppia-lettura-nota.md)). |
 | Archivio non disponibile | La lettura o il salvataggio locale si sono interrotti. Segui l'avviso mostrato nella finestra prima di riprendere. |
 
 L’agent salva catture, esiti e correzioni durante il lavoro. La riapertura riprende le sessioni dal disco. Per bozze e backup vedi [Recupero delle sessioni](recupero-sessioni.md).
 
-Le catture vengono elaborate in parallelo in un processo dedicato. Quando un esito arriva prima di uno screenshot precedente, il motore lo conserva nella sua posizione. Appena può avanzare, aggiorna le righe interessate e avvisa la tabella. Il file Excel usa le stesse righe con le correzioni confermate. [Limite dei lavori simultanei](10-configuration-guide.md#regolare-il-parallelismo)
+Il processo offline riceve una cattura alla volta. Il motore conserva le posizioni degli esiti e pubblica il prefisso contiguo per sessione, anche al riavvio. La tabella e l’Excel ricevono le righe con le correzioni confermate. [Processo e ordinamento](adr/0046-processo-locale-di-estrazione.md)
 
 ### Operatore, versioni ed export per pratica
 
 A ogni avvio, a ogni cattura dopo la prima e a un secondo avvio con l’app già aperta, la finestra **EdgeAgent · Operatore** chiede chi lavora. Il nome firma acquisizioni, correzioni, decisioni ed export. Una pratica PEF è una sola riga in tutte le sessioni che l’hanno letta: dentro una sessione sceglie `pick_best()`, tra sessioni vince la lettura più recente di ogni campo. [Export per pratica](adr/0056-export-per-pratica-tra-sessioni.md)
 
-**Esporta pratica N** scrive `pratica-N_vK.xlsx` solo quando la pratica è completa: viste obbligatorie acquisite o dichiarate non disponibili, nessuna lettura in sospeso o da verificare, nessuna bozza, lo stesso NDG in ogni sessione e archivio scrivibile. Altrimenti non scrive nulla: il dialogo **Pratica non completa** elenca cosa manca e offre **Vista non disponibile** ed **Escludi Sessione N**, ciascuno con un motivo. Una pratica completa si corregge e si riesporta come nuova versione; nessun file esistente viene sostituito. Il file contiene anche il foglio **Versioni**, che dichiara le viste non disponibili e le letture accettate o escluse con cui la pratica è risultata completa ([ADR 0060](adr/0060-operatore-mancante-e-decisioni-sigillate.md)). **Storico versioni** mostra in sola lettura export, acquisizioni `gN`, correzioni, decisioni e sessioni, registrati in un registro append-only con catena di hash nell’archivio cifrato. [Versioni e operatore](adr/0057-versioni-export-acquisizioni-operatore.md)
+**Esporta pratica N** scrive `pratica-N_vK.xlsx` solo quando la pratica è completa: viste obbligatorie acquisite o dichiarate non disponibili, nessuna lettura in sospeso o da verificare, nessuna bozza, lo stesso NDG in ogni sessione e archivio scrivibile. Altrimenti non scrive nulla: il dialogo **Pratica non completa** elenca cosa manca e offre **Vista non disponibile** ed **Escludi Sessione N**, ciascuno con un motivo. Una pratica completa si corregge e si riesporta come nuova versione; nessun file esistente viene sostituito. Il file contiene anche il foglio **Versioni**, che dichiara le viste non disponibili e le letture accettate o escluse con cui la pratica è risultata completa ([ADR 0057](adr/0057-versioni-export-acquisizioni-operatore.md)). **Storico versioni** mostra in sola lettura export, acquisizioni `gN`, correzioni, decisioni e sessioni, registrati in un registro append-only con catena di hash nell’archivio cifrato. [Versioni e operatore](adr/0057-versioni-export-acquisizioni-operatore.md)
 
 Non esiste un export parziale: né dalla GUI, né per le righe senza numero PEF, né dall’export di emergenza `--recovery-export`, che scrive solo pratiche e sessioni concluse ed elenca le altre come da riprendere. [Nessun export parziale](adr/0058-nessun-export-parziale.md) · [Manuale utente](manuale-utente.md#44-esportare-una-pratica-versioni-pratica-non-completa-e-storico)
 
@@ -132,6 +133,6 @@ Selezionando "Generico" nella scheda di cattura si esegue `DefaultCaptureWorker`
 
 ## Note sulla maturità
 
-La suite `tests/` copre la logica locale, la cattura e i contratti asincroni. `python tools/check.py` esclude i casi marcati `slow`; la suite completa resta `python -m pytest tests`. Accuratezza e costo richiedono una baseline con provider reale. Nell’edge-agent `get_results()` pubblica solo il prefisso completato nell’ordine di acquisizione: un frame precedente lento ritarda quelli successivi, evitando di associare una schermata senza NDG alla pratica sbagliata ([ADR 0013](adr/0013-risultati-nell-ordine-di-acquisizione.md), [API Python](12-python-api.md)).
+La suite `tests/` copre la logica locale, la cattura e i contratti asincroni. `python tools/check.py` esclude i casi marcati `slow`; la suite completa resta `python -m pytest tests`. Accuratezza e costo richiedono una baseline con provider reale. Nell’edge-agent `get_results()` pubblica solo il prefisso completato nell’ordine di acquisizione: un frame precedente lento ritarda quelli successivi, evitando di associare una schermata senza NDG alla pratica sbagliata ([ADR 0046](adr/0046-processo-locale-di-estrazione.md), [API Python](12-python-api.md)).
 
-Una nota di sicurezza per chiunque tocchi `src/edge-agent/config.ini`: una chiave API OpenAI era stata committata nella sua sezione `[llm]` (riga 23). Il 2026-07-21 la chiave è stata rimossa dall'**intera cronologia git** (`git filter-repo` + force-push) e la riga ora è **vuota**; `AgentConfig` tratta come vuoto anche qualunque valore che inizi per `REDACTED`, perché un placeholder rimasto in giro aveva già oscurato le chiavi da ambiente rompendo il router in silenzio. La rotazione della chiave originale è ancora da confermare: va trattata come compromessa finché non è ruotata. Chi ha clonato il repo prima del 2026-07-21 deve riclonare. Fornisci la chiave reale solo in locale, e preferisci i fallback da ambiente risolti da `AgentConfig.resolve_llm_settings()` in base al provider (`GEMINI_API_KEY` / `GOOGLE_API_KEY` / `LLM_API_KEY` per gemini, `OPENAI_API_KEY` / `LLM_API_KEY` per openai): `config.ini` è tracciato, e `build_exe.bat` si rifiuta di impacchettarlo con `api_key` non vuota.
+Tenere le chiavi API fuori dal pacchetto e dall’INI tracciato. Una credenziale esposta nella cronologia è stata rimossa il 21 luglio 2026. La rotazione va confermata separatamente. Solo i percorsi VLM da file richiedono credenziali.

@@ -6,7 +6,7 @@ Il data entrista legge le schermate della pratica di credito BPER. L’edge-agen
 
 ## Come si legge una schermata
 
-L’applicazione in uso legge i campi con un servizio VLM. Il riconoscimento della pagina serve a decidere quando acquisire una vista. Il batch confronta i valori con la verità revisionata nell’archivio e riporta accuratezza per campo, tempi e costi. [Flussi di elaborazione](05-workflows.md)
+L’[Edge Agent offline](adr/0041-edge-agent-solo-offline.md) usa DINOv3 per ammettere lo scatto e PP-OCRv6, OCRia-nano e LiLT per leggere i campi. La CLI e la GUI Tkinter inviano i file selezionati al provider VLM configurato. Il batch confronta i risultati con l’archivio e riporta accuratezza, tempi e costi. [Flussi](05-workflows.md)
 
 In parallelo il progetto mantiene due percorsi per la lettura su CPU, **RapidOCR + LiLT** e **OCRia-nano-1 di LlamaIndex + LiLT**. L’OCR localizza e trascrive il testo. LiLT usa testo e posizione per attribuire ogni parola a un campo. I risultati sul controllo e le parti ancora sperimentali sono nella [guida ai due percorsi](ocr-lilt.md).
 

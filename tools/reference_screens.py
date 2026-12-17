@@ -1,4 +1,4 @@
-"""The nine screenshots behind the page catalog's labels, read from the clean practice archive (ADR 0032).
+"""The nine screenshots behind the page catalog's labels, read from the clean practice archive (ADR 0027).
 
 The page catalog and the classifier name the nine BPER pages "screen 1" .. "screen 9". The screenshots
 those labels came from are the pages of the reference practice in data/dataset; tools/reference/fotogrammi.json

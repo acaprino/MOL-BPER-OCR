@@ -1,4 +1,4 @@
-"""A whole screen is named by the examples it most resembles (ADR 0067)."""
+"""A whole screen is named by the examples it most resembles (ADR 0071)."""
 
 from pathlib import Path
 from typing import Any

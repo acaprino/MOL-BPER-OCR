@@ -1,53 +1,22 @@
-# 0022 — Allineare i valori attesi alle parole OCR per addestrare LiLT
+# 0022 — Lettura offline e supervisione di LiLT sulle parole OCR
 
-- **Stato:** Accettato
-- **Data della decisione:** 2026-10-16
+**Accettata il 2026-10-16 · Aggiornata il 2026-12-17**  
+Integra le alternative rifiutate 0034 (22 novembre) e 0036 (24 novembre). La scelta del pacchetto segue [0041](0041-edge-agent-solo-offline.md).
 
-## Contesto
+## Problema e catena attiva
 
-La revisione umana fornisce valori corretti per screenshot BPER. Per usarli nel
-riconoscitore locale RapidOCR + LiLT servono etichette sulle parole e coordinate
-relative all'immagine completa. Il testo OCR può contenere errori, e schermate della
-stessa pratica non sono esempi indipendenti. I precedenti pesi BPER non hanno una
-storia sufficiente a escludere sovrapposizioni con un nuovo test.
+Valori corretti e testo effettivamente letto possono divergere. Un’etichetta assegnata alla parola sbagliata insegna al modello a confermare errori. Il desktop deve funzionare su CPU isolata e conservare coordinate e provenienza.
 
-## Decisione
+`image_ops.preprocess_for_ocr` applica Lanczos in base al lato corto (×1,5 sotto 900 px, ×1,25 sotto 1100, altrimenti scala invariata), maschera di contrasto e autocontrasto. La dimensione è una stima, non una lettura dei DPI. `offline_extraction.py` usa RapidOCR con PP-OCRv6 per trovare le righe e OCRia-nano latino ONNX per leggerle. Dopo il controllo PEF, LiLT assegna ruoli e il [decoder](0028-tabelle-elenco-e-soggetti-lette-per-colonna.md) ricostruisce i campi. Per [Note](0064-doppia-lettura-nota.md) può servire anche il nativo.
 
-Nella costruzione storica dei bundle da revisione, il pacchetto offline `training/` legge valori e stati approvati nella revisione completata. Per i dataset correnti la verità proviene dal DOM dell'emulatore (ADR 0044). Il costruttore conserva testo OCR e valori attesi separatamente. Supervisiona
-parole individuate con testo esatto e geometria verificata (ordinando le celle
-multi-riga secondo le righe visive della cella); maschera conflitti e osservazioni
-incerte circoscrivendo il riquadro di incertezza alla regione del campo. Nelle note,
-nella data di validazione, nella scadenza e nel tipo operazione può utilizzare le
-parole esatte in ordine, mascherando quelle lette male. Le assenze non ricevono un
-riquadro sintetico. Il valore letterale `N/D` non diventa un'assenza.
+## Addestramento e valutazione
 
-Gli insiemi vengono separati per pratica prima dell'addestramento. Il controllo
-rifiuta anche NDG di soggetti o immagini identiche che attraversano il confine.
-Il manifest lega il corpus e l'ordine delle classi a un'impronta del contenuto.
+1. Separare testo OCR e verità. Le revisioni umane spiegano i bundle storici. Per i nuovi candidati usare il [DOM nativo](0044-corpus-emulatore-hd.md). Supervisionare parole esatte con geometria verificata, incluse celle multiriga ordinate visivamente. Mascherare conflitti nella sola regione incerta. Nelle note, data di validazione, scadenza e tipo operazione si possono allineare le parole corrette in ordine e mascherare le altre. Nessun riquadro inventato per assenze. `N/D` letterale è un valore.
+2. Separare per pratica e legare corpus e ordine delle classi all’impronta. Inizializzare da LiLT pubblico con testa nuova per evitare contaminazione da pesi di origine incerta. Tenere uniti sottotoken della parola e intestazione con blocco FIDI. Aumenti geometrici e numerici, preservando gli zeri delle migliaia, solo sulle copie di training.
+3. Scegliere l’epoca per campi interi corretti, poi F1 delle parole senza nota e F1 totale. Sul test congelato contare anche campi misurabili esclusi dalla loss per OCR errato. Disponibilità OCR, F1 e correttezza finale rispondono a domande diverse. Un campo assente dal test rimane da verificare.
 
-Il modello parte dal LiLT pubblico preaddestrato, con una nuova testa per i ruoli
-BPER. Ogni parola mantiene i propri sottotoken; nessuna parola viene troncata dal
-limite della sequenza e il blocco tabella `FIDI` non viene spezzato dalla sua
-intestazione tra finestre diverse. Varianti numeriche (che preservano gli zeri
-delle migliaia) e geometriche contenute riguardano solo copie di addestramento.
-La validazione sceglie l'epoca in base all'accuratezza sui campi completi (con
-spareggio su F1 delle parole non-nota e F1 complessiva); il test viene misurato
-dopo la scelta.
+## Alternative e limiti
 
-Un'esecuzione GPU esplicitamente avviata è limitata e produce una nuova versione;
-il modello scaricato è caricabile su CPU. I pesi distribuiti e il loro impiego nel desktop sono descritti nell’ADR 0041.
-Le metriche dei campi includono tutti i valori revisionati della popolazione
-valutata, anche quelli esclusi dalla perdita per errori OCR. Disponibilità OCR,
-F1 delle parole e accuratezza dei campi rimangono misure distinte.
+Il checkpoint locale con OCRia-nano e LiLT dedicato ha superato i percorsi storici RapidOCR A0/A1 sul controllo. Precede il protocollo sintetico e non implica un nuovo training. LightOnOCR era troppo lento su CPU, OXR non individuava le tabelle applicative, Surya non è stato provato per vincoli di licenza da chiarire. ScreenVLM perdeva valori letterali e spesso saturava la generazione. Riaprire con evidenze sul costo CPU, disponibilità di runtime adatto, qualità e licenze. La prova del 22 novembre ha consultato una pratica riservata e limita l’indipendenza della misura.
 
-## Conseguenze e verifica
-
-I valori corretti possono alimentare l'addestramento senza trasformare errori OCR
-in risposte corrette fittizie. Non si dichiara validato un campo senza esempi nelle
-pratiche di prova. Servono ulteriori pratiche per misurare i campi presenti in una
-sola pratica e ulteriori miglioramenti dell'OCR per recuperare cifre lette male.
-
-`test_training_dataset.py` copre archivio, assenze, supervisione e separazione;
-`test_training_alignment.py` copre geometria e parole verificate;
-`test_training_model.py` copre sottotoken, split e ciclo reale di salvataggio e
-ricaricamento; `test_training_evaluation.py` copre ricostruzione e confronto rigoroso.
+[Confronti e provenienza](../ocr-lilt.md) · [Checkpoint](../../models/README.md) · [Allineamento](../../tests/test_training_alignment.py) · [Finestre LiLT](../../tests/test_training_model.py) · [Lettore](../../tests/test_offline_extraction.py)

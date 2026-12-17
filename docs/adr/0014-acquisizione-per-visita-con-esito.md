@@ -1,79 +1,21 @@
-# 0014 — Acquisire per visita e confermare l'esito dell'estrazione
+# 0014 — Visita, stabilità e scatto manuale nel worker di cattura
 
-- **Stato:** Accettato
-- **Data della decisione:** 2026-09-11
-- **Interessa:** `edge-agent/workers/capture/bper_capture_worker.py`
-- **Test:** `tests/test_bper_capture_lifecycle.py`, `tests/test_bper_capture_framing.py`
-- **Correlati:** [0013](0013-risultati-nell-ordine-di-acquisizione.md), [0015](0015-scatto-manuale-nel-thread-di-cattura.md)
+**Accettata il 2026-09-11 · Aggiornata il 2026-12-17**  
+Assorbe 0015. Implementata da `BPERCaptureWorker` e `stability.py`.
 
-## Contesto
+## Contesto e decisione
 
-Il blocco automatico per nome pagina durava per l'intero job. Visitare la stessa
-pagina su una seconda pratica poteva quindi essere ignorato. Inoltre il nome veniva
-aggiunto a `captured_page_types` dopo il tentativo di invio, prima di sapere se il
-frame fosse stato accettato o se l'estrazione fosse riuscita. Un errore consumava
-l'acquisizione automatica e richiedeva il recupero manuale.
+Due pratiche possono mostrare la stessa pagina con poche cifre diverse. Bloccare un nome per tutta la sessione perde la seconda pratica. Considerare sufficiente l’invio perde anche le letture fallite. Il worker distingue permanenza dei pixel, invio ed esito.
 
-## Decisione
+- **Visita.** Dopo l’[inquadratura](0001-normalizzazione-inquadratura-frame.md) e prima del preprocess, dimensioni, modalità colore e BLAKE2b a 128 bit identificano il frame. Ogni differenza azzera candidato e tempo, anche nel ritorno A → B → A. La mancanza temporanea del frame non prova un cambio pagina.
+- **Stabilità.** Occorrono almeno due osservazioni concordi e due secondi di permanenza. A visita invariata il tracker tollera una lettura discordante o nulla. Un duplicato può confermare il candidato senza una seconda inferenza. Il pHash limita il lavoro sui frame simili. Usarlo come identità nasconderebbe cambiamenti di NDG.
+- **Attesa.** L’ingest accettato associa `(job_id, _capture_sequence)` a visita e pagina. Attesa e completamento impediscono altri invii automatici sugli stessi pixel. `captured_page_types` alimenta la guida. Un risultato vecchio può aggiornare il riepilogo senza liberare la visita corrente.
+- **Esito.** Rifiuto e `ERROR` pertinente riarmano dopo un nuovo intervallo stabile. `NOT_BPER` fa ignorare la visita. Gli altri esiti la concludono, incluso `ANCHOR_UNCERTAIN` che può conservare campi utili. Ritentare a ogni ciclo saturerebbe il lettore.
 
-Una **visita** è la permanenza di un'immagine normalizzata invariata. Prima del
-preprocess il worker confronta dimensioni, modalità colore e digest BLAKE2b a 128
-bit dei pixel. Un'identità diversa apre una nuova visita e resetta candidato e
-tempo di stabilità, anche quando il router riconosce lo stesso nome pagina.
-Questo confronto non usa una soglia percettiva: anche un piccolo cambiamento
-visibile dell'NDG può riarmare la cattura.
+## Concorrenza e manuale
 
-Il pHash resta nel percorso di conferma del routing. Un duplicato può confermare
-il candidato solo se il suo nome coincide con l'ultima pagina riconosciuta; la
-permanenza minima di 2 secondi continua ad applicarsi. L'etichetta resta sostenuta
-da una sola risposta del router, perché il duplicato conferma la permanenza dei pixel e lascia invariata l’etichetta.
+Il ciclo Python del `QThread` non esegue un event loop Qt. `force_capture` accoda un comando e il collegamento diretto di `result_ready` copia solo una tupla in coda. Il worker registra il progressivo prima di consumare anche un esito immediato. Solo questo thread usa e chiude `mss` nel `finally`. Lo stop impedisce nuovi invii. Un lock nella UI non garantirebbe tale proprietà.
 
-L'ingest accettato porta la visita in attesa. Il worker registra
-`(job_id, _capture_sequence) → (visita, pagina)` e attende l'esito. Finché i pixel
-restano invariati, sia l'attesa sia il completamento bloccano nuovi invii automatici
-e nuove chiamate al router. `captured_page_types` contiene soltanto i nomi delle
-pagine elaborate senza errore e serve alla guida dell'operatore, non alla dedup del job.
+Il manuale usa lo stesso ingest, salta scelta automatica e stabilità e impedisce l’automatico nello stesso giro. Una richiesta identica pendente si accorpa, salvo Elenco e Fidi automatici la cui vista deve ancora emergere dal testo. Dopo il successo si può rileggere. Il retry manuale conserva la scelta, confidenza zero e campi iniziali vuoti. Animazioni continue possono impedire la stabilizzazione e rendere necessario questo percorso.
 
-- Il rifiuto dell'ingest non consuma la visita e riavvia l'intervallo di stabilità.
-- `_status=ERROR` libera l'attesa solo se sequenza e visita corrispondono ancora
-  alla cattura corrente. Prima del retry deve maturare un nuovo intervallo stabile.
-- Un esito `NOT_BPER` fa ignorare la visita e sospende nuovi tentativi sugli stessi pixel (ADR 0042). Gli altri esiti completano la visita. Anche `ANCHOR_UNCERTAIN` può contenere
-  campi utili di una schermata senza header: ripeterla automaticamente senza limite
-  ripeterebbe la lettura locale degli stessi pixel.
-- L'esito di una vecchia visita può aggiornare il riepilogo delle pagine elaborate,
-  ma non libera né completa la cattura pendente di una visita successiva.
-
-Gli esiti entrano nella coda descritta da [0015]. La registrazione della sequenza
-precede il consumo dell'ack anche se il client termina prima che l'ingest ritorni.
-
-## Alternative valutate
-
-- **Mantenere il blocco per nome.** Impedisce il retry e le pratiche successive
-  all'interno dello stesso job.
-- **Riarmare soltanto con il pHash.** La somiglianza dell'intero layout può
-  nascondere la variazione di poche cifre. Non è una misura di identità dei dati.
-- **Ritagliare una banda fissa per l'NDG.** Reintroduce l'assunzione di una posizione
-  dell'header valida per ogni inquadratura, già esclusa da [0010](0010-ritaglio-autorizzato-dal-percorso-e-dalla-famiglia.md).
-- **Riprovare a ogni frame dopo un errore.** Elimina l'attesa proprio durante un
-  guasto e moltiplica i tentativi; il nuovo intervallo stabile limita la cadenza.
-
-## Conseguenze e verifica
-
-Tornare A → B → A permette una nuova acquisizione di A. Anche una modifica locale
-che resta sotto la soglia pHash può aprire una visita. L'identità riguarda tutti i
-pixel catturati: animazioni o altre variazioni ripetute fanno ripartire la stabilità,
-possono ritardare l'acquisizione automatica e richiedere ulteriori chiamate di routing.
-La scelta privilegia il rilevamento dei cambiamenti piccoli; «Acquisisci ora» resta
-disponibile quando la schermata non si ferma. Una schermata immobile già pendente
-o completata non paga una nuova estrazione automatica.
-
-I test `test_small_identity_change_on_the_same_page_can_be_acquired` e
-`test_returning_to_a_page_is_a_new_visit` proteggono il riarmo. Il caso
-`test_stationary_page_is_not_rerouted_after_completion` verifica un solo ingest e
-una sola route. Gli altri test del lifecycle coprono accodamento senza conferma,
-errore e rifiuto recuperabili, ack vecchio e `ANCHOR_UNCERTAIN` senza ricatture
-infinite. `test_an_unchanged_screen_is_acquired_without_a_second_route` mantiene
-la conferma su frame invariato. I test usano camera, router e client controllati; non
-misurano latenza, costo o stabilità visiva in una sessione bancaria reale.
-
-[0015]: 0015-scatto-manuale-nel-thread-di-cattura.md
+[Ordine dei risultati](0046-processo-locale-di-estrazione.md) · [Ciclo e arresto](../../tests/test_bper_capture_lifecycle.py) · [Stabilità](../../tests/test_stability.py) · [Guida operatore](../navigazione-edge.md)

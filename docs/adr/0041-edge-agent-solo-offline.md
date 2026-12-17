@@ -1,25 +1,30 @@
-# 0041 — Eseguire routing ed estrazione sul desktop senza servizi remoti
+# 0041 — Edge Agent offline e contenuto del pacchetto Windows
 
-- **Stato:** Accettato
-- **Data della decisione:** 2026-12-02
+**Accettata il 2026-12-02 · Aggiornata il 2026-12-17**  
+Assorbe le regole di distribuzione di 0003, 0030 e 0031. Sostituisce per il desktop le scelte DINOv2 di 0002 e 0038. La politica di scatto ha stato autonomo in [0071](0071-la-testa-decide-lo-scatto.md).
 
-La cattura dello schermo bancario deve funzionare su una postazione isolata. La selezione del provider resta disponibile nella CLI batch e nella GUI Tkinter. L’edge-agent PyQt6 usa esclusivamente modelli locali, anche quando viene avviato con `main.py --gui`.
+## Problema e confine
 
-## Confine operativo
+Le schermate bancarie devono restare sulla postazione anche in caso di guasto. Il desktop PyQt6 (`edge_agent.py`, anche via `main.py --gui`) impone `router = ml` anche leggendo vecchi INI, disattiva invio HTTP e percorsi remoti e funziona senza chiavi API. Import differiti in `src/extraction/__init__.py` permettono di riusare schema e normalizzazione senza avviare LangChain.
 
-| Componente | Responsabilità sul desktop |
+| Componente | Responsabilità nel sorgente |
 |---|---|
-| `MLPageRouter` | Riconosce la vista. Nella versione di riferimento `33c88e6` usa DINOv2 con i prototipi distribuiti. |
-| `OfflineExtractionPipeline` | Il detector PP-OCRv6 individua le righe. OCRia-nano legge i ritagli con ONNX Runtime. LiLT assegna i ruoli alle parole, che il decoder ricompone nei campi canonici. |
-| Preflight e pacchetto | La build include modelli, prototipi e cache del backbone. Prima della cattura il preflight controlla gli asset locali e segnala quelli mancanti o danneggiati. |
-| Configurazione | `router = ml` è imposto anche con vecchi INI. Le modalità remote e l’upload HTTP sono disabilitati. Il pacchetto viene distribuito senza credenziali API. |
+| `BPERCaptureWorker` e `MLPageRouter` | Acquisizione e decisione locale con DINOv3. Il catalogo descrive le viste e le tappe. |
+| `LocalExtractionClient` | Conserva scatto e contesto, coordina [lettore isolato](0046-processo-locale-di-estrazione.md), sessioni e consegna. |
+| `OfflineExtractionPipeline` | Detector PP-OCRv6 tramite RapidOCR, riconoscimento latino OCRia-nano con ONNX Runtime, LiLT e decoder per campo. |
+| CLI batch e GUI Tkinter | Percorso separato per [file e provider VLM](0016-adapter-per-famiglia-di-modelli.md). Può inviare immagini al provider selezionato. Nessun ripiego automatico del desktop su questo canale. |
 
-Il caricamento differito dei moduli condivisi consente al desktop di usare schema e normalizzatori senza inizializzare LangChain. Un ripiego remoto in caso di modello mancante invierebbe schermate fuori dalla postazione proprio quando l’operatore si aspetta elaborazione locale. [Bootstrap](../../src/edge-agent/bootstrap.py) · [Estrazione](../../src/edge-agent/offline_extraction.py) · [Modelli e packaging](0031-modello-dinov2-nel-pacchetto.md)
+## Distribuzione e invarianti
 
-## Motivo della scelta del lettore
+1. Preparare separatamente il backbone ViT-S/16 con revisione fissata, pesi verificabili e licenza (`tools/bundle_dinov3.py`) e i modelli di lettura (`tools/bundle_offline_models.py`, inclusi i file LiLT gestiti con LFS). Pesi mancanti o puntatori Git non bastano. Costruire sul PC di sviluppo evita download e variazioni del modello al primo avvio.
+2. `build_exe.bat` e `edge_agent.spec` producono una directory PyInstaller con asset, configurazione iniziale, modelli e dipendenze native, inclusi dati RapidOCR e runtime Torch. Escludono Tkinter, Modal e client LLM. `tools/package_portable.py` assembla `EdgeAgent_<data>_OFFLINE.zip` con manuale, modello di ambiente e backup pulito. Sessioni, segreti e dati della postazione di build restano esclusi.
+3. [Bootstrap](../../src/edge-agent/bootstrap.py) prepara le directory scrivibili, inizializza i file locali mancanti, carica l’eventuale ambiente locale e imposta Hugging Face e Transformers offline. Controlla presenza dei file richiesti, integrità dove prevista e disponibilità di `prompts.json`. `EDGE_AGENT_MODELS_DIR` e `EDGE_AGENT_DET_MODEL` possono cambiare i percorsi effettivi. Lo smoke test ha un percorso ridotto.
+4. Per `dinov3-router.json` devono concordare backbone, revisione, lato supportato (224 o 448), nove etichette più `altro-bper`, griglie e metadati del corpus. La validazione successiva di `screen-head.json` governa l’automatico. Le referenze per osservazione sono facoltative. Un preflight riuscito da solo non prova che lo scatto funzioni.
 
-Sul controllo storico di 146 campi, OCRia-nano con il suo checkpoint LiLT ha ottenuto **142/146** campi esatti, con circa **0,52 s** per lettura su quattro core CPU. Sullo stesso controllo i percorsi RapidOCR A0 e A1 raggiungevano rispettivamente il 93,2% e il 95,2%. Sul test storico da video il candidato promosso ha ottenuto 491/544. Questi risultati spiegano la scelta del checkpoint del 2 dicembre 2026. Per i candidati successivi vale il corpus HD. [Checkpoint e risultati per popolazione](../../models/README.md) · [Protocollo HD](0044-corpus-emulatore-hd.md)
+## Alternative, conseguenze e limiti
 
-## Verifica
+DINOv2 usava prototipi precalcolati con identica geometria fra immagini e riferimenti. Restano validi riproducibilità, controllo di compatibilità e codice spaziale condiviso in `page_classifier.py`. La ROI fissa, le soglie del coseno, il veto tabellare su Note e la cache Torch Hub appartengono al confronto storico. Copiare l’intera directory `assets` può includere ancora `bper_page_prototypes.json`. Il router attivo non lo richiede né lo rigenera. Un modello remoto di emergenza violerebbe il confine dei dati.
 
-La suite copre avvio con vecchie configurazioni, asset mancanti, assenza di chiamate remote e catena di estrazione locale. [Modalità offline](../../tests/test_offline_only_mode.py) · [Detector, lettore e LiLT](../../tests/test_offline_extraction.py)
+**Stato effettivo.** Catena presente in `develop`. La ricetta di build e i test sugli asset non identificano i file installati presso MOL. Per ogni consegna confrontare versione, contenuto e funzionamento con il [collaudo Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows). Restano aperti la verifica sul dispositivo e i diritti sulle immagini di terzi usate in ricerca.
+
+[Modelli e misure](../../models/README.md) · [Test offline](../../tests/test_offline_only_mode.py) · [Router](../../tests/test_dinov3_router.py) · [Pacchetto](../../tests/test_portable_backup.py)

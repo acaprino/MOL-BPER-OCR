@@ -1,13 +1,13 @@
 # Riconoscere lo schermo intero: esempi e testa per patch
 
-Guida tecnica alla parte del desktop che guarda **tutto il monitor** dell'operatore e dice se mostra un'interfaccia del processo (oggi la PEF), quale pagina e dove. Le decisioni sono nelle [ADR 0067](adr/0067-schermo-intero-riconosciuto-per-esempi.md) (esempi), [ADR 0070](adr/0070-schermo-intero-letto-per-patch.md) (testa per patch) e [ADR 0071](adr/0071-la-testa-decide-lo-scatto.md) (la testa decide lo scatto); i comandi in [training](../src/training/README.md#testa-dello-schermo-intero). Questa pagina spiega la tecnica dall'inizio alla fine e i passi per rifarla.
+Il client osserva la finestra indicata dal sistema o il monitor intero. La [decisione sullo scatto](adr/0071-la-testa-decide-lo-scatto.md) distingue la testa attiva dagli esempi in osservazione. Per i nuovi candidati seguire il [contratto desktop-multiapp](adr/0077-desktop-multiapp.md) e i [comandi di training](../src/training/README.md#testa-dello-schermo-su-desktop-multiapp).
 
 ## In breve
 
 1. Il fotogramma dello schermo intero entra **una volta** in DINOv3 ViT-S/16, il modello a immagini che il desktop usa già per il router, largo 512 px e alle sue proporzioni.
 2. DINOv3 restituisce un vettore di 384 numeri per l'immagine intera (il **vettore di classe**) e uno per ogni quadratino di 16 × 16 px (le **patch**).
-3. **Gli esempi** (ADR 0067) confrontano il vettore di classe con quelli di schermate d'esempio e rispondono con l'etichetta più frequente fra le 5 più simili.
-4. **La testa** (ADR 0070) è una piccola rete addestrata che dà a ogni patch una classe: «fuori dal processo» oppure una pagina della PEF. Se abbastanza patch nominano la PEF, lo schermo mostra la PEF; la pagina è quella più probabile su quelle patch; dove stanno, dice il riquadro della pagina.
+3. **Gli esempi** (ADR 0071) confrontano il vettore di classe con quelli di schermate d'esempio e rispondono con l'etichetta più frequente fra le 5 più simili.
+4. **La testa** (ADR 0071) è una piccola rete addestrata che dà a ogni patch una classe: «fuori dal processo» oppure una pagina della PEF. Se abbastanza patch nominano la PEF, lo schermo mostra la PEF; la pagina è quella più probabile su quelle patch; dove stanno, dice il riquadro della pagina.
 5. **La testa decide lo scatto automatico** (ADR 0071, scelta del proprietario del 16 dicembre 2026): uno schermo fuori dal processo non viene inquadrato, la pagina è quella della testa e il suo riquadro, agganciato ai bordi della finestra, dice cosa ritagliare. Gli esempi restano solo nel log (`screen_monitor.shows`); la decisione è in `screen_monitor.decide`.
 
 DINOv3 resta il modello di riferimento (scelta del proprietario, 16 dicembre 2026); un altro modello si valuta in futuro con i passi di [«Cambiare modello»](#cambiare-modello).
@@ -46,7 +46,7 @@ I nomi sono quelli del codice in `src/edge-agent/`.
    1. Fuori dal processo, o PEF senza pagina di catalogo (Home, Ricerca): nessuna ricerca della finestra. Senza finestra di sistema la cattura va in pausa; dentro una finestra di sistema il fotogramma ha il motivo `SCARTO-fuori-processo` e non scatta. Uno scatto manuale (`_execute_manual_capture`) di uno schermo così è inquadrato dal localizzatore come prima della testa.
    2. Pagina di catalogo: il riquadro della testa, in pixel, viene agganciato ai bordi della finestra con `frame_window` (`window_finder.py`), come faceva il localizzatore col suo riquadro, prima sul monitor intero e, se la finestra risulta tagliata o l'aggancio parte dal bordo di un pannello in alto, di nuovo dentro l'area di lavoro (`frame_window_in_work_area`; nel secondo caso il taglio trovato lì conta solo se quella finestra si sovrappone per metà al riquadro): `work_area` toglie dal monitor un pannello o una barra delle applicazioni lungo il bordo alto o basso, la cui linea attraversa almeno il 97 % della larghezza e tocca entrambi i lati entro 96 px dal bordo. Lì il bordo del pannello in alto non conta come taglio, così una finestra appoggiata al pannello o massimizzata sotto di lui è presa; la barra in basso invece non vale come bordo, perché una finestra può passarle dietro. Se la finestra trovata prima ha ancora i bordi al loro posto (`edges_hold`) e il riquadro nuovo vi cade per almeno metà, resta quella.
    3. La finestra è accettata se si sovrappone al riquadro della testa almeno per metà (IoU ≥ 0,5, `HEAD_BOX_MIN_IOU`); altrimenti `SCARTO-inquadratura-discorde` e nessuno scatto. Una finestra tagliata o coperta (`assess_visibility`) aspetta di essere scoperta, come prima.
-   4. `_detect_page` prende la pagina dalla decisione, con la quota come punteggio, e non interroga il router. La vista di Elenco e Gestione Fidi e, se le scritte la nominano, la pagina vengono poi dal testo (ADR 0065, 0066).
+   4. `_detect_page` usa la risposta ammessa. Sui soli dettagli PEF un segno univoco di Navigatore o scheda può correggerla (`screen_monitor.detail`). Il [testo](adr/0050-vista-gestione-fidi-letta-dal-testo.md) può poi precisare la vista o correggere la pagina sullo stesso lato della pratica.
 8. **Log.** `screen_monitor.decide` a ogni decisione nuova, `screen_monitor.shows` per gli esempi. Se la lettura fallisce, `screen_monitor.observe failed`: quel fotogramma non scatta e il successivo è letto di nuovo.
 
 Tempo nel contenitore di prova (4 core): la testa da sola 2,5 ms per schermo; aggancio ai bordi 0,16 s di mediana sui 1.260 schermi PEF della misura dell'aggancio (0,14 s sui 263 schermi di catalogo su cui è misurato anche il localizzatore, che ne mette 1,59); cattura, decisione e pagina 0,24 s di mediana sul lotto 02, contro 1,76 s del percorso col localizzatore.
@@ -89,12 +89,14 @@ In `src/edge-agent/assets/templates/bper/`, copiato nel pacchetto con gli altri 
 
 ## Come è stata addestrata
 
+Questa ricetta ricostruisce la testa storica `7f0730d5…`. I comandi per quel corpus, incluso `fit --control`, non valgono per `desktop-multiapp`. Il nuovo ingresso usa solo `examples.jsonl` e sceglie in validazione.
+
 Tutto con `tools/screen_head_corpus.py`, `tools/desktop_scenes.py`, `bper-emulator/capture_scene_pages.cjs` e `tools/train_screen_head.py`. Il modello DINOv3 resta fisso: si addestra solo la testa.
 
 ### Passo 1. Le pratiche e le schermate estranee
 
 - **Pratiche PEF:** 46 pratiche sintetiche del simulatore, tutte di ruolo `addestramento` ([ADR 0027](adr/0027-ogni-pratica-ha-un-ruolo.md)). Le pratiche `controllo` servono solo alla prova finale, quelle `test` restano chiuse. Nessuna schermata reale.
-- **Estranei:** una cartella con una sottocartella per gruppo di programmi (`<cartella>/<gruppo>/*.png`). Per la testa di oggi: ScreenSpot-Pro, ScreenSpot-v2 e WebSight (fonti e licenze in [ADR 0070](adr/0070-schermo-intero-letto-per-patch.md#fonti-delle-schermate-estranee)). Le pagine WebSight sono solo contenuto di una finestra (`--content-only`), mai un monitor intero.
+- **Estranei:** una cartella con una sottocartella per gruppo di programmi (`<cartella>/<gruppo>/*.png`). Per la testa di oggi: ScreenSpot-Pro, ScreenSpot-v2 e WebSight (fonti e licenze in [Fonti delle schermate estranee](#fonti-delle-schermate-estranee)). Le pagine WebSight sono solo contenuto di una finestra (`--content-only`), mai un monitor intero.
 
 ### Passo 2. Il piano degli esempi
 
@@ -153,9 +155,11 @@ Col client vero (`_grab_raw` e `_detect_page`, router del pacchetto, nessuna fin
 | La testa decide, senza l'area di lavoro | 0 / 150 | 92 / 136 | 0 | 40 | 0,24 s |
 | Localizzatore e router (prima) | 85 / 150 | 106 / 136 | 12 | 25 | 1,76 s |
 
-L'area di lavoro (`work_area`) serve quando l'aggancio sul monitor intero fa sembrare tagliata una finestra: senza, le finestre appoggiate a un pannello o massimizzate sotto di lui risultavano tagliate. Le regole dell'area di lavoro sono state messe a punto su questo stesso campione e sulle prove dal vivo, quindi 120 su 136 va confermato su schermi mai visti. Le 13 «parziali» rimaste sono intere (limite sotto). Dal vivo, su un desktop Linux con pannello in alto e Chromium vero sul simulatore, il client vero ha preso 8 soste giuste su 8 con la finestra larga sotto il pannello, 7 su 7 massimizzata, 7 su 8 con una finestra libera di 1280 × 1025 (la Nota presa come Gestione Fidi) e nessuno scatto su 186 fotogrammi di altri programmi. Prima dell'area di lavoro, su uno scenario più lungo con due pratiche, erano 0 su 16 e 4 su 14 ([ADR 0071](adr/0071-la-testa-decide-lo-scatto.md#verifica)). Gli errori di pagina della testa per patch sono scambi fra le tre pagine di dettaglio, 22 su 30 con la pagina alta meno di 500 px. Tabelle per colonna in [training](../src/training/README.md#testa-dello-schermo-intero).
+L'area di lavoro (`work_area`) serve quando l'aggancio sul monitor intero fa sembrare tagliata una finestra: senza, le finestre appoggiate a un pannello o massimizzate sotto di lui risultavano tagliate. Le regole dell'area di lavoro sono state messe a punto su questo stesso campione e sulle prove dal vivo, quindi 120 su 136 va confermato su schermi mai visti. Le 13 «parziali» rimaste sono intere (limite sotto). Dal vivo, su un desktop Linux con pannello in alto e Chromium vero sul simulatore, il client vero ha preso 8 soste giuste su 8 con la finestra larga sotto il pannello, 7 su 7 massimizzata, 7 su 8 con una finestra libera di 1280 × 1025 (la Nota presa come Gestione Fidi) e nessuno scatto su 186 fotogrammi di altri programmi. Prima dell'area di lavoro, su uno scenario più lungo con due pratiche, erano 0 su 16 e 4 su 14. Gli errori di pagina della testa per patch sono scambi fra le tre pagine di dettaglio, 22 su 30 con la pagina alta meno di 500 px. Tabelle per colonna in [training](../src/training/README.md#testa-dello-schermo-intero).
 
 ## Rifare o aggiornare la testa
+
+Per i nuovi candidati usare [il trainer su desktop-multiapp](../src/training/README.md#testa-dello-schermo-su-desktop-multiapp). La procedura seguente riguarda la riproduzione sui lotti originali.
 
 Dalla radice del repository, nell'ambiente con torch e timm, con i pesi DINOv3 in `models/dinov3` (o `EDGE_AGENT_MODELS_DIR`).
 
@@ -174,7 +178,7 @@ Dalla radice del repository, nell'ambiente con torch e timm, con i pesi DINOv3 i
 6. Addestra e leggi la validazione: `python -m tools.train_screen_head fit --corpus <corpus> --embeddings <vettori> --out <esito>`. Qui si cambia ciò che serve, guardando solo la validazione.
 7. Congela il codice in un commit, poi leggi il controllo una volta: aggiungi `--control` al comando del passo 6.
 8. Misura su un lotto nuovo, mai letto (pratiche di ruolo `controllo`, scene con un altro `--seed`, estranei di fonti nuove), con `--lot` al passo 3 e `check` alla fine. Vedi la sezione in [training](../src/training/README.md#testa-dello-schermo-intero).
-9. Copia `<esito>/screen-head-patch.json` in `src/edge-agent/assets/templates/bper/screen-head.json`, aggiorna l'ADR con le misure e fai girare i test della testa, del router e della cattura. La testa decide lo scatto (ADR 0071): rifai anche la prova col client vero su un lotto nuovo prima di distribuirla.
+9. Prima della distribuzione ripetere la prova col client reale su un lotto nuovo e documentare le misure nella [scheda dei modelli](../models/README.md). Solo per una promozione deliberata copiare `<esito>/screen-head-patch.json` in `src/edge-agent/assets/templates/bper/screen-head.json` e ripetere le prove di testa, router e cattura.
 
 ### Aggiungere una pagina o un applicativo
 
@@ -182,9 +186,9 @@ La testa conosce solo le classi con cui è stata addestrata: una pagina nuova la
 
 1. Aggiungi la pagina a `PAGES`, `STEP_PAGE` e `PAGE_KEY` in `tools/screen_head_corpus.py`, con la chiave che ha nel catalogo del desktop (`assets/workflow.json`).
 2. Un applicativo nuovo vuole anche schermate catturate in modo nativo, come le pagine del simulatore, e un nome applicativo nelle classi.
-3. Rifai i passi 3-9.
+3. Per un nuovo candidato seguire il [contratto desktop-multiapp](adr/0077-desktop-multiapp.md) e aggiornare classi, dati ammessi e misure. I passi 3–9 sopra riproducono il percorso originale.
 
-Gli esempi della 0067 restano il modo di riconoscere un applicativo nuovo senza addestrare nulla: si aggiungono schermate e si ricostruisce `screen-references.json` con `tools/build_screen_references.py`.
+Aggiungere esempi consente di osservare una nuova classe in `screen_monitor.shows`. Per acquisirla automaticamente occorre riaddestrare e verificare la testa.
 
 ## Cambiare modello
 
@@ -201,7 +205,122 @@ Un modello che legge testo (LiLT) o righe (OCRia-nano, PP-OCR) non descrive l'im
 - Le misure sono su desktop sintetici e su un desktop Linux virtuale con Chromium. Nessuna postazione vera, nessun Chrome su Windows 11. Eppure la testa decide lo scatto: è il rischio accettato dal proprietario (ADR 0071).
 - Finestre intere fermate come parziali: 13 su 136 nella prova col client vero (40 senza l'area di lavoro): 5 finestre affiancate a metà schermo, giudicate tagliate al lato del monitor; 4 finestre libere con un lato giudicato coperto; 3 finestre libere agganciate fino al bordo del monitor; 1 finestra massimizzata con un pannello laterale. Una finestra che l'aggancio fa arrivare dentro la barra in basso resta parziale. Va contato su schermi veri.
 - Una Nota o un Elenco Soggetti possono essere letti come Gestione Fidi: 2 su 136 sul lotto 02, entrambe finestre massimizzate su monitor piccoli con un pannello laterale, e la Nota in una finestra libera di 1280 × 1025 dal vivo.
-- La testa nomina la famiglia di pagine, non la vista (1, 2, 3 o 5-8): la vista resta al testo (ADR 0065).
+- La testa nomina la famiglia di pagine, non la vista (1, 2, 3 o 5-8): la vista resta al testo (ADR 0050).
 - Pagine basse (meno di 500 px) confondono le tre pagine di dettaglio.
 - Scale dello schermo diverse dal 100% e zoom del browser non sono nell'addestramento.
-- Gli estranei sono schermate pubbliche di programmi commerciali (vedi ADR 0070).
+- Gli estranei sono schermate pubbliche di programmi commerciali (vedi ADR 0071).
+
+## Fonti delle schermate estranee
+
+Per la testa versionata il proprietario ha accettato queste fonti il 16 dicembre. La provenienza delle immagini e la licenza d’uso dei programmi rappresentati vanno valutate separatamente.
+
+| Raccolta | Licenza dichiarata (Hugging Face, 16 dicembre 2026) | Uso |
+|---|---|---|
+| ScreenSpot-v2 (`OS-Copilot/ScreenSpot-v2`) | Apache 2.0 | addestramento, validazione, controllo |
+| ScreenSpot-Pro (`likaixin/ScreenSpot-Pro`) | MIT | addestramento, validazione, controllo |
+| WebSight (`HuggingFaceM4/WebSight`) | CC BY 4.0, chiede l'attribuzione | addestramento, validazione, controllo; altre righe nel lotto 02 |
+| OmniACT (`Writer/omniact`) | MIT | solo il lotto 02, mai nell'addestramento |
+
+Le licenze sono quelle dichiarate dalle raccolte. Le schermate di ScreenSpot e OmniACT mostrano programmi commerciali: il diritto sulle immagini dei programmi ritratti non è chiarito dalle licenze delle raccolte. Terminali e desktop vuoti sono disegnati dal codice (`tools/desktop_scenes.py`).
+
+
+## Diagnostica del 15 dicembre 2026
+
+### Viste dell’Elenco e cornici
+
+Prova del percorso con classificatore da 448 px e localizzatore prima dell’adozione della testa dello schermo. Le 432 finestre combinano 18 immagini (due pratiche, tre viste, tre dimensioni) con 24 barre (quattro temi, tre altezze, preferiti presenti o assenti). Prima della modifica, la vista 3 era letta come 2 in 76 casi su 144. A 1920 px lo scorrimento era di 143–182 px e il tooltip di circa 140 × 36 px. Margine fra viste 0–3 contro 14–28 verso «altro BPER».
+
+
+Misura del 15 dicembre, nel contenitore di sviluppo, con cornici disegnate e non con programmi veri: sei pagine di una pratica sintetica a 1912 × 1012 (le tre viste dell'Elenco, Soggetti, Gestione Fidi, Note) dentro sei cornici (pannello a sinistra da 48 e da 280 px sotto una barra, pannello a destra da 360 px, barra di stato in basso, cornice di un applicativo desktop con titolo, menu, bordi e barra di stato, solo pannello a sinistra) in tre temi, 108 finestre.
+
+- **Pagina.** Giusta in 98 finestre con il ritaglio aggiornato e in 96 con il router di prima. Le 10 sbagliate lo erano già, e hanno due cause:
+  - una pagina Note con un pannello a sinistra è chiamata «Elenco Soggetti» in 7 finestre su 9, in 6 delle quali il riquadro trovato è esatto. Nel caso controllato la testa, sul riquadro, risponde Note con punteggio 1,0. Ma dentro la finestra del sistema una pagina che tocca il bordo destro e inferiore è trattata come una finestra tagliata dal monitor, e il confronto per le finestre parziali (`classify_detailed_aligned`) risponde Soggetti;
+  - un Elenco con un pannello scuro a destra è chiamato «Gestione Fidi» in 3 finestre: il riquadro comprende il pannello.
+- **Riquadro nelle 108 finestre.** Con cornici scure e grigie il ritaglio era esatto in 41/72 casi e includeva parte della cornice negli altri 31. Con cornice chiara la pagina era tagliata in 21/36 casi.
+
+**Prova delle 432 finestre con barre.**
+
+- **Prima e dopo, sulle stesse 432 finestre.** Prima: 132 viste sbagliate, 5 delle quali «Gestione Fidi». Dopo: la pagina è Elenco Pratiche in 432 su 432 e la regola nomina la vista giusta in tutte le 18 schermate. Con il solo ritaglio, senza la regola, la testa sbaglierebbe ancora 59 viste, 46 delle quali una vista 3 letta come 2: per questo servono entrambe le parti.
+- **Ritaglio.** Con le barre scura, blu e grigia il localizzatore trova il bordo fra barra e pagina al pixel in 324 finestre su 324. Con la barra chiara non lo trova: in 102 finestre su 108 il router legge la finestra intera come prima, e nelle altre 6 (barra da 96 px a 1920 × 1072) restituisce un sotto-riquadro della pagina, come già faceva prima di questa decisione. Il lettore del desktop, sul fotogramma così come gli arriva in questi 108 casi (la finestra intera in 102, il sotto-riquadro in 6), nomina la vista giusta in tutti.
+- **Altre pagine.** Soggetti, Gestione Fidi e Note di due pratiche a 1912 × 1012 sotto le stesse 24 barre, 144 finestre: la pagina è giusta in tutte, prima e dopo, e il ritaglio non entra mai nella pagina. Parte dall'inizio della pagina in 123 finestre e da un bordo interno alla barra in 6 (resta in alto una parte della barra da 128 px). Nelle altre 15, con la barra chiara, il localizzatore restituisce come prima un riquadro senza gli ultimi 47 px a destra.
+- **Regola sul testo, emulatore.** 263 schermate di 11 pratiche sintetiche a 18 dimensioni di finestra, da 848 × 679 a 2560 × 1313, lette dal lettore del desktop: 252 viste giuste. Le 11 sbagliate non contengono la differenza: 7 viste 2 a 2560 px, dove la tabella entra intera e l'immagine è quella della vista 1, e 4 viste 3 a 848 px, dove la finestra taglia il tooltip.
+- **Regola sul testo, schermate reali.** 48 schermate dell'Elenco delle pratiche di addestramento e di controllo dell'archivio (`data/dataset`), usate come riscontro di fedeltà e non come dati di un modello (ADR 0044). Le 5 con il tooltip dell'evidenza B sono vista 3. Le 9 con un altro tooltip non lo sono. Le 10 senza `N°` né `Tipo` intero in intestazione sono vista 2, le altre 33 vista 1.
+
+### Applicativo, pagina e fase dal testo
+
+Tutte le misure sono fatte nel contenitore di sviluppo, con il lettore del desktop (rilevatore e OCRia-nano, senza LiLT). Non sostituiscono la misura sui lotti di controllo e di test su Modal né la prova sul client Windows, che restano da fare.
+
+- **Emulatore, pagine nude.** 102 schermate: due pratiche sintetiche, le nove viste (una pratica non ha la vista 7), sei dimensioni di finestra da 1280 × 897 a 2560 × 1313. Applicativo 102 su 102, pagina 102 su 102. La fase coincide con quella che il Navigatore dell'emulatore disegna in 66 pagine di pratica su 66 (Soggetti sotto Verifica Preliminare, Gestione Fidi e Note sotto Istruttoria); le 36 dell'Elenco non hanno fase.
+- **Emulatore, dentro altre finestre.** 17 pagine (otto viste a 1912 × 1012, nove a 1366 × 768) dentro sei cornici disegnate (barra in alto, pannello a sinistra da 48 e da 280 px, pannello a destra da 360 px, barra di stato, cornice di un applicativo desktop), chiare e scure: 204 finestre. Applicativo, pagina e fase giusti in 204 su 204. Sono le cornici in cui il confronto visivo precedente misurava la pagina sbagliata dall'immagine.
+- **Schermate reali.** 149 schermate delle pratiche di addestramento e di controllo dell'archivio (`data/dataset`), usate come riscontro di fedeltà e non come dati di un modello (ADR 0044). Le 144 della PEF sono riconosciute come PEF, le 5 della Scheda Privati no. La pagina è giusta in 142 e non nominata in 2 (Note scorse oltre il titolo); nessuna è sbagliata. La fase è letta in 88 pagine di pratica su 96: Soggetti 16 volte sotto Verifica Preliminare e una sotto Istruttoria, Gestione Fidi e Note sotto Istruttoria. L'archivio non ha la fase fra i suoi valori: queste letture non sono confrontate con una verità.
+- **Altri programmi, disegnati.** Due schermate di terminale (un menu e un'interrogazione anagrafica), con regole scritte come dati nello strumento di misura, sono riconosciute con la loro pagina. Una finestra di Word e un desktop vuoto non sono di nessun applicativo. Sono disegni, non programmi veri.
+- **Tempo.** Il riconoscimento su una lettura già fatta costa 23 ms in mediana e 61 al massimo, su 251 letture.
+
+### Vicini sul token globale
+
+Tutto eseguito il 15 dicembre 2026 in un contenitore cloud a 4 core, non su Modal né sul PC di collaudo.
+
+- **Esempi:** 826 schermate. 670 pagine PEF dell'emulatore (pratiche da sim-010 a sim-015): dentro Chrome vero a schermo intero, massimizzato e no, chiaro e scuro, e dentro cornici disegnate a caso. 156 schermate estranee: siti in Chrome, programmi Windows della raccolta pubblica ScreenSpot (licenza Apache 2.0), un terminale.
+- **Prova:** 1.438 schermi mai visti, con il classificatore per esempi dalla cartella di schermate alla risposta del classificatore.
+
+| Gruppo | Schermi | Giusti | Estranei presi per PEF | PEF non riconosciute |
+|---|---|---|---|---|
+| PEF in cornici disegnate mai viste (altre pratiche e misure) | 975 | 975 | | 0 |
+| PEF in Chrome (altre pratiche, anche 1366 e 2560 px) | 49 | 47 | | 0 |
+| PEF reali, schermate della banca | 144 | 142 | | 2 |
+| Altri siti in Chrome (siti mai visti) | 72 | 72 | 0 | |
+| Schermate in stile AS/400 in un terminale | 40 | 40 | 0 | |
+| Terminale con altro dentro | 9 | 9 | 0 | |
+| Programmi Windows | 66 | 66 | 0 | |
+| Programmi macOS (sistema mai visto) | 78 | 78 | 0 | |
+| Scheda Privati reale (applicativo mai visto) | 5 | 5 | 0 | |
+| **Totale** | **1.438** | **1.434** | **0** | **2** |
+
+- **Tempo:** 114 ms di mediana a schermo, ridimensionamento compreso. Il file di esempi si costruisce in 115 s.
+
+Nel sottogruppo di 463 con 290 riferimenti il confronto DINOv3 dava 449 risposte esatte contro 429 della prova LiLT con testa, circa 1,3 s con OCR. LiLT scambiava 20 Note su 144 schermi reali con Fidi e accettava 9 terminali su 40. Sulle 975 pagine in cornice la prima testa lineare dava 975 pagine corrette ma accettava un programma estraneo. Il primo esperimento sulle patch dava 969 pagine e 792 riquadri utili. I risultati riguardano versioni e campioni diversi dalla testa poi adottata.
+
+## Localizzazione e dettagli del 16 dicembre 2026
+
+Nel lotto 02 la testa dava 475/480, 468/480 e 467/480 per scala 100%, 125% e 150%. Per finestra libera 495/507, affiancata a metà 73/75, massimizzata 662/678. Sotto 1100 px di larghezza 58/61. Quota massima estranea 0,117 e minima PEF 0,208 contro soglia 0,163.
+
+Sul campione con seme 7 la zona agganciata aveva IoU mediana 0,96 e 16 casi sotto 0,5 fra 1.108 pagine di catalogo su 1.260 schermi PEF. Sul sottoinsieme del localizzatore (263 pagine su 300 schermi), 15 mancanti e 33 sotto 0,5, mediana 0,92 sulle 248 trovate. Nei due gruppi critici l’aggancio della testa raggiungeva mediane 0,98 e 0,91, con 0,14 s contro 1,59 s sui 263 casi. Il confronto del client nella sezione Misure usa seme 11. Dei 13 falsi blocchi, cinque erano affiancamenti, quattro coperture apparenti, tre agganci fino al monitor e uno un pannello laterale. Senza tolleranza di 6 px si passava da 120 a 101 acquisizioni.
+
+### Recupero dei bordi e correzione del dettaglio
+
+| Nuove scene di sviluppo | Prima | Dopo |
+|---|---:|---:|
+| 35 libere, 74 massimizzate, 23 affiancate | 119/132 | 132/132 |
+| 40 massimizzate da 1280 × 720 a 1512 × 944, quattro livelli di zoom | 23/40 | 37/40 |
+
+Sono prove diagnostiche sulla pratica sintetica `sim-006`. Le uscite originali della testa sono state rigiocate sulle stesse immagini. Nel primo gruppo tutte le 13 finestre fermate sono recuperate. Nel secondo, nove errori di pagina e cinque blocchi sono risolti. Restano due parziali e un’astensione. Questi gruppi sono diversi dal lotto 02 dell’ADR 0071. Il [lotto multiapplicativo (serie v2 in desktop-multiapp)](../data/desktop-multiapp/README.md) riporta separatamente il controllo sulle altre applicazioni.
+
+### Finestre affiancate accanto a un’altra finestra
+
+Le scene di `tools.desktop_scenes` mettono accanto a una finestra affiancata soltanto lo sfondo. Nella prova della sera del 16 dicembre la pagina occupa metà, un terzo, due terzi, un quarto o tre quarti del monitor, a sinistra o a destra. Accanto c’è una seconda finestra dello stesso programma, con le barre allineate a quelle della pagina, oppure la finestra di un altro programma. La testa è simulata dal riquadro della pagina. Il conteggio riguarda 236 scene con seed mai usati durante la correzione.
+
+| Cornice della pagina | Prima | Dopo |
+|---|---:|---:|
+| Intera | 98 | 142 |
+| Acquisita con un riquadro diverso dalla pagina | 61 | 39 |
+| Persa | 77 | 55 |
+
+Nessuna scena intera è peggiorata. Quattro scene prima perse ora prendono la finestra insieme al suo pannello laterale. Sugli 800 desktop del [precedente lotto mutui-desktop](../data/desktop-multiapp/README.md) nessuna delle 284 cornici delle pagine del catalogo cambia. Le regressioni sono in `test_window_finder.py`.
+
+### Limiti dei bordi
+
+La correzione dipende dai contrasti e dalla disposizione attuale di PEF. Una variante grafica può togliere il riscontro. Una cornice del contenuto e una vera finestra sovrapposta possono avere bordi simili. Conservare casi negativi di trascinamento, copertura e barra in primo piano e verificare sul client Windows prima della distribuzione. Gli [indici delle registrazioni](../data/recordings-index/README.md) documentano cosa riprodurre nel simulatore. Rimangono fuori dal training i fotogrammi con dati reali.
+
+Se una delle due finestre affiancate non ha bordo, il suo contenuto tocca l’altra finestra e il divisore può non vedersi. Nella prova serale la pagina resta unita all’altra finestra o va persa in 46 delle 80 scene di quel tipo, prima e dopo la correzione.
+
+### Prova Linux del 16 dicembre
+
+Su Xvfb 1920 × 1080 con Xfce e Chromium, il worker legge l’intero monitor con `mss`. Il simulatore esegue `careful-wide` limitato a `sim-018`. Il lettore oracolo serve a isolare decisione e inquadratura dall’OCR.
+
+| Finestra | Soste giuste, macchina libera | Latenza mediana | Soste giuste, esecuzione concorrente |
+|---|---:|---:|---:|
+| Libera | 8/8 | 2,54 s | 2/8 |
+| Larga sotto il pannello | 8/8 | 2,44 s | 7/8 |
+| Massimizzata | 7/7 | 2,46 s | 7/7 |
+
+Nessuna pagina errata in queste due serie. La prima esecuzione ha condiviso risorse con altri lavori per parte della prova. Le sette mancate sotto carico restano un limite di tempestività da misurare sul dispositivo di destinazione. Nella prova locale isolata precedente alla correzione la finestra libera aveva già ottenuto 8/8. Lo scambio di pagina è stato riprodotto nelle scene sintetiche più piccole. Il blocco cambio pratica è rimasto attivo. Nessuna verifica su ZIP Windows.

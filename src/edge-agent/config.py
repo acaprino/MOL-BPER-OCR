@@ -22,14 +22,7 @@ class AgentConfig:
     DEFAULT_MINIO_BUCKET = "edge-agent-frames"
     DEFAULT_MINIO_ACCESS_KEY = "minioadmin"
     DEFAULT_MINIO_SECRET_KEY = "minioadmin"
-    # Nuovi default per router/LLM/dataset
-    # ml | llm | hybrid | local-first
-    #   ml          solo classificatore locale
-    #   llm         solo router VLM (una chiamata per frame instradato)
-    #   hybrid      prova LLM, ripiega su ML: la rete si paga sempre
-    #   local-first classificatore locale, con ripiego sull'LLM solo quando il margine
-    #               sul secondo classificato non basta. E' l'inversa di hybrid, ed e'
-    #               quella che toglie la rete dal caso comune (docs/adr/0008)
+    # Desktop routing is offline even with legacy INI settings (ADR 0041).
     DEFAULT_ROUTER_MODE = "ml"
     DEFAULT_LLM_PROVIDER = "openai"
     DEFAULT_LLM_MODEL = "gpt-4o-mini"

@@ -1,13 +1,13 @@
 """Train and measure heads that say what a whole monitor shows. The patch head the owner chose ships in the desktop's
-format (screen_head.py, ADR 0070); the rest is an experiment.
+format (screen_head.py, ADR 0071); the rest is an experiment.
 
-One forward of the frozen DINOv3 on the whole screen, as wide as the desktop already embeds it (ADR 0067), gives a
+One forward of the frozen DINOv3 on the whole screen, as wide as the desktop already embeds it (ADR 0071), gives a
 class token and one token per patch. Three ways to read them are compared with the shipped examples:
 
-    esempi   the nearest examples by class token: the shipped rule (screen_recognizer) with the new examples
+    esempi   the nearest examples by class token: diagnostic vote (screen_recognizer) with the new examples
     lineare  a linear head on the class token
     patch    a two-layer head on every patch: the screen shows the PEF when enough of its patches do, the page
-             is the one most of them name, and the patches also say where the page is
+             has the greatest summed probability on process patches, which also locate it
 
 For desktop-multiapp the validation split determines both thresholds and candidate.
 Only check reads the sealed test tokens. Measure isolates robustness examples for final evaluation.
@@ -414,7 +414,7 @@ def training_patches(tokens: Tokens, seed: int = 0) -> tuple[np.ndarray, np.ndar
 
 
 def shipped_answers(tokens: Tokens) -> list[ScreenAnswer]:
-    """What the shipped examples (ADR 0067) answer, with their pages named as CLASSES names them."""
+    """What the shipped examples (ADR 0071) answer, with their pages named as CLASSES names them."""
     import app_paths
     from dinov3_router import screen_geometry
 

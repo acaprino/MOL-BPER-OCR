@@ -18,15 +18,9 @@ Per usare la guida durante la cattura vedi il [percorso del data entrista](guida
 - **Python 3.13 o 3.12** come target pratico. Il launcher cerca prima queste versioni,
   poi ripiega sul comando `python` senza verificarne la versione; non c'è un vincolo
   di runtime dichiarato in un file di packaging.
-- **Credenziale OpenAI o Gemini** per l'estrazione reale. Il motore usa OpenAI e
-  `gpt-4o` come default del codice; un modello deve essere compatibile con il provider.
+- **Credenziale OpenAI o Gemini** solo per l’estrazione VLM da file con CLI o Tkinter.
 - **Valori attesi** per il batch CLI. La pratica predefinita usa il file versionato `data/dataset/valori.csv`. Per una cartella esterna all’archivio puoi fornire un `dati.csv`.
-- **Ambiente desktop e monitor BPER** per la cattura live. Il frame del monitor viene
-  riportato sulla finestra applicativa prima di routing ed estrazione.
-- **torch/torchvision e pesi DINOv2** per il riconoscimento ML. Le dipendenze sono nel
-  file comune; il preflight dell'edge-agent gestisce preparazione e warm-up. Il primo
-  avvio da sorgente scarica i pesi DINOv2; il pacchetto li contiene già (ADR 0031), come i prototipi
-  delle pagine.
+- **Desktop interattivo e monitor configurato** per la cattura. Servono pesi locali DINOv3, detector PP-OCRv6, OCRia-nano e LiLT predisposti prima dell’avvio. Il [preflight offline](adr/0041-edge-agent-solo-offline.md) verifica i file senza scaricarli. La testa valida serve per lo scatto automatico.
 
 <!-- Source: run_edge_agent.bat:43; src/extraction/config.py:16; src/extraction/llm_factory.py:18; src/extraction/cli.py::main; src/edge-agent/workers/capture/bper_capture_worker.py:442; src/edge-agent/bootstrap.py:489; requirements.txt:13 -->
 
@@ -121,7 +115,7 @@ La factory rifiuta le coppie disallineate: un modello `gemini-*` con `LLM_PROVID
 
 Per le pratiche dell'archivio non serve nulla: con `INPUT_DIR` su una cartella di `data/dataset/pratiche` (default
 `data/dataset/pratiche/51350695`, la pratica di riferimento) la CLI legge i valori dalle righe della pratica in
-`data/dataset/valori.csv` (ADR 0032). Per un'altra cartella colloca un `dati.csv` in `INPUT_DIR`: formato
+`data/dataset/valori.csv` (ADR 0027). Per un'altra cartella colloca un `dati.csv` in `INPUT_DIR`: formato
 long, con intestazioni `Fotogramma`, `Denominazione da attribuire` e `Valore rilevato`.
 `Fotogramma` deve coincidere con il nome dell'immagine senza estensione: per
 `screen 1.png` usa `screen 1`, non `1` né `screen 1.png`. Il loader non converte
@@ -141,10 +135,10 @@ python main.py                            # batch CLI sulla pratica di riferimen
 python gui_app.py                         # GUI desktop Tkinter (scegli i file a mano)
 python main.py --gui                      # edge-agent (PyQt6) con cattura dal vivo
 python src/edge-agent/edge_agent.py           # edge-agent, lanciato direttamente
-python src/edge-agent/edge_agent.py --debug   # edge-agent + tab Debug del router LLM
+python src/edge-agent/edge_agent.py --tray    # avvio in area di notifica
 ```
 
-`main.py --gui` inoltra l’avvio a `edge_agent.main()`, ma ha già importato `extraction` prima del preflight: per il primo avvio preferisci il launcher o `python src/edge-agent/edge_agent.py`, così l’ambiente può essere predisposto prima della lettura della configurazione del motore. Il flag `--debug` sblocca la tab Debug LLM, che richiede in aggiunta `show_llm_tab = true` nella sezione `[debug]` di `src/edge-agent/config.ini`.
+`main.py --gui` inoltra l’avvio a `edge_agent.main()`. Entrambi gli ingressi del desktop richiedono i modelli locali e funzionano senza chiavi VLM.
 <!-- Source: src/edge-agent/edge_agent.py:87 -->
 
 ## File chiave da leggere per primi
@@ -320,10 +314,9 @@ una cartella `backup/` vuota.
 
 - **La storia git è stata riscritta il 2026-07-21: i cloni stantii sono pericolosi.** Una chiave OpenAI era stata committata in `src/edge-agent/config.ini`; è stata ripulita dall'intera storia con `git filter-repo` e force-pushata. Ogni hash di commit è cambiato. Se il clone precede la riscrittura, conserva separatamente il lavoro locale utile e usa un clone nuovo; evita merge o push della vecchia storia.
 
-- **Mai mettere una chiave reale in `src/edge-agent/config.ini`.** La riga `[llm] api_key` è in un file tracciato e ora è **vuota**. La ricerca della chiave del router preferisce il valore INI rispetto all'ambiente ed è consapevole del provider (`AgentConfig.resolve_llm_settings()`): per `gemini` ricade su `GEMINI_API_KEY` → `GOOGLE_API_KEY` → `LLM_API_KEY`, per `openai` su `OPENAI_API_KEY` → `LLM_API_KEY`. Il pattern sicuro è: lascia la riga vuota nell'INI e imposta la chiave in `.env`. Qualunque valore che inizi per `REDACTED` viene trattato come vuoto, perché un placeholder rimasto in giro aveva già oscurato le chiavi da ambiente rompendo il router in silenzio. Trappola aggiuntiva: `AgentConfig.save()` scrive `llm_api_key` di nuovo dentro `config.ini`; al momento nulla chiama `save()`, ma collegarlo a un pulsante della UI ri-persisterebbe segreti in un file tracciato.
-<!-- Source: src/edge-agent/config.py:339 -->
+- **Sicurezza.** Mantieni credenziali e segreti fuori da `src/edge-agent/config.ini` e dallo ZIP.
 
-- **Le estrazioni reali chiamano un provider, e i modelli sconosciuti riportano $0.00.** Per schermata: 1 chiamata anchor + 1 chiamata principale + fino a `MAX_CALLS_PER_SCREEN - 2` retry, uno per area debole, in parallelo tra le schermate. Il default di `MAX_CALLS_PER_SCREEN` è derivato da `2 + len(AREA_TO_FIELDS)` (= 5), quindi sono ammessi fino a 5 passaggi logici. I retry di trasporto possono portare a più richieste di rete, e il router LLM effettua chiamate separate. `estimate_cost_usd()` restituisce `0.0` per qualsiasi modello assente da `PRICING_PER_1M`: dato che `LLM_MODEL` è testo libero, un nome di modello sbagliato o datato (es. `gpt-4o-2024-11-20`) azzera in silenzio il report dei costi invece di fallire.
+- **Le estrazioni VLM da file chiamano un provider, e i modelli sconosciuti riportano $0.00.** Per schermata: 1 chiamata anchor + 1 chiamata principale + fino a `MAX_CALLS_PER_SCREEN - 2` retry, uno per area debole, in parallelo tra le schermate. Il default di `MAX_CALLS_PER_SCREEN` è derivato da `2 + len(AREA_TO_FIELDS)` (= 5), quindi sono ammessi fino a 5 passaggi logici. I retry di trasporto possono portare a più richieste di rete, e il router LLM effettua chiamate separate. `estimate_cost_usd()` restituisce `0.0` per qualsiasi modello assente da `PRICING_PER_1M`: dato che `LLM_MODEL` è testo libero, un nome di modello sbagliato o datato (es. `gpt-4o-2024-11-20`) azzera in silenzio il report dei costi invece di fallire.
 <!-- Source: src/extraction/pipeline.py:317; src/extraction/vlm_client.py:26 -->
 
 - **Le variabili d'ambiente vengono lette al momento dell'import.** `src/extraction/config.py` valuta ogni `os.getenv()` all'import del modulo. In una REPL o in un notebook imposta l’ambiente prima di `import extraction`. Tkinter carica `.env` prima del motore; l’avvio diretto dell’edge-agent rinvia l’import della UI fino al preflight. La scorciatoia `main.py --gui` ha già importato il motore prima di quel passaggio.
@@ -338,15 +331,10 @@ una cartella `backup/` vuota.
   strutture indicate sopra. Le firme da usare sono nel [riferimento API](12-python-api.md).
   <!-- Source: src/extraction/schemas.py:68; src/extraction/config.py:105; src/edge-agent/excel_export.py:92 -->
 
-- **Il riconoscimento ML richiede pesi disponibili.** L'edge-agent prepara i pesi
-  durante il preflight nelle modalità `ml` e `hybrid`; il caricamento del modello
-  usa `torch.hub` con il repository DINOv2 fissato a una revisione. Su una rete
-  senza accesso esterno occorre predisporre la cache: un download fallito può
-  impedire il completamento del preflight. La [guida alla configurazione](10-configuration-guide.md)
-  descrive il percorso operativo.
-  <!-- Source: src/edge-agent/bootstrap.py:489; src/edge-agent/page_classifier.py:33; src/edge-agent/page_classifier.py:363 -->
+- **Modelli mancanti.** Controlla la radice dei modelli, gli asset del router e la versione del pacchetto. Per un avviso sulla sola testa usa la [diagnosi dello scatto](riconoscimento-schermo-intero.md#quando-la-testa-manca-o-è-rovinata). Il desktop non ripiega su servizi esterni.
 
-- **I completamenti sono paralleli, la visualizzazione segue l'ordine di cattura.**
+- **La pubblicazione segue l’ordine di cattura.**
+  Il client offline ammette una lettura alla volta. Nel recupero conta il progressivo di ogni risultato.
   Un frame già estratto può attendere quello precedente prima di comparire. Non
   costruire una lista dai segnali `result_ready`: rileggi `get_results()` per
   preservare l'associazione delle note senza NDG. Le catture pendenti sono registrate su disco e tornano in elaborazione al rilancio della GUI. [Ripresa dopo un arresto](recupero-sessioni.md)

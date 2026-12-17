@@ -4,7 +4,7 @@ import os
 # ============================================================
 # Pathing & IO
 # ============================================================
-# Default: the reference practice of the archive; its truth is its rows of data/dataset/valori.csv (ADR 0032).
+# Default: the reference practice of the archive; its truth is its rows of data/dataset/valori.csv (ADR 0027).
 INPUT_DIR = os.getenv("INPUT_DIR", "data/dataset/pratiche/51350695").strip()
 GROUND_TRUTH_CSV = os.path.join(INPUT_DIR, "dati.csv")
 # Results stay out of the screenshot folder, which may be the archive.

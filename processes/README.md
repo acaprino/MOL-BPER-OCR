@@ -101,7 +101,7 @@ distinguere le viste. Il registro dei template dell’edge-agent legge
 e le acquisizioni usano [`workflow.json`](../src/edge-agent/assets/workflow.json) per ruoli,
 collegamenti e campi richiesti. Lo stesso file dichiara, sotto `recognition`, le scritte da cui il
 lettore riconosce l’applicativo, le sue pagine e le sue fasi
-([ADR 0066](../docs/adr/0066-applicativo-pagina-e-fase-letti-dal-testo.md)). Il progressivo e la revisione del workflow accompagnano la
+([ADR 0050](../docs/adr/0050-vista-gestione-fidi-letta-dal-testo.md)). Il progressivo e la revisione del workflow accompagnano la
 cattura nel replay e nell’archivio. I cataloghi descrittivi
 identificano la pagina 9 dalla scheda attiva e dal riquadro **Nota della richiesta**, anche
 quando è chiuso. Il campo `note` registra il motivo per cui la descrizione precedente

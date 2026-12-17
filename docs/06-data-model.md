@@ -1,6 +1,6 @@
 # Modello dei dati
 
-Il motore di estrazione usa strutture Python in memoria, modelli Pydantic, immagini e file CSV/JSON. Il **dict risultato** alimenta la valutazione, l'export CSV, la vista risultati Tkinter e il consolidamento per NDG nell'edge-agent. Il simulatore conserva le proprie pratiche sintetiche in SQLite. Per il training, da schermate e trascrizioni si costruisce un dataset di parole, coordinate ed etichette per ciascuna lettura OCR. [Archivio](../data/README.md) · [Dataset dei due percorsi LiLT](../src/training/README.md)
+I risultati VLM alimentano valutazione, CSV e Tkinter. L’Edge Agent conserva localmente scatti ed esiti e consolida per numero PEF. Il simulatore separa le pratiche SQLite per OCR dal catalogo degli [esercizi mutui](adr/0075-catalogo-mutui.md). I dataset LiLT associano parole, coordinate ed etichette a ciascuna lettura OCR. [Archivio](../data/README.md) · [Training](../src/training/README.md)
 
 Tre concetti ancorano tutto. **`FIELD_KEYS`** è l'elenco canonico di esattamente 45 campi scalari e l'unica fonte di verità: il modello Pydantic dei campi viene generato da esso, e la mappatura CSV, le definizioni canoniche e le aree di retry devono restargli allineate. Gli **schemi Pydantic** (`src/extraction/schemas.py`) definiscono che aspetto ha una risposta LLM valida. Le **definizioni canoniche di campo/pagina** (`src/extraction/field_definitions.py`, `src/extraction/page_definitions.py`) mappano ogni campo su un nome visualizzato italiano e una delle cinque pagine di origine; il gruppo di export è una proprietà distinta e conserva quattro bande di colonne. Le chiavi dei campi sono termini italiani del dominio bancario (`professione_principale`, `filiale_relazione`, ...) e sono portanti: devono corrispondere alle etichette della ground truth tramite `CSV_TO_SCHEMA` e non vanno mai tradotte. Le definizioni in linguaggio semplice dei termini di dominio sono nel [Glossario](11-glossary.md).
 <!-- Source: src/extraction/fields.py:12-54 -->
@@ -134,7 +134,7 @@ pronto, anche fuori ordine e prima del ritorno di `ingest_frame()` o del segnale
 Questo ordinamento conserva il legame fra una schermata senza NDG e la pratica
 che la precede. Un risultato già pronto può attendere una lettura precedente. Se l’agent chiude durante l’attesa, il rilancio completa il prefisso dai fotogrammi salvati.
 La lista restituita è una copia superficiale: i consumatori non devono modificare
-i dizionari annidati. La motivazione è nell'[ADR 0013](adr/0013-risultati-nell-ordine-di-acquisizione.md).
+i dizionari annidati. La motivazione è nell'[ADR 0046](adr/0046-processo-locale-di-estrazione.md).
 <!-- Source: src/edge-agent/local_extraction_client.py:214; src/edge-agent/local_extraction_client.py:222; src/edge-agent/practice_consolidation.py:87 -->
 
 ## FieldResult e FieldsModel
@@ -188,7 +188,7 @@ Le tabelle a lunghezza variabile che l'LLM restituisce come array JSON nel passa
 I due schemi di primo livello consegnati a LangChain perché l'LLM restituisca JSON parseabile e validato.
 
 - **`ExtractionResponse`** (passaggio principale e retry): `fields: FieldsModel` più le tre liste tabellari, l'intera struttura in un'unica chiamata.
-- **`AnchorResponse`** (passaggio anchor): un ristretto `AnchorFields` con soli `ndg` e `denominazione`. La restrizione è voluta: costringe il modello a concentrarsi sui due campi identitari da cui dipende tutto il resto.
+- **`AnchorResponse`** contiene `ndg`, `denominazione` e `numero_pratica`. Il numero diventa metadato `_practice_number` solo con confidenza sufficiente e cifre ASCII. `_practice_number_source` ne indica la sezione.
 
 Esistono gli alias retrocompatibili `RESPONSE_SCHEMA` / `ANCHOR_SCHEMA`.
 
@@ -231,7 +231,7 @@ usano invece direttamente `fields` tramite `consolidate()`.
 | `note_da_richiesta` | Note da Richiesta | `note_della_richiesta` |
 | `scheda_privati` | Scheda Privati | I tredici campi della scheda privati |
 
-Ogni campo è legato staticamente a una pagina in `CANONICAL_FIELD_DEFINITIONS`. I tredici campi Scheda Privati hanno `page_key=scheda_privati` ed `export_group_key=note_da_richiesta`. Per gli altri campi `resolve_field_export_group_key()` usa `page_key` come gruppo predefinito. Lo stesso resolver serve all'ordinamento canonico e alle colonne Excel: restano quattro gruppi in `PAGE_SHEET_ORDER` e 45 colonne, mentre il risultato canonico riporta la pagina corretta ([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)). `export_group_key` è metadato della definizione, non una nuova chiave delle voci restituite da `build_canonical_field_entries()`.
+Ogni campo è legato staticamente a una pagina in `CANONICAL_FIELD_DEFINITIONS`. I tredici campi Scheda Privati hanno `page_key=scheda_privati` ed `export_group_key=note_da_richiesta`. Per gli altri campi `resolve_field_export_group_key()` usa `page_key` come gruppo predefinito. Lo stesso resolver serve all'ordinamento canonico e alle colonne Excel: restano quattro gruppi in `PAGE_SHEET_ORDER` e 45 colonne, mentre il risultato canonico riporta la pagina corretta ([ADR 0058](adr/0058-nessun-export-parziale.md)). `export_group_key` è metadato della definizione, non una nuova chiave delle voci restituite da `build_canonical_field_entries()`.
 
 Il catalogo di riconoscimento contiene le varianti delle schermate; `_page_type`
 conserva il nome riconosciuto, che può essere più specifico della pagina canonica.
@@ -283,14 +283,16 @@ annidato dei campi resta mutabile.
 
 ```mermaid
 flowchart LR
-    ORDER["Risultati in ordine di acquisizione"] --> NDG{"NDG leggibile?"}
-    NDG -->|Sì| GROUP["Gruppo dell'NDG normalizzato"]
-    NDG -->|No| PREV["Pratica precedente o buffer iniziale"]
-    PREV --> GROUP
-    GROUP --> MERGE["pick_best per campo; righe soggetto per soggetto (ADR 0053)"]
+    ORDER["Risultati in ordine di acquisizione"] --> KIND{"Contesto"}
+    KIND -->|PEF| CTX{"Attribuzione verificata?"}
+    CTX -->|Sì| GROUP["Gruppo per numero PEF"]
+    CTX -->|Incerta| REVIEW["Verifica della cattura"]
+    KIND -->|Storico| NDG["Gruppo per NDG normalizzato"]
+    GROUP --> MERGE["Fusione per campo e identità delle righe"]
+    NDG --> MERGE
     MERGE --> RECORD["PracticeRecord"]
-    RECORD --> TABLE["Tabella Dati Estratti"]
-    RECORD --> XLSX["Una riga Excel"]
+    RECORD --> TABLE["Dati estratti"]
+    RECORD -->|Pratica PEF completa| XLSX["Excel versionato"]
 ```
 
 <!-- Source: src/edge-agent/practice_consolidation.py:67; src/edge-agent/practice_consolidation.py:87; src/edge-agent/ui/data_table_tab.py:194; src/edge-agent/excel_export.py:217 -->
@@ -302,21 +304,18 @@ corrompere identificativi con punti o suffissi. I gruppi sono presentati
 nell'ordine della prima apparizione.
 La funzione vive in `src/extraction/normalization.py` ed è condivisa con il confronto
 dei campi `ndg`/`ndg_1..4` e con la guardia di mismatch della valutazione
-([ADR 0017](adr/0017-identita-ndg-condivisa-tra-valutazione-e-consolidamento.md)).
+([ADR 0054](adr/0054-valutazione-vlm-identificativi-ed-esiti.md)).
 <!-- Source: src/extraction/normalization.py:40; src/edge-agent/practice_consolidation.py:22; tests/test_normalization.py:22; tests/test_practice_consolidation.py:23 -->
 
-Un frame senza NDG si unisce alla pratica precedente. Quelli iniziali attendono
-la prima pratica identificata; se nessun frame ha un NDG leggibile, nasce un solo
-record anonimo. È un'associazione basata sull'ordine, che non ricostruisce la
-pratica dal contenuto delle note. `pick_best()` preferisce un valore non nullo,
-poi la confidenza maggiore; in caso di parità conserva il valore precedente.
-Le righe soggetto (`ndg_i`, `denominazione_i`, `ruolo_i`) non si fondono per numero
-di riga: ogni riga si abbina al soggetto con lo stesso NDG normalizzato, oppure con
-la stessa denominazione quando l'NDG è nuovo, e solo dentro lo stesso soggetto ogni
-cella passa da `pick_best()`. Una riga esportata non mescola due persone
-([ADR 0053](adr/0053-righe-soggetto-come-tuple.md)).
-Gli stessi criteri sono usati nel motore: tabella ed export non introducono una
-seconda fusione. Ogni campo canonico è presente nel record anche quando mai letto.
+L’associazione per ordine dei frame privi di NDG appartiene allo storico. I primi
+attendono il primo NDG leggibile, i successivi seguono il precedente. In sua
+assenza rimane un record anonimo. Per le catture PEF vale il [contesto verificato allo scatto](adr/0043-stato-pratica-e-blocco-cattura.md).
+
+Nella sessione `pick_best()` preferisce il valore presente, quindi la confidenza
+maggiore, poi il precedente. Le celle di soggetti e fidi competono soltanto dopo
+l’abbinamento della persona o del rapporto. Tra sessioni della stessa pratica
+prevale l’ultima lettura utile per campo, con precedenza alle correzioni confermate.
+Tabella ed Excel usano lo stesso [consolidato](adr/0056-export-per-pratica-tra-sessioni.md).
 <!-- Source: src/edge-agent/practice_consolidation.py:60; src/edge-agent/practice_consolidation.py:87; src/extraction/normalization.py:120; tests/test_practice_consolidation.py:61; tests/test_practice_consolidation.py:81; tests/test_practice_consolidation.py:122 -->
 
 ### Excel: colonne e valori
@@ -342,26 +341,13 @@ risultato e nella diagnostica del client, non nelle 45 colonne business.
 
 ## Strutture dati dell'edge-agent
 
-La guida ricostruisce la copertura per sessione e NDG dalle catture e dalle decisioni registrate. `practice_ndg` identifica la vista corrente quando l'esito è disponibile. `coverage_ndg` identifica la pratica dell'elenco mostrato, anche mentre il monitor cambia. Le viste da acquisire, condizionali, non applicabili e già lette formano collezioni distinte. La guida raggruppa le viste, mentre la tabella consolida i valori dei singoli campi. [Navigazione e correzione della copertura](navigazione-edge.md)
+La [guida](navigazione-edge.md) ricostruisce la copertura nella sessione per numero PEF. Distingue viste acquisite, mancanti, condizionali e non applicabili. Il riepilogo per pratica considera anche le altre sessioni ammesse.
 
-Tre strutture più piccole sostengono la cattura dal vivo (vedi [Architettura](04-architecture.md)):
+- **`ScreenDecision`** contiene pagina, punteggio e motivo di scarto. È distinta dai campi estratti successivamente.
+- **`AgentConfig`** legge le impostazioni INI e forza il router locale `ml` anche con file storici.
+- **Asset di riconoscimento** — `dinov3-router.json` descrive il classificatore su ritaglio e la geometria. `screen-head.json` stima classe e zona per l’automatico. `screen-references.json` contiene esempi per osservazione. Il file dei prototipi DINOv2 rimane un riferimento storico. [Contratto](adr/0071-la-testa-decide-lo-scatto.md)
 
-- **`RouterResult`** contiene `page_type`, `confidence`, `fields`, `reason` ed
-  `expected`. Il router LLM valida i nomi contro il catalogo, normalizzando il caso
-  o annullando i valori sconosciuti; il percorso ML restituisce la classe del
-  classificatore. Sono metadati di routing, distinti dai campi dell'estrazione.
-- **`AgentConfig`** rappresenta la configurazione INI di cattura e router. Il
-  resolver considera vuoti i valori `REDACTED*` e cerca le credenziali nell'ambiente
-  se l'INI è vuoto. `save()` può persistere la credenziale nell'INI: non va usato
-  per salvare una chiave reale in un file distribuito.
-- **Prototipi DINOv2**: embedding a 384 dimensioni normalizzati, distribuiti con l'app
-  in `bper_page_prototypes.json` e mai ricalcolati all'avvio (ADR 0030). Il router ML
-  usa coseno centrato e soglia 0.35. Il file registra `embedding_geometry()` (modello,
-  ROI, resize, regola di punteggio e classi di scarto); se non coincide con quella del
-  codice l'app rifiuta i prototipi, che si rigenerano con `tools/build_prototypes.py`. Vedi [ADR 0002](adr/0002-riconoscimento-pagina-roi-e-coseno-centrato.md)
-  e [ADR 0003](adr/0003-chiave-cache-prototipi-con-geometria.md).
-
-<!-- Source: src/edge-agent/llm_router.py:28; src/edge-agent/llm_router.py:43; src/edge-agent/llm_router.py:250; src/edge-agent/config.py:239; src/edge-agent/config.py:292; src/edge-agent/config.py:339; src/edge-agent/page_classifier.py:51; src/edge-agent/page_classifier.py:140; src/edge-agent/page_classifier.py:415; src/edge-agent/page_classifier.py:629 -->
+<!-- Source: src/edge-agent/screen_decision.py, src/edge-agent/config.py, src/edge-agent/dinov3_router.py -->
 
 ## Pattern di flusso dei dati
 
@@ -388,7 +374,7 @@ confidenza; a parità resta il corrente. Se vince la tabella, `_field_sources`
 riporta `CONTENT_MAIN` o `RETRY_BODY` secondo l'origine della tabella accettata.
 Un retry rifiutato non cambia tale origine. Il candidato tabellare conserva la
 sezione `soggetti_table` e non aggiunge `evidence_text`
-([ADR 0018](adr/0018-appiattimento-soggetti-con-merge-e-provenienza.md)). Restano
+([ADR 0004](adr/0004-budget-retry-derivato-dalle-aree.md)). Restano
 limiti di provenienza: il main assegna `CONTENT_MAIN` anche ai campi assenti e
 il controllo di coerenza non registra le proprie correzioni.
 <!-- Source: src/extraction/pipeline.py:180; src/extraction/pipeline.py:203; src/extraction/pipeline.py:378 -->
@@ -397,7 +383,7 @@ Se un retry BODY propone righe per una tabella `soggetti` ancora vuota, ogni rig
 deve avere confidenza almeno `RETRY_CONF_MIN` e NDG o denominazione non nulli.
 La selezione precede il merge e il flatten, sia in calibrazione sia fuori.
 Le tabelle già popolate e `fidi`/`garanzie` conservano i criteri precedenti
-([ADR 0019](adr/0019-filtro-soggetti-da-retry-su-tabella-vuota.md)).
+([ADR 0004](adr/0004-budget-retry-derivato-dalle-aree.md)).
 
 **Durata dei dati.** Il client non espone un'operazione di cancellazione dei risultati.
 Una nuova acquisizione aggiunge un risultato di frame; la tabella ed Excel lo

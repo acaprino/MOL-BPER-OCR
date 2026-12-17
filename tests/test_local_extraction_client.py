@@ -929,7 +929,7 @@ def test_a_fidi_frame_read_after_a_restart_takes_the_view_its_text_shows(
 
 
 # ============================================================
-# Elenco Pratiche views read from the text (ADR 0065)
+# Elenco Pratiche views read from the text (ADR 0050)
 # ============================================================
 
 
@@ -1005,7 +1005,7 @@ def test_an_elenco_frame_requires_the_fields_of_the_view_its_text_shows(view: st
 
 
 # ============================================================
-# Page read from the text (ADR 0066)
+# Page read from the text (ADR 0050)
 # ============================================================
 
 

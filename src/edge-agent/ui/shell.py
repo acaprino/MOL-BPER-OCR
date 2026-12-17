@@ -174,7 +174,7 @@ class StatusHeader(QtWidgets.QFrame):
         self.counters_label.setText(f"{session} · {counts}" if session else counts)
 
     def set_operator(self, name: str | None, *, missing: bool = False) -> None:
-        """The name that signs; "non indicato" while a declared operator is missing (ADR 0060)."""
+        """The name that signs; "non indicato" while a declared operator is missing (ADR 0057)."""
         self.operator_label.setText("Operatore: non indicato" if missing else f"Operatore: {display_operator(name)}")
 
     def set_tray_available(self, available: bool) -> None:

@@ -1,14 +1,8 @@
-"""
-Scrittura della chiave API nel .env dell'Edge Agent.
+"""Legacy .env key writer for earlier packages.
 
-Unico punto che scrive LLM_API_KEY: lo usano il dialog di primo avvio
-(bootstrap.py) e la build del pacchetto portable (build_exe.bat), che può
-precompilare la chiave così il tester non deve sapere cosa sia.
-
-Solo stdlib: la build lo esegue come script senza caricare Qt né torch.
-Uso da build:  EDGE_AGENT_PACKAGE_KEY=<chiave> python env_key.py <percorso .env>
-La chiave passa dall'ambiente, non dalla riga di comando, per non finire
-nell'elenco dei processi.
+The offline Edge Agent and its build no longer call this helper (ADR 0041).
+It uses the standard library and takes the key from the environment to keep
+credentials out of process arguments.
 """
 
 from __future__ import annotations

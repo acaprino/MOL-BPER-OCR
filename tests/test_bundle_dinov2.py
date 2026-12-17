@@ -1,4 +1,4 @@
-"""The DINOv2 model a package ships, so page recognition works offline from the first start (ADR 0031)."""
+"""The historical DINOv2 package helper (ADR 0041)."""
 
 from __future__ import annotations
 

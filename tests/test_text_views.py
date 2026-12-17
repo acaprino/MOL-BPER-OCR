@@ -1,5 +1,5 @@
 """The views the desktop reads from the OCR text of a frame (src/edge-agent/text_views.py): Gestione Fidi (ADR 0050)
-and Elenco Pratiche (ADR 0065)."""
+and Elenco Pratiche (ADR 0050)."""
 
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def test_reads_the_topmost_tooltip_from_corpus_boxes() -> None:
 
 
 # ============================================================
-# Elenco Pratiche (ADR 0065)
+# Elenco Pratiche (ADR 0050)
 # ============================================================
 
 # The reader's lines of a synthetic practice in a 1920 x 1072 window, enlarged for the OCR to 2400 x 1340: the header of

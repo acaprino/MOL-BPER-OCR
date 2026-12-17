@@ -6,7 +6,7 @@ Tre fatti orientano la lettura di tutto il resto:
 
 - **Gli entry point sono script Python**, con launcher Windows `run_edge_agent.bat` e build portable `build_exe.bat` + `edge_agent.spec`. `pyproject.toml` registra solo i marker pytest; non esistono metadati di build, `Makefile` o `setup.py`.
 - **Esiste una suite pytest** in `tests/`, con dipendenza di sviluppo in `requirements-dev.txt`. CI e Docker restano assenti; l’accuratezza con provider reali richiede una baseline esterna.
-- **Coesistono due sistemi di configurazione:** ambiente per il motore, INI per cattura e routing. Il router risolve chiave, endpoint e modello tramite `AgentConfig.resolve_llm_settings()` con fallback ambientali; il motore continua a leggere le proprie variabili.
+- **Configurazione** — La CLI e Tkinter leggono il provider dall’ambiente. L’INI governa la postazione di cattura. Il router del desktop è sempre locale.
 
 ## Albero delle directory
 
@@ -28,7 +28,7 @@ poc-data-extraction/
   prompts/                     # Catalogo prompt LLM: un JSON per prompt, letto e validato una volta all'avvio
   .env.example                 # Template delle env var (commenti in italiano); da copiare in .env
   .env                         # Segreti locali (in gitignore, presente solo in locale)
-  .gitignore                   # Esclude .env*, /data, .venv/, build/, dist/, *.spec, temp_uploads/, test_no_gt/
+  .gitignore                   # Esclusioni locali, fra cui .env, .venv, build e dist
   AGENTS.md / CLAUDE.md        # Guide operative e vincoli architetturali per gli assistenti AI
   README.md                    # README in italiano, incl. la ricetta di build PyInstaller
 
@@ -64,14 +64,21 @@ poc-data-extraction/
       config.py                # AgentConfig: parsa config.ini con default per singola chiave
       config.ini               # INI committato -- l'intera configurazione dell'edge-agent (vedi sotto)
       local_extraction_client.py # Accoda frame e pubblica risultati in ordine di acquisizione
-      extraction_pool.py       # Pool di estrazione daemon
-      practice_consolidation.py# Raggruppa frame per NDG, una pratica per riga
+      extraction_pool.py       # Accodamento dei lavori
+      extraction_service.py    # Processo locale, timeout e ripresa
+      offline_extraction.py    # OCRia-nano, LiLT e decoder
+      recovery_store.py        # Archivio cifrato e replica
+      practice_versions.py     # Registro delle versioni
+      practice_consolidation.py# Consolidamento per PEF, NDG per lo storico
       excel_export.py          # Workbook con intestazione a due livelli
       app_paths.py             # Percorsi da sorgente e bundle
       bootstrap.py             # Preflight prima dell’import della UI
       error_report.py          # sys.excepthook: un errore in uno slot Qt viene registrato e mostrato, non chiude l'app
-      llm_router.py            # PageRouter base + LLMPageRouter (OpenAI Vision) + MLPageRouter
-      page_classifier.py       # BPERPagePrototypeClassifier -- prototype matching DINOv2 ViT-S/14
+      llm_router.py            # MLPageRouter locale
+      dinov3_router.py         # Backbone e riferimenti DINOv3
+      screen_head.py           # Lettura delle patch
+      screen_decision.py       # Pagina ammessa o motivo di scarto
+      page_classifier.py       # Geometria condivisa e confronto storico DINOv2
       image_ops.py             # preprocess_for_ocr() (scala/unsharp/autocontrast), encoder png8/webp
       frame_normalize.py       # normalize_frame(): dal monitor intero alla finestra applicativa
       theme.py                 # Token di colore, stylesheet, chiaro/scuro come Windows (top-level: non importa ui né extraction)
@@ -88,14 +95,18 @@ poc-data-extraction/
       workers/capture/
         base_capture_worker.py # Loop FPS su QThread; segnali tick / error / llm_debug
         bper_capture_worker.py # Flusso BPER: dedup pHash, routing pagina, stabilità, ingest_frame()
-        default_capture_worker.py # Flusso generico: POST di frame grezzi a un'API remota (nessun backend nel repo)
+        default_capture_worker.py # Upload remoto disabilitato
       assets/templates/bper/
-        prompts.json           # 10 definizioni di pagina BPER -- fonte di verità per routing LLM + combo UI
-        bper_page_prototypes.json # Prototipi DINOv2 delle pagine, distribuiti con l'app (ADR 0030)
+        prompts.json           # Catalogo delle pagine
+        dinov3-router.json     # Riferimenti e classificazione su ritaglio
+        screen-head.json       # Testa per lo scatto automatico
+        screen-references.json # Esempi in osservazione
 
-  data/                        # Dati versionati in git (ADR 0032): solo l'archivio pulito data/dataset
+  data/
+    desktop-multiapp/          # Inventario per il riconoscimento del monitor
+    processo-mutui/            # Grafo e registro operativo
     README.md                  # Mappa dell'archivio
-    dataset/                   # Archivio pulito (ADR 0032): pratiche/<id>/<pagina>-<NN>.png (INPUT_DIR predefinito: pratiche/51350695),
+    dataset/                   # Archivio pulito (ADR 0027): pratiche/<id>/<pagina>-<NN>.png (INPUT_DIR predefinito: pratiche/51350695),
                                # valori.csv, schermate.csv, pratiche.csv
 
   docs/                  # Questa documentazione narrativa in italiano (indice, guide operative e ADR)
@@ -107,23 +118,16 @@ poc-data-extraction/
 
 ### Configurazione dell'applicazione
 
-- **`.env.example`** (committato) -- il template delle variabili d'ambiente della pipeline, con commenti in italiano. Copialo in `.env` e imposta `LLM_API_KEY`; tutto il resto ha un default funzionante. La tabella più avanti include anche le variabili lette dal codice che il template non elenca. **`.env`** è in gitignore (`.gitignore:12-14`) e viene caricato automaticamente da `main.py:7`, `src/edge-agent/edge_agent.py:9-13` e `src/edge-agent/local_extraction_client.py:21-25` e da `gui_app.py`, che carica dotenv prima di importare il motore. La GUI consente anche di digitare la chiave nella sua UI.
+- `.env.example` descrive le opzioni VLM. Le chiavi servono a CLI e Tkinter e restano fuori dai file versionati e dal pacchetto offline.
+- `src/edge-agent/config.ini` contiene `[agent]` con `fps = 3`, titolo vuoto, `router = ml`, monitor 1, bordo attivo, riduzione in tray alla chiusura, avvio nascosto e cattura automatica inizialmente disattivati e `route_retry_seconds = 1.0`. `[debug]` ha `show_llm_tab = false`. Un INI precedente non abilita provider o upload remoti.
 
-- **`src/edge-agent/config.ini`** (committato, tracciato) -- l'intera configurazione dell'edge-agent, parsata da `AgentConfig` (`src/edge-agent/config.py:109-269`). Le chiavi mancanti ricadono su default per singola chiave; le credenziali restano esterne al file. Sezioni:
-  - `[agent]` -- la sezione viva. `fps` (frequenza di cattura), `router = llm` (modalità di routing pagina: `ml` | `llm` | `hybrid` | `local-first`), `monitor_index = 1` (numerazione monitor di mss, 1..N), `show_capture_border = true` (overlay rosso), `route_retry_seconds = 1.0` (throttle del routing sui frame duplicati), `window_title_contains = BPER` (usata da `frame_normalize.find_window_rect()` per ritagliare il frame sulla finestra applicativa dopo la cattura del monitor intero). La sezione accetta anche chiavi di preprocessing non presenti nel file committato (`image_scale`, `unsharp_amount`, `unsharp_radius`, `unsharp_threshold`, `upload_format`, `dedup_threshold`, `required_pages_only`, `required_pages_csv` -- default in `src/edge-agent/config.py:39-49`).
-  - `[llm]` -- il router di pagina in modalità `llm`, attivo con la configurazione spedita (`router = llm`): `provider = gemini`, `base_url = https://generativelanguage.googleapis.com/v1beta/openai/` (endpoint OpenAI-compatibile di Google), `model = gemini-3.8-flash`, `timeout = 60` e `api_key` **vuota**. La risoluzione avviene in `AgentConfig.resolve_llm_settings()` ed è consapevole del provider: i valori INI espliciti sono autorevoli, i default del provider riempiono solo le voci vuote, e la chiave si cerca come `config.ini [llm] api_key` → (per `gemini`) `GEMINI_API_KEY` → `GOOGLE_API_KEY` → `LLM_API_KEY`, oppure (per `openai`) `OPENAI_API_KEY` → `LLM_API_KEY`. Il ripiego su ambiente scatta **solo se il valore INI è vuoto**, e un valore che inizi per `REDACTED` conta come vuoto. Qui era stata esposta una chiave reale, rimossa dall'intera cronologia git il 2026-07-21. Attenzione anche a `AgentConfig.save()`: riscriverebbe nel file tracciato qualunque chiave sia in memoria (`src/edge-agent/config.py:326-332`) -- oggi non ha chiamanti, ma è un motivo in più per tenere la chiave fuori dall'INI.
-  - `[api]` -- `base_url = http://localhost:8081`. Usata **solo** dalla modalità di cattura legacy "Generico" (`src/edge-agent/workers/capture/default_capture_worker.py:62-66`); nessun backend simile esiste in questo repo. Inerte nel flusso BPER di default.
-  - `[minio]` -- endpoint/credenziali/bucket che puntano a `http://localhost:9000`. Residuo del backend remoto rimosso; nessun percorso di codice attivo la usa.
-  - `[dataset]` -- `enabled = true` più soglie, ma il codice consumatore è uno stub no-op (`src/edge-agent/workers/capture/bper_capture_worker.py:713-715`). Inerte.
-  - `[debug]` -- `show_llm_tab = true` abilita l'emissione del segnale `llm_debug`; il tab Debug LLM richiede in aggiunta il flag CLI `--debug` (`src/edge-agent/edge_agent.py:51`). Servono entrambi per vedere il traffico del router.
+- **`src/edge-agent/assets/templates/bper/prompts.json`** è il catalogo locale delle pagine. `PageRegistry.load()` valida nomi, ordine e template per worker e selettore della UI. I prompt di estrazione VLM risiedono separatamente in `prompts/*.json`.
 
-- **`src/edge-agent/assets/templates/bper/prompts.json`** -- catalogo delle pagine, distinto dai prompt di estrazione. `PageRegistry.load()` valida nomi, ordine e template, condividendo identità e ordinamento tra worker e combo UI. Il router LLM legge anche indizi e campi attesi. Se il registro non si carica, worker e UI gestiscono l’errore e usano un registro vuoto; il catalogo LLM `prompts/*.json` resta invece fail-fast. Non sono più lette sequenze da XLSX o CSV.
-
-- **`src/edge-agent/assets/templates/bper/bper_page_prototypes.json`** (tracciato, distribuito con l'app) -- i prototipi DINOv2 delle 9 pagine e delle 3 classi di scarto, costruiti fuori dall'app da `tools/build_prototypes.py` (ADR 0030). L'app li carica e non legge immagini; li rifiuta se la loro `embedding_geometry()`, che descrive modello, ROI, resize e regola di punteggio, non coincide con quella del codice. Senza la seconda condizione la cache servirebbe in silenzio vettori costruiti con una geometria diversa da quella delle query ([ADR 0003](adr/0003-chiave-cache-prototipi-con-geometria.md)).
+- Gli [asset del desktop](adr/0041-edge-agent-solo-offline.md) includono anche materiale storico. `bper_page_prototypes.json` non governa lo scatto automatico.
 
 ### Build / tooling
 
-- **`requirements.txt`** -- il manifesto delle dipendenze applicative, condiviso dai tre front-end. Versioni con vincoli laschi, nessun lock file. `streamlit` è stato rimosso; PyInstaller è presente per la build. `torch`/`torchvision` sono le installazioni pesanti e servono solo al router ML di pagina, che degrada con grazia a disabilitato se mancano (`src/edge-agent/page_classifier.py:9-19`).
+- **`requirements.txt`** raccoglie le dipendenze condivise, le librerie per DINOv3, OCR e LiLT e PyInstaller. Gli asset locali sono necessari al [desktop offline](adr/0041-edge-agent-solo-offline.md).
 - **`run_edge_agent.bat`** -- vedi Script più avanti; è di fatto anche lo strumento di setup ambiente su Windows.
 - **`requirements-dev.txt`** installa pytest; esegui `python -m pytest tests`. Non sono configurati linter, formatter, tox, pre-commit, Docker o CI.
 
@@ -142,37 +146,37 @@ Tutte le variabili della pipeline sono lette via `os.getenv()` **al momento dell
 
 | Variabile | Default | Obbligatoria | Scopo | Letta in |
 |---|---|---|---|---|
-| `LLM_API_KEY` | -- | **sì** (a meno di digitarla nella GUI Tkinter o di avere una var legacy) | Credenziale API per OpenAI o Gemini | `src/extraction/llm_factory.py:30`; precompilazione GUI `gui_app.py:24` |
-| `OPENAI_API_KEY` | -- | no | Fallback legacy per `LLM_API_KEY` (emette `DeprecationWarning`); anche seconda scelta per la chiave del router edge-agent | `src/extraction/llm_factory.py:32-40`; `src/edge-agent/workers/capture/bper_capture_worker.py:122,147` |
-| `GOOGLE_API_KEY` | -- | no | Fallback della chiave del router Gemini, dopo `GEMINI_API_KEY` | `src/edge-agent/config.py` |
-| `TORCH_HOME` | cache torch utente; nel portable cache locale se non impostata | no | Directory dei pesi, configurata da `bootstrap.py` | `src/edge-agent/bootstrap.py`, `src/edge-agent/app_paths.py` |
+| `LLM_API_KEY` | — | solo per VLM da file | Chiave del provider, anche da Tkinter o ambiente legacy | `src/extraction/llm_factory.py`, `gui_app.py` |
+| `OPENAI_API_KEY` | — | no | Ripiego legacy per OpenAI | `src/extraction/llm_factory.py` |
+| `EDGE_AGENT_MODELS_DIR` | `models/` | no | Radice dei modelli locali | `src/edge-agent/app_paths.py` |
+| `EDGE_AGENT_DET_MODEL` | ricerca locale | no | Percorso vincolante del detector se impostato | `src/edge-agent/app_paths.py` |
 | `EDGE_AGENT_SMOKE` | non impostata | no | Con `1` evita i dialoghi di preflight e chiude automaticamente la finestra dopo 5 secondi; hook di smoke test | `src/edge-agent/bootstrap.py`, `src/edge-agent/edge_agent.py` |
 | `GEMINI_API_KEY` | -- | no | Fallback legacy quando `LLM_PROVIDER=gemini` (emette `DeprecationWarning`) | `src/extraction/llm_factory.py:10-13,32-40` |
 | `LLM_PROVIDER` | `openai` | no | Selettore di provider: `openai` o `gemini` | `src/extraction/config.py:17` |
 | `LLM_MODEL` | `gpt-4o` | no | Modello per il passaggio principale | `src/extraction/config.py:18` |
 | `LLM_MODEL_ANCHOR` | = `LLM_MODEL` | no | Modello per il passaggio anchor | `src/extraction/config.py:19` |
 | `LLM_THINKING_LEVEL` | non impostata | no | `low`/`medium`/`high`; inviata come `thinking_level` alla famiglia Gemini 3, ignorata con avviso dalle altre, rifiutata se non valida | `src/extraction/config.py:19`, `src/extraction/model_adapters.py:196`, `src/extraction/model_adapters.py:228` |
-| `INPUT_DIR` | `data/dataset/pratiche/51350695` | no | Cartella degli screenshot; verità da `dati.csv` o da `valori.csv` (ADR 0032) | `src/extraction/config.py` |
+| `INPUT_DIR` | `data/dataset/pratiche/51350695` | no | Cartella degli screenshot; verità da `dati.csv` o da `valori.csv` (ADR 0027) | `src/extraction/config.py` |
 | `OUTPUT_DIR` | `outputs/<cartella di INPUT_DIR>` | no | Risultati della CLI e `debug_crops/` | `src/extraction/config.py` |
 | `PARALLEL_ENABLED` | `1` | no | `0` disabilita il thread pool del batch | `src/extraction/config.py:12` |
-| `EDGE_AGENT_MAX_JOBS` | `auto` nei nuovi pacchetti | no | Numero massimo di screenshot simultanei per il desktop | `src/edge-agent/extraction_service.py` |
-| `PARALLEL_WORKERS` | `4` | no | Worker del batch e limite desktop quando manca `EDGE_AGENT_MAX_JOBS` | `src/extraction/config.py`, `src/edge-agent/local_extraction_client.py` |
+| `EDGE_AGENT_MAX_JOBS` | `auto` | no | Limite per pipeline iniettata. Il client offline usa un solo posto. | `src/edge-agent/extraction_service.py` |
+| `PARALLEL_WORKERS` | `4` | no | Parallelismo batch e valore di riserva per il limite configurabile. | `src/extraction/config.py`, `src/edge-agent/extraction_service.py` |
 | `MAX_CALLS_PER_SCREEN` | `2 + len(AREA_TO_FIELDS)` (= `5`) | no | Budget di passaggi: massimo `N - 2` retry per area. Non limita le richieste di rete ritentate dal client; sotto 2 restano anchor e main salvo uscita anticipata | `src/extraction/config.py`, `src/extraction/pipeline.py` |
 | `ANCHOR_CONF_MIN` | `0.95` | no | Annulla gli anchor sotto soglia prima di hint, merge ed eventuale uscita anticipata | `src/extraction/config.py`, `src/extraction/pipeline.py` |
 | `RETRY_CONF_MIN` | `0.60` | no | Soglia sotto cui un campo seleziona la propria area per retry | `src/extraction/config.py`, `src/extraction/pipeline.py` |
 | `MAX_IMAGE_LONG_SIDE` | `2000` | no | Limite del lato lungo all’ingresso di `extract_from_image()`; riduce le immagini più grandi preservando le proporzioni | `src/extraction/config.py`, `src/extraction/imaging.py` |
 | `STOP_ON_ANCHOR_UNCERTAIN` | `0` | no | `1` = abbandona in anticipo una schermata quando entrambi gli anchor sono null | `src/extraction/config.py:55` |
 | `DEBUG_MODE` | `0` | no | Log `[DEBUG]` verboso nel batch runner | `src/extraction/config.py` |
-| `DEBUG_SAVE_CROPS` | `0` | no | Salva i crop intermedi in `INPUT_DIR/debug_crops` | `src/extraction/config.py:93-94` |
+| `DEBUG_SAVE_CROPS` | `0` | no | Salva i ritagli intermedi in `OUTPUT_DIR/debug_crops` | `src/extraction/config.py` |
 | `PROMPTS_DIR` | *(non impostata)* | no | Percorso alternativo del catalogo prompt. È l'unica variabile della pipeline letta **fuori** da `config.py`; se impostata diventa l'unico candidato, senza fallback sulla copia nel bundle | `src/prompt_store.py:222` |
 
-`SCREENSHOT_DIR` non è letto dal codice: usa `INPUT_DIR`. Per il router, `AgentConfig.resolve_llm_settings()` considera anche `GOOGLE_API_KEY` nel ramo Gemini e i default di modello/endpoint per provider descritti nella [Guida alla configurazione](10-configuration-guide.md). `PARALLEL_ENABLED` governa solo il batch: il client live usa sempre il proprio pool.
+`INPUT_DIR` e `PARALLEL_ENABLED` riguardano il batch. L’Edge Agent usa il router locale e il processo di lettura isolato. [Guida alla configurazione](10-configuration-guide.md)
 
 Setup locale: `Copy-Item .env.example .env` (o `cp` su POSIX), imposta `LLM_API_KEY`, e -- per Gemini -- imposta `LLM_PROVIDER=gemini` più un modello Gemini in `LLM_MODEL` (i nomi modello incrociati tra provider vengono rifiutati all'avvio, `src/extraction/llm_factory.py:49-63`).
 
 ## Script ed eseguibili
 
-Non esiste un registro di script; questi sono tutti gli eseguibili del repo.
+Principali punti di ingresso per estrazione, cattura e distribuzione.
 
 ### Sviluppo / esecuzione
 
@@ -185,7 +189,7 @@ Non esiste un registro di script; questi sono tutti gli eseguibili del repo.
 ### Setup / build
 
 - `py -3.13 -m venv .venv` + `pip install -r requirements.txt` -- setup manuale dell'ambiente (il batch automatizza esattamente questo). torch rende lenta la prima installazione.
-- `build_exe.bat` -- costruisce il portable con `edge_agent.spec`, copia configurazione, prompt e asset e genera `dist/EdgeAgent_<data>.zip`. Distribuire tutta la cartella, non il solo eseguibile. Rifiuta un `config.ini` con `api_key` valorizzata; può invece precompilare la chiave nel `.env` del pacchetto tramite `src/edge-agent/env_key.py` (zip `_CON-CHIAVE`).
+- `build_exe.bat` costruisce la directory portable con `edge_agent.spec`. `tools/package_portable.py` assembla `dist/EdgeAgent_<data>_OFFLINE.zip` con modelli locali e modello di ambiente. Distribuire l’intero pacchetto senza `.env` personale né chiavi.
 - `pip install -r requirements-dev.txt` e `python -m pytest tests` -- installazione ed esecuzione della suite completa. `python tools/check.py` seleziona `not slow`, mantenendo i controlli puri della cache ed escludendo le inferenze DINOv2.
 
 ### Utility
@@ -200,36 +204,28 @@ Non esistono comandi di lint o migrazione database; il progetto non avvia un ser
 
 1. **`main.py`** carica `.env` per il batch. Con `--gui` passa subito al bootstrap desktop per presentare anche gli errori di avvio nella finestra Qt.
 2. `from extraction import *` -- questo import è il momento della configurazione: `src/extraction/config.py` fotografa tutte le env var in costanti adesso.
-3. `extraction.cli.main()` (`src/extraction/cli.py::main`): verifica che `GROUND_TRUTH_CSV` esista → carica la ground truth → raccoglie gli screenshot da `INPUT_DIR` → `BatchRunner` costruisce i due ChatModel LangChain condivisi (main + anchor) **una volta sola, prima del pool** (`src/extraction/cli.py::BatchRunner.__init__`) -- una API key mancante/invalida fallisce qui con `ValueError: API key required...` (`src/extraction/llm_factory.py:41-44`) → `ThreadPoolExecutor` (se `PARALLEL_ENABLED`) esegue `ExtractionPipeline.extract_from_screen()` per immagine → output salvati, valutazione e riepilogo costi stampati.
+3. `extraction.cli.main()` risolve la verità con `resolve_ground_truth` da `dati.csv` locale o `data/dataset/valori.csv`. `BatchRunner` crea i client main e anchor prima del pool, elabora le immagini di `INPUT_DIR` e scrive i risultati in `OUTPUT_DIR`.
 4. **Verifica di funzionamento:** l'esecuzione termina con le righe `Saved outputs: ...` / `Saved debug report: ...` più le tabelle di accuratezza e costo su stdout.
 
 ### GUI Tkinter (`python gui_app.py`)
 
-1. `gui_app.py` carica `.env` prima di importare `extraction`. La configurazione già esportata prevale sul file; la chiave può anche essere inserita nel campo in-app ([ADR 0021](adr/0021-dotenv-prima-del-motore-nella-gui-tkinter.md)).
+1. `gui_app.py` carica `.env` prima di importare `extraction`. La configurazione già esportata prevale sul file; la chiave può anche essere inserita nel campo in-app ([ADR 0016](adr/0016-adapter-per-famiglia-di-modelli.md)).
 2. La finestra si apre con provider e modello effettivi e suggerimenti del provider selezionato; la creazione del menu conserva anche un modello configurato fuori catalogo. I suggerimenti sono alimentati da `PROVIDER_MODELS` (`src/extraction/config.py:22-33`). L'estrazione parte solo alla pressione del pulsante; la costruzione dei modelli (e quindi la validazione della chiave) avviene dentro `run_extraction_batch()` in quel momento.
 3. **Verifica:** l'albero dei risultati si popola, il pannello di riepilogo mostra accuratezza/costi, i file di output compaiono nella directory di lavoro.
 
 ### Edge-agent (`python src/edge-agent/edge_agent.py`, `run_edge_agent.bat`, oppure `python main.py --gui`)
 
-1. `src/edge-agent/edge_agent.py` carica la `.env` risolta da `app_paths` (root da sorgente, accanto all’eseguibile nel portable), crea Qt e applica il tema.
-2. `bootstrap.run_preflight()` controlla file, chiave e pesi e restituisce `AgentConfig`; se l’operatore annulla, l’avvio termina. Il preflight può creare o caricare la `.env` al primo avvio.
-3. Solo dopo il preflight viene importata `ui.main_window`, che carica il client e quindi la configurazione della pipeline. Spostare questo import prima congelerebbe le variabili d’ambiente troppo presto.
-4. `MainWindow` costruisce `LocalExtractionClient` con i due ChatModel e il pool; apre Cattura, Dati Estratti e, con `--debug`, Debug LLM.
-5. «Avvia» crea un job e avvia `BPERCaptureWorker`. `ingest_frame()` restituisce subito una sequenza; il pool estrae senza bloccare il loop. `llm`/`hybrid` richiedono anche le credenziali del router; `ml` usa il classificatore locale, ma l’estrazione continua a chiamare il provider via rete.
-6. `result_ready` segnala ogni completamento. La tabella legge il prefisso ordinato con `get_results()` e consolida una riga per pratica. Un frame lento può ritardare la visualizzazione dei successivi; un errore libera lo slot e consente al worker di ritentare la visita.
+1. Preparazione dell’ambiente, tema e preflight offline.
+2. Istanza singola, identificazione dell’operatore e apertura dell’archivio.
+3. `MainWindow` crea il client e la coda. `BPERCaptureWorker` controlla il monitor e le visite.
+4. Il processo figlio elabora gli scatti salvati. Il client ricostruisce le righe in ordine.
 
 ### Dipendenze di servizio all'avvio
 
-Solo i provider LLM (OpenAI e/o Google Gemini via HTTPS). Nessun database o message broker esterno. I pesi e i prototipi usano cache locali. Lo stack torch/DINOv2 è opzionale -- il classificatore ML di pagina si disabilita da solo se torch non è importabile (`src/edge-agent/page_classifier.py:9-19`). Alla prima esecuzione del classificatore ML, `torch.hub` scarica il modello DINOv2 ViT-S/14 (serve internet la prima volta; poi resta in cache in `~/.cache/torch/hub/`).
+Il desktop usa pesi locali e SQLite. OpenAI e Google Gemini via HTTPS riguardano CLI e Tkinter. Le dipendenze del classificatore DINOv2 servono per i confronti storici.
 
 ## Porte, URL ed endpoint dei servizi
 
-Questo progetto **non apre nessuna porta in ascolto** e non espone endpoint di health-check o amministrazione. Tutto il traffico di rete è in uscita:
-
-| Endpoint | Usato da | Stato |
-|---|---|---|
-| `https://api.openai.com/v1` (e l'API Gemini quando `LLM_PROVIDER=gemini`) | Passaggi di estrazione (`src/extraction/vlm_client.py`) e router LLM di pagina (`src/edge-agent/llm_router.py:200-209`; base URL da `src/edge-agent/config.ini:20`) | Attivo |
-| `http://localhost:8081` -- `POST {base_url}/jobs/{job_id}/frames` | Solo modalità di cattura "Generico" (`src/edge-agent/workers/capture/default_capture_worker.py:62-66`; URL da `src/edge-agent/config.ini:10`) | Morto -- nessun backend esiste in questo repo |
-| `http://localhost:9000` (MinIO) | Niente -- la config `[minio]` è un residuo del backend remoto rimosso | Morto |
+Il client desktop usa IPC locale e modelli su disco. Gli indirizzi HTTP dell’ingest remoto e di MinIO appartengono al codice storico disabilitato. CLI e Tkinter chiamano le API HTTPS dei provider. Il server HTTP del [simulatore](../bper-emulator/README.md) si avvia separatamente, di norma su `127.0.0.1:8765`.
 
 Per confermare che l'app è in salute si leggono i suoi output, non una porta: la CLI stampa il report su stdout, le GUI mostrano i risultati nei loro tab, e `DEBUG_MODE=1` / `DEBUG_SAVE_CROPS=1` / `--debug` sono le leve diagnostiche (vedi [Come iniziare](07-getting-started.md) per la prima esecuzione e [Architettura](04-architecture.md) per come i pezzi si connettono). Le ricette di configurazione per gli scenari comuni sono nella [Guida alla configurazione](10-configuration-guide.md).

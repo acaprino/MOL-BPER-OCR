@@ -82,3 +82,11 @@ python src/edge-agent/edge_agent.py
 ```
 
 Per il pacchetto Windows gli stessi argomenti si passano a `EdgeAgent.exe`. Per una prova periodica usa un archivio sintetico e verifica, dopo il ripristino, una cella corretta, una vista esclusa e una cattura rimasta in lavorazione. [Decisione tecnica e test](adr/0039-recupero-sessioni.md)
+
+## Prove di interruzione del 26 novembre 2026
+
+Il 26 novembre 2026, su Windows e Qt offscreen, la prova ha inviato 40 battiture a una cella con 12 nuove immagini sintetiche da 1000 × 700 pixel in elaborazione. Con scrittura sincrona la chiamata di salvataggio nel thread GUI arrivava a 327 ms al 95º percentile. Nella GUI modificata il gestore del tasto ha restituito il controllo in 1,21 ms al 95º percentile, con massimo 1,52 ms. Un timer da 40 ms ha avuto un intervallo massimo di 59 ms. Alla riapertura risultavano salvati tutti i 40 caratteri e i 13 fotogrammi, inclusa la cattura iniziale. Il tempo del gestore misura la reattività della finestra. L’avviso di salvataggio resta attivo durante la scrittura effettiva su disco.
+
+Una prova distinta ha terminato un processo sintetico durante una chiamata all’estrattore. Alla riapertura è ripartita quella sola cattura e il risultato successivo già pronto è ricomparso al proprio posto. I test sull’archivio hanno interrotto il processo anche durante una transazione reale con journal di rollback presente. Su Windows è stato verificato anche il recupero fra i volumi C: e D: dopo l’uscita forzata del processo e la rimozione simulata del file primario. Le prove riguardano l’arresto del processo e la perdita o la corruzione simulata di un file. Il guasto fisico di una postazione resta un caso da verificare sulla configurazione di backup dell’installazione.
+
+Suite completa da sorgente su Windows, con Python 3.11 nell’ambiente di prova: 1.417 test superati, 20 saltati e 9 falliti. Tutti e nove i fallimenti riguardano il simulatore HTTP e il rifiuto del socket di loopback `WinError 10013`. L’avvio Qt offscreen è riuscito sia dall’entry point desktop sia da `main.py --gui`. Il pacchetto distribuibile e la postazione bancaria restano da verificare.

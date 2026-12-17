@@ -168,7 +168,7 @@ def main() -> int:
             return 1
         apply_process_priority()
 
-        # Importa la UI dopo run_preflight() così TORCH_HOME e .env sono già configurati.
+        # Import the UI after preflight has configured the local environment and offline model access.
         try:
             from ui.main_window import MainWindow
         except Exception as exc:  # noqa: BLE001

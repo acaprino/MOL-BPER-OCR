@@ -1,7 +1,7 @@
-"""Build the page prototypes the edge-agent ships: one vector per page and per reject type.
+"""Build the legacy DINOv2 prototypes for comparisons (ADR 0041).
 
-The app never computes them (ADR 0030): it loads bper_page_prototypes.json from its
-templates folder. This tool writes that file. The nine page prototypes come from the
+The current desktop uses DINOv3. This tool writes bper_page_prototypes.json for the
+historical classifier. The nine page prototypes come from the
 screenshots of the reference practice in data/dataset/pratiche (tools/reference_screens.py); the
 reject prototypes from crops of the labelled frame registry, cut in a temporary folder.
 
@@ -18,7 +18,7 @@ was the one built from an uncropped reference, and reference recognition fell to
 2 of 9. The rectangle is therefore widened upward to include the chrome the ROI
 will remove.
 
-Two further choices worth stating, both measured in docs/adr/0008:
+Two further choices measured in the historical comparisons in models/README.md:
 
 The nine reference screenshots go in alongside the real crops (with --pages). They were once
 excluded as "a different distribution", which was wrong on the merits: the
@@ -152,7 +152,7 @@ def main() -> None:
                     help="also build page prototypes from real crops. OFF by default: "
                          "measured, adding real crops alongside the reference screenshots "
                          "drops reference recognition from 9/9 to 1/9, while the reject "
-                         "classes alone leave it at 9/9. See docs/adr/0008.")
+                         "classes alone leave it at 9/9. See models/README.md.")
     ap.add_argument("--refresh-patch-grids", action="store_true",
                     help="attach spatial patch_grids from the nine reference screenshots to the "
                          "existing bper_page_prototypes.json without altering its frozen CLS/reject vectors.")

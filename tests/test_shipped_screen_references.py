@@ -1,4 +1,4 @@
-"""The whole-screen examples shipped with the desktop are the ones its router can read (ADR 0067)."""
+"""The whole-screen examples shipped with the desktop are the ones its router can read (ADR 0071)."""
 
 from collections import Counter
 

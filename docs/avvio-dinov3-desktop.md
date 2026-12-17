@@ -9,8 +9,7 @@ di cattura e i modelli distribuiti.
 
 ## Prima di eseguire
 
-Leggi `AGENTS.md`, `src/training/README.md`, gli ADR 0027, 0044, 0049, 0050 e
-0065–0069 in `docs/adr/`, `data/README.md` e `data/desktop-multiapp/README.md`.
+Leggi `AGENTS.md`, `src/training/README.md`, gli ADR 0027, 0044, 0049, 0050, 0071 e 0077 nell’[indice](adr/README.md), `data/README.md` e `data/desktop-multiapp/README.md`.
 Distingui le proposte dalle decisioni accettate.
 Registra commit, stato del checkout, versioni dei corpus, hash dei pesi e
 degli artefatti installati. Conserva le modifiche locali. Sul PC usa solo D,
@@ -27,9 +26,7 @@ anche per cache e temporanei. Niente build, lint o test locali.
    Home prima di leggere i pixel. Non aprire, elaborare o incorporare esempi di
    ruolo `test`. Lascia sigillati i lotti riservati. Se il lettore accede a dati
    esclusi prima del filtro, isola i due sottoinsiemi ammessi a monte.
-3. Riserva `/recvol/genai-desktop-v1/` al test di robustezza finale (ADR 0069).
-   Confronta il manifest del volume con le 100 righe con `uso=test_robustezza` e `provenienza=genai` di `data/desktop-multiapp/manifest.jsonl` in Git (`origine.file_lotto` e `sha256`).
-   Escludi i 100 desktop da fit, selezione, soglie ed esempi dei vicini.
+3. Riserva `data/desktop-multiapp` al controllo di robustezza a candidato fissato per questo esperimento sul router a 448 px. La serie v1 è un sottoinsieme storico dei 200 desktop con `uso=test_robustezza`. Risolvi i percorsi da `file` e confronta le impronte sul volume. Escludi entrambe le serie da fit, selezione, soglie ed esempi dei vicini.
    Il ruolo della pratica sorgente non cambia l'uso riservato del desktop.
 
 ## Esperimento
@@ -52,7 +49,7 @@ anche per cache e temporanei. Niente build, lint o test locali.
    questi vincoli, riusa le funzioni pertinenti in un esperimento Modal isolato.
 3. **Schermo intero.** Esamina `src/edge-agent/screen_recognizer.py`,
    `dinov3_router.py` nello stesso percorso, `src/edge-agent/assets/workflow.json`
-   e `tools/build_screen_references.py`. Per la proposta 0067 usa su CPU
+   e `tools/build_screen_references.py`. Per il confronto osservativo della 0071 usa su CPU
    `embed_screen` a 512 px con proporzioni conservate e voto dei 5 vicini.
    Costruisci riferimenti separati dai soli esempi ammessi di addestramento,
    con almeno 3 per identità e `--out` esplicito fuori dagli asset distribuiti.
@@ -61,12 +58,12 @@ anche per cache e temporanei. Niente build, lint o test locali.
    dal desktop. Non dedurre la fase dal vettore visivo.
 4. **Test di robustezza obbligatorio.** Fissa gli hash dei pesi, delle teste,
    delle soglie e dei riferimenti. Verifica gli SHA-256 dei PNG indicati dal
-   manifest e che le 100 righe siano accettate e univoche. In caso di discordanza
+   manifest. Per riprodurre la misura v1 isola le 100 immagini di quella serie. In caso di discordanza
    non pubblicare punteggi per il lotto. Esegui i percorsi disponibili su tutti
    i desktop interi, senza usare `viewport_box` o le etichette come input.
    Confronta le predizioni con `applicativo` e `pagina` del manifest dopo
    l'inferenza. Riporta PEF riconosciute e pagine corrette su 40 B e 6 A,
-   false accettazioni PEF su 24 C e 30 D, disaggregate per contenitore.
+   false accettazioni PEF su 24 C e 30 D, disaggregate per contenitore. Per la serie v2 riporta i risultati separatamente.
    Non tarare il candidato sui risultati. Le 46 pratiche PEF sono note al
    training, quindi tieni questa misura distinta dal test cieco. Non usare il
    lotto per valutare la vista, la fase o i valori dei campi.

@@ -1,8 +1,8 @@
-"""Put the DINOv2 model in a package, so the edge-agent recognises pages offline from the first start (ADR 0031).
+"""Reproduce the legacy DINOv2 package for comparison (ADR 0041).
 
     python tools/bundle_dinov2.py dist/EdgeAgent/torch-cache
 
-The packaged app points TORCH_HOME at its own torch-cache folder. With the pinned hub repo and the
+The historical app pointed TORCH_HOME at its own torch-cache folder. With the pinned hub repo and the
 weights already there, torch.hub loads them without touching the network. This copies both from this
 machine's torch cache, lets torch.hub download only what is missing, loads the model once from the
 package to prove it is complete, and refuses weights whose SHA-256 differs from DINOV2_WEIGHTS_SHA256.

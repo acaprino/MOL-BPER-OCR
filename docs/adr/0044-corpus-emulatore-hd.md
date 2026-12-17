@@ -1,30 +1,20 @@
-# 0044 — Screenshot HD nativi dell'emulatore per i dataset dei modelli
+# 0044 — Provenienza nativa e separazione per pratica dei corpus PEF
 
-- **Stato:** Accettato. La dimensione unica del corpus è superata dall'[ADR 0049](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md); il corpus separato `genai` per applicativi e distrattori è regolato dall'[ADR 0068](0068-corpus-genai-multi-applicativo.md).
-- **Data della decisione:** 2026-12-03
+**Accettata il 2026-12-03 · Aggiornata il 2026-12-17**  
+Decisione autonoma. [0049](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) estende le dimensioni. [0077](0077-desktop-multiapp.md) regola gli ingressi della testa dello schermo.
 
-## Contesto
+## Problema e scelta
 
-Il router deve distinguere varianti della stessa pagina che cambiano in pochi pixel, come i tooltip di Fidi e Garanzie. L'emulatore permette di catturare queste varianti alla risoluzione di esercizio, riprodurre lo stesso stato e ottenere le etichette dal DOM. Le registrazioni documentano l'aspetto e le interazioni da riprodurre nell'emulatore.
+Video compressi, ritagli e schermate reali non consentono di riprodurre esattamente vista, tooltip e valori visibili. Per i nuovi modelli di lettura PEF generare PNG nativi dall’emulatore e ricavare verità e stato di visibilità dal DOM. Le registrazioni e le [revisioni storiche](0027-ogni-pratica-ha-un-ruolo.md) documentano cosa riprodurre e come interpretare vecchie misure. Restano fuori dai nuovi corpus.
 
-## Decisione
+## Invarianti implementati
 
-Addestramento, calibrazione, validazione e test di DINO, OCRia-nano e LiLT usano solo PNG nativi generati dall'emulatore. Il corpus versionato usa **1912 × 1012** per PEF e **1920 × 945** per Scheda Privati. Il manifest dichiara la provenienza e la geometria. Le catture vengono assegnate per pratica e verificate per evitare che un'immagine identica attraversi gli split.
+1. Il manifest mantiene provenienza, pratica, geometria e impronta. Separare le pratiche prima delle varianti. Escludere immagini identiche e identità cliente condivise fra split. Ritagli OCRia-nano e copie aumentate ereditano il ruolo della schermata.
+2. La risoluzione di rendering è distinta da quella del tensore. `emulator-hd-v1` usa 1912 × 1012 per PEF e 1920 × 945 per Scheda Privati. Gli ingressi DINO a 224 o 448 px si calcolano dopo la cattura. Il riferimento HD permette di confrontare candidati, senza imporre quella finestra agli operatori.
+3. Per i corpus nativi scegliere checkpoint e soglie sul controllo. LiLT tiene separato il bundle di test del candidato congelato. In `desktop-multiapp` questo ruolo di selezione si chiama validazione, mentre `controllo` identifica il test. Il rendering composito e le fonti pubbliche per applicazioni estranee riguardano il riconoscimento visivo. Non forniscono verità di campo a OCRia-nano o LiLT.
 
-Le soglie DINO vengono scelte sul gruppo di controllo. LiLT usa un bundle separato per il test del candidato congelato. I ritagli per OCRia-nano derivano dalle stesse catture e ne ereditano il ruolo. La risoluzione 224 o 448 px si applica al tensore di ingresso DINO dopo aver letto il PNG nativo. [Comandi e manifest](../../src/training/README.md)
+## Conseguenze e limiti
 
-## Verifica
+Le pipeline di generazione e i lettori del manifest consentono di risalire al rendering. L’emulatore condivide grafica e font fra split. Un buon test sintetico non dimostra l’efficacia in banca e il cambio di protocollo non sostituisce retroattivamente i pesi esistenti.
 
-La prima versione, `emulator-hd-v1`, contiene 2.050 screenshot di 150 pratiche sintetiche. Il router è stato misurato su 134 viste del processo, incluse 44 con tooltip, e 15 schermate **Note a Istruttoria** fuori processo.
-
-| Router | Viste corrette | Tooltip corretti | Fuori processo accettate |
-|---|---:|---:|---:|
-| DINOv2 distribuito | 41/134 | 0/44 | 7/15 |
-| DINOv3 prototipi, 224 px | 114/134 | 37/44 | 0/15 |
-| DINOv3 testa lineare, 224 px | 131/134 | 43/44 | 0/15 |
-| DINOv3 prototipi, 448 px | 121/134 | 35/44 | 0/15 |
-| DINOv3 testa lineare, 448 px | 131/134 | 41/44 | 0/15 |
-
-Il confronto misura il routing a partire dal viewport dell'emulatore. La misura del rifiuto copre il distrattore Note a Istruttoria. [Esecuzione Modal](https://modal.com/apps/alfio-caprino/main/ap-8nhArdqRycnoaRJ6A401MZ)
-
-I test verificano il rifiuto di geometrie e provenienze estranee al corpus, lo split per pratica e il conteggio degli errori. [Test del corpus](../../tests/test_emulator_hd_corpus.py) · [Test del benchmark](../../tests/test_dino_router_benchmark.py)
+[Comandi](../../src/training/README.md) · [Confronti HD](../../models/README.md) · [Test corpus](../../tests/test_emulator_hd_corpus.py) · [Benchmark](../../tests/test_dino_router_benchmark.py)

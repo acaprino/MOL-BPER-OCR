@@ -2,8 +2,8 @@
 
 Riferimento delle interfacce usate dal batch e dall'edge-agent. Il repository espone
 funzioni Python e segnali Qt; non implementa un server HTTP per l'estrazione BPER.
-I metodi che avviano la pipeline chiamano i provider configurati e richiedono rete
-oltre alle credenziali. Le firme qui riportate sono riferimenti, non script eseguibili.
+Solo la pipeline VLM da file richiede rete e credenziali del provider. Il desktop
+usa il processo locale OCRia-nano e LiLT. Le firme riportate servono da riferimento.
 <!-- Source: src/extraction/__init__.py:11; src/extraction/llm_factory.py:18; src/edge-agent/local_extraction_client.py:90 -->
 
 Prima di importare `extraction`, prepara l'ambiente: `src/extraction/config.py` legge
@@ -62,10 +62,11 @@ def extract_from_image(
 def extract_from_screen(self, path: str) -> Dict[str, Any]:
 ```
 
-**Source:** [extraction/pipeline.py](../src/extraction/pipeline.py), righe 62, 78, 122 e 223.
-Il costruttore riceve modelli già creati. `extract_anchors()` restituisce i due campi
-e `_meta`; gli altri metodi restituiscono il risultato completo o l'uscita anticipata
-descritta nei [flussi di estrazione](05-workflows.md). Errori di apertura immagine e delle letture iniziali possono propagarsi.
+[ExtractionPipeline](../src/extraction/pipeline.py) riceve i modelli già creati.
+`extract_anchors()` restituisce NDG, denominazione, `_practice_number`,
+`_practice_number_source` e `_meta`. Gli altri metodi restituiscono il risultato
+completo o l’uscita anticipata descritta nei [flussi](05-workflows.md).
+Errori di apertura immagine e delle letture iniziali possono propagarsi.
 
 ## Client asincrono dell'edge-agent
 
@@ -82,6 +83,9 @@ def __init__(
     *,
     recovery_dir: Optional[Path] = None,
     export_only: bool = False,
+    max_ram_frames: Optional[int] = None,
+    operator: str | None = None,
+    clock: UtcClock | None = None,
 ) -> None:
 
 def start_job(self) -> str:
@@ -94,6 +98,9 @@ def ingest_frame(
     page_type: str = "",
     confidence: float = 0.0,
     fields_json: str = "{}",
+    practice_view: str = "",
+    header_signature: str | None = None,
+    view_from_text: bool = False,
 ) -> int:
 
 def get_results(self, job_id: str) -> List[Dict[str, Any]]:
@@ -105,8 +112,9 @@ def pending_extractions(self) -> int:
 def shutdown(self) -> None:
 ```
 
-**Source:** [edge-agent/local_extraction_client.py](../src/edge-agent/local_extraction_client.py),
-righe 87–127 e 210–225. `start_job()` genera un UUID; `ingest_frame()` restituisce una
+[LocalExtractionClient](../src/edge-agent/local_extraction_client.py) conserva il contesto
+`practice_view` e l’impronta della testata. `view_from_text` abilita l’identificazione
+testuale degli automatici. `start_job()` genera un UUID. `ingest_frame()` restituisce una
 sequenza da zero per job e solleva `RuntimeError` se il pool è chiuso, senza emettere
 `frame_queued`. `fields_json` è accettato per compatibilità ma non guida la pipeline.
 `pending_extractions()` conta approssimativamente i lavori ancora in coda, escludendo
@@ -116,7 +124,7 @@ non devono modificarli. `requeue_job()` è uno stub che restituisce `True`, non 
 
 ## Navigazione della pratica
 
-Per collegare una GUI alla navigazione, il worker BPER emette `navigation_changed(job_id, stato)`. Consumare solo i segnali del worker e della sessione correnti. Il dizionario espone `current_page`, `status`, `practice_ndg`, `identity_source`, `coverage_ndg`, `next_page`, `action` e le liste `missing`, `optional`, `unavailable`, `captured`. Usare `set_page_available(ndg, page_name, available)` per i tooltip e `reopen_page(ndg, page_name)` per riaprire una vista acquisita. I comandi vengono accodati al thread di cattura. [Stati ed esempi](navigazione-edge.md)
+Considerare `navigation_changed(job_id, stato)` solo per il worker e la sessione correnti. Per PEF usare `practice_number` e `decision_key` quando disponibili. In attesa dell’identificazione seguire `new_selection` e `action`. `practice_ndg` e `coverage_ndg` riguardano il cliente. La copertura distingue `missing`, `optional`, `unavailable` e `captured`. `set_page_available` e `reopen_page` accodano comandi alla cattura. [Stati ed esempi](navigazione-edge.md)
 
 ## Consolidamento ed esportazione
 
@@ -125,20 +133,21 @@ Per collegare una GUI alla navigazione, il worker BPER emette `navigation_change
 `page_key` come fallback. I tredici campi privati condividono il gruppo `note_da_richiesta`.
 `ColumnSpec.page_key/page_name` descrivono tale gruppo, mentre le voci canoniche emettono la
 pagina sorgente; l’ordine e le 45 colonne restano compatibili
-([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)).
+([ADR 0058](adr/0058-nessun-export-parziale.md)).
 
 ```python
-def consolidate(results: Sequence[Dict[str, Any]]) -> List[PracticeRecord]:
+def consolidate(results: Sequence[Dict[str, Any]], corrections: Optional[Corrections] = None) -> List[PracticeRecord]:
 
 def export_results(
     results: Sequence[Dict[str, Any]],
     path: str,
     labels: Optional[Mapping[str, str]] = None,
+    corrections: Optional[Corrections] = None,
 ) -> int:
 ```
 
-**Source:** [practice_consolidation.py](../src/edge-agent/practice_consolidation.py), riga 105;
-[excel_export.py](../src/edge-agent/excel_export.py), riga 217.
+[Consolidamento](../src/edge-agent/practice_consolidation.py) · [Scrittura Excel](../src/edge-agent/excel_export.py)
+
 L'input deve rispettare l'ordine di cattura. `consolidate()` non scrive su disco;
 `export_results()` consolida, scrive il workbook e restituisce il numero di pratiche.
 `labels` sostituisce le etichette visualizzate per chiave di schema. Gli errori del
@@ -174,7 +183,7 @@ client che aveva un operatore, `operator_missing` è vero e correzioni, decision
 ed export sollevano `OperatorRequired` finché `set_operator()` non riceve un nome.
 La voce di ogni versione conserva in `decisions` le decisioni su viste e letture
 registrate in quel momento
-([ADR 0060](adr/0060-operatore-mancante-e-decisioni-sigillate.md)).
+([ADR 0057](adr/0057-versioni-export-acquisizioni-operatore.md)).
 
 ## Contratti da conservare
 
@@ -184,7 +193,7 @@ registrate in quel momento
   notifica ogni completamento e può precedere il ritorno di `ingest_frame()`;
   `get_results()` espone invece il prefisso contiguo completato, errori compresi.
 - Il motore consolida il prefisso appena avanza. Tabella ed export leggono le stesse righe già calcolate con le correzioni confermate.
-- `shutdown()` ferma il pool senza attendere il provider. Nella GUI, i fotogrammi confermati hanno già una copia su disco. Il rilancio riprende gli slot pendenti e mantiene ogni risultato completato nella posizione corretta. [Recupero](recupero-sessioni.md)
+- `shutdown()` interrompe la pianificazione di nuovi lavori. Nella GUI, i fotogrammi confermati hanno già una copia su disco. Il rilancio riprende gli slot pendenti e mantiene ogni risultato completato nella posizione corretta. [Recupero](recupero-sessioni.md)
 
 <!-- Source: src/extraction/cli.py::BatchRunner.run; src/edge-agent/local_extraction_client.py:127; src/edge-agent/local_extraction_client.py:157; src/edge-agent/local_extraction_client.py:214; src/edge-agent/local_extraction_client.py:222; src/edge-agent/extraction_pool.py:45 -->
 

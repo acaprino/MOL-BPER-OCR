@@ -1,124 +1,112 @@
-# Decisioni architetturali
+# Decisioni architetturali di MOL-BPER-OCR
 
-L’indice include le decisioni fino alla [0077](0077-desktop-multiapp.md) del 17 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati. Il [collaudo del pacchetto Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) verifica le funzioni presenti nell’eseguibile distribuito.
+**24 decisioni su `develop` · 17 dicembre 2026**  
+Il riferimento prima del consolidamento è `0097149`. I numeri mancanti restano riservati. [Corrispondenza degli ID](#corrispondenza-degli-id) · [Questioni aperte](#questioni-aperte) · [Guide operative](../INDEX.md)
 
-| Domanda | Da dove partire |
-|---|---|
-| Quale motore legge la schermata? | [Desktop offline](0041-edge-agent-solo-offline.md) · [CLI e GUI Tkinter](0004-budget-retry-derivato-dalle-aree.md) |
-| Perché un frame viene ignorato o rimane in attesa? | [Ammissione BPER](0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) · [Visita e stabilità](0014-acquisizione-per-visita-con-esito.md) |
-| A quale fascicolo finiscono le Note se l’operatore cambia pratica? | [Contesto PEF](0043-stato-pratica-e-blocco-cattura.md) · [Ordine delle catture](0013-risultati-nell-ordine-di-acquisizione.md) |
-| Perché una nota visibile può bloccare l’export? | [Visibilità del riquadro](0063-visibilita-nota-della-richiesta.md) · [Doppia lettura di cifre e segni](0064-doppia-lettura-nota.md) |
-| Quale Excel di una pratica è quello buono, e chi l’ha prodotto? | [Export per pratica](0056-export-per-pratica-tra-sessioni.md) · [Versioni e operatore](0057-versioni-export-acquisizioni-operatore.md) · [Nessun export parziale](0058-nessun-export-parziale.md) · [Chiudere una lettura da verificare](0059-chiusura-letture-da-verificare.md) · [Operatore mancante e decisioni sigillate](0060-operatore-mancante-e-decisioni-sigillate.md) |
-| Cosa si recupera dopo un blocco? | [Processo del lettore](0046-processo-locale-di-estrazione.md) · [Sessione e correzioni](0039-recupero-sessioni.md) |
-| Quali immagini si possono usare per misurare un nuovo modello? | [Corpus HD e split per pratica](0044-corpus-emulatore-hd.md) · [Qualsiasi risoluzione e finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) · [Corpus separato genai](0068-corpus-genai-multi-applicativo.md) · [Ruoli dell’archivio storico](0027-ogni-pratica-ha-un-ruolo.md) |
-| Cosa serve per aggiungere una vista, uno step o un applicativo al flusso? | [Qualsiasi risoluzione e finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) · [Procedura](../../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo) |
+## Architettura in breve
 
-## Desktop offline e distribuzione
+**Edge Agent.** Il client PyQt6 lavora offline nella sessione Windows. Legge il monitor configurato e, quando disponibile, la finestra attiva. DINOv3 fornisce i token per due risposte. La testa sulle patch propone la pagina e l’area dello scatto automatico. I vicini sul vettore globale alimentano solo il log. Il worker controlla bordi, visibilità, dettaglio, pratica e stabilità. Senza testa valida resta il manuale.
 
-- [0041 · Eseguire routing ed estrazione sul desktop senza servizi remoti](0041-edge-agent-solo-offline.md)
-- [0030 · I prototipi delle pagine sono distribuiti con l'app, non calcolati all'avvio](0030-prototipi-delle-pagine-distribuiti-con-l-app.md)
-- [0003 · Verificare la geometria dei prototipi all’avvio](0003-chiave-cache-prototipi-con-geometria.md)
-- [0031 · Il pacchetto contiene il modello DINOv2](0031-modello-dinov2-nel-pacchetto.md)
+**Lettura e consegna.** Il client registra i pixel e il contesto prima di accodare una lettura al processo locale. PP-OCRv6 trova le righe, OCRia-nano le legge, LiLT e il decoder costruiscono i campi. Il testo distingue le viste. Gli esiti vengono pubblicati in ordine. Il numero PEF collega le sessioni. Verifiche e correzioni precedono l’Excel completo, versionato e attribuito all’operatore.
 
-## Inquadratura e riconoscimento delle pagine
+**Altri percorsi.** CLI e Tkinter elaborano file tramite provider VLM. Condividono schema e normalizzazione con il desktop. Il simulatore ricostruisce un processo più ampio della cattura PEF. I suoi esercizi e il grafo operativo non estendono automaticamente le classi del modello. Il nuovo dataset desktop disciplina i prossimi candidati e lascia invariati i pesi versionati.
 
-- [0001 · Selezionare e normalizzare la finestra sul monitor acquisito](0001-normalizzazione-inquadratura-frame.md)
-- [0042 · Verificare che il frame appartenga a una vista BPER ammessa](0042-inquadratura-finestra-attiva-e-guardie-non-bper.md)
-- [0002 · Confrontare le pagine DINOv2 sul contenuto della finestra](0002-riconoscimento-pagina-roi-e-coseno-centrato.md)
-- [0038 · Rifiutare una falsa pagina Note quando sono visibili intestazioni tabellari](0038-evidenze-del-router.md)
-- [0050 · Leggere dal testo la vista di Gestione Fidi](0050-vista-gestione-fidi-letta-dal-testo.md) · integrata dalla [0065](0065-vista-elenco-letta-dal-testo.md) nei punti 1 e 9
-- [0065 · Leggere dal testo la vista dell'Elenco e riconoscere la pagina senza la cornice della finestra che la ospita](0065-vista-elenco-letta-dal-testo.md) · proposta, integrata dalla [0066](0066-applicativo-pagina-e-fase-letti-dal-testo.md)
-- [0066 · Riconoscere dal testo l'applicativo, la pagina e la fase di una schermata](0066-applicativo-pagina-e-fase-letti-dal-testo.md) · proposta, integrata dalla [0067](0067-schermo-intero-riconosciuto-per-esempi.md), cambiata dalla [0071](0071-la-testa-decide-lo-scatto.md) (pagina che il testo non nomina)
-- [0067 · Riconoscere lo schermo intero con DINOv3, per esempi](0067-schermo-intero-riconosciuto-per-esempi.md) · proposta, integrata dalla [0070](0070-schermo-intero-letto-per-patch.md)
-- [0070 · Leggere lo schermo intero per patch con una testa addestrata, in osservazione](0070-schermo-intero-letto-per-patch.md) · proposta, punti 4 e 5 e limite del punto 6 sostituiti dalla [0071](0071-la-testa-decide-lo-scatto.md)
-- [0071 · La testa dello schermo decide lo scatto automatico](0071-la-testa-decide-lo-scatto.md) · proposta
-- [0072 · Recuperare bordi concordi e distinguere i dettagli PEF](0072-bordi-e-dettagli-pef.md) · proposta
-- [0073 · Distinguere il processo mutui dalle viste da acquisire](0073-grafo-mutui-e-desktop.md) · proposta
-- [0074 · Chiusura del data entry e confronto con le registrazioni](0074-chiusura-data-entry.md) · proposta, superata dalla [0076](0076-grafo-eseguibile-data-entry.md) per la gestione delle finestre
-- [0075 · Catalogo sintetico riproducibile per il percorso mutui](0075-catalogo-mutui.md) · proposta
-- [0076 · Grafo eseguibile per analisi e data entry](0076-grafo-eseguibile-data-entry.md) · proposta
-- [0077 · Un solo dataset desktop-multiapp per la testa DINOv3](0077-desktop-multiapp.md) · decisione
-- [0051 · Verifica delle catture PEF](0051-verifica-delle-catture-pef.md)
-- [0052 · Verifica prima dell’export Excel](0052-verifica-prima-dell-export.md) · superata in parte dalla [0056](0056-export-per-pratica-tra-sessioni.md) e dalla [0058](0058-nessun-export-parziale.md)
+## Percorso di lettura
 
-## Cattura e navigazione per pratica
+1. Per orientarsi partire da **0041**, poi **0071 → 0001 → 0014 → 0050**. È il percorso per spiegare un mancato scatto o una vista diversa da quella attesa.
+2. Per seguire una pratica leggere **0043 → 0046 → 0039 → 0056 → 0058 → 0057**. Per una Nota bloccata partire da **0064**.
+3. Per cambiare un modello scegliere prima la popolazione in **0027, 0044, 0049, 0077**. Per il lettore proseguire con **0022 e 0028**. Per i file VLM seguire **0016 → 0004 → 0054**.
+4. Per riprodurre un mutuo leggere **0073 → 0075** e confrontare con la [guida al data entry](../processo-operativo-data-entry.md).
 
-- [0062 · Separare la configurazione della postazione dal lavoro sulla pratica](0062-cattura-per-operatore.md)
-- [0014 · Acquisire per visita e confermare l'esito dell'estrazione](0014-acquisizione-per-visita-con-esito.md)
-- [0015 · Eseguire lo scatto manuale nel thread di cattura](0015-scatto-manuale-nel-thread-di-cattura.md)
-- [0046 · Isolare il lettore in un processo con concorrenza limitata](0046-processo-locale-di-estrazione.md)
-- [0013 · Pubblicare un prefisso contiguo per sessione](0013-risultati-nell-ordine-di-acquisizione.md)
-- [0043 · Stato della pratica e blocco della cattura](0043-stato-pratica-e-blocco-cattura.md)
-- [0048 · Confrontare la testata della pratica con un’impronta senza OCR](0048-impronta-della-testata.md)
+## Indice tematico
 
-## Sessione operatore, correzioni ed export
+Lo stato formale si riferisce alla decisione originaria. Le estensioni proposte restano tali anche quando sono presenti nel codice. La colonna di destra descrive i sorgenti di `develop`. La presenza in uno ZIP consegnato richiede un riscontro separato.
 
-- [0039 · Recupero locale delle sessioni dell’operatore](0039-recupero-sessioni.md)
-- [0033 · Applicare le correzioni dell’operatore alle righe esportate](0033-correzioni-ed-export.md)
-- [0053 · Fondere le righe dei soggetti per soggetto, non per numero di riga](0053-righe-soggetto-come-tuple.md)
-- [0055 · Un Excel parziale lo dichiara al proprio interno](0055-excel-parziale-riconoscibile.md) · superata dalla [0056](0056-export-per-pratica-tra-sessioni.md) e dalla [0058](0058-nessun-export-parziale.md)
-- [0056 · Un Excel per pratica PEF, completo e unito tra le sessioni](0056-export-per-pratica-tra-sessioni.md) · export parziale superato dalla [0058](0058-nessun-export-parziale.md)
-- [0057 · Versioni di export e di acquisizione, con l’operatore registrato](0057-versioni-export-acquisizioni-operatore.md) · versioni parziali superate dalla [0058](0058-nessun-export-parziale.md) · completata dalla [0060](0060-operatore-mancante-e-decisioni-sigillate.md)
-- [0058 · Nessun export parziale: una pratica incompleta resta in lavorazione](0058-nessun-export-parziale.md) · completata dalla [0059](0059-chiusura-letture-da-verificare.md)
-- [0059 · Una lettura da verificare si chiude in Coda con un motivo](0059-chiusura-letture-da-verificare.md) · completata dalla [0060](0060-operatore-mancante-e-decisioni-sigillate.md)
-- [0060 · Senza operatore non si firma, e ogni versione sigilla le decisioni che l’hanno resa completa](0060-operatore-mancante-e-decisioni-sigillate.md)
-- [0061 · Conservare insieme i dati dello stesso fido](0061-identita-fido.md)
-- [0020 · Separare la pagina sorgente dal gruppo di esportazione](0020-pagina-sorgente-separata-dal-gruppo-export.md)
-- [0040 · Assistente daemon in system tray, notifiche non invasive e resilienza di cattura](0040-daemon-system-tray-e-notifiche.md)
-- [0045 · Applicare il tema Qt prima del preflight](0045-tema-desktop.md)
+### Desktop e cattura
 
-## Estrazione VLM da file
-
-- [0047 · Caricare e validare il catalogo dei prompt VLM all’avvio](0047-catalogo-prompt-vlm.md)
-- [0021 · Caricare dotenv prima del motore nella GUI Tkinter](0021-dotenv-prima-del-motore-nella-gui-tkinter.md)
-- [0016 · Un adapter per famiglia di modelli](0016-adapter-per-famiglia-di-modelli.md)
-- [0010 · Applicare il ritaglio VLM solo ai file con inquadratura calibrata](0010-ritaglio-autorizzato-dal-percorso-e-dalla-famiglia.md)
-- [0004 · Leggere prima l’identità, poi il contenuto e infine le aree deboli](0004-budget-retry-derivato-dalle-aree.md)
-- [0019 · Filtrare i soggetti del retry che riempie una tabella vuota](0019-filtro-soggetti-da-retry-su-tabella-vuota.md)
-- [0018 · Appiattire i soggetti con merge e provenienza del vincitore](0018-appiattimento-soggetti-con-merge-e-provenienza.md)
-
-## Identità, decodifica OCR e LiLT
-
-- [0064 · Bloccare la nota quando le due letture dei numeri divergono](0064-doppia-lettura-nota.md)
-- [0063 · Verificare la visibilità del riquadro della nota prima di usarne il testo](0063-visibilita-nota-della-richiesta.md)
-- [0017 · Identità NDG condivisa tra valutazione e consolidamento](0017-identita-ndg-condivisa-tra-valutazione-e-consolidamento.md)
-- [0024 · L'NDG del Fondo di garanzia non è un'identità](0024-ndg-del-fondo-di-garanzia-non-e-identita.md)
-- [0026 · Celle Fidi lette per colonna sotto la testata della tabella](0026-celle-fidi-lette-per-colonna.md)
-- [0028 · Tabelle Elenco e Soggetti lette per colonna](0028-tabelle-elenco-e-soggetti-lette-per-colonna.md)
-- [0022 · Allineare i valori attesi alle parole OCR per addestrare LiLT](0022-addestramento-lilt-da-revisione-umana.md)
-
-## Archivio, corpus e valutazione dei modelli
-
-- [0032 · Conservare schermate e verità della CLI in `data/dataset`](0032-data-in-una-sola-radice.md)
-- [0054 · Valutare i codici come identificativi e solo i valori misurabili dell'archivio](0054-valutazione-vlm-identificativi-ed-esiti.md)
-- [0027 · Conservare il ruolo e la tracciabilità delle pratiche storiche](0027-ogni-pratica-ha-un-ruolo.md)
-- [0044 · Screenshot HD nativi dell'emulatore per i dataset dei modelli](0044-corpus-emulatore-hd.md)
-- [0049 · Riconoscere ed estrarre a qualsiasi risoluzione e dimensione di finestra](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md)
-- [0068 · Corpus separato `genai` per riconoscimento multi-applicativo e distrattori](0068-corpus-genai-multi-applicativo.md)
-- [0069 · Lotto 01 come test di robustezza nel ciclo DINOv3](0069-test-robustezza-desktop.md)
-
-## Alternative valutate e rifiutate
-
-- [0034 · Rifiutati LightOnOCR-3, Surya e OXR-1.0 per leggere e dividere le schermate](0034-lightonocr-surya-oxr-rifiutati.md)
-- [0036 · Rifiutato ScreenVLM per leggere le schermate](0036-screenvlm-rifiutato.md)
-
-## Corrispondenza con gli ID precedenti
-
-I numeri ritirati restano riservati. Per leggere le misure e le discussioni originali, la revisione Git `33c88e6` contiene tutti i 44 record precedenti.
-
-| ID precedenti | Decisione di riferimento | Motivo |
+| ADR | Stato formale | Implementazione e confine |
 |---|---|---|
-| 0005, 0006 | [0041](0041-edge-agent-solo-offline.md) | Le preferenze fra router ML e LLM sono superate dal vincolo offline. |
-| 0008, 0011, 0012 | [0002](0002-riconoscimento-pagina-roi-e-coseno-centrato.md) | Le prove sui prototipi spiegano la scelta distribuita. Il protocollo per i nuovi modelli è nell’ADR 0044. |
-| 0007 | [0014](0014-acquisizione-per-visita-con-esito.md) | La conferma su frame invariato è parte del ciclo di una visita. |
-| 0009 | [0010](0010-ritaglio-autorizzato-dal-percorso-e-dalla-famiglia.md) | La sola proporzione della finestra autorizzava ritagli errati. |
-| 0023 | [0026](0026-celle-fidi-lette-per-colonna.md) | La prima riga visibile e le sue colonne determinano insieme i campi Fidi. |
-| 0025 | [0028](0028-tabelle-elenco-e-soggetti-lette-per-colonna.md) | Geometria delle righe, colonne dei soggetti e identità di testata sono lette dallo stesso decoder. |
-| 0029 | [0032](0032-data-in-una-sola-radice.md) | La pratica di riferimento segue le convenzioni di input e verità della CLI. |
-| 0033 | [0033](0033-correzioni-ed-export.md) | Correzioni ed export restano qui. Il tema Qt ha un record autonomo, [0045](0045-tema-desktop.md). |
-| 0035 | [0027](0027-ogni-pratica-ha-un-ruolo.md) | Il permesso di leggere i pixel è distinto dall’uso dei valori riservati per scegliere un modello. |
-| 0037 | [0043](0043-stato-pratica-e-blocco-cattura.md) | La copertura della navigazione segue il numero pratica PEF verificato. |
+| [0041 · Confini offline e pacchetto Windows](0041-edge-agent-solo-offline.md) | Accettata | Modelli locali, preflight e ricetta PyInstaller. DINOv2 storico. |
+| [0040 · Sessione operatore, tray e resilienza](0040-daemon-system-tray-e-notifiche.md) | Accettata | Sessione utente, tema Qt, notifiche e riavvio controllato. |
+| [0071 · Chi decide lo scatto](0071-la-testa-decide-lo-scatto.md) | Proposta, uso scelto dal proprietario | Testa attiva, esempi in osservazione, classificatore 448 px di compatibilità. |
+| [0001 · Inquadratura, visibilità e dettagli](0001-normalizzazione-inquadratura-frame.md) | Accettata con estensione proposta | Monitor o finestra, occlusioni, accordo fra bordi e stima, verifica PEF. |
+| [0014 · Visita, stabilità e manuale](0014-acquisizione-per-visita-con-esito.md) | Accettata | Deduplicazione esatta, attesa, esito e retry nel thread proprietario. |
+| [0050 · Identità e viste dal testo](0050-vista-gestione-fidi-letta-dal-testo.md) | Fidi accettata, estensioni proposte | Regole Elenco e Fidi, pagina, applicativo e fase già nel lettore. |
 
-## Manutenzione
+### Dal frame al fascicolo
 
-Assegnare un nuovo ID quando cambia una scelta architetturale. Conservare il motivo, le alternative rilevanti, gli effetti e il test o la misura che permettono di verificarla. Aggiornare questo indice e i rimandi quando una decisione viene sostituita, accorpata o divisa.
+| ADR | Stato formale | Implementazione e confine |
+|---|---|---|
+| [0043 · Numero PEF, blocchi e copertura](0043-stato-pratica-e-blocco-cattura.md) | Accettata | Contesto per scatto, firma ausiliaria e Mappa. |
+| [0046 · Processo e ordine dei risultati](0046-processo-locale-di-estrazione.md) | Accettata | Un lavoro offline alla volta, timeout e pubblicazione per sessione. |
+| [0022 · OCR e addestramento LiLT](0022-addestramento-lilt-da-revisione-umana.md) | Accettata | OCRia-nano attivo. RapidOCR come detector e percorso storico di confronto. |
+| [0028 · Tabelle e colonne](0028-tabelle-elenco-e-soggetti-lette-per-colonna.md) | Accettata | Decoder geometrico, metrica `strict-v6-table-columns`. |
+| [0064 · Visibilità e numeri della nota](0064-doppia-lettura-nota.md) | Accettata | Doppia lettura quando esiste l’originale. Conflitto bloccante. |
+| [0039 · Recupero locale](0039-recupero-sessioni.md) | Accettata | SQLite cifrato, replica, storico, ripresa dei pendenti. |
+| [0056 · Consolidamento e correzioni](0056-export-per-pratica-tra-sessioni.md) | Accettata | Identità di soggetti e fidi, unione fra sessioni. |
+| [0058 · Completezza, Coda e tracciato Excel](0058-nessun-export-parziale.md) | Accettata | Nessuna uscita parziale anche in emergenza. |
+| [0057 · Operatore e registro delle versioni](0057-versioni-export-acquisizioni-operatore.md) | Accettata | Acquisizioni numerate, decisioni fissate e digest del file. |
+
+### Dati, processo e simulazione
+
+| ADR | Stato formale | Implementazione e confine |
+|---|---|---|
+| [0027 · Archivio e ruoli delle pratiche](0027-ogni-pratica-ha-un-ruolo.md) | Accettata | CLI e tracciabilità delle valutazioni storiche. |
+| [0044 · Corpus nativi dell’emulatore](0044-corpus-emulatore-hd.md) | Accettata | PNG e verità DOM. La singola dimensione resta riferimento. |
+| [0049 · Risoluzioni, DPI e zoom](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) | Requisito accettato | Misure per fascia, copertura ancora parziale. |
+| [0077 · Desktop multiapplicativi](0077-desktop-multiapp.md) | Decisione registrata | 3.949 PNG, 2.949 esempi ammessi fra fit, validazione e test. Trainer presente. |
+| [0073 · Grafo e stati del processo mutui](0073-grafo-mutui-e-desktop.md) | Proposta | Proiezioni per catture e simulatore. Regole bancarie da validare. |
+| [0075 · Esercizi e chiusura del data entry](0075-catalogo-mutui.md) | Proposta | 366 casi, quattro varianti e controlli locali su copie sintetiche. |
+
+### CLI e GUI Tkinter
+
+| ADR | Stato formale | Implementazione e confine |
+|---|---|---|
+| [0016 · Provider, adapter e prompt](0016-adapter-per-famiglia-di-modelli.md) | Accettata | Ambiente, validazione dei template e famiglie VLM. |
+| [0004 · Letture e budget](0004-budget-retry-derivato-dalle-aree.md) | Accettata | Geometria calibrata, anchor, main, retry e provenienza. |
+| [0054 · Valutazione di codici ed esiti](0054-valutazione-vlm-identificativi-ed-esiti.md) | Accettata | Identità condivise, esiti misurabili e denominatore. |
+
+## Questioni aperte
+
+| Ambito | Cosa manca |
+|---|---|
+| [Consegna Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) | Identificare build e asset effettivamente installati. Ripetere sul dispositivo le prove di cattura, tray, blocco e ripresa. I risultati storici su Windows e Linux non attestano la versione installata. |
+| [Riconoscimento](../riconoscimento-schermo-intero.md) | Confermare su campioni indipendenti bordi e dettagli, anche con affiancamento, VDI, piccoli monitor e carico. Formalizzare le estensioni al riconoscimento. La fase resta descrittiva. |
+| [Modelli e dati](../../models/README.md) | Fissare soglie di estrazione per fascia, misurare nuovi candidati sul dominio finale, verificare collisioni su tutti i volumi e diritti sulle schermate di terzi. |
+| [Processo MOL](../processo-operativo-data-entry.md#verifica-delle-fonti-e-punti-aperti) | Convalidare stati distinti, transizioni, permessi, obbligatorietà, 12 anomalie e condizioni di chiusura. I vincoli didattici non provano il comportamento bancario. |
+| [Registro e recupero](../recupero-sessioni.md) | Concordare conservazione e informativa. Valutare la protezione dalla perdita delle ultime voci e dal riuso di versioni dopo ripristino. |
+
+## Corrispondenza degli ID
+
+Classificazione dei 65 record presenti in `0097149`, incluso l’ID mantenuto in ogni riga. **A** attuale, **P** parzialmente superato, **S** superato, **R** ridondante, **E** sperimentale, **V** da validare, **N** non architetturale come record autonomo. La classificazione riguarda l’utilità del documento di origine. Gli esiti formali restano distinti.
+
+| Oggi | ID di origine e valutazione | Cosa resta |
+|---|---|---|
+| 0041 | 0041 P · 0002 S · 0003 S · 0030 S · 0031 S · 0038 S | Confine offline, asset precalcolati e compatibilità di geometria. [Prove DINOv2](../../models/README.md#confronti-storici-dei-router). |
+| 0040 | 0040 A · 0045 A · 0062 N | Sessione utente, avvio Qt e separazione fra configurazione e comandi. |
+| 0001 | 0001 P · 0042 P · 0072 V | Inquadratura e controlli, incluse correzioni dei bordi già nel codice. |
+| 0014 | 0014 A · 0015 A | Un solo ciclo per manuale ed esiti. |
+| 0071 | 0071 V · 0067 E · 0070 P | Voto osservativo, testa attiva, compatibilità. |
+| 0050 | 0050 P · 0065 P · 0066 P | Regole testuali dopo la decisione visiva. |
+| 0046 | 0046 P · 0013 A | Isolamento, limite effettivo e ordine per job. |
+| 0043 | 0043 A · 0048 A · 0051 R | Identità, firma, blocchi e verifica. Per FIFO e timeout vedere anche 0046. |
+| 0039 | 0039 A | Recupero e formati estesi. |
+| 0056 | 0056 P · 0033 P · 0053 A · 0061 A | Fusione, correzioni e identità del fido. |
+| 0057 | 0057 P · 0060 A | Firma e fotografie delle decisioni. |
+| 0058 | 0058 A · 0020 A · 0052 P · 0055 S · 0059 A | Verifiche, regole uniche di consegna e colonne. |
+| 0064 | 0064 A · 0063 A | Riquadro e concordanza numerica. |
+| 0022 | 0022 P · 0034 E · 0036 E | Supervisione LiLT e [alternative rifiutate](../ocr-lilt.md#alternative-al-lettore-locale). |
+| 0028 | 0028 A · 0026 P | Decodifica comune, superata la metrica v5. |
+| 0027 | 0027 A · 0024 A · 0032 A | Ruoli, eccezione istituzionale e radice dati. |
+| 0044 | 0044 P | Origine nativa e split conservati. |
+| 0049 | 0049 A | Requisito indipendente dal modello. |
+| 0077 | 0077 A · 0068 P · 0069 P | Raccolte riunite con vincoli d’uso preservati. |
+| 0073 | 0073 V · 0076 V | Grafo eseguibile e fonti. |
+| 0075 | 0075 V · 0074 P | Catalogo e chiusura. Gestione delle finestre in 0073. |
+| 0004 | 0004 A · 0010 A · 0018 A · 0019 A | Pipeline VLM, ritagli e fusione. |
+| 0016 | 0016 A · 0021 A · 0047 A | Inizializzazione e contratto provider. |
+| 0054 | 0054 A · 0017 P | NDG condiviso e codici esatti. |
+
+**Stato originario.** 0034 e 0036 registravano alternative rifiutate. 0051, 0052 e 0061 descrivevano regole senza uno stato formale esplicito. 0065–0067 e 0070–0076 erano proposte. 0077 era indicata come decisione. Gli altri record erano accettati, anche quando il loro contenuto è stato successivamente sostituito.
+
+**ID già ritirati prima di questa revisione.** 0005, 0006, 0008, 0011 e 0012 → 0041. 0007 → 0014. 0009 → 0004. 0023 e 0025 → 0028. 0029 e 0035 → 0027. 0037 → 0043. I testi precedenti restano nella cronologia Git, incluso il riferimento `33c88e6`.

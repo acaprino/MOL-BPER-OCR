@@ -344,7 +344,7 @@ def test_an_unsure_whole_window_answer_does_not_read_a_remote_desktop_whole(monk
     assert (location.rect, location.page) == (nested, "screen 4")
 
 
-# ------------------------------------------------- browser window read without its toolbar (ADR 0065)
+# ------------------------------------------------- browser window read without its toolbar (ADR 0050)
 
 BROWSER = (1920, 1160)
 VIEWPORT = (0, 88, 1920, 1160)  # the page under the browser's tabs and address bar

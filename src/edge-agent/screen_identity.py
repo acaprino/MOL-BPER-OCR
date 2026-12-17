@@ -1,4 +1,4 @@
-"""Which application a screen shows, which of its pages and which phase, read from its OCR text (ADR 0066).
+"""Which application a screen shows, which of its pages and which phase, read from its OCR text (ADR 0050).
 
 A screen is named by what it shows, wherever it is drawn: inside a browser, a terminal emulator or a program of its
 own, at any size. An application is a set of marks, the labels its screens always carry; a page is a set of marks of

@@ -111,7 +111,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._requires_selection = True
         # Unrecognized frames (a page still loading) seen since the last acquisition.
         # Alone they ask for a selection too, unless the next detail shows the same
-        # header as an unbroken chain of headers of this context (ADR 0048). Every
+        # header as an unbroken chain of headers of this context (ADR 0043). Every
         # other reason sets _requires_selection and prevails.
         self._unrecognized_since_acquisition = False
         # Header of the last acquisition, and whether every acquisition of the current
@@ -194,7 +194,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         self._cached_window_rejected: bool = False  # found but no page: changed pixels need a fresh search
         self._window_partial: bool = False
         self._window_clipped_sides: Tuple[str, ...] = ()
-        # The last grab found no BPER window: framing left the whole monitor (UNCHANGED, ADR 0050).
+        # No window was found in the last monitor grab (UNCHANGED, ADR 0001).
         self._unframed: bool = False
         self._framing_paused: bool = False  # paused for no window or a blank one: the next frame resumes the visit
         self._last_localization_sig: Optional[Tuple[Any, ...]] = None
@@ -829,9 +829,9 @@ class BPERCaptureWorker(BaseCaptureWorker):
             self._handle_stable_view(job_id, raw)
 
     def _wait_for_bper_window(self) -> None:
-        """A monitor frame without the BPER window, or a blank one, is never routed (ADR 0050): capture pauses.
+        """A monitor frame without the BPER window, or a blank one, is never routed (ADR 0001): capture pauses.
 
-        Unseen, the operator may open another practice, so the gap counts as an unrecognized frame (ADR 0048).
+        Unseen, the operator may open another practice, so the gap counts as an unrecognized frame (ADR 0043).
         """
         if self._tracks_selection:
             self._unrecognized_since_acquisition = True
@@ -1124,7 +1124,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             # pipeline sono tarati su screenshot di finestra, e su un frame a
             # schermo intero le stesse coordinate relative cadono su contenuto
             # diverso. (CONTENT_CROP invece non si applica piu' al percorso
-            # live: ADR 0010.)
+            # live: ADR 0004.)
             full_size = img.size
             self._window_partial = False
             self._window_clipped_sides = ()
@@ -1237,7 +1237,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
         observed = self._observe_screen(frame) if head else None
         match, reading = observed if observed is not None else (None, None)
         if reading is None or reading.identity.page is None or reading.box is None:
-            if self._manual_grab:  # the operator names the page: frame it as before the head (ADR 0050, 0071)
+            if self._manual_grab:  # manual page selection uses the fallback framing path (ADR 0001, 0071)
                 self._cached_screen_decision = None  # the locator's cache must not pair new pixels with the old page
                 return self._locate_window(frame, within_os_window, cached)
             self._clear_window_cache()
@@ -1415,7 +1415,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
             return None
 
     def _log_screen(self, frame: Image.Image, located_page: Optional[str]) -> None:
-        """Record what the whole frame shows, by its nearest examples (ADR 0067) and by the trained head (ADR 0070),
+        """Record what the whole frame shows, by its nearest examples (ADR 0071) and by the trained head (ADR 0071),
         beside the located page, for a router whose head does not decide: the answers change no capture."""
         observed = self._observe_screen(frame)
         if observed is None:
@@ -1476,7 +1476,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
         Una volta sola per strategia: a 3 FPS una riga per frame seppellirebbe il
         log. UNCHANGED e' l'unica che vale un avviso: un monitor intero senza la
-        finestra BPER non va al riconoscimento (ADR 0050), quindi la cattura
+        finestra BPER non va al riconoscimento (ADR 0001), quindi la cattura
         automatica resta sospesa finche' la finestra non torna inquadrata.
         """
         if strategy == self._last_framing_strategy:
@@ -1634,7 +1634,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
 
     def _page_for_reader(self, label: str) -> str:
         """The views of Elenco Pratiche, and those of Gestione Fidi, are one page for the router; the reader names
-        the view from its text (ADR 0050, 0065)."""
+        the view from its text (ADR 0050)."""
         page = self.registry.resolve(label)
         return (text_view_page(page.template) if page is not None else None) or label
 
@@ -1667,7 +1667,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
                     fields_json=json.dumps(fields or {}),
                     **({"practice_view": view} if view else {}),
                     **({"header_signature": signature_to_string(header)} if header is not None else {}),
-                    # The text names the page and the view of an automatic capture (ADR 0066); a page or a view
+                    # The text names the page and the view of an automatic capture (ADR 0050); a page or a view
                     # chosen by hand keeps its name (ADR 0050).
                     **({} if self._manual_route else {"view_from_text": True}),
                 )

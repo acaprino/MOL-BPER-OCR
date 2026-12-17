@@ -1,4 +1,4 @@
-"""Subject rows of a practice merge per subject, never across subjects (ADR 0053)."""
+"""Subject rows of a practice merge per subject, never across subjects (ADR 0056)."""
 
 from typing import Any, Dict, List, Optional, Tuple
 

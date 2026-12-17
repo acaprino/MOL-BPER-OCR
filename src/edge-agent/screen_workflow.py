@@ -44,7 +44,7 @@ class WorkflowApplication:
     id: str
     name: str
     steps: tuple[WorkflowStep, ...]
-    recognition: ApplicationRule | None = None  # how its screens are told from their text (ADR 0066)
+    recognition: ApplicationRule | None = None  # how its screens are told from their text (ADR 0050)
 
 
 @dataclass(frozen=True)

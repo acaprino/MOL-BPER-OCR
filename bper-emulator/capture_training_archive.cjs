@@ -67,7 +67,7 @@ function filterStatedRows(rows, stated, override = {}) {
 }
 
 function buildRowsFromDom(domFields, { includeEmpty = [], override = {} } = {}) {
-    // Row 0 = header/list/scheda/tooltip; Row 1 = first table row (FIDI contract, ADR 0023 & audit_truth.cjs:205).
+    // Row 0 = header/list/scheda/tooltip; Row 1 = first table row (FIDI contract, ADR 0028 & audit_truth.cjs:205).
     const byField = new Map();
     for (const item of domFields) {
         if (item.row > 1) continue;

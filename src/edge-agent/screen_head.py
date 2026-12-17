@@ -1,11 +1,11 @@
-"""Name a whole screen by a trained head over its patch tokens (ADR 0070).
+"""Name a whole screen by a trained head over its patch tokens (ADR 0071).
 
 One forward of the frozen DINOv3 on the whole screen gives a token per patch. A small head names each patch: a program
 outside the process, or an application and page. The screen shows the process when enough of its patches do; the page
-is the one most of those patches name, and the patches that do say where the page is. What each class names is data in
+has the greatest summed probability on process patches, which also locate it. What each class names is data in
 the artifact, so the head carries its own vocabulary and the code no list of pages.
 
-Observed only: the desktop writes the answer to its log and no capture depends on it.
+The desktop uses this reading for automatic capture. Only the nearest-example vote is observational.
 """
 
 from __future__ import annotations

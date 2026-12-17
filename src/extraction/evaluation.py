@@ -120,7 +120,7 @@ class GroundTruth(Dict[str, Dict[str, Any]]):
 
 
 def load_dataset_truth(valori_path: str, practice: str) -> GroundTruth:
-    """Truth of one practice from the clean archive's valori.csv, keyed by screenshot file stem (ADR 0032).
+    """Truth of one practice from the clean archive's valori.csv, keyed by screenshot file stem (ADR 0027).
 
     Only the rows with a scored outcome become truth; the others go to `unscored` (ADR 0054).
     """
@@ -140,8 +140,8 @@ def load_dataset_truth(valori_path: str, practice: str) -> GroundTruth:
 
 
 def resolve_ground_truth(input_dir: str) -> Dict[str, Dict[str, Any]]:
-    """Truth of a screenshot folder: its own dati.csv, else the clean archive's valori.csv (ADR 0032), else its
-    sheet of the archive workbook beside it (ADR 0029)."""
+    """Truth of a screenshot folder: its own dati.csv, else the clean archive's valori.csv (ADR 0027), else its
+    sheet of the archive workbook beside it (ADR 0027)."""
     csv_path = os.path.join(input_dir, "dati.csv")
     if os.path.exists(csv_path):
         return load_ground_truth(csv_path)

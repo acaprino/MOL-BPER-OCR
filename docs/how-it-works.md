@@ -10,8 +10,8 @@ Each screenshot is processed in three stages by `ExtractionPipeline` in `src/ext
 (`extract_from_screen()` / `extract_from_image()`):
 
 1. **Anchor pass** -- `extract_anchors()` reads the header region on calibrated file images,
-   or the whole image off calibration, and extracts only NDG +
-   DENOMINAZIONE. A confidence gate (`>= 0.95`, `ANCHOR_CONF_MIN`) nulls the `value` of any anchor
+   or the whole image off calibration. It reads NDG and DENOMINAZIONE and accepts a practice number
+   only at the same confidence threshold and with ASCII digits alone. The gate (`>= 0.95`, `ANCHOR_CONF_MIN`) nulls the `value` of any anchor
    read below the threshold, and it **is** effective: `safe_field()` returns a fresh dict
    (`src/extraction/normalization.py`) and the gate mutates those same dicts in place before returning
    them from `extract_anchors()`. Below threshold the value reaches neither `_merge_anchors()` nor the
@@ -39,7 +39,7 @@ Each screenshot is processed in three stages by `ExtractionPipeline` in `src/ext
    arrays only for BODY (`ExtractionPipeline._merge_tables()`). An empty subject table can only
    be seeded with rows at or above `RETRY_CONF_MIN` containing a non-nullish NDG or denomination;
    each row is filtered independently, both on and off calibration
-   ([ADR 0019](adr/0019-filtro-soggetti-da-retry-su-tabella-vuota.md)). Populated-table selection
+   ([ADR 0004](adr/0004-budget-retry-derivato-dalle-aree.md)). Populated-table selection
    and fidi/garanzie admission stay unchanged.
    `creazione` belongs to HEADER. The five `tooltip_*` fields are explicitly listed in
    `UNRETRIED_FIELDS`: they are transient overlays with no reliable fixed retry crop, so only
@@ -63,14 +63,14 @@ runs *after* retries; then `soggetti[:4]` are flattened to `ndg_1..4` / `denomin
 table value wins, `_field_sources` records the accepted table's origin (`CONTENT_MAIN` or
 `RETRY_BODY`); a rejected retry table cannot change that origin. Only rows actually present
 produce candidates, so an empty `soggetti` leaves scalar values intact
-([ADR 0018](adr/0018-appiattimento-soggetti-con-merge-e-provenienza.md)). Flattened candidates
+([ADR 0004](adr/0004-budget-retry-derivato-dalle-aree.md)). Flattened candidates
 still omit `evidence_text`. Main-pass source labels for absent fields and coherence repairs
 remain limitations of `_field_sources`.
 
 Evaluation compares `ndg` and `ndg_1..4` with the same `normalize_ndg()` used by the dataset
 mismatch guard and live practice consolidation. It lives in `src/extraction/normalization.py`,
 preserves alphanumeric suffixes and removes leading zeros only for entirely numeric
-identifiers ([ADR 0017](adr/0017-identita-ndg-condivisa-tra-valutazione-e-consolidamento.md)).
+identifiers ([ADR 0054](adr/0054-valutazione-vlm-identificativi-ed-esiti.md)).
 Quantity comparison for `importo_euro` continues to use `norm_number_str()`. `n_fido` and
 `rapporto` are codes, compared like the training evaluator does (only spacing and case ignored,
 no fuzzy match), and only `valori.csv` rows with a scored outcome enter the score
@@ -80,17 +80,16 @@ no fuzzy match), and only `valori.csv` rows with a scored outcome enter the scor
 Two entry methods exist by design:
 - `extract_from_screen(path)` -- used by CLI and the Tkinter GUI; normalizes the image internally
   and permits the content crop only when the image belongs to the calibrated family.
-- `extract_from_image(img, screen_id)` -- used by `LocalExtractionClient`; the image is already
-  preprocessed by the edge-agent, so `normalize_image()` is intentionally bypassed. Content
-  cropping defaults to disabled; the method still clamps the long side to
-  `MAX_IMAGE_LONG_SIDE` (default 2000 pixels).
+- `extract_from_image(img, screen_id)` accepts in-memory VLM input. It skips `normalize_image()`,
+  disables content cropping by default and clamps the long side to `MAX_IMAGE_LONG_SIDE`
+  (default 2000 pixels). The desktop runs the separate `OfflineExtractionPipeline`.
 
 ## Three run modes
 
 - **CLI** (`python main.py`): batch-processes every `.png/.jpg/.jpeg` in `INPUT_DIR`, writes JSON
-  results, prints accuracy metrics and a cost summary. Takes the truth of `INPUT_DIR` from a `dati.csv`
-  in it, else from its rows of `data/dataset/valori.csv` (ADR 0032; `FileNotFoundError` at
-  `src/extraction/cli.py::main` when neither exists) -- see Data & Evaluation.
+  results, prints accuracy metrics and a cost summary. Ground truth comes from a local `dati.csv`,
+  the practice rows in `data/dataset/valori.csv` or a legacy `pratiche.xlsx` sheet.
+  Missing all three raises `FileNotFoundError` (ADR 0027).
 - **Tkinter GUI** (`python gui_app.py`): desktop window for uploading screenshots, picking
   provider/model, viewing per-screen results, and exporting CSV/JSON. It loads dotenv before
   the engine and initializes its selections from effective configuration. Imports
@@ -100,8 +99,8 @@ Two entry methods exist by design:
   `LocalExtractionClient`. Both entry points run desktop preflight before importing the main window.
 
 Canonical metadata names five source pages; the thirteen private-sheet fields belong to
-`scheda_privati`. A separate export-group override preserves the four existing UI/Excel bands
-and all 45 column positions ([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)).
+`scheda_privati`. A separate export-group override preserves the four Excel bands
+and all 45 column positions ([ADR 0058](adr/0058-nessun-export-parziale.md)).
 The batch keeps all processed screenshots; no canonical-page deduplication is applied.
 
 CLI and the Tkinter GUI share `run_extraction_batch()` in `src/extraction/cli.py` -- do not duplicate the
@@ -116,23 +115,20 @@ A local child process runs the OCR detector, OCRia-nano recognizer and LiLT.
 BPERCaptureWorker (QThread)
   ├── Drains queued manual requests and extraction acknowledgements
   ├── Captures screenshot via mss (whole monitor)
-  ├── Normalizes framing to the app window via frame_normalize.normalize_frame()
-  ├── With the shipped screen head, the head reads the frame and frames the page it names (ADR 0071); with a
-  │   missing or damaged head only a uniform border frames an automatic frame and nothing is acquired; a router
-  │   that reports no head (reads_screen_head None) frames by the uniform border or its locator, as before
-  ├── Skips a frame left UNCHANGED (no window rectangle, no catalogue page named by the head, or with a router that
-  │   reports no head no uniform border and no BPER window found by its locator): capture pauses and nothing is routed; the visit
-  │   shown before goes on when the window returns (ADR 0050)
+  ├── Selects a usable OS window or the full monitor
+  ├── Reads the patch head on that frame (ADR 0071). A missing or damaged head blocks automatic capture.
+  ├── Snaps the estimated region to visible edges and checks overlap and visibility (ADR 0001)
+  ├── Allows a legacy locator for manual framing and routers without screen-head capability
+  ├── Checks the practice context and blocks unsafe transitions (ADR 0043)
   ├── Compares pixel identity: changed frame starts a new visit and stability interval
   ├── Skips unchanged visits whose extraction is pending or completed
   ├── Uses pHash to confirm an existing candidate without another router call
   ├── Preprocesses (scale, unsharp, autocontrast) when routing or extraction needs the image
-  ├── Takes the page from the head's decision; only a router that reports no head (reads_screen_head None) is asked
+  ├── Retains the native grayscale crop for Note when identified before OCR (ADR 0064)
   ├── Stability check (StabilityTracker: >= 2 concordant matches AND >= 2.0s presence, 1 miss tolerated)
   └── _upload_page() → LocalExtractionClient.ingest_frame() -- returns accepted capture sequence
                            Save pixels and page metadata in the recovery archive and replica.
-                           Dispatch up to EDGE_AGENT_MAX_JOBS stored slots to one local child process.
-                           Its workers share one OfflineExtractionPipeline.
+                           Dispatch one stored shot at a time to the local OfflineExtractionPipeline.
                            Store successful results with their capture sequence.
                            Release the contiguous prefix to PracticeEngine.
                            Notify the table that consolidated rows are ready via practices_updated.
@@ -147,7 +143,7 @@ BPERCaptureWorker (QThread)
   `_capture_sequence`, including errors. `result_ready` reports each completion as it happens;
   `get_results()` exposes only the contiguous completed prefix in capture order. The engine incrementally merges that prefix and publishes the same rows to the table and Excel in capture order. A numbered list row waits for selection. Detail frames without a practice number wait for confirmation within that visit. A slow earlier result can delay later rows even when the completion counter has advanced.
   An error occupies its sequence and releases following results; jobs progress independently.
-  See [ADR 0013](adr/0013-risultati-nell-ordine-di-acquisizione.md).
+  See [ADR 0046](adr/0046-processo-locale-di-estrazione.md).
 - **Visits and acknowledgements:** the worker compares size, color mode and a BLAKE2b digest of
   normalized raw pixels before preprocessing. Any changed identity starts a new visit, even on the
   same page. Pending and completed visits suppress automatic duplicates and further router calls
@@ -159,12 +155,12 @@ BPERCaptureWorker (QThread)
   See [ADR 0014](adr/0014-acquisizione-per-visita-con-esito.md).
 - **Manual capture and stop:** `force_capture()` only enqueues a command. The capture loop performs
   the screenshot, preprocessing and submission, bypassing routing and stability. A request for the
-  same page already pending in the current visit is coalesced; a request after success may capture
-  again. The result signal also only enqueues an acknowledgement; the loop applies it. An ongoing
-  router call can delay a manual shot. Stop checks prevent later submission once control returns;
-  the worker closes mss in `run()`'s `finally`, on the capture thread. Already running extraction
-  calls continue in the daemon pool. See [ADR 0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md).
-- **Frame and page recognition.** The worker normalizes the capture to the application window. DINOv3 ViT-S/16 reads the whole screen and, since ADR 0071, its patch head (described below) names the page and frames the window; the locator and the linear head at 448 px, trained on many window sizes, now frame only manual shots the head does not name (and manual shots when the head is missing) and serve routers that report no head (`reads_screen_head()` returns `None`); a router whose head is missing or damaged takes nothing automatically; the offline reader names the Gestione Fidi view from the tooltip text (ADR 0050) and the Elenco Pratiche view from the table header and the evidence tooltip (ADR 0065). The reader also reports the application, page and phase the text shows, from the marks declared in `assets/workflow.json` (`screen_identity.py`): an automatic capture takes the page its text shows, and the head's page when the text names none (ADR 0066, 0071). With the shipped `screen-references.json` (the trial examples), the router also names the whole frame in one forward pass by its nearest example screens (`screen_recognizer.py`) and the worker logs the answer as `screen_monitor.shows`; it is observed only and changes no capture (ADR 0067). The same forward feeds the shipped `screen-head.json`, a two-layer head over the patch tokens (`screen_head.py`): the screen shows the process when enough patches name it, the page is the one with the highest summed probability over those patches and their rows and columns give the page's box; since ADR 0071 that head decides automatic captures: the worker hands it the frame it used to hand the locator (the OS window, or the whole monitor, a plain desktop too; a manual shot on a plain desktop is framed by the background as before), a frame with no catalogue page is not framed, a catalogue page is acquired as the head's page without asking the router, framed by snapping the head's box to the window edges first on the whole monitor and, if the window looks cut or the framing starts at a top panel's edge, again within the monitor's work area (`frame_window_in_work_area`: there a panel along the top edge counts as the screen's edge, so a window docked against it or maximized under it is not cut there; a taskbar along the bottom never does, since a window can run behind it) and only when the two overlap by half (`screen_decision.py`); without a shipped head nothing is acquired automatically and a critical alert says so. The decision is logged as `screen_monitor.decide`. A blank frame is never routed: capture pauses and the visit keeps its status. For manual shots the head does not name and for routers that report no head, the locator works as before: inside an OS window whose page fills it below the toolbar, the 448 px head reads the page without the toolbar when the locator finds its edge, the whole window otherwise (ADR 0065), and a window nested in a remote desktop is located and read on its own, page or not. The preflight verifies the local checkpoint and routing references. OCR preprocessing runs when the worker acquires the stable image. [Window selection](adr/0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) · [Router benchmark](adr/0044-corpus-emulatore-hd.md)
+  same pending page in the current visit is coalesced unless an automatic Elenco or Fidi shot
+  is still waiting for its text-based view. After success another shot is possible. The result
+  signal queues an acknowledgement for the loop. A router call can delay a manual shot. Stop
+  prevents new submissions when control returns. The capture thread closes mss in `finally`.
+  Already submitted work can finish in the local reader. See [ADR 0014](adr/0014-acquisizione-per-visita-con-esito.md).
+- **Frame and page recognition.** The [patch head](adr/0071-la-testa-decide-lo-scatto.md) names the page and estimates its region in the OS window or monitor. The nearest examples only populate `screen_monitor.shows`. The worker checks [edges and visibility](adr/0001-normalizzazione-inquadratura-frame.md) and may refine a detail page before OCR. Missing or damaged heads disable automatic capture. A manual shot keeps the operator’s choice. For automatic shots the [reader](adr/0050-vista-gestione-fidi-letta-dal-testo.md) can correct the page within the same list or detail context and identify the view. Cross-context disagreement requires review.
 
 ### Recovery of desktop sessions
 
@@ -172,4 +168,4 @@ The GUI commits incoming pixels and sequence numbers before acknowledging a capt
 
 ### Operator, practice export and versions
 
-At every launch, after the preflight and before the recovery store opens, `operator_dialog.ask_operator_name()` asks who is working; «Esci» quits. Each capture after the first asks again, and so does a second launch while the app is open. The client signs grabs, corrections, decisions and exports with that name. A PEF practice is consolidated across every session that read it: within a session `pick_best()` chooses each field, across sessions the most recent reading wins. «Esporta pratica N» writes `pratica-N_vK.xlsx` only when the practice is complete; otherwise nothing is written, the operator may declare a view unavailable or exclude a session, each with a reason, and the practice stays in progress. A reading to review is closed in Coda with a reason signed by the operator: «Escludi questa lettura» for an unattributed, conflicting, failed or timed-out reading, «Accetta così» for an incomplete one, whose read fields count and whose empty ones are corrected by hand (ADR 0059). There is no partial export anywhere (ADR 0058): the session workbook of rows without a PEF number is refused too while readings are pending or to review, and `--recovery-export` writes only finished practices and sessions, listing the others in `riepilogo.txt` as to resume. Every version, grab and decision is an entry of the practice's append-only, hash-chained ledger in the encrypted store. Rows without a PEF number keep the per-session workbook. [ADR 0056](adr/0056-export-per-pratica-tra-sessioni.md) · [ADR 0057](adr/0057-versioni-export-acquisizioni-operatore.md) · [ADR 0058](adr/0058-nessun-export-parziale.md)
+At every launch, after the preflight and before the recovery store opens, `operator_dialog.ask_operator_name()` asks who is working; «Esci» quits. Each capture after the first asks again, and so does a second launch while the app is open. The client signs grabs, corrections, decisions and exports with that name. A PEF practice is consolidated across every session that read it: within a session `pick_best()` chooses each field, across sessions the most recent reading wins. «Esporta pratica N» writes `pratica-N_vK.xlsx` only when the practice is complete; otherwise nothing is written, the operator may declare a view unavailable or exclude a session, each with a reason, and the practice stays in progress. A reading to review is closed in Coda with a reason signed by the operator: «Escludi questa lettura» for an unattributed, conflicting, failed or timed-out reading, «Accetta così» for an incomplete one, whose read fields count and whose empty ones are corrected by hand (ADR 0058). There is no partial export anywhere (ADR 0058): the session workbook of rows without a PEF number is refused too while readings are pending or to review, and `--recovery-export` writes only finished practices and sessions, listing the others in `riepilogo.txt` as to resume. Every version, grab and decision is an entry of the practice's append-only, hash-chained ledger in the encrypted store. Rows without a PEF number keep the per-session workbook. [ADR 0056](adr/0056-export-per-pratica-tra-sessioni.md) · [ADR 0057](adr/0057-versioni-export-acquisizioni-operatore.md) · [ADR 0058](adr/0058-nessun-export-parziale.md)

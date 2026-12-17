@@ -132,11 +132,8 @@ def capture_window(monitor: Dict[str, int]) -> CaptureWindow | None:
     except OSError:
         return None
 
-# Strategia che ha prodotto l'inquadratura, riportata da normalize_frame().
-# UNCHANGED non e' un dettaglio: il frame resta il monitor intero, fuori
-# distribuzione, la condizione che faceva riconoscere 1 pagina su 9. Va detta a
-# voce, non lasciata deducibile dai punteggi; BPERCaptureWorker non instrada
-# questi frame (ADR 0050).
+# UNCHANGED leaves the whole monitor available to the screen head (ADR 0001, 0071).
+# The worker pauses automatic capture when no catalogue page can be framed.
 WINDOW_RECT = "window-rect"
 CONTENT_RECT = "content-rect"
 UNCHANGED = "unchanged"
@@ -365,7 +362,7 @@ def normalize_frame(
                     return cropped.crop(inner), CONTENT_RECT
             return cropped, WINDOW_RECT
 
-    # With `skip_background` the locator reads a plain desktop too: the screen head decides there (ADR 0071).
+    # With `skip_background` the screen head sees the desktop without a background-based crop (ADR 0071).
     content_rect = None if skip_background else detect_app_rect(img)
     if content_rect is not None:
         return img.crop(content_rect), CONTENT_RECT

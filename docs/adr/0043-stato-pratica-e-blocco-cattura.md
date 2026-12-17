@@ -1,29 +1,23 @@
-# 0043 — Stato della pratica e blocco della cattura
+# 0043 — Identità PEF, copertura e blocco al cambio di pratica
 
-- **Stato:** Accettato
-- **Data della decisione:** 2026-12-03
+**Accettata il 2026-12-03 · Aggiornata il 2026-12-17**  
+Integra 0048 e la verifica 0051 (senza stato formale). Implementata in `screen_workflow.py`, `capture_navigation.py`, worker, client e consolidamento.
 
-## Contesto
+## Contesto e decisione
 
-L'operatore può ridimensionare la finestra PEF, lasciarla scoperta solo in parte oppure passare a un'altra applicazione. La guida deve indicare la vista disponibile e preservare la copertura della pratica anche quando la cattura si interrompe o una risposta arriva in ritardo.
+Un cliente può avere più fascicoli. Due schede possono restare aperte, una lettura può terminare dopo il cambio di finestra. Per le sessioni PEF il numero della pratica distingue riga, checklist e verità del replay. Il raggruppamento storico per NDG resta per i dati precedenti.
 
-## Decisione
+1. Ricerca e scorrimento elenco non aprono la pratica. Senza riga identificata l’elenco è consultazione. Stato e fase dell’elenco verificato seguono l’ordine degli scatti. Solo la testata attiva del dettaglio può verificare il numero. Una scheda inattiva leggibile o i dati anagrafici non confermano il fascicolo o la tabella Soggetti.
+2. Una sessione appartiene a un processo. Ogni acquisizione fissa progressivo, contesto, pratica conosciuta, impronta, processo, revisione e requisiti per vista prima dell’inferenza. Uno stesso contesto non può accorpare numeri incompatibili. Risposte tardive e recupero seguono la fotografia dello scatto. Il replay associa la verità per numero al momento della cattura. Senza numero resta possibile misurare il riconoscimento delle viste.
+3. Il [catalogo](../../src/edge-agent/assets/workflow.json) collega le nove viste a pagina, selezione, Navigatore e campi. Per la copertura servono 1, 2, 4, 5 e 9. I tooltip 3, 6, 7 e 8 sono facoltativi. Mappa conserva visite e ritorni, la guida suggerisce il passo utile e consente di ripristinare un tooltip escluso per quel fascicolo. Vedere una pagina non garantisce di averne acquisito i campi.
+4. Cambi incompatibili, salti con viste mancanti e uscita dal flusso durante una pratica possono bloccare le nuove acquisizioni. Alla ripresa serve un dettaglio valido per verificare l’identità. Un numero incompatibile chiude il contesto. Un’incertezza di attribuzione resta da verificare. La coda già accettata conserva il proprio contesto.
 
-Il classificatore localizza l'applicativo dal contenuto quando la finestra candidata del sistema operativo è insufficiente. Il worker riusa il rettangolo finché i bordi tengono. Se la finestra è tagliata dal bordo del monitor o coperta, la guida può riconoscere la vista visibile e attende che l'operatore scopra la finestra intera prima di accodarla.
+## Impronta ausiliaria e limiti
 
-Il catalogo `src/edge-agent/assets/workflow.json` collega le nove viste PEF al prototipo, al ruolo nella selezione della pratica, alle tappe del Navigatore e ai campi attesi. La macchina a stati distingue la vista osservata dalla copertura confermata. La pagina **Mappa** mostra entrambe e conserva la cronologia delle visite, inclusi i ritorni.
+`header_signature.py` confronta la striscia ABI, tipo, numero e barra NDG sul ritaglio grezzo. Ingrandimento e contrasto alterano le distanze. La firma non inventa un numero.
 
-Durante una pratica attiva, il worker blocca le nuove acquisizioni se rileva un cambio incompatibile di contesto, un salto con viste mancanti o una schermata fuori dal flusso. Il dialogo sul monitor di cattura offre **Verifica e riprendi** o **Ferma cattura**. Alla ripresa, il worker attende un dettaglio valido per verificare l'identità. Le letture già accodate rimangono legate al contesto dello scatto. La guida descrive le azioni disponibili nelle diverse pause. [Navigazione](../navigazione-edge.md)
+- **Stessa.** Permette di attraversare un intervallo di soli frame non riconosciuti se ogni acquisizione ha una firma concorde e la successiva la conferma. Una firma mancante interrompe la catena. Elenco, cambio finestra, pausa o blocco richiedono comunque la selezione.
+- **Diversa.** Può impedire di unire frame anonimi alla pratica verificata senza bloccare il worker. In un segmento discordante si recuperano solo quelli confermati individualmente. Se anche due letture numerate della stessa pratica divergono, il veto per quella pratica non è affidabile e si disattiva.
+- **Non confrontabile.** Restano i vincoli di contesto e NDG. In VDI il ricampionamento può ridurre le associazioni. Le distanze dei rifiuti servono alla diagnosi nel log.
 
-## Identità e copertura
-
-La ricerca e lo scorrimento dell’elenco non aprono una pratica. Il dettaglio verifica il numero PEF: due fascicoli con lo stesso NDG hanno righe e checklist distinte. Ogni scatto conserva il contesto anche durante un cambio finestra o un replay. Le sessioni storiche mantengono il raggruppamento per NDG. Un numero incompatibile chiude il contesto e richiede una nuova verifica.
-
-La guida propone la prossima vista utile considerando scheda applicativa, passo del Navigatore e scheda interna. Una visita completata resta rivisitabile. L'operatore può escludere un tooltip non applicabile al solo fascicolo corrente e ripristinarlo in seguito. [Casi operativi](../navigazione-edge.md) · [Test della guida](../../tests/test_capture_navigation_ui.py)
-
-## Verifica
-
-- [Localizzazione, bordi e finestra parziale](../../tests/test_screen_monitor.py)
-- [Stato per pratica, salti e risposte tardive](../../tests/test_workflow_state_machine.py)
-- [Copertura e cronologia in Mappa](../../tests/test_process_map.py)
-- [Blocco, ripresa e conflitto di pratica](../../tests/test_bper_capture_lifecycle.py)
+[Guida e riscontri](../navigazione-edge.md) · [Impronta](../../tests/test_header_signature.py) · [Selezione](../../tests/test_selected_practice_flow.py) · [Stati](../../tests/test_workflow_state_machine.py) · [Replay](../../tests/test_bper_live_harness.py)
