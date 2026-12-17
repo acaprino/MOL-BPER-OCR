@@ -2,6 +2,8 @@
 
 [Indice per operatore](../data/processo-mutui/catalogo.csv) · [Dati e soluzioni](../data/processo-mutui/casi.jsonl) · [Distribuzioni e impronta](../data/processo-mutui/copertura.json) · [Processo](processo-mutui.md)
 
+Il [report finale della revisione delle 366 pratiche (PDF)](report-finale-mutui-5ab4ea8.pdf) raccoglie gli esiti delle verifiche, le anomalie e le azioni proposte per la versione del 17 dicembre 2026 (`5ab4ea8`).
+
 ## Trovare una pratica
 
 Avvia `python bper-emulator/serve_bper_simulator.py` dalla radice e apri [Ricerca incarichi](http://127.0.0.1:8765/?percorso=qsearch&caso=mutui-001&guida=1). La guida si apre anche con **F3**, oppure **F4** nel terminale FICS.
