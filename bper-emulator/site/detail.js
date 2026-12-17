@@ -188,6 +188,12 @@
   }
 
   function financesPanel(p) {
+    // Current BPER debt stays separate from the new proposal and from third-party loans.
+    const active=(p.flow?.debts || []).filter(d=>d.bank==="BPER" && !d.closed);
+    const euros=cents=>(cents/100).toLocaleString("it-IT",{useGrouping:"always",minimumFractionDigits:2,maximumFractionDigits:2});
+    const total=field=>active.length?euros(active.reduce((sum,d)=>sum+(d[field] || 0),0)):0;
+    const existing=active.map(d=>[d.id,d.ndg,d.account,d.type,d.due,euros(d.balance)].map(escapeText));
+    const collateral=active.filter(d=>d.security).map(d=>["G"+d.id,"IPOTECA I GR.",d.id,p.ndg+" "+p.name,euros(d.security)].map(escapeText));
     const creditHeads = ["N° Fido", "Rapporto", "Descrizione", "Scadenza", "Importo(€)", "Tipo Op."];
     const guaranteeHeads = ["N° Gar.", "Descrizione", "Fido", "NDG　Denominazione", "Imp. (€)/%", "Tipo Op."];
     const creditRows = p.fidi.map((row, i) => [
@@ -207,17 +213,17 @@
     return `<section class="pd-credit" data-panel="credit"><div class="pd-credit-main">
       <div class="pd-finances">
       <div class="pd-fin-actions">${refresh("Refresh Rapporti")} ${refresh("Refresh Immobili")}${request ? ` ${refresh("Ripristina situazione in essere")}` : ""}</div>
-      ${totals([["Totale accordato proposto", escapeText(p.creditTotal)], ["Totale accordato in essere", 0], ["Totale fidi sostituiti", 0], ["di cui di altri NDG", 0]])}
+      ${totals([["Totale accordato proposto", escapeText(p.creditTotal)], ["Totale accordato in essere", total("balance")], ["Totale fidi sostituiti", 0], ["di cui di altri NDG", 0]])}
       <h2 class="pd-bar">FIDI</h2>
       <div class="pd-double">
       ${table("Fidi proposti", [42,68,59,39,52,48], creditHeads, creditRows, "pd-credit-table")}
-      ${table("Fidi in essere", [39,36,48,50,49,48], ["N° Fido", "NDG", "Rapporto", "Descrizione", "Scadenza", "Importo(€)"], [])}
+      ${table("Fidi in essere", [39,36,48,50,49,48], ["N° Fido", "NDG", "Rapporto", "Descrizione", "Scadenza", "Importo(€)"], existing)}
       </div>${request ? `<div class="pd-add">${refresh("Aggiungi Fido")}<label class="pd-revoke">Revisione dei Fidi a Revoca<input type="checkbox"${viewOnly ? " disabled" : ""}></label></div>` : ""}
-      ${totals([["Totale garanzie proposte", escapeText(p.guaranteeTotal)], ["Totale garanzie in essere", 0], ["Totale garanzie estinte/liberate", 0]])}
+      ${totals([["Totale garanzie proposte", escapeText(p.guaranteeTotal)], ["Totale garanzie in essere", total("security")], ["Totale garanzie estinte/liberate", 0]])}
       <h2 class="pd-bar">GARANZIE</h2>
       <div class="pd-double pd-guarantees">
       ${table("Garanzie proposte", [52,54,42,94,30,53], guaranteeHeads, guaranteeRows)}
-      ${table("Garanzie in essere", [48,49,30,102,23], ["N° Gar.", "Descrizione", "Fido", "NDG　Denominazione", "Imp. (€)/%"], [])}
+      ${table("Garanzie in essere", [48,49,30,102,23], ["N° Gar.", "Descrizione", "Fido", "NDG　Denominazione", "Imp. (€)/%"], collateral)}
       </div>${request ? `<div class="pd-add">${refresh("Aggiungi Omnibus")}</div>` : ""}</div>
       <div class="pd-strategy"><h2 class="pd-bar pd-fold">Strategie Politiche Creditizie</h2>
       <strong>SVILUPPO</strong><p>Perseguire un posizionamento competitivo e sostenibile nel tempo, attraverso la fidelizzazione del rapporto e lo sviluppo di nuovi impieghi</p></div>
@@ -245,7 +251,7 @@
   // notes. No extracted field is here: a grabber that took this page for Note da Richiesta would read a longer note.
   function istruttoriaNote(p) {
     const due = p.fidi[0]?.due ?? "";
-    const months = /(\d+) mesi/.exec(due)?.[1] ?? (due ? 12 * (Number(due.slice(-4)) - Number(p.created.slice(-4))) : "");
+    const months = p.flow?.values.no_12 ?? /(\d+) mesi/.exec(due)?.[1] ?? (due ? 12 * (Number(due.slice(-4)) - Number(p.created.slice(-4))) : "");
     const value = /Valore immobile presunto: ([\d.]+),\d\d/.exec(p.notes)?.[1];
     const money = text => Number(String(text).replace(/\./g, "").replace(",", "."));
     const ltv = value ? (100 * money(p.creditTotal) / money(value)).toFixed(2).replace(".", ",") : "";

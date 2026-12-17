@@ -45,7 +45,8 @@ def test_state_changes_are_not_new_dossiers() -> None:
 
 
 def test_lot_and_trainer_agree_and_never_ingest_the_robustness_lot() -> None:
-    g = workflow()
+    g = workflow(capture_only=True)
+    assert len(g["cases"]) == 48
     cases = {p["key"]:p for p in g["cases"]}
     for key in ["key","ndg","number"]:
         assert len({p[key] for p in cases.values()}) == len(cases)

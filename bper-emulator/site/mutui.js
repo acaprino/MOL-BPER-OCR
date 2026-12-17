@@ -8,8 +8,10 @@
   const statusNames = {check:"Preistruttoria · Checklist", compile:"Istruttoria · Compilazione PEF",
     wait:"Istruttoria · Attesa delibera", archive:"Archiviata · Abbandonata"};
   const btn = (key, title) => `<button type="button" data-go="${esc(key)}">${esc(title)}</button>`;
-  let graph, native, p, root, guide, node, viewOnly, values, subject, asset;
-  let trail = [];
+  let graph, labels, native, p, root, guide, node, viewOnly, values, subject, asset;
+  let trail = [], hits, pefHits;
+  // Only the open assignment can have edits. Never persist search state into the source catalogue.
+  const catalogue=()=>graph.cases.map(item=>item.key===p.key?p:item);
   const out = key => graph.edges.filter(e => e.src === key);
   const guard = key => ({
     bubble: ["ATT","ABB","SOS"].includes(p.state),
@@ -19,6 +21,9 @@
   })[key] ?? !key;
   function eligible(key) {
     const n = graph.nodes[key];
+    if (key==="pdf" && !p.flow.file && !p.flow.attachment &&
+        !p.flow.documents.some(d=>d.type==="Perizia" && d.state!=="mancante")) return false;
+    if (!p.flow.property && ["estate","estate_detail","gep","gep_files","property"].includes(key)) return false;
     if (!n || (n.screen && !p.availableSteps.includes(n.screen))) return false;
     const constraint = {reason:"bubble",sal:"sal",fund:"consap",transfer:"surroga",assign:"editable",
       abandon:"editable",suspend:"editable"}[key];
@@ -27,12 +32,14 @@
   function updateAmounts() {
     const number = value => Number(String(value ?? "").replaceAll(".","").replace(",","."));
     const amount=number(values.da_04), price=number(values.sa_03), appraisal=number(values.sa_06);
-    const format = x => x.toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2});
+    const format = x => x.toLocaleString("it-IT",{useGrouping:"always",minimumFractionDigits:2,maximumFractionDigits:2});
     const ratio = base => base>0 && amount>0 ? format(100*amount/base)+" %" : "";
-    values.ca_10=amount>0?format(1.8*amount):"";
+    values.ca_10=amount>0 && p.flow.mortgagePct?format(p.flow.mortgagePct*amount/100):"";
     values.ca_05=p.flow.consap?ratio(appraisal):"";
     values.ltv=ratio(appraisal);
     values.ltc=ratio(price);
+    const cost=price+number(values.sa_04);
+    values.equity=cost>0 ? format(Math.max(0,cost-amount)) : "";
     if (p.flow.sal) {
       values.sa_05=price>0 ? format(price+number(values.sa_04)) : "";
       values.sa_10=ratio(appraisal);
@@ -118,8 +125,14 @@
       if (row.name && row.ndg) {
         const i = subject < p.flow.people.length ? subject : p.flow.people.findIndex(s => s.ndg === row.ndg);
         subject = i < 0 ? p.flow.people.length : i;
-        p.flow.people[subject] = row;
+        p.flow.people[subject] = {...p.flow.people[subject],...row};
       }
+    }
+    if (["loan","sal","editall","notes"].includes(node)) {
+      values.no_09=values.da_04;
+      values.no_10=Number(values.da_05);
+      values.no_11=Number(values.da_07 || 0);
+      values.no_12=values.no_10-values.no_11;
     }
     if (node === "property") {
       const item = Object.fromEntries(Object.entries(values).filter(([k]) => k.startsWith("im_")));
@@ -146,16 +159,17 @@
     const selected = graph.cases.find(c => c.key === key);
     if (!selected) throw Error("Caso sconosciuto");
     p = structuredClone(selected);
-    p.flow.people = structuredClone(p.subjects.filter(s => !s.name.includes("FONDO DI GARANZIA")));
-    Object.assign(p.flow,{
-      contacts:[], journal:[{type:"Nota PEF",text:p.notes}], attachments:[], history:[p.flow.status],
-      producer:p.flow.broker?{name:"Rete Casa "+p.flow.serial,code:String(89770000+p.flow.serial)}:null
-    });
-    for (const person of p.flow.people) person.role=person.role==="Richiedente"?"Mutuatario":"Fideiussore";
-    values = window.MutuiPages.initial(p);
+    p.flow.journal.push({type:"Nota PEF",text:p.notes});
+    Object.assign(p.flow,{attachments:[],history:[p.flow.status]});
+    // Immutable source documents remain available after Q-Task edits.
+    p.flow.sourceProperties=structuredClone(p.flow.properties);
+    p.flow.sourceContacts=structuredClone(p.flow.contacts);
+    p.flow.sourcePeople=structuredClone(p.flow.people);
+    values = structuredClone(p.flow.values);
     updateAmounts();
-    p.flow.contacts[0] = Object.fromEntries(Object.entries(values).filter(([k]) => /^(co|pr)_/.test(k)));
-    p.flow.properties = [Object.fromEntries(Object.entries(values).filter(([k]) => k.startsWith("im_")))];
+    if (p.flow.properties.length) selectRecord(false,0);
+    hits=null;
+    pefHits=null;
     selectRecord(true, 0);
     asset = 0;
     trail = [];
@@ -165,11 +179,20 @@
     const n = graph.nodes[node];
     const option = (k,title,selected) => `<option value="${k}" ${selected ? "selected" : ""}>${esc(title)}</option>`;
     guide.innerHTML = `<header>Simulatore mutui ${btn("hide","Chiudi · F3")}</header>
+      <label>Filtra per numero, nome, prodotto, canale o anomalia<input type="search" id="mut-filter"></label>
       <label>Pratica sintetica<select id="mut-case">${graph.cases.map(c =>
-        option(c.key,c.key+" · "+c.typeCode+" · "+c.scenario,c.key === p.key)).join("")}</select></label>
+        option(c.key,c.key+" · "+c.number+" · "+c.typeCode+" · "+c.scenario,c.key === p.key)).join("")}</select></label>
       <p>${p.number} · NDG ${p.ndg} · ${p.typeCode} / ${p.state} / ${p.phase || "—"}<br>${statusNames[p.flow.status]}</p>
       <label>Vai a una vista<select id="mut-page">${Object.entries(graph.nodes).filter(([k])=>eligible(k))
         .map(([k,v])=>option(k,v.app+" · "+v.title,k===node)).join("")}</select></label>
+      <details><summary>Traccia e risultato atteso</summary>
+      <p>${esc(p.flow.channel)} · ${esc(p.flow.producer?.name || "Diretto")} · ${esc(p.flow.source || "Variante di catalogo")}</p>
+      <ol>${p.exercise.route.map((k,j)=>`<li>${esc(graph.nodes[k].title)}${j?" · "+esc(p.exercise.actions[j-1]):""}</li>`).join("")}</ol>
+      <p><b>${esc(p.exercise.expected.result)}</b> · ${esc(p.exercise.expected.action)}</p>
+      ${p.exercise.exceptions.map(x=>`<p>${esc(x.document)} · ${x.subject} · ${x.issue}</p>`).join("")}
+      ${p.exercise.anomalies.map(a=>`<p>${a.code} · ${a.source} · ${esc(a.observed || "vuoto")} → ${esc(a.expected)}</p>`).join("")}
+      <details><summary>Campi da trascrivere</summary>${Object.entries(p.exercise.fields).map(([k,item])=>
+        `<p>${esc(labels[k])} · ${item.source.join("/")} → ${item.target}<br>${esc(item.value)}</p>`).join("")}</details></details>
       <p>${esc(n.check)}</p><h4>Azioni da questa vista</h4>
       ${out(node).filter(e=>guard(e.condition) && eligible(e.dst)).map(e=>btn(e.dst,e.action+" → "+graph.nodes[e.dst].app)).join("")}
       <h4>Riscontri · ${esc(n.scope)}</h4><small>${n.sources.map(esc).join(" · ") || "Variante simulata"}</small>
@@ -185,7 +208,11 @@
     const screen = n.screen || (["p9","instruction","save"].includes(key) ? 9 :
       ["p4","alerts","resolutions","documents","viewer","person","property","access_error"].includes(key) ? 4 : 1);
     p.flow.opening=key==="loading" && trail.at(-2)==="menu";
-    native(p, key, screen, go, viewOnly);
+    native(p,key,screen,go,viewOnly,catalogue(),pefHits,(found,filters)=>{
+      if (found.length===1 && found[0].key!==p.key) choose(found[0].key);
+      pefHits=found.length>1?found:null;
+      p.flow.filters=filters;
+    });
     if (key==="access_error") {
       const area=$(".pd-window");
       area.innerHTML='<div class="pd-page pef-access"><strong class="pef-brand">BPER</strong>'+
@@ -207,7 +234,7 @@
     if (key === "instruction" || key === "save") $('[data-page="istruttoria"]').click();
     if (key === "menu") $(".bl-kebab").click();
     if (key === "note_open") $(".pd-note-toggle").click();
-    if (key === "p1" && p.state === "ATT") {
+    if (key === "p1" && !pefHits && p.state === "ATT") {
       $(".bl-results tbody tr").scrollIntoView({block:"nearest"});
     }
     if (key === "reason") $(".bl-state-note").focus();
@@ -220,6 +247,11 @@
   }
   function go(key, remember=true) {
     if (!eligible(key)) throw Error("Vista non disponibile per questa pratica: "+key);
+    if (key!=="pdf") {
+      delete p.flow.file;
+      delete p.flow.attachment;
+      delete p.flow.fromExplorer;
+    }
     node = key;
     if (remember) trail.push(node);
     const n = graph.nodes[node];
@@ -231,7 +263,7 @@
     if (pef) nativePage(key,n);
     if (!root.hidden) {
       root.className = "mut mut-"+key+(under ? " mut-over" : "");
-      root.innerHTML = window.MutuiPages.render({n,key,p,values,graph,btn,esc,statusNames,subject});
+      root.innerHTML = window.MutuiPages.render({n,key,p,values,graph,btn,esc,statusNames,subject,hits});
       if (key==="qsearch" && p.flow.search) window.QTask.restoreSearch(root,p.flow);
       if (key === "private") {
         const child = $("#mut-sheet");
@@ -264,6 +296,11 @@
   function route(event) {
     const t = event.target.closest("button,[data-go]");
     if (!t) return;
+    if (t.dataset.case && t.dataset.case!==p.key) {
+      const search=p.flow.search;
+      choose(t.dataset.case);
+      p.flow.search=search;
+    }
     if (t.dataset.record) selectRecord(t.dataset.record === "person", Number(t.dataset.index));
     const key = t.dataset.go;
     if (!key) return;
@@ -276,6 +313,7 @@
     if (t.dataset.proposal) p.flow.viewProposal = t.dataset.proposal;
     if (key==="pdf") {
       p.flow.attachment=t.dataset.attachment || "";
+      p.flow.file=p.flow.documents.find(d=>d.type===t.dataset.document && d.ndg===t.dataset.subject);
       p.flow.fromExplorer=node==="explorer" || node==="sticky";
     }
     if (key==="private" && node==="private_search") {
@@ -296,15 +334,22 @@
     }
     if (key === "qlist" && node === "qsearch") {
       const text = $("#mut-query").value.trim();
-      const [macro,state]=statusNames[p.flow.status].split(" · ");
-      const byStatus=($("#qt-status").value && $("#qt-status").value!==state) ||
-        ($("#qt-macro").value && $("#qt-macro").value!==macro);
-      const client = $("#mut-client").value.trim();
-      const match = window.QTask.matchPerson(root,p);
-      p.flow.miss = !match || Boolean(byStatus || (client && !client.split(/[,;\s]+/).includes(p.ndg))) || Boolean(text && ![p.number,p.flow.task,p.ndg].includes(text)) || (p.flow.status === "archive" && !$("#mut-arch").checked);
+      const client=$("#mut-client").value.trim();
+      const saved=window.QTask.searchCriteria(root);
+      p.flow.search=saved;
+      hits=catalogue().filter(row=>{
+        const [macro,state]=statusNames[row.flow.status].split(" · ");
+        if ($("#qt-status").value && $("#qt-status").value!==state) return false;
+        if ($("#qt-macro").value && $("#qt-macro").value!==macro) return false;
+        if (row.flow.status==="archive" && !$("#mut-arch").checked) return false;
+        if (client && !client.split(/[,;\s]+/).some(id=>row.flow.people.some(person=>person.ndg===id))) return false;
+        if (text && ![row.number,row.flow.task,row.ndg,row.key].includes(text)) return false;
+        return window.QTask.matchPerson(root,row);
+      });
     }
     if (node==="estate" && key==="estate_detail") {
-      for (const [id,expected] of [["foglio",12+p.flow.serial],["particella",350+p.flow.serial],["sub",p.flow.serial%7+1]]) {
+      const home=p.flow.sourceProperties[0];
+      for (const [id,expected] of [["foglio",home.im_08],["particella",home.im_09],["sub",home.im_10]]) {
         const input=$("#estate-"+id);
         if (input.value && input.value.trim()!==String(expected)) {
           input.closest("details").open=true;
@@ -362,7 +407,11 @@
     const t = event.target.closest("button,a,[role=button]");
     if (!t || t.getAttribute("aria-disabled")==="true") return;
     let key;
-    if (t.matches(".bl-kebab")) key="menu";
+    if (t.matches(".bl-kebab")) {
+      if (pefHits && t.dataset.case!==p.key) choose(t.dataset.case);
+      pefHits=null;
+      key="menu";
+    }
     if (t.matches(".bl-state-note")) key="reason";
     if (t.matches(".bl-menu button")) {
       key = {"Avvia Lavorazione":"loading","Visualizza Pratica":"p4","Assegna":"assign",
@@ -422,6 +471,7 @@
   async function start(model,showNative) {
     native=showNative;
     graph=model;
+    labels=Object.fromEntries(Object.values(graph.fields).flat());
     window.QTask.register(graph);
     for (const [k,app,title,sources] of [
       ["access_error","PEF 2.0","Errore accesso applicazione",["V06@00:38:39"]],
@@ -443,6 +493,16 @@
     const context=()=>({p,node,values});
     window.MutuiPages.connect(root,go,context);
     window.QTask.connect(root,go,context);
+    guide.oninput=e=>{
+      if (e.target.id!=="mut-filter") return;
+      const text=e.target.value.trim().toLocaleUpperCase("it");
+      const select=$("#mut-case");
+      graph.cases.forEach((c,j)=>{
+        select.options[j].hidden=![c.key,c.number,c.name,c.ndg,c.scenario,c.typeCode,c.flow.task,c.flow.channel,
+          c.flow.producer?.name,c.exercise.expected.result,...c.exercise.anomalies.map(a=>a.code)]
+          .join(" ").toLocaleUpperCase("it").includes(text);
+      });
+    };
     guide.onchange=e=>{
       if (e.target.id==="mut-case") { choose(e.target.value); go(graph.entry); }
       if (e.target.id==="mut-page") go(e.target.value);

@@ -89,7 +89,7 @@
     // The first draw once decided Richiesta: it is still taken, so the other three stay what they were.
     const [, parere, returned, region] = [next(), next() < 0.6, next() < 0.3,
       REGIONS[Math.floor(next() * REGIONS.length)]];
-    const body = `UFF.AN.E<br>CONC.CR.${region}-...`;
+    const body = `UFF.AN.E<br>CONC.CR.${practice.flow?.region.toUpperCase() || region}-...`;
     const groups = withRequest(["VEP", "IST", "PRO", ...(parere ? ["PAR"] : []), "DEL"]);
     // Approved or abandoned like the archive's practices (generated-set-02): every step done, or Istruttoria up to
     // Gestione Fidi e Garanzie and no later group.
@@ -125,6 +125,7 @@
 
   function boxOf(practice) {
     if (!invented(practice)) return { group: "DE ST. NUOVA PRIVACY 02/2024", crossSelling: "5 su 16", stopwatch: false };
+    if (practice.flow) return {group:practice.flow.producer?.name==="UnipolSai"?GROUPS[2][0]:"",crossSelling:"Non Disponibile",stopwatch:false};
     const next = random(practice.key + "|testata");
     let roll = next();
     const group = GROUPS.find(([, share]) => (roll -= share) < 0)?.[0] ?? "";
@@ -172,7 +173,9 @@
     }
     const next = random(`${practice.key}|${subject.ndg}|segnalazioni`);
     const joint = String(subject.name).includes(",");
-    const fresh = next() < 0.25;
+    const existing = practice.flow && subject.ndg===practice.ndg
+      ? practice.flow.debts.filter(d=>d.bank==="BPER" && !d.closed).reduce((sum,d)=>sum+d.balance/100,0) : 0;
+    const fresh = practice.flow ? false : next() < 0.25;
     const internal = {
       "Rating Ufficiale": { text: "Non Disponibile" }, "Rating Andamentale": { text: "Non Disponibile" },
       "RDB": { dot: next() < 0.6 ? "green" : "grey" }, "Verifiche Precedenti Archiviate": { dot: "green" },
@@ -180,8 +183,11 @@
       "Nuovo NDG": { dot: "new", side: shiftDate(practice.created, 3 + Math.floor(next() * 20)) },
       "Dati Anagrafici": { dot: joint ? "grey" : next() < 0.3 ? "red" : "green" },
     };
-    const granted = next() < 0.4 ? 0 : 1000 * (1 + Math.floor(next() * 30));
-    const used = next() < 0.5 ? 0 : granted;
+    const display = value => practice.flow && value
+      ? value.toLocaleString("it-IT",{useGrouping:"always",minimumFractionDigits:2,maximumFractionDigits:2})
+      : amount(value);
+    const granted = practice.flow ? existing : next() < 0.4 ? 0 : 1000 * (1 + Math.floor(next() * 30));
+    const used = practice.flow ? existing : next() < 0.5 ? 0 : granted;
     return {
       internal: INTERNAL.filter(([label]) => label !== "Nuovo NDG" || fresh)
         .map(([label, link]) => ({ label, link, text: "", dot: "", side: "", ...internal[label] })),
@@ -190,7 +196,7 @@
         : { label, link, text: "", dot: link ? "" : "green" }),
       strategy: "Non calcolabile (mancanza di rating)",
       policy: joint ? POLICY.map((label, i) => [label, ["-", "N/A", "NC", "NC"][i]]) : [],
-      granted: [[amount(granted), "0"], [amount(used), "0"]],
+      granted: [[display(granted), "0"], [display(used), "0"]],
     };
   }
 
@@ -232,6 +238,7 @@
   // [{ndg, date, body, number, amount}], newest first: none for most practices and for every real one.
   function resolutionsOf(practice) {
     if (!invented(practice)) return [];
+    if (practice.flow) return [];
     const next = random(practice.key + "|delibere");
     const count = [0, 0, 0, 1, 2, 3][Math.floor(next() * 6)];
     const days = Array.from({ length: count }, () => 5 + Math.floor(next() * 340)).sort((a, b) => a - b);

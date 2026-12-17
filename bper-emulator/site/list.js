@@ -688,6 +688,7 @@
       const kebab = document.createElement("button");
       kebab.type = "button";
       kebab.className = "bl-kebab";
+      if (p.flow) kebab.dataset.case=p.key;
       kebab.textContent = "⋮";
       kebab.setAttribute("aria-label", "Azioni pratica " + p.number);
       kebab.setAttribute("aria-haspopup", "menu");

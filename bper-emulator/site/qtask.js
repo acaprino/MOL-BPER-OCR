@@ -23,7 +23,7 @@
       fund:"data",editall:"data",calc:"data"})[key] || key;
     return `<header class="qt-header"><strong class="mu-title">INCARICO ${f.task} - PRATICA MUTUO (BPER ${p.number})</strong>
       <div class="mu-meta"><span>Area: <b>Mutui BPER</b></span><span>Macrostato: <b>${macro}</b></span>
-      <span>Stato: <b>${state}</b></span>${f.consap?"<span>Attributo: <b>CONSAP</b></span>":""}
+      <span>Stato: <b>${state}</b></span>${f.attribute?`<span>Attributo: <b>${e(f.attribute)}</b></span>`:""}
       <span>Pre-delibera - Checklist: <b>${e(p.operatorName)}</b></span>
       ${f.producer?`<div>Produttore　　 Codice: <b>${e(f.producer.code)}</b>　　 Ragione sociale: <b>${e(f.producer.name)}</b></div>`:""}</div>
       <div class="mu-tools">${btn("qsearch","Ricerca operatore")} ${btn("portal","Chiave cliente")}
@@ -44,6 +44,8 @@
       <footer><button data-qt-save>Salva</button> ${btn(back,"Annulla")}</footer></section>`;
     if (key==="producer") {
       const rows=Array.from({length:8},(_,j)=>[String(89770000+f.serial+j),"Rete Casa "+(f.serial+j)]);
+      if (f.producer && !rows.some(([code])=>code===f.producer.code))
+        rows.unshift([f.producer.code,f.producer.name]);
       return windowBox("Associa produttore",`<label>Ragione sociale <input id="qt-company"></label>
         <label>Codice <input id="qt-code"></label><button data-qt-find>Cerca</button>`+
         grid(" |Codice|Ragione sociale|Indirizzo",rows.map(([code,name])=>[
@@ -73,12 +75,12 @@
     if (key==="tasks") return '<div class="mu-tools">Stato '+select("qt-filter",["Tutti","Da fare","Chiusi"])+"</div>"+
       grid("Tipo attività|Data scad.|Stato|Ufficio|Note",[["Lavorazione checklist",p.created,f.status==="check"?"Aperto":"Chiuso","Ufficio FED",""]]);
     if (["check","compile","wait","archive"].includes(key)) {
-      const history=grid("Data|Stato|Attributo|Operatore",f.history.map(k=>[p.created,statusNames[k],f.consap?"CONSAP":"",e(p.operatorName)]));
+      const history=grid("Data|Stato|Attributo|Operatore",f.history.map(k=>[p.created,statusNames[k],f.attribute,e(p.operatorName)]));
       if (f.status!=="check") return '<div class="mu-tools">'+statusNames[f.status]+'</div>'+history;
       return `<div class="mu-tools">Imposta urgente　　　 In attesa　　　 Transizione forzata</div>
         <div class="qt-workflow"><label>Macrostato ${select("qt-macro",["Istruttoria","Archivia"])}</label>
         <label>Stato <span><input type="radio" checked name="qt-state"> Compilazione PEF</span></label>
-        <label>Attributo ${select("qt-attribute",f.consap?["CONSAP",""]:["","CONSAP"])}</label></div>
+        <label>Attributo ${select("qt-attribute",[...new Set([f.attribute,"","CONSAP","VOUCHER"])])}</label></div>
         <div class="mu-tools">${btn("compile","Esegui transizione")} ${btn("check","Reimposta")}</div>${alertBox}${history}`;
     }
     return "";
@@ -90,10 +92,11 @@
   }
   function canAdvance(root,f) {
     const errors=[];
+    if (!f.documentationComplete && !f.allowMissing) errors.push("Integrare la documentazione indicata nella checklist.");
     if (!f.checkedNote) errors.push("Inserire la Nota Checklister in Note.");
     if (!f.currentMatrix) errors.push("Imbarcare la matrice corrente in Documenti.");
     if (root.querySelector("#qt-macro")?.value!=="Istruttoria") errors.push("Selezionare Istruttoria.");
-    if (root.querySelector("#qt-attribute")?.value!==(f.consap?"CONSAP":"")) errors.push("Verificare l’attributo CONSAP.");
+    if (root.querySelector("#qt-attribute")?.value!==f.attribute) errors.push("Verificare l’attributo del prodotto.");
     if (errors.length) warn(root,errors.join(" "));
     return errors.length===0;
   }
@@ -108,9 +111,12 @@
       else el.value=f.search[i];
     });
   }
+  function searchCriteria(root) {
+    return searchControls(root).map(el=>el.type==="checkbox"?el.checked:el.value);
+  }
   function matchPerson(root,p) {
     const f=p.flow, inputs=searchControls(root);
-    f.search=inputs.map(el=>el.type==="checkbox"?el.checked:el.value);
+
     const filters=inputs.filter(el=>el.dataset.personSearch && el.value.trim());
     if(!filters.length) return true;
     return f.people.some((record,j)=>{
@@ -189,5 +195,5 @@
       }
     });
   }
-  window.QTask={register,heading,panel,connect,canAdvance,invalidate,matchPerson,restoreSearch};
+  window.QTask={register,heading,panel,connect,canAdvance,invalidate,matchPerson,restoreSearch,searchCriteria};
 })();

@@ -42,6 +42,10 @@ image = (
     .add_local_file(str(ROOT / "requirements.txt"), f"{REPO}/requirements.txt")
     .add_local_file(str(ROOT / "README.md"), f"{REPO}/README.md")
     .add_local_dir(str(ROOT / "data" / "dataset"), f"{REPO}/data/dataset")
+    .add_local_file(str(ROOT / "data/processo-mutui/grafo.json"), f"{REPO}/data/processo-mutui/grafo.json")
+    .add_local_file(str(ROOT / "data/processo-mutui/casi.jsonl"), f"{REPO}/data/processo-mutui/casi.jsonl")
+    .add_local_file(str(ROOT / "data/processo-mutui/catalogo.csv"), f"{REPO}/data/processo-mutui/catalogo.csv")
+    .add_local_file(str(ROOT / "data/processo-mutui/copertura.json"), f"{REPO}/data/processo-mutui/copertura.json")
     .add_local_dir(str(ROOT / "models"), f"{REPO}/models", ignore=["**/*.safetensors"])
     .add_local_dir(str(ROOT / "prompts"), f"{REPO}/prompts")
     .add_local_dir(str(ROOT / "src"), f"{REPO}/src",

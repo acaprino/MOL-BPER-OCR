@@ -11,6 +11,9 @@ Apri [indice.html](indice.html) dalla copia locale del repository. Servono anche
 
 | File | Significato |
 |---|---|
+| [catalogo.csv](catalogo.csv) | [366 esercizi del percorso mutui](../../docs/catalogo-mutui.md) con chiavi di ricerca, condizioni, eccezioni ed esiti. |
+| [casi.jsonl](casi.jsonl) | Una pratica per riga con dati iniziali, percorso, trascrizioni e matrice attesa. |
+| [copertura.json](copertura.json) | Versione, seme, SHA-256 dei casi e conteggi per asse. |
 | [grafo.json](grafo.json) | 81 nodi, 233 archi, 21 sezioni, 269 chiavi, dizionario dei 12 filmati (`V01`–`V12`), riscontri e regole di confronto proposte. Il simulatore legge direttamente questo file. |
 | [cronologia.csv](cronologia.csv) | Tutti i 4.478 intervalli dei 12 video rigenerati da [`../recordings-index/intervalli.csv`](../recordings-index/intervalli.csv): unisce confini a 16 fps (`primo_frame`, `ultimo_frame`), nodi candidati del grafo (`3.683` con candidato, `795` transizioni/OS/incerti) e le 4 colonne di verifica multimodale audio + 1080p (`pratica`, `bucket_verificato`, `schermata_verificata`, `stato_verifica`). |
 | [riscontro-campi.csv](riscontro-campi.csv) | 269 righe. Nodi da confrontare, destinazione, controllo ed evidenze della sezione. Il percorso proposto può richiedere più documenti e non dimostra l’uso degli appunti o l’obbligatorietà di un campo. |

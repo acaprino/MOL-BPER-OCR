@@ -1,35 +1,11 @@
 /* Synthetic facsimiles based on the visual references in recordings-index and processes/bper-p1. */
 (() => {
   "use strict";
-  const euro = n => n == null ? "" : n.toLocaleString("it-IT");
-  const percent = v => v.slice(0,1)+","+v.slice(1);
-  function initial(p) {
-    const f=p.flow, i=f.serial;
-    return {
-      pr_08:"0",pr_06:String(99000000000+i), pr_10:`12/09/${1978+i%22}`,pr_12:"ITALIANA",pr_13:"ITALIA",
-      co_01:"Carta di identità", co_02:p.created,co_03:"Residenza",co_04:"Via del Parco "+i,
-      co_06:"", co_10:`cliente.${i}@example.invalid`,
-      im_01:1,im_02:"Italia",im_04:f.town,im_05:"Via delle Vigne "+i,im_06:"Fabbricati",im_08:12+i,
-      im_09:350+i,im_10:i%7+1,im_12:"Abitazione",im_13:"Residenziale",im_14:euro(f.value),im_15:75+i,
-      da_04:p.creditTotal,da_05:f.term,da_06:f.sal?"Sì":"No",da_07:f.sal?6:"",da_10:p.branchName,da_11:p.branch,
-      da_12:f.broker?"Rete Casa "+i:"",da_14:f.broker?89770000+i:"",da_15:f.broker?p.scenario:"",
-      da_18:p.scenario,da_20:f.consap?"F.do prima casa 80% - 340176":f.surroga?"Surroghe - 340173":"Standard - 340170",da_23:f.proposal,da_24:p.created,ta_01:p.scenario,ta_02:"Fisso",
-      ta_03:"T"+(201+i),ta_04:percent(f.rate),ta_07:750+10*i,ta_08:"2,75",ta_09:"Sì",
-      ca_01:f.consap?"Sì":"No",ca_02:f.consap?"80%":"",ca_03:f.consap?"Da verificare":"",ca_10:"Sì",
-      sa_01:f.property,sa_03:f.surroga || ["Ristrutturazione","Liquidità ipotecaria"].includes(p.scenario)?"":euro(f.value-4000),sa_04:euro(f.works),sa_06:euro(f.value),
-      sa_07:f.sal?euro(f.value+f.works):"",sa_08:euro(f.value-12000),
-      su_01:f.surroga?"Istituto di origine "+i:"",su_02:f.surroga?"14/04/2017":"",
-      su_03:f.surroga?euro(f.value-13000):"",su_04:f.surroga?f.town:"",su_05:f.surroga?"No":"",
-      as_01:"Protezione abitazione",as_02:190+i,as_03:230+i,rd_01:p.ndg,rd_02:"Richiedente",
-      rd_05:f.people.length,rd_06:0,rd_07:1880+13*i,no_01:p.notes,no_04:p.created,no_05:p.created,
-      no_06:p.notes,no_07:f.fics,no_09:p.creditTotal,no_10:f.term,no_11:f.sal?6:0,no_12:f.term-(f.sal?6:0),
-      no_13:f.property,no_14:euro(f.value),no_15:euro(f.value),no_16:euro(f.works)
-    };
-  }
+  const money = cents => (cents/100).toLocaleString("it-IT",{useGrouping:"always",minimumFractionDigits:2,maximumFractionDigits:2});
+  const cadastral = r=>r?[r.im_08,r.im_09,r.im_10].join(" / "):"";
   function render(ctx) {
     const {n,key,p,values:v,graph:g,btn,esc:e,statusNames,subject}=ctx;
     const f=p.flow, i=f.serial;
-    const [macro,state]=statusNames[f.status].split(" · ");
     const name=e(p.name), town=e(f.town);
     const bar = title=>`<div class="mu-bar">▾　${e(title)}</div>`;
     const grid=(titles,rows)=>`<table><thead><tr>${titles.split("|").map(h=>`<th>${e(h)}</th>`).join("")}</tr></thead>
@@ -41,7 +17,7 @@
     const choices={
       pr_01:["Mutuatario","Fideiussore","Terzo datore","Coobbligato","Cointestatario"],
       pr_02:["Persona Fisica","Persona Giuridica"],pr_11:["M","F"],
-      im_06:["Fabbricati","Terreni"],im_12:["A2","A3","A4","A7","C2","C6"],
+      im_06:["Fabbricati","Terreni"],im_12:["A2","A3","A4","A7","C2","C6","C7","T"],
       im_13:["Residenziale","Commerciale","Pertinenza"],
       da_06:["Sì","No"],da_20:["F.do prima casa 50% - 340174","F.do prima casa 80% - 340176",
         "Mutui frontalieri - 340175","Non fondiari - 340110","Standard - 340170","Surroga Mutui Consap - 340177","Surroghe - 340173"],
@@ -51,11 +27,12 @@
         "Surroga Consap Under 36","Surroga Consap Under 36 Green","Surroga green"],
       rd_02:["Garante","Mutuatario","Mutuatario datore","Terzo datore"],
       rd_03:["Celibe/Nubile","Coniugato in comunione di beni","Coniugato in separazione dei beni","Separato/Divorziato","Vedovo"],
-      ca_01:["Sì","No"],ca_02:["50%","80%"],ta_09:["Sì","No"]
+      ca_01:["Sì","No"],ca_02:["50%","80%","85%","90%"],ta_09:["Sì","No"]
     };
     const field=([id,label],edit=true)=>{
+      if (!f.property && (id.startsWith("sa_") || id==="ca_10")) return "";
       if (id.startsWith("sa_") && !f.sal && !["sa_01","sa_02","sa_03","sa_06","sa_08"].includes(id)) return "";
-      if (id==="sa_03" && (f.surroga || ["Ristrutturazione","Liquidità ipotecaria"].includes(p.scenario))) return "";
+      if (id==="sa_03" && (!f.price)) return "";
       if (id.startsWith("ca_") && !f.consap && ["ca_02","ca_03","ca_04","ca_05"].includes(id)) return "";
       const value=e(v[id]);
       const options=choices[id];
@@ -84,8 +61,8 @@
       const fold=label=>`<button class="mu-bar" data-fold aria-expanded="true">▾　${label}</button>`;
       return tools+fold("Parametri ricerca")+`<div class="mu-search"><label>ID incarico <textarea id="mut-query">${f.task}</textarea></label>
         <label>Chiave cliente <textarea id="mut-client"></textarea></label><label>Includi archiviati <input id="mut-arch" type="checkbox" ${f.status==="archive"?"checked":""}></label>${input("Area","Mutui BPER")}
-        ${filter("Macrostato","qt-macro",["Preistruttoria","Istruttoria","Archiviata"],macro)}
-        ${filter("Stato","qt-status",["Checklist","Compilazione PEF","Attesa delibera","Abbandonata"],state)}
+        ${filter("Macrostato","qt-macro",["Preistruttoria","Istruttoria","Archiviata"],"")}
+        ${filter("Stato","qt-status",["Checklist","Compilazione PEF","Attesa delibera","Abbandonata"],"")}
         ${input("Attività")}${input("Attributo")}<label>Urgente <input type="checkbox"></label><label>Attesa <input type="checkbox"></label></div>`+
         blocks.map(([title,list],index)=>fold(title)+`<div class="mu-search">${list.split("|").map((s,j)=>input(s,"",index===0?personKeys[j]:"")).join("")}</div>`).join("")+
         `<footer>${btn("qlist","⌕ Cerca")} <button data-clear>Pulisci</button></footer>`;
@@ -94,10 +71,17 @@
       const row=f.contacts[j];
       return row?[[row.co_07,row.co_08,row.co_09,"",row.co_10,row.co_11,"",row.co_12].map(e)]:[];
     };
-    if (key==="qlist") return tools+bar("Parametri ricerca")+`<div class="mu-tools">${btn("qsearch","‹ Modifica parametri")}　　 Pagina 1　　 Risultati: ${f.miss?0:1}</div>`+
-      grid("Incarico|ID|U|A|Area|Macrostato|Stato|Attributo|Creazione|Modifica|Transizione|Pre-delibera - Checklist",
-        f.miss?[]:[[btn("qcase","BP-"+f.task)+"<br>"+p.number,f.task,"","","Mutui BPER",macro,state,f.consap?"CONSAP":"",p.created,p.assigned,"",e(p.operatorName)]])+
-      (f.miss?"Nessun risultato · No data to display":"");
+    if (key==="qlist") {
+      const rows=(ctx.hits || [p]).map(row=>{
+        const flow=row.flow;
+        return [`<button data-go="qcase" data-case="${row.key}">BP-${flow.task}</button><br>${row.number}`,
+          flow.task,"","","Mutui BPER",...statusNames[flow.status].split(" · "),row.flow.attribute,
+          row.created,row.assigned,"",e(row.operatorName)];
+      });
+      return tools+bar("Parametri ricerca")+`<div class="mu-tools">${btn("qsearch","‹ Modifica parametri")}　　 Risultati: ${rows.length}</div>`+
+        grid("Incarico|ID|U|A|Area|Macrostato|Stato|Attributo|Creazione|Modifica|Transizione|Pre-delibera - Checklist",rows)+
+        (rows.length?"":"Nessun risultato · No data to display");
+    }
     if (key==="person" || key==="property") {
       const person=key==="person";
       const fields=g.fields[n.sections[0]];
@@ -109,7 +93,7 @@
       return popup(n.title,body,person?"contacts":"qcase",person?"people":"viewer",person?"mu-person":"mu-property");
     }
     const heading=window.QTask.heading(ctx);
-    if (key==="qcase") return heading+bar("Immobili")+item("property","⊕ Aggiungi","asset",f.properties.length)+
+    if (key==="qcase") return heading+bar("Immobili")+(f.property?item("property","⊕ Aggiungi","asset",f.properties.length):"Immobile da individuare")+
       grid("Prog.|Indirizzo|Comune|Cod. catast.|Tipo catasto|Foglio|Particella|Subalterno|Sezione cens.|Graffature|Tipo immobile|Destinazione d’uso|Valore stimato",
         f.properties.map((r,j)=>[item("property",r.im_01,"asset",j),r.im_05,r.im_04,"",r.im_06,r.im_08,r.im_09,r.im_10,r.im_07,r.im_11,r.im_12,r.im_13,r.im_14].map((s,k)=>k?e(s):s)));
     if (key==="people") return heading+item("person","⊕ Aggiungi","person",f.people.length)+item("contacts","Associa","person",subject)+
@@ -136,16 +120,17 @@
         `<div class="mu-edit">${sections.map(s=>form(s)).join("")}</div>`,"data",key==="editall"?"data":"qcase",key==="notes"?"mu-full":"mu-wide");
     }
     if (key==="matrix" || key==="reports") {
+      const home=f.properties[0];
       const report=[f.task,p.number,p.branch,p.ndg,v.da_12,p.created,v.da_14,v.no_07,v.da_13,v.da_20,v.da_23,
         v.da_18,v.da_05,v.ta_04,v.da_07 || 0,v.da_04,v.ta_08,v.ta_07,f.people[0].name,f.people[0].role,v.rd_03,v.rd_07,
-        f.properties[0].im_05,v.no_13,[f.properties[0].im_08,f.properties[0].im_09,f.properties[0].im_10].join(" / "),v.sa_04,v.sa_03,f.properties[0].im_14,""];
+        home?.im_05,v.no_13,cadastral(home),v.sa_04,v.sa_03,home?.im_14,v.equity];
       const fields=g.fields[n.sections[0]], start=[0,11,18,22,29];
       return heading+`<div class="mu-tools">IdIncarico　<input id="mut-report" value="${f.task}"><span>${btn("matrix","View Report")}</span></div>
         <div class="mu-tools">◀　　 <input size="1" value="1">　of 2　　▶　　 ⟳　　　　100%　　⌕ Find | Next　　 ${key==="matrix"?'<button data-excel title="Esporta in Excel">Excel</button><button data-download>CSV</button>':""}</div>`+
         (key==="reports"?"":`<div class="mu-matrix">${["DATI PRATICA","DETTAGLIO OPERAZIONE","1° RICHIEDENTE","IMMOBILE OGGETTO DI PERIZIA"].map((title,j)=>
           `<strong>${title}</strong>${fields.slice(start[j],start[j+1]).map(([id,label],k)=>`<div data-key="${id}">${e(label)}<span>${e(report[start[j]+k])}</span></div>`).join("")}`).join("")}
           ${f.people.slice(1).map(s=>`<strong>${e(s.role)}　${e(s.name)}　${e(s.ndg)}</strong>`).join("")}
-          ${f.properties.slice(1).map(r=>`<strong>${e(r.im_01)}　${e(r.im_05)}　${e(r.im_14)}</strong>`).join("")}</div>`);
+          ${f.properties.slice(1).map(r=>`<strong>${e(r.im_01)}　${e(r.im_05)}　${e(cadastral(r))}　${e(r.im_12)}　${e(r.im_14)}</strong>`).join("")}</div>`);
     }
     if (n.app==="Q-Task") return heading+window.QTask.panel(ctx,grid);
     if (["assign","monitor","abandon","suspend","save"].includes(key)) {
@@ -161,12 +146,15 @@
   function support({key,p,n,values:v,btn,esc:e,graph:g},grid,bar,form) {
     const f=p.flow, i=f.serial, amount=p.creditTotal, name=e(p.name), town=e(f.town);
     const external=n.role==="esterno";
+    const home=f.sourceProperties[0], cash=money(f.principal);
+    const index=f.indexName?f.indexName+" "+money(f.indexBP)+"% + "+money(f.spreadBP)+"%":"";
+    const estateRows=f.sourceProperties.map(r=>[e(r.im_05),e(cadastral(r)),e(r.im_12),e(r.im_15),e(r.im_14)]);
     if (key==="portal") return `<nav><b>BSpace</b> Clienti e Mercato　　 Servizi per il personale　　　 Brand e Comunicazione　　　 Progetti e iniziative　　　 Altre voci　　 ●　　♙　　Aₐ</nav>
       <aside>〈<br><br> Assistenza <br><br> Mail</aside><article>Azienda　　　 BPER　　　　　　　　Filiale　　 ${p.branch} - ${p.branchName}</article>
       <article>♙<h2>Contatti</h2>✉　${e(p.operatorName)}@example.invalid</article>
       <section><input placeholder="Cerca procedure..."><h3>Le mie procedure</h3><div>${[["home","PEF 3.0 - PRATICA ELETTRONICA DI FIDO"],["offers","PRICELAB - DESKWORKFLOW"],
         ["gep","GEP - GESTIONE PERIZIE"],["estate","SCHEDA IMMOBILI"],["private_search","SCHEDA PRIVATI"],["qcase","Q-TASK"],["outlook","POSTA ELETTRONICA"]]
-        .map(([k,t])=>btn(k,"♥　 "+t)).join("")}</div></section>`;
+        .filter(([k])=>f.property || !["estate","gep"].includes(k)).map(([k,t])=>btn(k,"♥　 "+t)).join("")}</div></section>`;
     if (key==="offers" || key==="price") {
       const offer=key==="offers";
       return `<div class="mu-desk"><h2>DeskWorkflow <span>PriceLab</span></h2>
@@ -175,11 +163,11 @@
           ["Stato","Modello condizioni","Ente","Prodotto","Gruppo","Inserita da","In carico a","Deliberante"].map(x=>`<details><summary>■　${x}</summary><input aria-label="${x}"></details>`).join("") :
           `Proposta　${f.viewProposal || f.proposal}<br>Modello　MUTUI CASA<br>Banca　BPER<br>Data　${p.created}<hr>Cliente<br>${name}<br>NDG ${p.ndg}<hr>Per delibera<br>${p.branchName}`}</section>
           ${offer?`Chiavi di ricerca <input id="mut-price" value="${e(f.priceQuery??f.proposal)}"><button data-filter>Salva - Cerca</button><button data-unfilter>Reset</button>`:
-          `Gruppi condizioni proposta<br>${["ISTRUTTORIA E INCASSO","RATA","TASSO FISSO"].map((x,j)=>`<button data-price="${j}" aria-pressed="${j===0}">■　${x}</button>`).join("")}`}</aside>
+          `Gruppi condizioni proposta<br>${["ISTRUTTORIA E INCASSO","RATA",f.priceRate || "Tipo tasso non indicato"].map((x,j)=>`<button data-price="${j}" aria-pressed="${j===0}">■　${x}</button>`).join("")}`}</aside>
         <article>${offer?`<h4>Risultati</h4> Proposte in elenco　　Ordinamento　　　　　　Numero proposta ↓
-        ${Array.from({length:6},(_,j)=>`<button ${f.priceQuery && !String(+f.proposal-j).includes(f.priceQuery)?"hidden":""} data-proposal="${+f.proposal-j}" data-go="price"><div>Proposta ${+f.proposal-j} - Rev. 1.0<br>DESCRIZIONE　${e(p.scenario)}<br>MODELLO　MUTUI CASA<br>Data immissione　${p.created}<br>Stato　${j?"DELIBERATA":"IN VALUTAZIONE"}</div><div>NDG ${p.ndg}<br>${name}<br>Codice cliente　${p.ndg}<br>GRUPPO CONDIZIONI<br>ISTRUTTORIA E INCASSO</div><div>Inserita da ${e(p.operatorName)}<br>Unità　${p.branchName}<br>In carico a BPI MUTUI<br>Tipo proposta　Mutuo<br>Importo　${amount},00</div></button>`).join("")}`:
+        ${Array.from({length:i===1?2:1},(_,j)=>`<button ${f.priceQuery && !String(+f.proposal-j).includes(f.priceQuery)?"hidden":""} data-proposal="${+f.proposal-j}" data-go="price"><div>Proposta ${+f.proposal-j} - Rev. 1.0<br>DESCRIZIONE　${e(p.scenario)}<br>MODELLO　MUTUI CASA<br>Data immissione　${p.created}<br>Stato　${j?"DELIBERATA":"IN VALUTAZIONE"}</div><div>NDG ${p.ndg}<br>${name}<br>Codice cliente　${p.ndg}<br>GRUPPO CONDIZIONI<br>ISTRUTTORIA E INCASSO</div><div>Inserita da ${e(p.operatorName)}<br>Unità　${p.branchName}<br>In carico a BPI MUTUI<br>Tipo proposta　Mutuo<br>Importo　${cash}</div></button>`).join("")}`:
         `<h4 id="mut-price-title">ISTRUTTORIA E INCASSO</h4><div class="mu-offer">${["Dati contratto in essere","Dati contratto in proposta"].map((s,j)=>
-          `<article>${s}<br>Data decorrenza　${p.created}<br><h3>SPESE ISTRUTTORIA　MASSIMO</h3>IMPORTO　　 <b>${j?750+10*i:"1.800"},00</b><h3>SPESE INCASSO RATA</h3><b>${j?"2,75":"3,00"}</b></article>`).join("")}</div>`}</article></main>
+          `<article>${s}<br>Data decorrenza　${p.created}<br><h3>SPESE ISTRUTTORIA　MASSIMO</h3>IMPORTO　　 <b>${j?money(f.fees):"1.800,00"}</b><h3>SPESE INCASSO RATA</h3><b>${j?money(f.collection):"3,00"}</b></article>`).join("")}</div>`}</article></main>
         <footer>${offer?"":btn("print","Stampa")}　　 ${btn(offer?"portal":"offers","Chiudi")}</footer></div>`;
     }
     // In-browser facsimiles. Page count reflects the synthetic content.
@@ -209,8 +197,14 @@
         block("DATI RAPPORTO RADICATO",[["Banca",p.abi,"Filiale "+p.branch],["Numero rapporto",f.fics,p.number]])+
         block("GERARCHIA ENTE",[["Filiale",p.branch,p.branchName]])+block("FORMA TECNICA",[["Mutuo",e(p.scenario),"EUR"]]),
         `<h1>CONDIZIONI PROPOSTE</h1><p>Proposta ${id}　　　 NDG ${p.ndg}</p>`+
-        block("MUTUO",[["Importo",amount,"€"],["Durata",f.term,"mesi"],["Tasso fisso",percent(f.rate),"%"]])+
-        block("ISTRUTTORIA E INCASSO",[["Istruttoria",750+10*i,"€"],["Incasso","2,75","€"]])]);
+        block("MUTUO",[["Importo",amount,"€"],["Durata",f.priceTerm,"mesi"],[f.priceRate || "Tipo tasso da verificare",money(f.rate),index || "%"]])+
+        block("ISTRUTTORIA E INCASSO",[["Istruttoria",money(f.fees),"€"],["Incasso",money(f.collection),"€"]])]);
+    }
+    if (key==="pdf" && f.file) {
+      const person=window.BperDocs.documentsOf(p).find(s=>s.ndg===f.file.ndg);
+      const row=person.groups[0].rows.find(r=>r.type===f.file.type);
+      return reader(e(row.type)+"_"+person.ndg,"explorer",Array.from({length:row.pages},
+        (_,j)=>window.BperDocs.sourcePage(row,person,j+1,p)));
     }
     if (["pdf","manual"].includes(key)) {
       const title=external?"Manutenzione ordinaria degli impianti":e(f.attachment || "Relazione di stima immobiliare");
@@ -220,7 +214,9 @@
           <h3>${external?"Scheda di intervento":"Dati identificativi"}</h3><p>${external?"Sede di "+town+" · edificio "+i:name+"　　NDG "+p.ndg+"　　"+e(p.scenario)}</p>
           <h3>${external?"Scadenze programmate":"Dati di dettaglio"}</h3>
           ${grid("Voce|Descrizione|Riferimento",external?["Filtri","Quadri","Ascensori","Rilevatori","Uscite"].map((k,j)=>[k,"Controllo periodico","A-"+(i+j)]):
-            [["Comune",town,"Via delle Vigne "+i],["Catasto fabbricati",12+i,"Foglio"],["Particella",350+i,"Sub. "+(i%7+1)],["Superficie",75+i,"mq"],["Valore attuale",euro(f.value),"€"],["Valore a lavori ultimati",f.works?euro(f.value+f.works):"—","€"]])}
+            [["Comune",town,e(home?.im_05)],["Catasto",cadastral(home),e(home?.im_12)],["Superficie",home?.im_15,"mq"],
+             ["Valore attuale",money(f.value),"€"],["Valore a lavori ultimati",f.works?money(f.final):"—","€"]])}
+          ${external?"":grid("Indirizzo|Foglio / particella / sub.|Cat.|m²|Valore",estateRows)}
           <p>Il presente prospetto riepiloga gli elementi disponibili alla data indicata, secondo la documentazione acquisita. Eventuali rettifiche sono riportate nella scheda allegata.</p>
           <hr><p>${town}, ${p.created}　　　　　　　　　　　　　　　　　　Firma del responsabile</p>`]);
     }
@@ -234,7 +230,7 @@
       <header>▱　 ${p.number}-stampa_checkList</header>
       <nav>File　　　 Home　　　 Condividi　　　 Visualizza</nav><p>　←　　 ↑　　 Desktop　 ›　 ${p.number}-stampa_checkList</p>
       <aside>Accesso rapido<p>Desktop</p>Download<p>Documenti</p>Immagini<p>Questo PC</p>${btn("sticky","Note")}</aside>
-      <section>${grid("Nome|Data modifica|Tipo|Dimensione",["Visura","Perizia","Documento identità","Atto","Dichiarazione","Preventivo","Planimetria"].map((x,j)=>[btn("pdf",p.number+"_"+x+".pdf"),p.created,"Documento PDF",100+j*43+" KB"]))}</section></div>
+      <section>${grid("Nome|Data modifica|Tipo|Dimensione",f.documents.filter(d=>d.state!=="mancante").map((d,j)=>[`<button data-go="pdf" data-document="${e(d.type)}" data-subject="${d.ndg}">${p.number}_${e(d.type)}_${d.ndg}.pdf</button>`,p.created,"Documento PDF",100+j*43+" KB"]))}</section></div>
       ${key==="sticky"?`<div class="mu-sticky">Note ${btn("explorer","×")}<textarea id="qt-stick" aria-label="Appunti">${e(f.memo)}</textarea></div>`:""}`;
     if (key==="word") {
       const topics=["Trasferimento degli uffici","Revisione del contratto di manutenzione","Calendario delle visite alle sedi","Piano di formazione interna","Acquisti per le sale riunioni","Organizzazione degli archivi"];
@@ -265,9 +261,9 @@
         ${grid("Redatto da|Ufficio mutui",[["Revisione","Preistruttoria"],["Prima emissione","10/07/2023"],["Ultimo aggiornamento",p.created]])}`]:[];
       pages.push(`<div class="mu-conditions"><b>BPER Banca</b>　　　　　　　　　 Ufficio Mutui　　　　　　　　　　　${p.created}<hr>
         <h2>${head}</h2><p>${book?"Schema di consultazione per il controllo della richiesta e degli allegati ricevuti.":"Riepilogo delle condizioni di riferimento per i finanziamenti in euro. Confrontare la proposta e la data di applicazione."}</p>
-        <h3>${book?"Verifica del fascicolo":"Offerta a tasso fisso"}</h3>
+        <h3>${book?"Verifica del fascicolo":e(f.rateType)+" · "+e(f.ratePurpose)}</h3>
         ${book?grid("Ambito|Riscontro|In caso di difformità",menu.map((t,j)=>[t,["Numero pratica, filiale e soggetti","Tipo, evidenze, mandato","Intestazione, data e validità","Mutuo originario e quietanza","Linea e documenti del Fondo"][j],["Controllare la ricerca","Confrontare la testata","Verificare il gruppo alternativo","Riscontrare le annotazioni","Verificare le garanzie"][j]])):
-          grid("Destinazione|Durata mesi|Tasso|Istruttoria|Incasso rata",menu.map((t,j)=>[t,f.term,percent(String(+f.rate+j*4))+" %",750+10*i+j*20+",00","2,75"]))}
+          grid("Destinazione|Durata mesi|Tasso|Istruttoria|Incasso rata",[[e(f.ratePurpose),f.term,money(f.rate)+" %",money(f.fees),money(f.collection)]])}
         <h3>${book?"Verifica della documentazione":"Condizioni di applicazione"}</h3>
         <p>${book?"Per ogni soggetto confrontare i dati anagrafici con i documenti del fascicolo. Verificare la corrispondenza tra richiesta, contratto e perizia.":"Consultare la versione in vigore alla data della proposta. Le spese sono indicate in euro. Controllare separatamente premi e costi delle coperture assicurative."}</p>
         <hr>Versione ${i%4+1}.${i%7}　　　　Documento a uso interno　　　　　　　　　${pages.length+1}</div>`);
@@ -275,13 +271,13 @@
     }
     if (n.app==="Excel") {
       const rows=Array.from({length:35},(_,j)=>external?[j+1,"Reparto "+(3+j%5),["Mattina","Pomeriggio","Riposo"][j%3],(i+j)%28+1+"/09","Sede "+i,"","",""]:
-        [j+1,j?p.ndg.slice(0,6)+String(10+j):p.ndg,e(p.scenario),f.broker?"Mediatori":"Filiale",200+i+j,(j%3+1)+",00 %",amount,town,""]);
+        [j+1,j?"":p.ndg,j?"":e(p.scenario),j?"":e(f.channel),j?"":f.agreement,j?"":money(f.commission),j?"":amount,j?"":town,j?"":f.province]);
       if (key==="checklist") {
-        rows.splice(0,rows.length,...["Documenti di identità","Domanda di mutuo","Redditi","Stato di famiglia",
-          "Visura catastale","Preventivo notarile","ISEE","Domanda Fondo prima casa","Atto di surroga","Atto di accollo","SAL"].map((text,j)=>
-          [j+1,text,`<input type="checkbox" aria-label="${text}" data-list="${j}" ${f.list?.[j]?"checked":""}>`,"","","","","",""]));
+        rows.splice(0,rows.length,...f.documents.map((doc,j)=>
+          [j+1,e(doc.type),`<input type="checkbox" aria-label="${e(doc.type)}" data-list="${j}" ${f.list?.[j]?"checked":""}>`,
+            e(doc.state),doc.ndg,"","","",""]));
       }
-      rows.unshift(key==="checklist"?["","CHECK LIST Documenti Obbligatori","Verificato","","","","","",""]:external?["","Ufficio","Turno","Data","Presidio","","",""]:["","NDG","Tipologia prodotto","Canale","Cod. provvigione","Spese %","Importo","Comune","Provincia"]);
+      rows.unshift(key==="checklist"?["","CHECK LIST Documenti Obbligatori","Verificato","","","","","",""]:external?["","Ufficio","Turno","Data","Presidio","","",""]:["","NDG","Tipologia prodotto","Canale","Cod. provvigione","Provvigione €","Importo","Comune","Provincia"]);
       return `<div class="mu-sheet"><nav>▩　Salvataggio automatico 　 ●　  💾　　↶　　↷　　　 ${e(n.title)}.xlsx - Excel</nav><div>File　　 <b>Home</b>　　 Inserisci　　 Layout di pagina　　 Formule　　 Dati　　 Revisione　　 Visualizza　　 Automazione　　 Guida</div>
         <section>📋 Incolla　✂　　　 Calibri　　　11　　　 <b>G</b>　<i>C</i>　<u>S</u>　　　 ▤　　　Testo a capo　　　　 Generale　　 %　　 €　　　　 Formattazione condizionale　　　Stili cella　　 Σ　　Ordina e filtra</section>
         <div> B${i+1}　　　　 ×　 ✓　 ƒx　 │ ${external?"Turni del personale":e(p.scenario)}</div>
@@ -297,7 +293,7 @@
     if (["iva","result"].includes(key)) return `<div class="mu-iva"><nav>Agenzia delle Entrate　　　Servizi telematici　　　　　　　　　　　　　　　　　　　　　　Area riservata</nav>
       <h1>Verifica partita IVA</h1><p>Il servizio permette di verificare la validità di una partita IVA e le informazioni anagrafiche registrate.</p>
       ${key==="iva"?`<label>Partita IVA　<input id="mut-vat" required pattern="[0-9]{11}" value="${e(v.pr_06)}"></label>　${btn("result","Verifica") }`:
-        `<h2>Esito della verifica</h2>${grid("Partita IVA|Stato|Denominazione|Data inizio attività",[[e(v.pr_06),v.pr_06===String(99000000000+i)?"ATTIVA":"DATO NON PRESENTE",v.pr_06===String(99000000000+i)?name:"—",p.created]])}${btn("iva","Nuova verifica")} ${btn("people","Torna") }`}</div>`;
+        `<h2>Esito della verifica</h2>${grid("Partita IVA|Stato|Denominazione|Data inizio attività",[[e(v.pr_06),v.pr_06 && f.sourceContacts.some(c=>c.pr_06===v.pr_06)?"ATTIVA":"DATO NON PRESENTE",v.pr_06 && f.sourceContacts.some(c=>c.pr_06===v.pr_06)?name:"—",p.created]])}${btn("iva","Nuova verifica")} ${btn("people","Torna") }`}</div>`;
     if (["Bing","Google"].includes(n.app)) {
       const term=external?"Orari collegamenti "+town:"Agenzia delle Entrate verifica partita IVA";
       return `<div class="mu-web"><h1>${e(n.app)}</h1> <input value="${term}"><hr>Tutti　　 Immagini　　 Video　　 Notizie　　 Strumenti<br>
@@ -309,15 +305,21 @@
         "10 Var. Dati immobile","11 Gestione provvigioni","12 Foglio informativo","13 Simula finanziamento","14 Gestione spese","15 Gestione perizia","16 Gestione mutui"];
       const lines={
         f11:menu.map((s,j)=>s.padEnd(38)+["17 Ins./Var. Dati Perizia","18 Gestione condizioni","19 Variazione finanziamento","20 Variazione stipula","21 Estinzione","22 Recupero conteggi","23 Gestione scadenze","24 Gestione tassi","25 Estinzione anticipata","26 Gestione accredito","27 Gestione commissioni","28 Gestione costi","29 Gestione ipoteche","30 Gestione Prestipula","31 Gestione erogazione","32 Conto di addebito"][j]),
-        f12:["N. Finanziamento "+f.fics+"                DIV. EUR","Finanziamento ORIGINARIO             Tipo FILIALE","Codice Mutuo   "+p.number+"           IMPORTO EURO "+amount+",00",
-          "N.D.G.   "+p.ndg+"    "+p.name,"Prodotto    MUTUO FONDIARIO ABITAZIONE","Perizia     "+f.property+"             Filiale "+p.branch,
-          "Durata mesi "+f.term+"        Tipo rata COSTANTE    PERIODICITA MENSILE","Tasso annuo "+percent(f.rate)+"         Tipo tasso FISSO","Operatore "+p.operatorId,"Convenzione       1108    AZIENDA     Cod. CASH TASSO FISSO"],
+        f12:["N. Finanziamento "+f.fics+"                DIV. EUR","Finanziamento ORIGINARIO             Tipo FILIALE","Codice Mutuo   "+p.number+"           IMPORTO EURO "+cash,
+          "N.D.G.   "+p.ndg+"    "+p.name,"Prodotto    "+p.scenario,"Perizia     "+f.property+"             Filiale "+p.branch,
+          "Durata mesi "+f.term+"        Tipo rata COSTANTE    PERIODICITA MENSILE","Tasso annuo "+money(f.rate)+"         Tipo tasso "+f.rateType,"Operatore "+p.operatorId,"Codice tasso "+f.values.ta_03+"     Preammortamento "+f.pre],
         f14:["01 Inserimento Prestipula","02 Variazione Prestipula","03 Annullamento Prestipula","04 Lettura Prestipula",...Array(9).fill(""),"Nr. Finanziamento "+f.fics+"                   Tipo inserimento  01"],
-        f15:["N. Fin. "+f.fics+"   "+p.name,"Durata "+f.term+"    Tipo rata COSTANTE   Importo "+amount+",00","Perizia  "+f.property+" DEL "+p.created+"    Imp. "+euro(f.value)+",00",
-          "Rimborso   MENSILE      Rate "+f.term,"Prima rata         Scadenza "+p.fidi[0].due,"Banca "+p.abi+"    Filiale "+p.branch,"Tipo tasso FISSO      Periodo MESI","Tassi   Primo       %  "+percent(f.rate),"        Regime      %  "+percent(f.rate),"        Ammortamento%  "+percent(f.rate)],
-        f16:["TEG     "+percent(f.rate)+"        TAEG   "+percent(String(Number(f.rate)+28)),"Soglia di periodo       01","Condizioni TASSO FISSO","Oneri connessi all'operazione","Imposta sostitutiva     0,25 %","Spese istruttoria       "+(750+10*i)+",00       Incasso rata   2,75","Commissioni   0,00      Altre spese 0,00","Oneri accessori     NESSUNO"],
-        f17:["Cod.  Descrizione                                         Importo"," PG   POLIZZA INCENDIO SCOPPIO                            "+(190+i)+",00"," PP   POLIZZA INFORTUNI                                       0,00"," PB   POLIZZA CPI                                              0,00"," ME   MEDIATORI CREDITIZI                               "+(f.broker?"1.500,00":"    0,00")," CE   COMMISSIONI DI GARANZIA                                 0,00"],
-        f19:["Importo applicazione imposta    "+amount+",00","Cod.     Descrizione              Quota        Aliquota        Imposta","       CLIENTE AGEVOLATO          100,00          0,250     "+(Number(amount.replaceAll(".",""))*.0025).toFixed(2).replace(".",","),"","","Imposta totale a carico   Banca   0,00"]
+        f15:["N. Fin. "+f.fics+"   "+p.name,"Durata "+f.term+"    Rata iniziale "+money(f.payment)+"   Importo "+cash,
+          "Perizia  "+f.property+" DEL "+p.created+"    Imp. "+money(f.value),
+          "Rimborso   MENSILE      Rate "+(f.term-f.pre),"Scadenza finale "+p.fidi[0].due,"Banca "+p.abi+"    Filiale "+p.branch,
+          "Tipo tasso "+f.rateType+"      Periodo MESI","Tasso iniziale %  "+money(f.rate),"CAP "+(f.values.ta_05 || "—")],
+        f16:["TAN     "+money(f.rate)+"     "+index,"Condizioni "+f.rateType,"Oneri connessi all'operazione",
+          "Imposta sostitutiva     "+money(f.taxBP)+" %","Spese istruttoria       "+money(f.fees)+"       Incasso rata   "+money(f.collection),
+          "Commissioni   "+money(f.commission)],
+        f17:["Cod.  Descrizione                                         Importo"," PG   POLIZZA INCENDIO SCOPPIO                            "+money(f.fire),
+          " PB   POLIZZA CPI                                        "+money(f.cpi)," ME   MEDIATORI CREDITIZI                               "+money(f.commission)],
+        f19:["Importo applicazione imposta    "+cash,"Cod.     Descrizione              Quota        Aliquota        Imposta",
+          "       CLIENTE                    100,00          "+money(f.taxBP)+"     "+money(f.tax),"","","Imposta totale a carico   Banca   0,00"]
       };
       lines.f13=lines.f11;
       lines.f18=[...lines.f16,"Netto erogato        Da verificare","Data valuta         "+p.created];
@@ -340,6 +342,7 @@
       ${btn("private","⌕")}</article></section></div>`;
     if (key==="private") return '<iframe id="mut-sheet" title="Scheda Privati"></iframe>';
     if (n.app==="Scheda Immobile") {
+      const owners=f.owners.map(row=>({...row,name:f.sourcePeople.find(s=>s.ndg===row.ndg).name}));
       const rail=`<aside><h2>BPER</h2>　${p.operatorId} <br>　${e(p.operatorName)}<hr>
         ⓘ　Consulta documentazione<br>⚙　Gestione amministrazione<br>${btn("estate","▤　Scheda immobile")}
         ${key==="estate_detail"?["Situazione immobile","Valutazione immobile","Certificazione energetica","Dati finanziamenti edilizi","Rischio fisico","Garanzie in essere"].map((name,j)=>
@@ -352,12 +355,13 @@
         <details><summary>Opzioni ricerca per immobili catastali</summary>
           <label>Foglio <input id="estate-foglio"></label><label>Particella <input id="estate-particella"></label>
           <label>Subalterno <input id="estate-sub"></label></details></article>`:
-        `<h2 id="estate-top">Scheda immobile　 ${f.property}</h2><p>${town}　 ·　 Via delle Vigne ${i}　　　Catasto fabbricati　　　Foglio　${i+12}　 Particella　${350+i}　 Sub.　${i%7+1}</p>
-         ${grid("NDG|Anagrafica|Tipo|Quota (%)|ATV",[[p.ndg,name,"PERSONA FISICA","100","ADERENTE"]])}
+        `<h2 id="estate-top">Scheda immobile　 ${f.property}</h2><p>${town} · ${e(f.origin)}</p>
+         ${grid("Indirizzo|Foglio / particella / sub.|Cat.|m²|Valore",estateRows)}
+         ${grid("NDG|Anagrafica|Tipo|Quota (%)|ATV",owners.map(s=>[s.ndg,e(s.name),"PERSONA FISICA",s.share,"ADERENTE"]))}
          <h3 id="valuation">VALUTAZIONE IMMOBILE</h3>
-         <p>Valore attuale　　 ${euro(f.value)} €　　　 Valore finale　　 ${euro(f.value+(f.works || 0))} €　　 ${btn("gep","Richiesta Perizia")}</p>
-         <h3 id="energy">CERTIFICAZIONE ENERGETICA</h3>${grid("Edificio|Punteggio|Data rilascio certificato",[["Intero edificio","—","—"],["Singola unità","—","—"]])}
-         <h3 id="finance">DATI AGGIUNTIVI PER FINANZIAMENTI EDILIZI</h3><p>Valore area　 ${euro(f.value)}　　Costo di costruzione　 ${euro(f.works)||"—"}</p>
+         <p>Valore attuale　　 ${money(f.estateValue)} €　　　 Valore finale　　 ${money(f.final)} €　　 ${btn("gep","Richiesta Perizia")}</p>
+         <h3 id="energy">CERTIFICAZIONE ENERGETICA</h3>${grid("Edificio|Punteggio|Data rilascio certificato",[["Intero edificio",e(f.energy),"—"],["Singola unità","—","—"]])}
+         <h3 id="finance">DATI AGGIUNTIVI PER FINANZIAMENTI EDILIZI</h3><p>Valore area　 ${money(f.estateValue)}　　Costo di costruzione　 ${money(f.works)||"—"}</p>
          <h3 id="risk">RISCHIO FISICO</h3>${["Score sintetico di rischio acuto","Score sintetico di rischio cronico","Score sintetico di rischio fisico","Ambito ambientale"].map(s=>`<details><summary>${s}　　　　　　　　　　Non disponibile</summary>Dati di valutazione assenti</details>`).join("")}
          <h3 id="guarantees">GARANZIE IN ESSERE</h3>
          ${grid("N. garanzia|Descrizione|Importo",p.guarantees.map(row=>[row.id,e(row.description),e(row.amount)]))}${btn("estate","Indietro")}`}</section></div>`;
@@ -377,27 +381,33 @@
          <h2>Filtri di selezione</h2><div class="mu-search">${["Stato perizia","ID richiesta","ABI","Sub richiedente","NDG proprietario","Codice immobile","ID perizia","ID perizia precedente","Da","A","Perizia massiva","Preso in carico"].map((s,j)=>`<label>${s}${searchControl(j)}</label>`).join("")}</div>
          ${btn("gep_files","CERCA")} <button data-clear>PULISCI</button><h2>Cruscotto Perizie</h2>
          ${grid("ABI|ID Rich.|ID Perizia|Richiedente|NDG|Codice immobile|Stato Perizia|Tipo Perizia|Data Modifica|Azione",
-         [[p.abi,f.task,80000+i,name,p.ndg,f.property,"Conclusa","Residenziale",p.created,btn("gep_files","Allegati")]])}`:
+         [[p.abi,f.task,80000+i,name,p.ndg,f.property,f.documents.find(d=>d.type==="Perizia")?.state==="presente"?"Conclusa":"Da integrare","Residenziale",p.created,btn("gep_files","Allegati")]])}`:
          `<p>Cruscotto richieste　　　 <u>Cruscotto Perizie</u></p>
          <section><aside><h2>Alberatura Perizia</h2><p>⌃　Codice Perizia　${80000+i}</p>
          <p>⌄　1 - Immobili</p><p>2 - Dati anagrafici</p><p>3 - Valori assicurabili</p><p>4 - Valutazione e consistenza</p><p>⌄　5 - Note</p><b>6 - Allegati</b><br>${btn("gep","INDIETRO")}</aside>
-         <div><h2>Allegati</h2>${grid("Nome|Azione",["Scheda_immobile","Documentazione","Foto_complementari","Visura_catastale","Planimetria","Perizia"].map(s=>[s+"_"+f.property+".pdf",`<button data-go="pdf" data-attachment="${s}">DOWNLOAD</button>`]))}</div></section>`}</div>`;
+         <div><h2>Allegati</h2>${grid("Nome|Azione",["Scheda_immobile","Documentazione","Foto_complementari","Visura catastale","Planimetria","Perizia"].filter(s=>!f.documents.some(d=>d.type===s && d.state==="mancante")).map(s=>[s+"_"+f.property+".pdf",`<button data-go="pdf" data-attachment="${s}">DOWNLOAD</button>`]))}</div></section>`}</div>`;
     }
     throw Error("Vista non gestita "+key);
   }
   function sheet(p) {
     const f=p.flow;
     const office={user:p.operatorId+" "+p.operatorName,branch:p.branch+" "+p.branchName,bank:"05387 BPER Banca"};
+    const lead=f.sourcePeople[0], since="MARZO "+lead.since;
     return {ndg:p.ndg,name:p.name,schedaId:"00"+p.number,operator:{code:p.operatorId+" - "+p.officeCode,name:p.operatorName},
       lastChange:{...office,when:p.created},lastValidation:office,
-      fields:{professione_principale:"IMPIEGATO IMPRESE PRIVATE",dal:"MARZO 2021",numero_mensilita:"13",
-        retribuzione_annua_netta:euro(13*(1880+13*f.serial)),tipo_contratto:"TEMPO INDETERMINATO",
-        datore_di_lavoro_anagrafica:"Officine "+f.town+" Srl",rating_ufficiale:"N/D",score_cgs:"N/D",
-        nr_altri_componenti_nucleo:String(f.people.length-1),di_cui_percepiscono_reddito:"0",
-        importo_totale_annuo_nucleo:"0",note_scheda_privati:p.scenario+" – "+p.creditTotal+" EUR, "+f.term+" mesi.",
+      fields:{professione_principale:lead.job.toUpperCase(),dal:since,numero_mensilita:String(lead.periods),
+        retribuzione_annua_netta:money(lead.annual),tipo_contratto:lead.contract,
+        datore_di_lavoro_anagrafica:lead.employer,rating_ufficiale:"N/D",score_cgs:"N/D",
+        nr_altri_componenti_nucleo:String(f.household-1),di_cui_percepiscono_reddito:String(Number(f.joint)),
+        importo_totale_annuo_nucleo:money(f.income-lead.annual),
+        note_scheda_privati:[p.scenario+" – "+p.creditTotal+" EUR, "+f.term+" mesi.",
+          ...f.sourcePeople.slice(1).map(s=>s.role+" "+s.name+" · "+s.job+" · "+money(s.annual)+" EUR annui"+
+            (s.rent?" · affitto "+money(s.rent)+" EUR al mese":"")),
+          ...f.debts.filter(d=>d.closed).map(d=>d.type+" · "+d.bank+" · da estinguere "+money(d.balance))].join("\n"),
         ultima_validazione_scheda:p.created},
-      details:{employerNdg:"0",employerFrom:"MARZO 2021",employerTo:"--------- ----",employerRegistered:false,
-        incomeChanneled:"SI",creditCardBalance:"NO",housing:"LOCAZIONE",housingFrom:"2021",outgoings:[]}};
+      details:{employerNdg:"0",employerFrom:lead.employer?since:"--------- ----",employerTo:"--------- ----",employerRegistered:false,
+        incomeChanneled:"SI",creditCardBalance:"NO",housing:f.price?"LOCAZIONE":"PROPRIETÀ",housingFrom:"2021",
+        outgoings:f.debts.filter(d=>!d.closed).map(d=>({description:d.type+" · "+d.bank,annualAmount:money(d.monthly*12),due:d.due,residual:money(d.balance)}))}};
   }
   function connect(root,go,context) {
     let a=0,op="",fresh=true;
@@ -487,8 +497,8 @@
         for (const b of root.querySelectorAll("[data-price]")) b.setAttribute("aria-pressed",String(b===t));
         root.querySelector("#mut-price-title").textContent=t.textContent;
         root.querySelector(".mu-offer").innerHTML=["Dati contratto in essere","Dati contratto in proposta"].map((title,j)=>
-          `<article>${title}<h3>${["SPESE ISTRUTTORIA E INCASSO","PERIODICITÀ","TASSO FISSO"][k]}</h3>
-          ${[j?(750+10*p.flow.serial)+",00 / 2,75":"1.800,00 / 3,00","MENSILE　"+p.flow.term+" mesi",percent(p.flow.rate)+" %"][k]}</article>`).join("");
+          `<article>${title}<h3>${["SPESE ISTRUTTORIA E INCASSO","PERIODICITÀ",p.flow.priceRate || "Tipo tasso non indicato"][k]}</h3>
+          ${[j?money(p.flow.fees)+" / "+money(p.flow.collection):"1.800,00 / 3,00","MENSILE　"+p.flow.priceTerm+" mesi",money(p.flow.rate)+" %"][k]}</article>`).join("");
       }
       if (t.hasAttribute("data-download")) {
         if (!root.querySelector(".mu-matrix")) {go("matrix");return;}
@@ -516,5 +526,5 @@
       }
     });
   }
-  window.MutuiPages={initial,render,connect,sheet};
+  window.MutuiPages={render,connect,sheet};
 })();

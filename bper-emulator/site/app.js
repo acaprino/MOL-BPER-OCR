@@ -352,12 +352,12 @@
   }
 
   // The workbench owns the route. Reuse the production-size PEF DOM, never a bitmap.
-  function showNative(p, page, screen, navigate, viewOnly) {
-    practices = [p];
+  function showNative(p,page,screen,navigate,viewOnly,catalogue,hits,selectResults) {
+    practices = page==="search"?catalogue:[p];
     window.BperHome.render(home, { onSearch: () => navigate("search") });
     const noWait = initial.searchParams.has("fermo") || initial.searchParams.get("loading")==="off" || capture;
     window.BperSearch.render(search, practices, { onSubmit: (found,filters) => {
-      p.flow.filters=filters;
+      selectResults(found,filters);
       navigate(found.length ? (noWait ? "p1" : "loading") : "empty");
     } });
     const direct=initial.searchParams.get("diretta")==="1" && screen>=4;
@@ -384,10 +384,14 @@
     confirm.onclick=closeDialog;
     if (page === "home" || page === "search") {
       startSession(page);
-      if (page === "search") byId("rp-ndg").value = p.ndg;
+      if (page === "search") {
+        byId("rp-ndg").value = p.ndg;
+        byId("rp-number").oninput=()=>{ if (byId("rp-ndg").value===p.ndg) byId("rp-ndg").value=""; };
+      }
       return;
     }
     openPractice(p, screen);
+    if (page==="p1" && hits) showResults(hits,p.flow.filters || []);
     if (page === "empty") showResults([], p.flow.filters || []);
     if (viewOnly && screen >= 4) {
       renderDetail(p, "visualizzazione");

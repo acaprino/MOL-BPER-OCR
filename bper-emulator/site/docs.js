@@ -97,6 +97,18 @@
 
   // [{ndg, name, role, groups: [{title, rows: [{category, type, code, group, tip, note, acquired, date}]}]}]
   function documentsOf(practice) {
+    if (practice.flow) {
+      const flow=practice.flow;
+      return flow.sourcePeople.map(person=>{
+        const rows=flow.documents.filter(d=>d.ndg===person.ndg).map(d=>({
+          category:d.type==="Documento di identità"?ANAG:d.type==="CaReN"?INCOME:PRODUCT,
+          type:d.type,code:"O",group:"",tip:"",note:d.state==="presente"?"":d.state,
+          acquired:d.state!=="mancante",date:d.state==="mancante"?"":practice.created,
+          pages:({"CaReN":3,"Preventivo MutuiOnline":4,"Visura catastale":4,"Simulazione della rata":5})[d.type] || 2
+        }));
+        return {...person,groups:[{title:"Documenti "+person.role.toUpperCase(),rows}]};
+      });
+    }
     const next = random(practice.key + "|" + practice.number);
     const lastDay = Math.floor(next() * 3) + 1;
     let first = true;
@@ -136,19 +148,6 @@
             rows: rows(/^M/i.test(credit.description) ? MORTGAGE : LOAN) });
         }
         groups.push({ title: "Documenti ALTRO", rows: rows(OTHER) });
-        if (practice.flow) {
-          // The F3 operator needs these four sources even when the seeded sample omitted a file.
-          const forms=[["CaReN",3],["Preventivo MutuiOnline",4],["Visura catastale",4],["Simulazione della rata",5]];
-          const files=groups.flatMap(group=>group.rows);
-          for (const [type,pages] of forms) {
-            let item=files.find(r=>r.type.startsWith(type));
-            if (!item) {
-              item={category:"Altro",type,code:"E",group:"",tip:"",note:""};
-              groups.at(-1).rows.push(item);
-            }
-            Object.assign(item,{pages,acquired:true,date:practice.created});
-          }
-        }
       }
       return { ndg: subject.ndg, name: subject.name, role: subject.role, groups };
     });
@@ -350,13 +349,14 @@
   // 18m53s): [class, html, distance from the previous line's centre in reference px]. Only an invented practice gets
   // invented personal details; for a real one (archive, reference) the form is left blank, never filled in its name.
   function sheet(row, subject) {
+    if (ctx.practice.flow) return '<div class="pv-sheet"></div>';
     const next = random(ctx.practice.key + "|" + row.type + "|" + subject.ndg);
     const pick = list => list[Math.floor(next() * list.length)];
     const invented = ctx.practice.role === "sintetica";
     const blank = length => "-".repeat(length);
-    const town = ctx.practice.flow ? escapeText(ctx.practice.flow.town) : invented ? pick(TOWNS) : blank(14);
-    const born = ctx.practice.flow ? "12/09/" + (1978 + ctx.practice.flow.serial % 22) : invented ? shiftDate("01/01/2000", Math.floor(next() * 365 * 40)) : blank(10);
-    const street = ctx.practice.flow ? "Via del Parco "+ctx.practice.flow.serial : invented ? `${pick(STREETS)}, N. ${1 + Math.floor(next() * 180)}` : blank(22);
+    const town = invented ? pick(TOWNS) : blank(14);
+    const born = invented ? shiftDate("01/01/2000", Math.floor(next() * 365 * 40)) : blank(10);
+    const street = invented ? `${pick(STREETS)}, N. ${1 + Math.floor(next() * 180)}` : blank(22);
     const title = escapeText(row.type.replace(/^Mod\. [\d.]+ - /, ""));
     const holder = invented ? escapeText(subject.name.split(",")[0]) : blank(24);
     const date = escapeText(row.date);
@@ -395,18 +395,24 @@
   }
 
   // V01 18:20 and 28:13, V02 17:57, V03 28:54. Synthetic values shared with Q-Task.
-  function sourcePage(row, subject, number) {
-    const p=ctx.practice, f=p.flow, i=f.serial;
-    const table=(title,fields)=>`<h3>${title}</h3><table>${fields.map(([name,value])=>
-      `<tr><th>${name}</th><td>${escapeText(value)}</td></tr>`).join("")}</table>`;
-    const identity=table("RICHIEDENTE", [["Intestatario",subject.name],["NDG",subject.ndg],["Pratica",p.number]]);
+  function sourcePage(row, subject, number, p=ctx.practice) {
+    const f=p.flow, v=f.values;
+    const table=(title,fields)=>`<h3>${escapeText(title)}</h3><table>${fields.map(([name,value])=>
+      `<tr><th>${escapeText(name)}</th><td>${escapeText(value)}</td></tr>`).join("")}</table>`;
+    const money=cents=>(cents/100).toLocaleString("it-IT",{useGrouping:"always",minimumFractionDigits:2,maximumFractionDigits:2});
+    const person=f.sourcePeople.find(s=>s.ndg===subject.ndg);
+    const contact=f.sourceContacts.find(s=>s.pr_05===subject.ndg);
+    const identity=table(person.role,[["Intestatario",subject.name],["NDG",subject.ndg],["Pratica",p.number],
+      ["Data di nascita",contact.pr_10],["Indirizzo",contact.co_04],["Codice fiscale",contact.pr_08]]);
     const amount=table("DATI MUTUO",[["Tipologia",p.scenario],["Importo richiesto",p.creditTotal+" EUR"],
-      ["Durata",f.term+" mesi"],["Tipo tasso","Fisso"],["Tasso",f.rate.slice(0,1)+","+f.rate.slice(1)+" %"],
-      ["Istruttoria",750+10*i+" EUR"],["Spese incasso rata","2,75 EUR"]]);
-    const address=table("Dati identificativi",[["Comune",f.town],["Foglio",12+i],["Particella",350+i],
-      ["Subalterno",i%7+1],["Indirizzo","Via delle Vigne "+i],["Superficie",75+i+" m²"],["Categoria","A/2"]]);
-    const income=table("Redditi da lavoro e assimilati",[["Reddito netto mensile",1880+13*i+" EUR"],
-      ["Mensilità",13],["Reddito annuo netto",(1880+13*i)*13+" EUR"],["Componenti nucleo",f.people.length]]);
+      ["Durata",f.term+" mesi"],["Tipo tasso",f.rateType],["Tasso",v.ta_04+" %"],["Rata",money(f.payment)],
+      ["Istruttoria",v.ta_07+" EUR"],["Spese incasso rata",v.ta_08+" EUR"]]);
+    const address=f.sourceProperties.map(r=>table("Dati identificativi",[["Comune",r.im_04],["Foglio",r.im_08],
+      ["Particella",r.im_09],["Subalterno",r.im_10],["Indirizzo",r.im_05],["Superficie",r.im_15+" m²"],["Categoria",r.im_12],
+      ["Valore",r.im_14]])).join("");
+    const income=table("Redditi da lavoro e assimilati",[["Professione",person.job],["Reddito netto mensile",money(person.monthly)+" EUR"],
+      ["Mensilità",person.periods],["Reddito annuo netto",money(person.annual)+" EUR"],
+      ["Componenti nucleo",f.household],["Rapporto rata e impegni / reddito",money(f.dti)+" %"]]);
     const headings=["Dati del richiedente","Quadro economico","Riferimenti","Riepilogo immobile","Esito simulazione"];
     let title,content,style;
     if (row.type==="CaReN") {
@@ -421,6 +427,20 @@
       style="ratio";
       title="Simulazione · Rapporto rata/reddito";
       content=[identity+amount,amount+address,income+identity,income+amount,amount+income][number-1];
+    } else if (row.type!=="Preventivo MutuiOnline") {
+      style="income";
+      title=escapeText(row.type);
+      const prior=f.prior;
+      const details=prior && ["Atto originario","Conteggio estintivo","Avviso di cessione"].includes(row.type)?
+        table("Finanziamento originario",[["Creditore",prior.bank],["Capitale iniziale",money(prior.original)],
+          ["Residuo",money(prior.residual)],["Iscrizione",v.su_02],["Secondo soggetto",prior.secondRole || (f.joint?"Cointestatario":"")],
+          ["Cartolarizzazione",v.su_05],["Data cessione",v.su_15]]):
+        row.type==="Mandato mediatore"?table("Mediatore",[["Rete",v.da_12],["Provvigione",v.da_16]]):
+        row.type==="Perizia"?table("Perizia",[["OMV",money(f.value)],["Stima finale",money(f.final)]]):
+        ["Busta paga","Redditi PF","Cedolino pensione"].includes(row.type)?income:
+        ["Planimetria","Atto di provenienza","Preliminare","Preventivo lavori","Prima erogazione SAL","APE"].includes(row.type)?
+          table(f.origin,[["Classe",f.energy],["Prezzo",v.sa_03],["Lavori",v.sa_04]])+address:amount;
+      content=number===1?identity+details:details+identity;
     } else {
       style="quote";
       title="PREVENTIVO MUTUIONLINE.COM";
@@ -568,6 +588,6 @@
     ctx.root.querySelector(".pd-page")?.style.removeProperty("min-height");
   }
 
-  const api = { render, open, close, documentsOf };
+  const api = { render, open, close, documentsOf, sourcePage };
   window.BperDocs = api;
 })();

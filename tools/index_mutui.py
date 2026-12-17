@@ -166,7 +166,7 @@ def write_transfers(graph: Record) -> None:
 
 
 def main() -> None:
-    graph = workflow()
+    graph = workflow(capture_only=True)
     cases = {p["key"]:p for p in graph["cases"]}
     old, new = records(OLD), records(LOT)
     seen = set()

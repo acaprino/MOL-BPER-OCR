@@ -30,7 +30,7 @@ const checks={word:".mu-word article",handbook:".mu-conditions",tariffs:".mu-con
   instruction:'[data-panel="istruttoria"]:not([hidden])',home:".hm-primary",search:"#rp-ndg"};
 function plan(g) {
   const list=[];
-  for(const [idx,p] of g.cases.entries()) {
+  for(const [idx,p] of g.cases.slice(0,g.captureCount).entries()) {
     const j=idx%12,k=Math.floor(idx/12);
     const extra=["bing","google","office","othercalc","otherfiles","othersearch","manual","otherbing","private","gep","estate"];
     const host=j===11?["f11","f12","f13","f14","f15","f16","f17","f18","f19"]:[];
@@ -43,7 +43,7 @@ function plan(g) {
       add(p,key,t,j,k);
     }
   }
-  for(const [idx,p] of g.cases.entries()) {
+  for(const [idx,p] of g.cases.slice(0,g.captureCount).entries()) {
     const j=idx%12,k=Math.floor(idx/12);
     add(p,"word",11,j,k);
     add(p,(j+k)%2?"handbook":"tariffs",12,j,k);

@@ -97,7 +97,9 @@ class SimulatorHandler(BaseHTTPRequestHandler):
                 return
         elif request_path == "/api/mutui.json":
             from mutui import workflow
-            body = json.dumps(workflow(), ensure_ascii=False).encode("utf-8")
+            if not hasattr(self.server, "mortgage_payload"):
+                self.server.mortgage_payload = json.dumps(workflow(), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            body = self.server.mortgage_payload
             content_type = "application/json; charset=utf-8"
         elif self.server.include_reference and request_path == "/reference/practice.json":
             try:

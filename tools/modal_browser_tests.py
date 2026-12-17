@@ -58,6 +58,10 @@ image = (
     .env({"PLAYWRIGHT_MODULE": "/usr/lib/node_modules/playwright"})
     .add_local_file(str(ROOT / "README.md"), f"{REPO}/README.md")
     .add_local_dir(str(ROOT / "data" / "dataset"), f"{REPO}/data/dataset")
+    .add_local_file(str(ROOT / "data/processo-mutui/grafo.json"), f"{REPO}/data/processo-mutui/grafo.json")
+    .add_local_file(str(ROOT / "data/processo-mutui/casi.jsonl"), f"{REPO}/data/processo-mutui/casi.jsonl")
+    .add_local_file(str(ROOT / "data/processo-mutui/catalogo.csv"), f"{REPO}/data/processo-mutui/catalogo.csv")
+    .add_local_file(str(ROOT / "data/processo-mutui/copertura.json"), f"{REPO}/data/processo-mutui/copertura.json")
     .add_local_dir(str(ROOT / "src"), f"{REPO}/src",
                    ignore=["edge-agent/backup/**", "edge-agent/assets/**/*.pt", "**/__pycache__/**"])
     .add_local_dir(str(ROOT / "tests"), f"{REPO}/tests", ignore=["fixtures/frames/**", "**/__pycache__/**"])

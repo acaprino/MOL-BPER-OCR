@@ -384,3 +384,6 @@
 .pd-page.pef-access { min-height:0; width:auto; height:auto; padding:8px; color:#111; font:10px "Times New Roman",serif }
 .pef-access .pef-brand { color:#004c51; font:900 36px Lato,Arial,sans-serif }
 #frame[data-node="loading"]:not(.opening) .bl-content > :not(.bl-legend,.bl-filters) { visibility:hidden }
+#mut-filter { box-sizing:border-box; display:block; width:100%; margin:4px 0 12px; border:1px solid #b1ced1; border-radius:4px; padding:8px; font:inherit }
+#mut-guide details { margin:10px 0; padding:8px; background:#f6fafb; overflow-wrap:anywhere }
+#mut-guide summary { cursor:pointer; font-weight:bold; color:#055d61 }

@@ -18,3 +18,4 @@ data/processo-mutui/*.jsonl text eol=lf
 data/processo-mutui/*.csv text eol=lf
 data/processo-mutui/grafo.json text eol=lf
 data/processo-mutui/indice.html text eol=lf
+data/processo-mutui/copertura.json text eol=lf

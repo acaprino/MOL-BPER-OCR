@@ -441,3 +441,112 @@ test("person search keeps the criteria until the operator clears them",async t=>
   await go(p,"qlist");
   assert.ok(await p.locator('tbody [data-go="qcase"]').count());
 });
+
+test("search the whole catalogue from a different assignment",async t=>{
+  const p=await open(t,"qsearch");
+  await p.fill("#mut-query","7810366");
+  await p.selectOption("#qt-status","");
+  await p.selectOption("#qt-macro","");
+  await p.check("#mut-arch");
+  await go(p,"qlist");
+  await go(p,"qcase");
+  assert.equal((await state(p)).p.key,"mutui-366");
+  await p.keyboard.press("F4");
+  assert.equal(await p.locator("#mut-case option").count(),366);
+});
+test("a declared SAL term conflict is visible in the proposal",async t=>{
+  const p=await open(t,"print","057");
+  const x=await state(p);
+  assert.equal(x.values.no_12,354);
+  await p.click('[data-reader="next"]');
+  assert.match(await p.locator(".mu-reader").innerText(),/360/);
+});
+test("the source and export agree for a fractional subrogation",async t=>{
+  const p=await open(t,"matrix","061");
+  const {p:current,values}=await state(p);
+  assert.match(current.creditTotal,/,\d\d$/);
+  assert.equal(values.da_04,current.creditTotal);
+  assert.equal(await p.locator('[data-key="ma_16"] span').innerText(),current.creditTotal);
+  await p.keyboard.press("F4");await p.selectOption("#mut-page","f12");
+  assert.ok((await p.locator(".mu-term").innerText()).includes(current.creditTotal));
+});
+test("an exact practice number changes the active PEF case",async t=>{
+  const p=await open(t,"search");
+  await p.fill("#rp-number","88000366");
+  await p.click(".rp-submit");
+  await p.waitForSelector('#frame[data-node="p1"]');
+  assert.equal((await state(p)).p.key,"mutui-366");
+  assert.match(await p.locator(".bl-results").innerText(),/88000366/);
+});
+test("all exercise answers match the rendered matrix",async t=>{
+  const page=await open(t,"qcase");
+  await page.keyboard.press("F4");
+  const mismatches=await page.evaluate(()=>{
+    const failures=[];
+    function select(id,key) {
+      const field=document.getElementById(id);
+      field.value=key;
+      field.dispatchEvent(new Event("change",{bubbles:true}));
+    }
+    const ids=Array.from(document.querySelectorAll("#mut-case option"),o=>o.value);
+    for(const key of ids) {
+      select("mut-case",key);
+      select("mut-page","matrix");
+      const {p,values}=window.BperMutui.snapshot();
+      const observed=Object.fromEntries(Array.from(document.querySelectorAll(".mu-matrix [data-key]"),
+        el=>[el.dataset.key,el.lastChild.textContent]));
+      for(const [k,value] of Object.entries(p.exercise.expected.matrix))
+        if (value!==observed[k]) failures.push([key,k,value,observed[k]]);
+      for(const [k,value] of Object.entries(p.flow.values))
+        if(String(value)!==String(values[k])) failures.push([key,k,value,values[k]]);
+    }
+    return failures;
+  });
+  assert.deepEqual(mismatches,[]);
+});
+test("a change to the purchase price recalculates the equity in the report",async t=>{
+  const p=await open(t,"loan","002");
+  await p.fill('[data-bind="sa_03"]',"181.000,35");
+  await go(p,"data");await go(p,"reports");await go(p,"matrix");
+  assert.equal(await p.locator('[data-key="ma_29"] span').innerText(),"59.000,35");
+});
+test("lookup includes the producer already associated with the case",async t=>{
+  const p=await open(t,"producer","002");
+  const {p:current}=await state(p);
+  assert.ok((await p.locator(".qt-producer").innerText()).includes(current.flow.producer.code));
+});
+test("an unlocated voucher cannot open an appraisal from the portal or guide",async t=>{
+  const p=await open(t,"portal","063");
+  assert.equal(await p.locator('#mut-content [data-go="gep"],#mut-content [data-go="estate"]').count(),0);
+  await p.keyboard.press("F4");
+  assert.equal(await p.locator('#mut-page option[value="pdf"]').count(),0);
+});
+test("the property lists the third party pledging its share",async t=>{
+  const p=await open(t,"estate_detail","020");
+  const owner=(await state(p)).p.flow.people.find(s=>s.role==="Terzo datore");
+  assert.ok((await p.locator(".mu-house table").nth(1).innerText()).includes(owner.ndg));
+});
+test("a missing statement is reported when trying to hand over the checklist",async t=>{
+  const p=await open(t,"check","092");
+  await go(p,"compile");
+  assert.equal((await state(p)).p.flow.status,"check");
+  assert.match(await p.getByRole("alert").innerText(),/Integrare la documentazione/);
+});
+test("the extracted files use the corresponding subject's evidence",async t=>{
+  const p=await open(t,"explorer","058");
+  const guarantor=(await state(p)).p.flow.people[1];
+  await p.getByRole("button",{name:new RegExp("CaReN_"+guarantor.ndg)}).click();
+  assert.ok((await p.locator(".mu-reader").innerText()).includes(guarantor.name));
+  await go(p,"explorer");
+  assert.equal((await state(p)).node,"explorer");
+});
+test("an existing first mortgage remains separate from the new second mortgage",async t=>{
+  const p=await open(t,"p5","059");
+  assert.match(await p.locator('table[aria-label="Fidi in essere"]').innerText(),/Mutuo I grado BPER/);
+  assert.match(await p.locator('table[aria-label="Garanzie in essere"]').innerText(),/IPOTECA I GR/);
+  assert.match(await p.locator('table[aria-label="Garanzie proposte"]').innerText(),/IPOTECA II GR/);
+});
+test("the instruction distinguishes pre-amortization from the number of payments",async t=>{
+  const p=await open(t,"instruction","057");
+  assert.match(await p.locator(".ni-body").innerText(),/354 rate mensili/);
+});
