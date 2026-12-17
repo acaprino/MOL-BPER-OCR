@@ -77,15 +77,17 @@ def test_beta_fit_covers_all_pef_fields_with_native_visibility():
 
 def test_one_namespace_with_immutable_holdouts():
     rows = load(LOT / "manifest.jsonl")
-    assert len(rows) == len({r["sha256"] for r in rows}) == 4421
-    assert {r["id"] for r in rows} == {f"desktop-{i:06}" for i in range(1,4422)}
+    assert len(rows) == len({r["sha256"] for r in rows}) == 4485
+    assert {r["id"] for r in rows} == {f"desktop-{i:06}" for i in range(1,4486)}
     additions = [r for r in rows if r["id"] > "desktop-004165"]
-    assert len(additions) == 256
+    assert len(additions) == 320
     assert all(r["uso"] == r["split"] == "addestramento" and r["ammesso_trainer"] for r in additions)
-    assert len({r["caso_generatore"] for r in additions}) == 20
+    assert len({r["caso_generatore"] for r in additions}) == 26
+    blocked = [r for r in additions if r["caso_generatore"] in {"schermo-168","schermo-169"}]
+    assert {r["step"] for r in blocked} == {1, 2, 3, 4}
     assert all(r["file"] == f"immagini/{r['id']}.png" and "lotto" not in r for r in rows)
     assert {p.name for p in LOT.iterdir() if p.is_dir()} == {"immagini"}
-    assert len(list(examples(rows))) == 3421
+    assert len(list(examples(rows))) == 3485
     assert all(r["corpus"] == "desktop-multiapp" for r in examples(rows))
     assert sum(r["uso"] == "controllo_congelato" for r in rows) == 200
     robust = [r for r in rows if r["split"] == "robustezza"]

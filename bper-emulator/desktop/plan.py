@@ -217,7 +217,9 @@ def plan(cases):
     sizes = [(1920, 1200), (2048, 1280), (2304, 1440), (2560, 1440)]
     for index, p in enumerate(beta):
         variants = [(k, False) for k in SCREENS if eligible(p, k)]
-        variants.extend([("p1", True), ("p1", True), ("p4", False), ("p5", False)])
+        variants.extend([("p1", True), ("p1", True), ("p4", False)])
+        if eligible(p, "p5"):
+            variants.append(("p5", False))
         for i, (k, hover) in enumerate(variants):
             mode = "maximized" if (index + i) % 2 == 0 else "free"
             w, h = (SIZES[index % 2] if k == "p2" else sizes[(i+index) % len(sizes)])

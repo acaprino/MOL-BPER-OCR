@@ -5,11 +5,11 @@ Consolida 0068 e 0069 accettate. Sostituisce la separazione fisica delle raccolt
 
 ## Problema e contratto
 
-Uno split originario può indicare addestramento anche per un’immagine riservata alla robustezza. Le vecchie annotazioni non dimostrano retroattivamente visibilità di testo e tooltip. Il [manifest](../../data/desktop-multiapp/manifest.jsonl) governa ID, `file`, origine e uso di 4.165 PNG. [Tracciabilità](../../data/desktop-multiapp/tracciabilita.csv) conserva le chiavi precedenti.
+Uno split originario può indicare addestramento anche per un’immagine riservata alla robustezza. Le vecchie annotazioni non dimostrano retroattivamente visibilità di testo e tooltip. Il [manifest](../../data/desktop-multiapp/manifest.jsonl) governa ID, `file`, origine e uso di 4.485 PNG. [Tracciabilità](../../data/desktop-multiapp/tracciabilita.csv) conserva le chiavi precedenti.
 
 | Popolazione | Uso ammesso |
 |---|---|
-| Piano nativo, 116 pratiche `schermo-*` | Solo le 3.421 righe con `ammesso_trainer=true` in `examples.jsonl`. Fit 1.877, validazione 772, test interno 772 (split `controllo`). |
+| Piano nativo, 122 pratiche `schermo-*` | Solo le 3.485 righe con `ammesso_trainer=true` in `examples.jsonl`. Fit 1.941, validazione 772, test interno 772 (split `controllo`). |
 | Ex `mutui-desktop`, 48 chiavi della guida | 600 per consultazione e 200 per controllo congelato. Nessuna entra nell’ingresso del trainer. |
 | Ex `genai-desktop-v1` e serie v2 | 100 + 100 per `test_robustezza` dopo il congelamento. Le 46 pratiche PEF del primo lotto sono già note all’emulatore. Nessun fit, selezione, calibrazione, riferimento dei vicini, misura di fase o verità OCR. |
 
@@ -21,7 +21,7 @@ Le 216 aggiunte sono riservate al fit. Per ciascuno dei nove step PEF sono dispo
 
 Con i pesi delle candidate già fissati, la [prova del 17 dicembre](../riconoscimento-schermo-intero.md#prova-desktop-multiapp-del-17-dicembre-2026) ha usato il controllo interno di 772 immagini. Per valutare modifiche successive serve un nuovo lotto indipendente.
 
-La successiva estensione PEF aggiunge 20 pratiche sintetiche alle 96 iniziali e 256 immagini alle 3.165 righe di quella prova. Entra soltanto nel fit. Copre i testi del Tipo in Elenco, le righe 3–4 dei soggetti e i fidi con garanzie in ordine variabile. Le metriche ottenute prima dell’estensione restano riferite al manifest precedente. Per LiLT occorrono ancora allineamento e verifica dei campi sul corpus nativo.
+La successiva estensione PEF aggiunge 26 pratiche sintetiche alle 96 iniziali e 320 immagini alle 3.165 righe di quella prova. Entra soltanto nel fit. Le prime 256 coprono i testi del Tipo in Elenco, le righe 3–4 dei soggetti e i fidi con garanzie in ordine variabile. Le ultime 64 completano i confronti per configurazione e stato della beta. Per i casi bloccati all'elenco soggetti la generazione si ferma a p4. Le metriche ottenute prima dell’estensione restano riferite al manifest precedente. Per LiLT occorrono ancora allineamento e verifica dei campi sul corpus nativo.
 
 ## Invarianti del trainer
 

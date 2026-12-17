@@ -75,6 +75,47 @@ def beta_cases() -> list[dict[str, Any]]:
                 p["subjects"] = [applicant]
             p["availableSteps"] = available_steps(p)
             result.append(p)
+    return result + review_cases()
+
+
+def review_cases() -> list[dict[str, Any]]:
+    """New identities for the remaining observed shapes. Q-Task is context only."""
+    joint = ("Cointestazione", "Richiedente", "Richiedente")
+    layouts = [
+        (10, "V04", "LAV", "VEP", "check", joint, "Acquisto con mediatore e redditi esenti"),
+        (7, "V05", "ATT", "IST", "wait", ("Richiedente",), "Riesame prima casa con box"),
+        (6, "V06", "ABB", "IST", "wait", ("Richiedente",), "Rinuncia con incarico aperto"),
+        (7, "V06", "ATT", "IST", "compile", ("Richiedente", "Garante", "Garante"), "Lavori con due garanti"),
+        (7, "V06", "ATT", "IST", "compile", (*joint, "Garante"), "Ristrutturazione con ipoteca di secondo grado"),
+        (7, "V06", "ABB", "IST", "archive", joint, "Surroga con rientro da monitoraggio"),
+    ]
+    families = ("VALLONE", "RIVOLI", "SARTINI", "MONTARSI", "SERINI", "BELLIGI")
+    result = []
+    for i, (kind, source, state, phase, task, roles, label) in enumerate(layouts):
+        p = case((16+i) * len(FAMILIES) + kind, split="addestramento")
+        people = [dict(ndg=str(86600000 + 10*i + j), role=role, name=f"{families[i]} {NAMES[j]}")
+                  for j, role in enumerate(roles)]
+        if roles[0] == "Cointestazione":
+            people[0]["name"] = f"{families[i]} {NAMES[1][0]}. E {NAMES[2][0]}."
+        p.update(key=f"schermo-{165+i:03}", number=str(89450101+i), ndg=people[0]["ndg"],
+                 name=people[0]["name"], subjects=people, scenario=label, state=state, phase=phase)
+        flow = p["flow"]
+        flow.update(beta=True, source=source, status=task, rate=str(290+5*i),
+                    sal=i in (3, 4), surroga=i==5)
+        if task == "compile":
+            # Only the list and subject details are available on these blocked dossiers.
+            p["pages"] = ["elenco", "soggetti"]
+            flow["works"] = 26000 + 1500*i
+        if i == 4:
+            p["guarantees"][0].update(description="IPOTECA II GR.", tooltip="IPOTECA DI SECONDO GRADO",
+                                       tooltipField=None)
+        if state == "ABB":
+            p["fidi"][0]["operation"] = "Abbandonata"
+        p["notes"] = (f"Finanziamento FICS {flow['fics']}. Proposta {flow['proposal']}.\n"
+                      f"{label.upper()}.\nImporto richiesto € {p['creditTotal']},00 in {flow['term']} mesi. "
+                      f"Immobile a {flow['town']}. Perizia € {money(flow['value'])},00.")
+        p["availableSteps"] = available_steps(p)
+        result.append(p)
     return result
 
 

@@ -74,13 +74,13 @@ empty,PEF 3.0,,controllo,5,5,0,1,1,0,0,5,5,0
 loading,PEF 3.0,,addestramento,8,8,0,1,2,0,0,8,7,0
 loading,PEF 3.0,,validazione,5,5,0,1,1,0,0,5,5,0
 loading,PEF 3.0,,controllo,5,5,0,1,1,0,0,5,4,0
-p1,PEF 3.0,1,addestramento,138,138,68,60,65,126,9,3,10,135
+p1,PEF 3.0,1,addestramento,156,156,74,69,74,144,9,3,10,153
 p1,PEF 3.0,1,validazione,30,30,24,12,11,24,4,2,7,28
 p1,PEF 3.0,1,controllo,30,30,24,10,13,24,4,2,9,28
-p2,PEF 3.0,2,addestramento,98,98,68,42,44,86,9,3,7,95
+p2,PEF 3.0,2,addestramento,104,104,74,45,47,92,9,3,7,101
 p2,PEF 3.0,2,validazione,30,30,24,12,12,24,4,2,7,28
 p2,PEF 3.0,2,controllo,30,30,24,9,15,24,4,2,7,28
-p3,PEF 3.0,3,addestramento,57,57,24,21,24,45,9,3,10,54
+p3,PEF 3.0,3,addestramento,61,61,28,22,27,49,9,3,10,58
 p3,PEF 3.0,3,validazione,15,15,8,5,4,9,4,2,7,13
 p3,PEF 3.0,3,controllo,15,15,8,5,4,9,4,2,9,13
 reason,PEF 3.0,,addestramento,8,8,3,1,2,3,3,2,6,0
@@ -101,7 +101,7 @@ suspend,PEF 3.0,,controllo,4,4,2,1,1,2,1,1,2,0
 abandon,PEF 3.0,,addestramento,7,7,3,1,2,3,2,2,5,0
 abandon,PEF 3.0,,validazione,4,4,2,1,1,2,1,1,4,0
 abandon,PEF 3.0,,controllo,4,4,2,1,1,2,1,1,4,0
-p4,PEF 2.0,4,addestramento,121,121,68,48,57,106,12,3,11,118
+p4,PEF 2.0,4,addestramento,133,133,74,58,59,118,12,3,11,130
 p4,PEF 2.0,4,validazione,31,31,24,9,14,24,5,2,7,29
 p4,PEF 2.0,4,controllo,31,31,24,9,14,24,5,2,8,29
 alerts,PEF 2.0,,addestramento,7,7,3,1,2,3,2,2,4,0
@@ -110,19 +110,19 @@ alerts,PEF 2.0,,controllo,4,4,2,1,1,2,1,1,4,0
 resolutions,PEF 2.0,,addestramento,7,7,3,1,2,3,2,2,5,0
 resolutions,PEF 2.0,,validazione,4,4,2,1,1,2,1,1,3,0
 resolutions,PEF 2.0,,controllo,4,4,2,1,1,2,1,1,3,0
-p5,PEF 2.0,5,addestramento,118,118,68,50,55,106,9,3,10,115
+p5,PEF 2.0,5,addestramento,126,126,72,50,63,114,9,3,10,123
 p5,PEF 2.0,5,validazione,30,30,24,14,9,24,4,2,8,28
 p5,PEF 2.0,5,controllo,30,30,24,8,15,24,4,2,8,28
-p6,PEF 2.0,6,addestramento,98,98,68,39,47,86,9,3,11,95
+p6,PEF 2.0,6,addestramento,102,102,72,43,47,90,9,3,11,99
 p6,PEF 2.0,6,validazione,30,30,24,15,9,24,4,2,8,28
 p6,PEF 2.0,6,controllo,30,30,24,14,10,24,4,2,7,28
 p7,PEF 2.0,7,addestramento,55,55,16,20,23,43,9,3,11,52
 p7,PEF 2.0,7,validazione,13,13,4,4,3,7,4,2,5,11
 p7,PEF 2.0,7,controllo,13,13,4,2,5,7,4,2,8,11
-p8,PEF 2.0,8,addestramento,98,98,68,42,44,86,9,3,10,95
+p8,PEF 2.0,8,addestramento,102,102,72,42,48,90,9,3,10,99
 p8,PEF 2.0,8,validazione,30,30,24,11,13,24,4,2,8,28
 p8,PEF 2.0,8,controllo,30,30,24,16,8,24,4,2,7,28
-p9,PEF 2.0,9,addestramento,101,101,68,39,46,86,12,3,11,98
+p9,PEF 2.0,9,addestramento,105,105,72,43,46,90,12,3,11,102
 p9,PEF 2.0,9,validazione,31,31,24,8,15,24,5,2,7,29
 p9,PEF 2.0,9,controllo,31,31,24,10,13,24,5,2,8,29
 instruction,PEF 2.0,,addestramento,7,7,3,1,2,3,2,2,5,0
@@ -224,7 +224,7 @@ othersearch,Google,,controllo,5,5,2,1,1,2,2,1,5,0
 otherbing,Bing,,addestramento,7,7,3,1,2,3,2,2,5,0
 otherbing,Bing,,validazione,4,4,2,1,1,2,1,1,2,0
 otherbing,Bing,,controllo,4,4,2,1,1,2,1,1,4,0
-note_open,PEF 2.0,9,addestramento,98,98,68,38,48,86,9,3,10,95
+note_open,PEF 2.0,9,addestramento,102,102,72,38,52,90,9,3,10,99
 note_open,PEF 2.0,9,validazione,30,30,24,12,12,24,4,2,8,28
 note_open,PEF 2.0,9,controllo,30,30,24,13,11,24,4,2,9,28
 estate_detail,Scheda Immobile,,addestramento,7,7,3,1,2,3,2,2,5,0

@@ -1101,6 +1101,7 @@ PEF 2.0,Descrizione fido,p6,p6,6,Acquisto con mediatore,BMM,pulita,2304x1440,100
 PEF 2.0,Descrizione fido,p6,p6,6,Acquisto con mediatore,BMM,pulita,2560x1080,100,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione fido,p6,p6,6,Acquisto con mediatore,BMM,pulita,2560x1080,100,validazione,validazione,1,gestione_fidi,1,1
 PEF 2.0,Descrizione fido,p6,p6,6,Acquisto con mediatore,BMM,pulita,2560x1440,100,addestramento,addestramento,1,gestione_fidi,1,1
+PEF 2.0,Descrizione fido,p6,p6,6,Acquisto con mediatore e redditi esenti,BMB,pulita,1920x1200,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione fido,p6,p6,6,Acquisto prima casa,BMS,limite,2048x1152,100,addestramento,addestramento,1,pef_altra,0,1
 PEF 2.0,Descrizione fido,p6,p6,6,Acquisto prima casa,BMS,operativa,1366x850,110,validazione,validazione,1,gestione_fidi,1,1
 PEF 2.0,Descrizione fido,p6,p6,6,Acquisto prima casa,BMS,operativa,1920x1080,90,controllo,test,1,gestione_fidi,1,1
@@ -1200,6 +1201,8 @@ PEF 2.0,Descrizione fido,p6,p6,6,Riesame garanzia,BMB,pulita,2048x1152,100,contr
 PEF 2.0,Descrizione fido,p6,p6,6,Riesame garanzia,BMB,pulita,2048x1152,110,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione fido,p6,p6,6,Riesame garanzia,BMB,pulita,2048x1152,110,validazione,validazione,1,gestione_fidi,1,1
 PEF 2.0,Descrizione fido,p6,p6,6,Riesame garanzia,BMB,pulita,2048x1280,100,addestramento,addestramento,1,gestione_fidi,1,1
+PEF 2.0,Descrizione fido,p6,p6,6,Riesame prima casa con box,BMB,pulita,2304x1440,100,addestramento,addestramento,1,gestione_fidi,1,1
+PEF 2.0,Descrizione fido,p6,p6,6,Rinuncia con incarico aperto,BMM,pulita,2304x1440,100,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione fido,p6,p6,6,Ristrutturazione,BMS,operativa,1920x1080,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione fido,p6,p6,6,Ristrutturazione,BMS,pulita,1600x1000,110,validazione,validazione,1,gestione_fidi,1,1
 PEF 2.0,Descrizione fido,p6,p6,6,Ristrutturazione,BMS,pulita,1920x1080,90,controllo,test,1,gestione_fidi,1,1
@@ -1225,6 +1228,7 @@ PEF 2.0,Descrizione fido,p6,p6,6,Surroga,BMS,pulita,2304x1440,100,addestramento,
 PEF 2.0,Descrizione fido,p6,p6,6,Surroga,BMS,pulita,2560x1440,100,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione fido,p6,p6,6,Surroga,BMS,pulita,2560x1440,100,controllo,test,1,gestione_fidi,1,1
 PEF 2.0,Descrizione fido,p6,p6,6,Surroga,BMS,pulita,2560x1440,90,addestramento,addestramento,1,gestione_fidi,1,1
+PEF 2.0,Descrizione fido,p6,p6,6,Surroga con rientro da monitoraggio,BMB,pulita,2304x1440,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Acquisto con lavori,BMS,limite,1366x850,90,controllo,test,1,pef_altra,0,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Acquisto con lavori,BMS,operativa,2048x1152,90,validazione,validazione,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Acquisto con lavori,BMS,operativa,2560x1440,100,addestramento,addestramento,1,gestione_fidi,1,1
@@ -1251,6 +1255,7 @@ PEF 2.0,Descrizione ipoteca,p8,p8,8,Acquisto con mediatore,BMM,pulita,2560x1440,
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Acquisto con mediatore,BMM,pulita,2560x1440,100,controllo,test,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Acquisto con mediatore,BMM,pulita,2560x1440,110,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Acquisto con mediatore,BMM,pulita,2560x1440,90,validazione,validazione,1,gestione_fidi,1,1
+PEF 2.0,Descrizione ipoteca,p8,p8,8,Acquisto con mediatore e redditi esenti,BMB,pulita,2048x1280,100,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Acquisto prima casa,BMS,operativa,2560x1080,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Acquisto prima casa,BMS,operativa,2560x1440,100,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Acquisto prima casa,BMS,pulita,1600x1000,90,validazione,validazione,1,gestione_fidi,1,1
@@ -1346,6 +1351,8 @@ PEF 2.0,Descrizione ipoteca,p8,p8,8,Riesame garanzia,BMB,pulita,1920x1080,90,val
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Riesame garanzia,BMB,pulita,1920x1200,100,addestramento,addestramento,1,gestione_fidi,1,2
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Riesame garanzia,BMB,pulita,1920x1200,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Riesame garanzia,BMB,pulita,2048x1152,90,addestramento,addestramento,1,gestione_fidi,1,1
+PEF 2.0,Descrizione ipoteca,p8,p8,8,Riesame prima casa con box,BMB,pulita,2560x1440,90,addestramento,addestramento,1,gestione_fidi,1,1
+PEF 2.0,Descrizione ipoteca,p8,p8,8,Rinuncia con incarico aperto,BMM,pulita,2560x1440,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Ristrutturazione,BMS,operativa,2560x1440,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Ristrutturazione,BMS,pulita,1600x1000,100,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Ristrutturazione,BMS,pulita,1600x1000,100,controllo,test,1,gestione_fidi,1,1
@@ -1369,6 +1376,7 @@ PEF 2.0,Descrizione ipoteca,p8,p8,8,Surroga,BMS,pulita,2048x1152,100,validazione
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Surroga,BMS,pulita,2048x1280,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Surroga,BMS,pulita,2304x1440,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Descrizione ipoteca,p8,p8,8,Surroga,BMS,pulita,2560x1440,100,addestramento,addestramento,1,gestione_fidi,1,2
+PEF 2.0,Descrizione ipoteca,p8,p8,8,Surroga con rientro da monitoraggio,BMB,pulita,2560x1440,100,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto con lavori,BMS,non_misurata,1280x960,,validazione,consultazione,0,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto con lavori,BMS,non_misurata,1600x900,,controllo,controllo_congelato,0,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto con lavori,BMS,non_misurata,1680x1050,,addestramento,consultazione,0,elenco_soggetti,1,1
@@ -1402,6 +1410,8 @@ PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto con mediatore,BMM,pulita,1920x1080,100,
 PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto con mediatore,BMM,pulita,1920x1080,90,addestramento,addestramento,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto con mediatore,BMM,pulita,2048x1152,100,controllo,test,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto con mediatore,BMM,pulita,2560x1440,110,addestramento,addestramento,1,elenco_soggetti,1,1
+PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto con mediatore e redditi esenti,BMB,pulita,2304x1440,100,addestramento,addestramento,1,elenco_soggetti,1,1
+PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto con mediatore e redditi esenti,BMB,pulita,2304x1440,90,addestramento,addestramento,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto prima casa,BMS,non_misurata,1440x900,,validazione,consultazione,0,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto prima casa,BMS,non_misurata,1920x1080,,addestramento,consultazione,0,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto prima casa,BMS,non_misurata,1920x1080,,controllo,controllo_congelato,0,elenco_soggetti,1,1
@@ -1453,6 +1463,8 @@ PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto tramite BStore e mediatore,BMB,pulita,2
 PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto tramite BStore e mediatore,BMB,pulita,2048x1280,100,addestramento,addestramento,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto tramite BStore e mediatore,BMB,pulita,2560x1440,100,addestramento,addestramento,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Acquisto tramite BStore e mediatore,BMB,pulita,2560x1440,110,controllo,test,1,elenco_soggetti,1,1
+PEF 2.0,Elenco soggetti,p4,p4,4,Lavori con due garanti,BMB,pulita,2048x1280,100,addestramento,addestramento,1,elenco_soggetti,1,1
+PEF 2.0,Elenco soggetti,p4,p4,4,Lavori con due garanti,BMB,pulita,2304x1440,100,addestramento,addestramento,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Liquidità ipotecaria,BMB,non_misurata,1366x800,,controllo,controllo_congelato,0,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Liquidità ipotecaria,BMB,non_misurata,1536x960,,addestramento,consultazione,0,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Liquidità ipotecaria,BMB,non_misurata,2560x1080,,validazione,consultazione,0,elenco_soggetti,1,1
@@ -1536,6 +1548,10 @@ PEF 2.0,Elenco soggetti,p4,p4,4,Riesame garanzia,BMB,pulita,2048x1152,100,contro
 PEF 2.0,Elenco soggetti,p4,p4,4,Riesame garanzia,BMB,pulita,2048x1152,90,addestramento,addestramento,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Riesame garanzia,BMB,pulita,2560x1440,110,controllo,test,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Riesame garanzia,BMB,pulita,2560x1440,110,validazione,validazione,1,elenco_soggetti,1,1
+PEF 2.0,Elenco soggetti,p4,p4,4,Riesame prima casa con box,BMB,pulita,1920x1200,100,addestramento,addestramento,1,elenco_soggetti,1,1
+PEF 2.0,Elenco soggetti,p4,p4,4,Riesame prima casa con box,BMB,pulita,1920x1200,90,addestramento,addestramento,1,elenco_soggetti,1,1
+PEF 2.0,Elenco soggetti,p4,p4,4,Rinuncia con incarico aperto,BMM,pulita,1920x1200,100,addestramento,addestramento,1,elenco_soggetti,1,1
+PEF 2.0,Elenco soggetti,p4,p4,4,Rinuncia con incarico aperto,BMM,pulita,1920x1200,90,addestramento,addestramento,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Ristrutturazione,BMS,limite,2560x1440,110,controllo,test,1,pef_altra,0,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Ristrutturazione,BMS,non_misurata,1280x960,,addestramento,consultazione,0,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Ristrutturazione,BMS,non_misurata,1600x900,,addestramento,consultazione,0,elenco_soggetti,1,1
@@ -1551,6 +1567,8 @@ PEF 2.0,Elenco soggetti,p4,p4,4,Ristrutturazione,BMS,pulita,2048x1152,100,valida
 PEF 2.0,Elenco soggetti,p4,p4,4,Ristrutturazione,BMS,pulita,2304x1440,90,addestramento,addestramento,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Ristrutturazione,BMS,pulita,2560x1440,110,addestramento,addestramento,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Ristrutturazione,BMS,pulita,2560x1440,90,addestramento,addestramento,1,elenco_soggetti,1,1
+PEF 2.0,Elenco soggetti,p4,p4,4,Ristrutturazione con ipoteca di secondo grado,BMB,pulita,2304x1440,90,addestramento,addestramento,1,elenco_soggetti,1,1
+PEF 2.0,Elenco soggetti,p4,p4,4,Ristrutturazione con ipoteca di secondo grado,BMB,pulita,2560x1440,90,addestramento,addestramento,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Surroga,BMS,limite,1600x1000,110,validazione,validazione,1,pef_altra,0,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Surroga,BMS,non_misurata,1280x960,,addestramento,consultazione,0,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Surroga,BMS,non_misurata,1600x900,,validazione,consultazione,0,elenco_soggetti,1,1
@@ -1571,6 +1589,8 @@ PEF 2.0,Elenco soggetti,p4,p4,4,Surroga,BMS,pulita,2560x1080,100,controllo,test,
 PEF 2.0,Elenco soggetti,p4,p4,4,Surroga,BMS,pulita,2560x1440,100,addestramento,addestramento,1,elenco_soggetti,1,2
 PEF 2.0,Elenco soggetti,p4,p4,4,Surroga,BMS,pulita,2560x1440,100,validazione,validazione,1,elenco_soggetti,1,1
 PEF 2.0,Elenco soggetti,p4,p4,4,Surroga,BMS,pulita,2560x1440,90,addestramento,addestramento,1,elenco_soggetti,1,1
+PEF 2.0,Elenco soggetti,p4,p4,4,Surroga con rientro da monitoraggio,BMB,pulita,1920x1200,100,addestramento,addestramento,1,elenco_soggetti,1,1
+PEF 2.0,Elenco soggetti,p4,p4,4,Surroga con rientro da monitoraggio,BMB,pulita,1920x1200,90,addestramento,addestramento,1,elenco_soggetti,1,1
 PEF 2.0,Errore accesso applicazione,access_error,p4,,Acquisto prima casa,BMS,limite,2560x1080,110,addestramento,addestramento,1,pef_altra,0,1
 PEF 2.0,Errore accesso applicazione,access_error,p4,,Prima casa CONSAP 80%,BMB,limite,1600x1000,100,addestramento,addestramento,1,pef_altra,0,1
 PEF 2.0,Errore accesso applicazione,access_error,p4,,Prima casa CONSAP 80%,BMB,limite,1920x1200,100,validazione,validazione,1,pef_altra,0,1
@@ -1621,6 +1641,7 @@ PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Acquisto con mediatore,BMM,pulita,1920x
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Acquisto con mediatore,BMM,pulita,1920x1200,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Acquisto con mediatore,BMM,pulita,2048x1152,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Acquisto con mediatore,BMM,pulita,2560x1440,100,controllo,test,1,gestione_fidi,1,1
+PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Acquisto con mediatore e redditi esenti,BMB,pulita,2560x1440,100,addestramento,addestramento,1,gestione_fidi,1,2
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Acquisto prima casa,BMS,non_misurata,1366x800,,validazione,consultazione,0,gestione_fidi,1,1
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Acquisto prima casa,BMS,non_misurata,1536x960,,controllo,controllo_congelato,0,gestione_fidi,1,1
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Acquisto prima casa,BMS,non_misurata,2560x1080,,addestramento,consultazione,0,gestione_fidi,1,1
@@ -1748,6 +1769,10 @@ PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Riesame garanzia,BMB,pulita,2304x1440,1
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Riesame garanzia,BMB,pulita,2560x1440,100,controllo,test,1,gestione_fidi,1,1
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Riesame garanzia,BMB,pulita,2560x1440,110,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Riesame garanzia,BMB,pulita,2560x1440,90,validazione,validazione,1,gestione_fidi,1,1
+PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Riesame prima casa con box,BMB,pulita,2048x1280,100,addestramento,addestramento,1,gestione_fidi,1,1
+PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Riesame prima casa con box,BMB,pulita,2048x1280,90,addestramento,addestramento,1,gestione_fidi,1,1
+PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Rinuncia con incarico aperto,BMM,pulita,2048x1280,100,addestramento,addestramento,1,gestione_fidi,1,1
+PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Rinuncia con incarico aperto,BMM,pulita,2048x1280,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Ristrutturazione,BMS,limite,1366x850,110,addestramento,addestramento,1,pef_altra,0,1
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Ristrutturazione,BMS,limite,1920x1080,100,addestramento,addestramento,1,pef_altra,0,1
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Ristrutturazione,BMS,non_misurata,1440x900,,addestramento,consultazione,0,gestione_fidi,1,1
@@ -1781,6 +1806,7 @@ PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Surroga,BMS,pulita,2304x1440,90,addestr
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Surroga,BMS,pulita,2560x1440,100,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Surroga,BMS,pulita,2560x1440,90,addestramento,addestramento,1,gestione_fidi,1,1
 PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Surroga,BMS,pulita,2560x1440,90,validazione,validazione,1,gestione_fidi,1,1
+PEF 2.0,Gestione fidi e garanzie,p5,p5,5,Surroga con rientro da monitoraggio,BMB,pulita,2048x1280,100,addestramento,addestramento,1,gestione_fidi,1,2
 PEF 2.0,Logout PEF,logout,p4,,Acquisto con lavori,BMS,limite,1920x1080,100,validazione,validazione,1,pef_altra,0,1
 PEF 2.0,Logout PEF,logout,p4,,Acquisto con mediatore,BMM,limite,1920x1080,110,addestramento,addestramento,1,pef_altra,0,1
 PEF 2.0,Logout PEF,logout,p4,,Acquisto seconda casa,BMB,limite,2048x1152,100,controllo,test,1,pef_altra,0,1
@@ -1823,6 +1849,7 @@ PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Acquisto con mediator
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Acquisto con mediatore,BMM,pulita,2048x1280,90,controllo,test,1,note_da_richiesta,1,1
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Acquisto con mediatore,BMM,pulita,2304x1440,90,addestramento,addestramento,1,note_da_richiesta,1,2
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Acquisto con mediatore,BMM,pulita,2560x1440,100,validazione,validazione,1,note_da_richiesta,1,1
+PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Acquisto con mediatore e redditi esenti,BMB,pulita,2560x1440,90,addestramento,addestramento,1,note_da_richiesta,1,1
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Acquisto prima casa,BMS,non_misurata,1440x900,,validazione,consultazione,0,note_da_richiesta,1,1
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Acquisto prima casa,BMS,non_misurata,1920x1080,,addestramento,consultazione,0,note_da_richiesta,1,1
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Acquisto prima casa,BMS,non_misurata,1920x1080,,controllo,controllo_congelato,0,note_da_richiesta,1,1
@@ -1941,6 +1968,8 @@ PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Riesame garanzia,BMB,
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Riesame garanzia,BMB,pulita,2304x1440,110,addestramento,addestramento,1,note_da_richiesta,1,1
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Riesame garanzia,BMB,pulita,2560x1440,100,addestramento,addestramento,1,note_da_richiesta,1,1
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Riesame garanzia,BMB,pulita,2560x1440,90,addestramento,addestramento,1,note_da_richiesta,1,1
+PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Riesame prima casa con box,BMB,pulita,2048x1280,100,addestramento,addestramento,1,note_da_richiesta,1,1
+PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Rinuncia con incarico aperto,BMM,pulita,2048x1280,100,addestramento,addestramento,1,note_da_richiesta,1,1
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Ristrutturazione,BMS,limite,2560x1080,110,addestramento,addestramento,1,pef_altra,0,1
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Ristrutturazione,BMS,non_misurata,1366x800,,controllo,controllo_congelato,0,note_da_richiesta,1,1
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Ristrutturazione,BMS,non_misurata,1536x960,,addestramento,consultazione,0,note_da_richiesta,1,1
@@ -1974,6 +2003,7 @@ PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Surroga,BMS,pulita,20
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Surroga,BMS,pulita,2304x1440,100,controllo,test,1,note_da_richiesta,1,1
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Surroga,BMS,pulita,2304x1440,90,addestramento,addestramento,1,note_da_richiesta,1,3
 PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Surroga,BMS,pulita,2560x1440,100,addestramento,addestramento,1,note_da_richiesta,1,1
+PEF 2.0,Nota della richiesta espansa,note_open,note_open,9,Surroga con rientro da monitoraggio,BMB,pulita,2048x1280,90,addestramento,addestramento,1,note_da_richiesta,1,1
 PEF 2.0,Note a Istruttoria,instruction,instruction,,Acquisto con mediatore,BMM,operativa,2560x1080,110,addestramento,addestramento,1,pef_altra,0,1
 PEF 2.0,Note a Istruttoria,instruction,instruction,,Acquisto con mediatore,BMM,pulita,2048x1152,110,validazione,validazione,1,pef_altra,0,1
 PEF 2.0,Note a Istruttoria,instruction,instruction,,Acquisto prima casa,BMS,limite,1600x1000,90,validazione,validazione,1,pef_altra,0,1
@@ -2025,6 +2055,7 @@ PEF 2.0,Note da Richiesta,p9,p9,9,Acquisto con mediatore,BMM,pulita,2560x1440,10
 PEF 2.0,Note da Richiesta,p9,p9,9,Acquisto con mediatore,BMM,pulita,2560x1440,100,controllo,test,1,note_da_richiesta,1,1
 PEF 2.0,Note da Richiesta,p9,p9,9,Acquisto con mediatore,BMM,pulita,2560x1440,100,validazione,validazione,1,note_da_richiesta,1,1
 PEF 2.0,Note da Richiesta,p9,p9,9,Acquisto con mediatore,BMM,pulita,2560x1440,90,addestramento,addestramento,1,note_da_richiesta,1,1
+PEF 2.0,Note da Richiesta,p9,p9,9,Acquisto con mediatore e redditi esenti,BMB,pulita,2304x1440,100,addestramento,addestramento,1,note_da_richiesta,1,1
 PEF 2.0,Note da Richiesta,p9,p9,9,Acquisto prima casa,BMS,limite,2560x1080,100,addestramento,addestramento,1,pef_altra,0,1
 PEF 2.0,Note da Richiesta,p9,p9,9,Acquisto prima casa,BMS,non_misurata,1280x960,,controllo,controllo_congelato,0,note_da_richiesta,1,1
 PEF 2.0,Note da Richiesta,p9,p9,9,Acquisto prima casa,BMS,non_misurata,1600x900,,addestramento,consultazione,0,note_da_richiesta,1,1
@@ -2157,6 +2188,8 @@ PEF 2.0,Note da Richiesta,p9,p9,9,Riesame garanzia,BMB,pulita,1920x1200,90,valid
 PEF 2.0,Note da Richiesta,p9,p9,9,Riesame garanzia,BMB,pulita,2048x1152,100,controllo,test,1,note_da_richiesta,1,1
 PEF 2.0,Note da Richiesta,p9,p9,9,Riesame garanzia,BMB,pulita,2560x1440,100,addestramento,addestramento,1,note_da_richiesta,1,2
 PEF 2.0,Note da Richiesta,p9,p9,9,Riesame garanzia,BMB,pulita,2560x1440,90,controllo,test,1,note_da_richiesta,1,1
+PEF 2.0,Note da Richiesta,p9,p9,9,Riesame prima casa con box,BMB,pulita,1920x1200,100,addestramento,addestramento,1,note_da_richiesta,1,1
+PEF 2.0,Note da Richiesta,p9,p9,9,Rinuncia con incarico aperto,BMM,pulita,1920x1200,100,addestramento,addestramento,1,note_da_richiesta,1,1
 PEF 2.0,Note da Richiesta,p9,p9,9,Ristrutturazione,BMS,non_misurata,1366x800,,addestramento,consultazione,0,note_da_richiesta,1,1
 PEF 2.0,Note da Richiesta,p9,p9,9,Ristrutturazione,BMS,non_misurata,1536x960,,addestramento,consultazione,0,note_da_richiesta,1,1
 PEF 2.0,Note da Richiesta,p9,p9,9,Ristrutturazione,BMS,non_misurata,2560x1080,,controllo,controllo_congelato,0,note_da_richiesta,1,1
@@ -2191,6 +2224,7 @@ PEF 2.0,Note da Richiesta,p9,p9,9,Surroga,BMS,pulita,2304x1440,90,addestramento,
 PEF 2.0,Note da Richiesta,p9,p9,9,Surroga,BMS,pulita,2560x1440,100,addestramento,addestramento,1,note_da_richiesta,1,2
 PEF 2.0,Note da Richiesta,p9,p9,9,Surroga,BMS,pulita,2560x1440,110,controllo,test,1,note_da_richiesta,1,2
 PEF 2.0,Note da Richiesta,p9,p9,9,Surroga,BMS,pulita,2560x1440,110,validazione,validazione,1,note_da_richiesta,1,1
+PEF 2.0,Note da Richiesta,p9,p9,9,Surroga con rientro da monitoraggio,BMB,pulita,1920x1200,100,addestramento,addestramento,1,note_da_richiesta,1,1
 PEF 2.0,Note delibere precedenti,resolutions,resolutions,,Acquisto con mediatore,BMM,pulita,1600x1000,100,addestramento,addestramento,1,pef_altra,0,1
 PEF 2.0,Note delibere precedenti,resolutions,resolutions,,Acquisto con mediatore,BMM,pulita,2560x1080,110,addestramento,addestramento,1,pef_altra,0,1
 PEF 2.0,Note delibere precedenti,resolutions,resolutions,,Acquisto con mediatore,BMM,pulita,2560x1440,90,validazione,validazione,1,pef_altra,0,1
@@ -2408,6 +2442,7 @@ PEF 3.0,Colonne estese,p2,p2,2,Acquisto con mediatore,BMM,pulita,1440x900,110,ad
 PEF 3.0,Colonne estese,p2,p2,2,Acquisto con mediatore,BMM,pulita,1440x900,90,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Acquisto con mediatore,BMM,pulita,1440x900,90,controllo,test,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Acquisto con mediatore,BMM,pulita,1440x900,90,validazione,validazione,1,elenco_pratiche,1,2
+PEF 3.0,Colonne estese,p2,p2,2,Acquisto con mediatore e redditi esenti,BMB,pulita,1366x850,90,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Acquisto prima casa,BMS,pulita,1366x850,100,addestramento,addestramento,1,elenco_pratiche,1,2
 PEF 3.0,Colonne estese,p2,p2,2,Acquisto prima casa,BMS,pulita,1366x850,100,controllo,test,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Acquisto prima casa,BMS,pulita,1366x850,110,addestramento,addestramento,1,elenco_pratiche,1,1
@@ -2443,6 +2478,7 @@ PEF 3.0,Colonne estese,p2,p2,2,Acquisto tramite BStore e mediatore,BMB,pulita,14
 PEF 3.0,Colonne estese,p2,p2,2,Acquisto tramite BStore e mediatore,BMB,pulita,1440x900,110,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Acquisto tramite BStore e mediatore,BMB,pulita,1440x900,110,controllo,test,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Acquisto tramite BStore e mediatore,BMB,pulita,1440x900,90,controllo,test,1,elenco_pratiche,1,1
+PEF 3.0,Colonne estese,p2,p2,2,Lavori con due garanti,BMB,pulita,1440x900,90,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Liquidità ipotecaria,BMB,limite,1440x900,90,validazione,validazione,1,pef_altra,0,1
 PEF 3.0,Colonne estese,p2,p2,2,Liquidità ipotecaria,BMB,non_misurata,1366x800,,validazione,consultazione,0,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Liquidità ipotecaria,BMB,non_misurata,1536x960,,controllo,controllo_congelato,0,elenco_pratiche,1,1
@@ -2492,6 +2528,8 @@ PEF 3.0,Colonne estese,p2,p2,2,Riesame garanzia,BMB,pulita,1440x900,100,addestra
 PEF 3.0,Colonne estese,p2,p2,2,Riesame garanzia,BMB,pulita,1440x900,110,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Riesame garanzia,BMB,pulita,1440x900,90,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Riesame garanzia,BMB,pulita,1440x900,90,validazione,validazione,1,elenco_pratiche,1,1
+PEF 3.0,Colonne estese,p2,p2,2,Riesame prima casa con box,BMB,pulita,1440x900,100,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Colonne estese,p2,p2,2,Rinuncia con incarico aperto,BMM,pulita,1366x850,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Ristrutturazione,BMS,operativa,1440x900,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Ristrutturazione,BMS,pulita,1366x850,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Ristrutturazione,BMS,pulita,1366x850,110,addestramento,addestramento,1,elenco_pratiche,1,1
@@ -2501,6 +2539,7 @@ PEF 3.0,Colonne estese,p2,p2,2,Ristrutturazione,BMS,pulita,1440x900,100,addestra
 PEF 3.0,Colonne estese,p2,p2,2,Ristrutturazione,BMS,pulita,1440x900,100,controllo,test,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Ristrutturazione,BMS,pulita,1440x900,90,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Ristrutturazione,BMS,pulita,1440x900,90,validazione,validazione,1,elenco_pratiche,1,1
+PEF 3.0,Colonne estese,p2,p2,2,Ristrutturazione con ipoteca di secondo grado,BMB,pulita,1366x850,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Surroga,BMS,limite,1366x850,100,addestramento,addestramento,1,pef_altra,0,1
 PEF 3.0,Colonne estese,p2,p2,2,Surroga,BMS,operativa,1600x1000,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Surroga,BMS,operativa,2560x1080,110,addestramento,addestramento,1,elenco_pratiche,1,1
@@ -2514,6 +2553,7 @@ PEF 3.0,Colonne estese,p2,p2,2,Surroga,BMS,pulita,1440x900,100,validazione,valid
 PEF 3.0,Colonne estese,p2,p2,2,Surroga,BMS,pulita,1440x900,110,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Surroga,BMS,pulita,1440x900,90,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Colonne estese,p2,p2,2,Surroga,BMS,pulita,1440x900,90,controllo,test,1,elenco_pratiche,1,1
+PEF 3.0,Colonne estese,p2,p2,2,Surroga con rientro da monitoraggio,BMB,pulita,1440x900,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Document management · checklist documentale,management,p1,,Acquisto con lavori,BMS,pulita,2048x1152,90,validazione,validazione,1,pef_altra,0,1
 PEF 3.0,Document management · checklist documentale,management,p1,,Acquisto con mediatore,BMM,operativa,2560x1440,100,addestramento,addestramento,1,pef_altra,0,1
 PEF 3.0,Document management · checklist documentale,management,p1,,Acquisto prima casa,BMS,pulita,2560x1080,110,validazione,validazione,1,pef_altra,0,1
@@ -2578,6 +2618,8 @@ PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto con mediatore,BMM,pulita,1920x1080,90,v
 PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto con mediatore,BMM,pulita,1920x1200,110,validazione,validazione,1,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto con mediatore,BMM,pulita,2048x1152,100,controllo,test,1,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto con mediatore,BMM,pulita,2048x1152,110,controllo,test,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto con mediatore e redditi esenti,BMB,pulita,1920x1200,100,addestramento,addestramento,1,elenco_pratiche,1,2
+PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto con mediatore e redditi esenti,BMB,pulita,2048x1280,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto prima casa,BMS,limite,1920x1080,100,controllo,test,1,pef_altra,0,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto prima casa,BMS,non_misurata,1280x960,,validazione,consultazione,0,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto prima casa,BMS,non_misurata,1600x900,,controllo,controllo_congelato,0,elenco_pratiche,1,1
@@ -2625,6 +2667,9 @@ PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto tramite BStore e mediatore,BMB,pulita,2
 PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto tramite BStore e mediatore,BMB,pulita,2048x1152,90,validazione,validazione,1,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto tramite BStore e mediatore,BMB,pulita,2560x1440,110,addestramento,addestramento,1,elenco_pratiche,1,2
 PEF 3.0,Elenco pratiche,p1,p1,1,Acquisto tramite BStore e mediatore,BMB,pulita,2560x1440,90,controllo,test,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Lavori con due garanti,BMB,pulita,1920x1200,100,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Lavori con due garanti,BMB,pulita,2560x1440,100,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Lavori con due garanti,BMB,pulita,2560x1440,90,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Liquidità ipotecaria,BMB,limite,1920x1200,100,addestramento,addestramento,1,pef_altra,0,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Liquidità ipotecaria,BMB,limite,2560x1440,90,addestramento,addestramento,1,pef_altra,0,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Liquidità ipotecaria,BMB,non_misurata,1440x900,,controllo,controllo_congelato,0,elenco_pratiche,1,1
@@ -2698,6 +2743,12 @@ PEF 3.0,Elenco pratiche,p1,p1,1,Riesame garanzia,BMB,pulita,1920x1200,90,addestr
 PEF 3.0,Elenco pratiche,p1,p1,1,Riesame garanzia,BMB,pulita,2560x1080,90,controllo,test,1,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Riesame garanzia,BMB,pulita,2560x1440,100,addestramento,addestramento,1,elenco_pratiche,1,2
 PEF 3.0,Elenco pratiche,p1,p1,1,Riesame garanzia,BMB,pulita,2560x1440,100,validazione,validazione,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Riesame prima casa con box,BMB,pulita,2048x1280,90,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Riesame prima casa con box,BMB,pulita,2304x1440,90,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Riesame prima casa con box,BMB,pulita,2560x1440,100,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Rinuncia con incarico aperto,BMM,pulita,2304x1440,100,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Rinuncia con incarico aperto,BMM,pulita,2304x1440,90,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Rinuncia con incarico aperto,BMM,pulita,2560x1440,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Ristrutturazione,BMS,limite,2048x1152,110,validazione,validazione,1,pef_altra,0,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Ristrutturazione,BMS,non_misurata,1366x800,,controllo,controllo_congelato,0,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Ristrutturazione,BMS,non_misurata,1536x960,,addestramento,consultazione,0,elenco_pratiche,1,1
@@ -2712,6 +2763,9 @@ PEF 3.0,Elenco pratiche,p1,p1,1,Ristrutturazione,BMS,pulita,2304x1440,100,addest
 PEF 3.0,Elenco pratiche,p1,p1,1,Ristrutturazione,BMS,pulita,2560x1080,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Ristrutturazione,BMS,pulita,2560x1080,90,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Ristrutturazione,BMS,pulita,2560x1440,100,validazione,validazione,1,elenco_pratiche,1,2
+PEF 3.0,Elenco pratiche,p1,p1,1,Ristrutturazione con ipoteca di secondo grado,BMB,pulita,1920x1200,100,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Ristrutturazione con ipoteca di secondo grado,BMB,pulita,1920x1200,90,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Ristrutturazione con ipoteca di secondo grado,BMB,pulita,2048x1280,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Surroga,BMS,non_misurata,1366x800,,addestramento,consultazione,0,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Surroga,BMS,non_misurata,1536x960,,addestramento,consultazione,0,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Surroga,BMS,non_misurata,2560x1080,,controllo,controllo_congelato,0,elenco_pratiche,1,1
@@ -2734,6 +2788,9 @@ PEF 3.0,Elenco pratiche,p1,p1,1,Surroga,BMS,pulita,2304x1440,90,addestramento,ad
 PEF 3.0,Elenco pratiche,p1,p1,1,Surroga,BMS,pulita,2560x1440,100,addestramento,addestramento,1,elenco_pratiche,1,3
 PEF 3.0,Elenco pratiche,p1,p1,1,Surroga,BMS,pulita,2560x1440,110,controllo,test,1,elenco_pratiche,1,1
 PEF 3.0,Elenco pratiche,p1,p1,1,Surroga,BMS,pulita,2560x1440,90,addestramento,addestramento,1,elenco_pratiche,1,3
+PEF 3.0,Elenco pratiche,p1,p1,1,Surroga con rientro da monitoraggio,BMB,pulita,2048x1280,100,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Surroga con rientro da monitoraggio,BMB,pulita,2304x1440,100,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Elenco pratiche,p1,p1,1,Surroga con rientro da monitoraggio,BMB,pulita,2560x1440,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Filtro per stato,filters,p1,,Acquisto con lavori,BMS,operativa,2560x1080,90,addestramento,addestramento,1,pef_altra,0,1
 PEF 3.0,Filtro per stato,filters,p1,,Acquisto con mediatore,BMM,operativa,1600x1000,110,addestramento,addestramento,1,pef_altra,0,1
 PEF 3.0,Filtro per stato,filters,p1,,Acquisto prima casa,BMS,operativa,2048x1152,100,controllo,test,1,pef_altra,0,1
@@ -2944,6 +3001,7 @@ PEF 3.0,Tooltip evidenza B,p3,p3,3,Acquisto seconda casa,BMB,pulita,2304x1440,90
 PEF 3.0,Tooltip evidenza B,p3,p3,3,Acquisto seconda casa,BMB,pulita,2560x1440,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Tooltip evidenza B,p3,p3,3,Acquisto seconda casa,BMB,pulita,2560x1440,110,validazione,validazione,1,elenco_pratiche,1,2
 PEF 3.0,Tooltip evidenza B,p3,p3,3,Acquisto seconda casa,BMB,pulita,2560x1440,90,controllo,test,1,elenco_pratiche,1,1
+PEF 3.0,Tooltip evidenza B,p3,p3,3,Lavori con due garanti,BMB,pulita,2048x1280,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Tooltip evidenza B,p3,p3,3,Liquidità ipotecaria,BMB,limite,1440x900,100,validazione,validazione,1,pef_altra,0,1
 PEF 3.0,Tooltip evidenza B,p3,p3,3,Liquidità ipotecaria,BMB,non_misurata,1366x800,,addestramento,consultazione,0,elenco_pratiche,1,1
 PEF 3.0,Tooltip evidenza B,p3,p3,3,Liquidità ipotecaria,BMB,non_misurata,1536x960,,addestramento,consultazione,0,elenco_pratiche,1,1
@@ -3007,6 +3065,9 @@ PEF 3.0,Tooltip evidenza B,p3,p3,3,Riesame garanzia,BMB,pulita,2304x1440,90,adde
 PEF 3.0,Tooltip evidenza B,p3,p3,3,Riesame garanzia,BMB,pulita,2560x1080,100,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,Tooltip evidenza B,p3,p3,3,Riesame garanzia,BMB,pulita,2560x1440,100,addestramento,addestramento,1,elenco_pratiche,1,2
 PEF 3.0,Tooltip evidenza B,p3,p3,3,Riesame garanzia,BMB,pulita,2560x1440,90,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Tooltip evidenza B,p3,p3,3,Riesame prima casa con box,BMB,pulita,2560x1440,100,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Tooltip evidenza B,p3,p3,3,Ristrutturazione con ipoteca di secondo grado,BMB,pulita,2304x1440,100,addestramento,addestramento,1,elenco_pratiche,1,1
+PEF 3.0,Tooltip evidenza B,p3,p3,3,Surroga con rientro da monitoraggio,BMB,pulita,2560x1440,90,addestramento,addestramento,1,elenco_pratiche,1,1
 PEF 3.0,elenco_pratiche,p1,p1,1,Acquisto prima casa,BMB,non_misurata,1672x941,,robustezza,test_robustezza,0,elenco_pratiche,1,1
 PEF 3.0,elenco_pratiche,p1,p1,1,Acquisto seconda casa,BMB,non_misurata,1152x864,,robustezza,test_robustezza,0,elenco_pratiche,1,1
 PEF 3.0,elenco_pratiche,p1,p1,1,Acquisto seconda casa,BMB,non_misurata,1344x756,,robustezza,test_robustezza,0,elenco_pratiche,1,1

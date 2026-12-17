@@ -6,6 +6,15 @@ from tools import copertura_pratiche
 from tools.copertura_pratiche import annotations, correspondence, value_status
 
 
+def test_recorded_pef_cases_have_training_shapes_and_comparable_states():
+    cases = copertura_pratiche.inventory()["pratiche"]
+    recorded = [p for p in cases if p["fonte"] == "PEF" and p["video"] and not p["modello"]]
+    assert len(recorded) == 24
+    assert [p["id"] for p in recorded if not p["analoghi"]["configurazione"]] == []
+    assert [p["id"] for p in recorded if p["analoghi"]["stato"] == 0] == []
+    assert [p["id"] for p in recorded if p["analoghi"]["stato"] is None] == ["pef-024"]
+
+
 def test_a_partial_list_keeps_the_empty_position():
     assert value_status([0, "", 2]) == "parziale"
     assert value_status(["  ", None]) == "vuoto"
