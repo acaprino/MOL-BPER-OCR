@@ -24,9 +24,9 @@ Le procedure seguenti documentano gli esperimenti storici su altri corpus. I ris
 `tools/train_screen_head.py` addestra, su DINOv3 congelato, teste che dicono che cosa mostra il monitor
 intero: una schermata del PEF (e quale pagina) oppure un programma estraneo al processo. Usano lo stesso
 passaggio del modello con cui il desktop già confronta lo schermo con gli esempi
-([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)), quindi una sola lettura a 512 px.
+([ADR 0067](../../docs/adr/0071-la-testa-decide-lo-scatto.md#adr-0067)), quindi una sola lettura a 512 px.
 La tecnica, passo per passo, è nella [guida tecnica](../../docs/riconoscimento-schermo-intero.md).
-La testa `patch` scelta dal proprietario è nel pacchetto ([ADR 0070](../../docs/adr/0070-schermo-intero-letto-per-patch.md))
+La testa `patch` scelta dal proprietario è nel pacchetto ([ADR 0070](../../docs/adr/0071-la-testa-decide-lo-scatto.md#adr-0070))
 e decide lo scatto automatico ([ADR 0071](../../docs/adr/0071-la-testa-decide-lo-scatto.md)): una testa nuova
 cambia quello che il desktop acquisisce, quindi si sostituisce solo dopo una nuova misura.
 
@@ -99,7 +99,7 @@ scelta. Il proprietario ha accettato le fonti degli schermi estranei (ADR 0071);
 
 L'edge-agent deve funzionare a qualsiasi risoluzione del monitor e con qualsiasi
 dimensione della finestra del browser, massimizzata o no
-([ADR 0049](../../docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md)).
+([ADR 0049](../../docs/adr/0044-corpus-emulatore-hd.md#adr-0049)).
 `emulator-hd-v1` ha una sola dimensione PEF: nessun modello addestrato su questo corpus
 è verificato per il requisito, e il router non lo soddisfa. Il 4 dicembre 2026 ha rifiutato
 Gestione Fidi e scambiato la variante dell'Elenco in Chrome massimizzato su un
@@ -139,7 +139,7 @@ manifest leggono le etichette per riga.
 | `emulator-shapes-train-v1` | addestramento | 1.586 | 655 | 1.029 |
 
 Il desktop chiede al router solo la pagina Gestione Fidi e legge le viste da 5 a 8 dal
-testo del tooltip ([ADR 0050](../../docs/adr/0050-vista-gestione-fidi-letta-dal-testo.md),
+testo del tooltip ([ADR 0050](../../docs/adr/0066-applicativo-pagina-e-fase-letti-dal-testo.md#adr-0050),
 proposto). Il riconoscimento della pagina non dipende dalle etichette 7 e 8.
 
 ### Set per forma di finestra
@@ -179,7 +179,7 @@ Ogni cattura ha una prova breve (`shapes-smoke`, `shapes-train-smoke`) da lancia
 | Testa misurata nell'artefatto del desktop | `tools/modal_train_shape_router.py::promote` |
 | Localizzatore della finestra, sul controllo | `tools/modal_train_shape_router.py::locate_rerun` e `::desktop_shipped` |
 | Guardia delle schermate vuote, sul controllo | `tools/modal_train_shape_router.py::blank_guard_run` |
-| Esempi di schermi interi per il riconoscimento ([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)) | `python tools/build_screen_references.py <cartella> --out <file>` |
+| Esempi di schermi interi per il riconoscimento ([ADR 0067](../../docs/adr/0071-la-testa-decide-lo-scatto.md#adr-0067)) | `python tools/build_screen_references.py <cartella> --out <file>` |
 
 `freeze` scrive in `shape-router-v1/frozen/` e rifiuta ogni altra misura sul test finché
 quella cartella contiene un candidato.
@@ -277,16 +277,16 @@ dimensione di finestra.
    dipendere dal programma che ospita la pagina: ripeti la prova con cornici diverse
    dalla barra in alto (pannello laterale, barra di stato, cornice di un applicativo
    desktop), chiare e scure. Le misure del 15 dicembre 2026 e ciò che lasciano aperto
-   sono nell'[ADR 0065](../../docs/adr/0065-vista-elenco-letta-dal-testo.md#indipendenza-dal-contenitore).
+   sono nell'[ADR 0065](../../docs/adr/0066-applicativo-pagina-e-fase-letti-dal-testo.md#indipendenza-dal-contenitore).
    Dichiara nel catalogo (`src/edge-agent/assets/workflow.json`, chiave `recognition`) le scritte
    che dicono l'applicativo, le sue pagine e le sue fasi, e misurale su pagine nude, dentro
    altre finestre e su schermate reali ([ADR 0066](../../docs/adr/0066-applicativo-pagina-e-fase-letti-dal-testo.md)).
    Per il riconoscimento a immagini aggiungi schermate intere dell'applicativo alla cartella degli
    esempi, almeno 3 per pagina, e ricostruisci il file con `tools/build_screen_references.py`
-   ([ADR 0067](../../docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)). La testa per patch
+   ([ADR 0067](../../docs/adr/0071-la-testa-decide-lo-scatto.md#adr-0067)). La testa per patch
    (`screen-head.json`) conosce solo le pagine con cui è stata addestrata: aggiungi la pagina a `PAGES` e
    `PAGE_KEY` in `tools/screen_head_corpus.py`, ricostruisci gli esempi, riaddestra e rimisura la testa
-   ([ADR 0070](../../docs/adr/0070-schermo-intero-letto-per-patch.md)); fino ad allora la chiama estranea o
+   ([ADR 0070](../../docs/adr/0071-la-testa-decide-lo-scatto.md#adr-0070)); fino ad allora la chiama estranea o
    «PEF senza pagina» e, poiché la testa decide lo scatto ([ADR 0071](../../docs/adr/0071-la-testa-decide-lo-scatto.md)),
    il desktop non la acquisisce in automatico.
 9. **Test e documenti.** Aggiungi i casi ai test per forma e aggiorna questa pagina e

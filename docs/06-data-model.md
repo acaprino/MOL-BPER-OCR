@@ -134,7 +134,7 @@ pronto, anche fuori ordine e prima del ritorno di `ingest_frame()` o del segnale
 Questo ordinamento conserva il legame fra una schermata senza NDG e la pratica
 che la precede. Un risultato già pronto può attendere una lettura precedente. Se l’agent chiude durante l’attesa, il rilancio completa il prefisso dai fotogrammi salvati.
 La lista restituita è una copia superficiale: i consumatori non devono modificare
-i dizionari annidati. La motivazione è nell'[ADR 0013](adr/0013-risultati-nell-ordine-di-acquisizione.md).
+i dizionari annidati. La motivazione è nell'[ADR 0013](adr/0014-acquisizione-per-visita-con-esito.md#adr-0013).
 <!-- Source: src/edge-agent/local_extraction_client.py:214; src/edge-agent/local_extraction_client.py:222; src/edge-agent/practice_consolidation.py:87 -->
 
 ## FieldResult e FieldsModel
@@ -231,7 +231,7 @@ usano invece direttamente `fields` tramite `consolidate()`.
 | `note_da_richiesta` | Note da Richiesta | `note_della_richiesta` |
 | `scheda_privati` | Scheda Privati | I tredici campi della scheda privati |
 
-Ogni campo è legato staticamente a una pagina in `CANONICAL_FIELD_DEFINITIONS`. I tredici campi Scheda Privati hanno `page_key=scheda_privati` ed `export_group_key=note_da_richiesta`. Per gli altri campi `resolve_field_export_group_key()` usa `page_key` come gruppo predefinito. Lo stesso resolver serve all'ordinamento canonico e alle colonne Excel: restano quattro gruppi in `PAGE_SHEET_ORDER` e 45 colonne, mentre il risultato canonico riporta la pagina corretta ([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)). `export_group_key` è metadato della definizione, non una nuova chiave delle voci restituite da `build_canonical_field_entries()`.
+Ogni campo è legato staticamente a una pagina in `CANONICAL_FIELD_DEFINITIONS`. I tredici campi Scheda Privati hanno `page_key=scheda_privati` ed `export_group_key=note_da_richiesta`. Per gli altri campi `resolve_field_export_group_key()` usa `page_key` come gruppo predefinito. Lo stesso resolver serve all'ordinamento canonico e alle colonne Excel: restano quattro gruppi in `PAGE_SHEET_ORDER` e 45 colonne, mentre il risultato canonico riporta la pagina corretta ([ADR 0020](adr/0056-export-per-pratica-tra-sessioni.md#adr-0020)). `export_group_key` è metadato della definizione, non una nuova chiave delle voci restituite da `build_canonical_field_entries()`.
 
 Il catalogo di riconoscimento contiene le varianti delle schermate; `_page_type`
 conserva il nome riconosciuto, che può essere più specifico della pagina canonica.
@@ -314,7 +314,7 @@ Le righe soggetto (`ndg_i`, `denominazione_i`, `ruolo_i`) non si fondono per num
 di riga: ogni riga si abbina al soggetto con lo stesso NDG normalizzato, oppure con
 la stessa denominazione quando l'NDG è nuovo, e solo dentro lo stesso soggetto ogni
 cella passa da `pick_best()`. Una riga esportata non mescola due persone
-([ADR 0053](adr/0053-righe-soggetto-come-tuple.md)).
+([ADR 0053](adr/0056-export-per-pratica-tra-sessioni.md#adr-0053)).
 Gli stessi criteri sono usati nel motore: tabella ed export non introducono una
 seconda fusione. Ogni campo canonico è presente nel record anche quando mai letto.
 <!-- Source: src/edge-agent/practice_consolidation.py:60; src/edge-agent/practice_consolidation.py:87; src/extraction/normalization.py:120; tests/test_practice_consolidation.py:61; tests/test_practice_consolidation.py:81; tests/test_practice_consolidation.py:122 -->
@@ -359,7 +359,7 @@ Tre strutture più piccole sostengono la cattura dal vivo (vedi [Architettura](0
   usa coseno centrato e soglia 0.35. Il file registra `embedding_geometry()` (modello,
   ROI, resize, regola di punteggio e classi di scarto); se non coincide con quella del
   codice l'app rifiuta i prototipi, che si rigenerano con `tools/build_prototypes.py`. Vedi [ADR 0002](adr/0002-riconoscimento-pagina-roi-e-coseno-centrato.md)
-  e [ADR 0003](adr/0003-chiave-cache-prototipi-con-geometria.md).
+  e [ADR 0003](adr/0002-riconoscimento-pagina-roi-e-coseno-centrato.md#adr-0003).
 
 <!-- Source: src/edge-agent/llm_router.py:28; src/edge-agent/llm_router.py:43; src/edge-agent/llm_router.py:250; src/edge-agent/config.py:239; src/edge-agent/config.py:292; src/edge-agent/config.py:339; src/edge-agent/page_classifier.py:51; src/edge-agent/page_classifier.py:140; src/edge-agent/page_classifier.py:415; src/edge-agent/page_classifier.py:629 -->
 
@@ -388,7 +388,7 @@ confidenza; a parità resta il corrente. Se vince la tabella, `_field_sources`
 riporta `CONTENT_MAIN` o `RETRY_BODY` secondo l'origine della tabella accettata.
 Un retry rifiutato non cambia tale origine. Il candidato tabellare conserva la
 sezione `soggetti_table` e non aggiunge `evidence_text`
-([ADR 0018](adr/0018-appiattimento-soggetti-con-merge-e-provenienza.md)). Restano
+([ADR 0018](adr/0004-budget-retry-derivato-dalle-aree.md#adr-0018)). Restano
 limiti di provenienza: il main assegna `CONTENT_MAIN` anche ai campi assenti e
 il controllo di coerenza non registra le proprie correzioni.
 <!-- Source: src/extraction/pipeline.py:180; src/extraction/pipeline.py:203; src/extraction/pipeline.py:378 -->
@@ -397,7 +397,7 @@ Se un retry BODY propone righe per una tabella `soggetti` ancora vuota, ogni rig
 deve avere confidenza almeno `RETRY_CONF_MIN` e NDG o denominazione non nulli.
 La selezione precede il merge e il flatten, sia in calibrazione sia fuori.
 Le tabelle già popolate e `fidi`/`garanzie` conservano i criteri precedenti
-([ADR 0019](adr/0019-filtro-soggetti-da-retry-su-tabella-vuota.md)).
+([ADR 0019](adr/0004-budget-retry-derivato-dalle-aree.md#adr-0019)).
 
 **Durata dei dati.** Il client non espone un'operazione di cancellazione dei risultati.
 Una nuova acquisizione aggiunge un risultato di frame; la tabella ed Excel lo
@@ -443,7 +443,7 @@ mismatch: `12.345` equivale a `12345`, mentre i suffissi alfanumerici restano
 significativi. Il confronto degli NDG non passa dal fuzzy matching.
 `norm_number_str()` gestisce euro, spazi e separatori per `importo_euro`. `n_fido` e
 `rapporto` sono codici: come nel valutatore di training contano solo spazi e maiuscole
-([ADR 0054](adr/0054-valutazione-vlm-identificativi-ed-esiti.md)). `norm_text()` uniforma maiuscole e spazi; oltre 20 caratteri il
+([ADR 0054](adr/0017-identita-ndg-condivisa-tra-valutazione-e-consolidamento.md#adr-0054)). `norm_text()` uniforma maiuscole e spazi; oltre 20 caratteri il
 confronto del testo atteso può accettare una somiglianza `SequenceMatcher` ≥ 0.85.
 Sono nulli anche `""`, `n/d`, `nd`, `---`, `null`, `none` e `nan`. La pipeline
 normalizza già `mutui spesa`, `mutuo spesa` e `bpi mutui` in `BPI Mutui`.

@@ -28,7 +28,7 @@ prima del lancio: le fonti trovate non concordano su quali modelli siano corrent
    **Come immagini di partenza usare solo l'emulatore** (`bper-emulator`, pratiche `sim-*`), mai con
    `--include-reference` (aggiunge la pratica reale e la Scheda Privati di un cliente vero).
 2. **Le pratiche con ruolo `test` non si usano mai**, neppure come riferimento visivo (ADR 0027).
-3. **Il lotto 01 è il test di robustezza desktop di DINOv3.** L'[ADR 0069](../adr/0069-test-robustezza-desktop.md)
+3. **Il lotto 01 è il test di robustezza desktop di DINOv3.** L'[ADR 0069](../adr/0077-desktop-multiapp.md#adr-0069)
    ne specifica l'uso dopo la scelta del candidato. L'ADR 0044 riserva il corpus nativo ai PNG
    dell'emulatore. L'ADR 0068 regola il corpus separato `genai` per applicativo, distrattori e
    robustezza di pagina. OCR e LiLT restano sui PNG nativi.

@@ -32,7 +32,7 @@ Copy-Item .env.example .env
 API key required. Set LLM_API_KEY env var or pass api_key=.
 ```
 
-Sostituisci il placeholder di `.env.example` con una chiave reale. Anche `gui_app.py` carica `.env` prima del motore, senza sovrascrivere le variabili già esportate. Il campo API key è precompilato con la regola della CLI (`resolve_api_key()`): `LLM_API_KEY` se non è vuota, altrimenti `OPENAI_API_KEY` o `GEMINI_API_KEY` secondo il provider, anche quando lo si cambia nel menu; una chiave inserita manualmente resta. I selettori iniziali usano provider e modello effettivi ([ADR 0021](adr/0021-dotenv-prima-del-motore-nella-gui-tkinter.md)).
+Sostituisci il placeholder di `.env.example` con una chiave reale. Anche `gui_app.py` carica `.env` prima del motore, senza sovrascrivere le variabili già esportate. Il campo API key è precompilato con la regola della CLI (`resolve_api_key()`): `LLM_API_KEY` se non è vuota, altrimenti `OPENAI_API_KEY` o `GEMINI_API_KEY` secondo il provider, anche quando lo si cambia nel menu; una chiave inserita manualmente resta. I selettori iniziali usano provider e modello effettivi ([ADR 0021](adr/0047-catalogo-prompt-vlm.md#adr-0021)).
 
 **Passo 4 -- Scegliere provider e modello (opzionale).** I default in `src/extraction/config.py:17-18` sono `LLM_PROVIDER=openai` e `LLM_MODEL=gpt-4o`. Con una chiave OpenAI non cambi nulla. Per passare a Gemini, vedi Profili d'ambiente -- provider e modello devono muoversi insieme o la factory li rifiuta.
 
@@ -77,7 +77,7 @@ Modelli Gemini validi (`src/extraction/config.py:24-32`): `gemini-1.5-pro`, `gem
 Due manopole extra:
 
 - `LLM_MODEL_ANCHOR` (`src/extraction/config.py:19`) fa usare al passaggio anchor (economico) un modello diverso dal main; default = `LLM_MODEL`.
-- `LLM_THINKING_LEVEL` (`src/extraction/config.py:19`) -- `low`/`medium`/`high`. La decide la famiglia del modello (`src/extraction/model_adapters.py`, [ADR 0016](adr/0016-adapter-per-famiglia-di-modelli.md)): la famiglia Gemini 3 la riceve come `thinking_level`; se non la imposti vale il default del modello, che per Gemini 3 è `high`, il più lento e costoso. Le altre famiglie la ignorano con un avviso all'avvio; un valore diverso dai tre ammessi blocca l'avvio con un errore.
+- `LLM_THINKING_LEVEL` (`src/extraction/config.py:19`) -- `low`/`medium`/`high`. La decide la famiglia del modello (`src/extraction/model_adapters.py`, [ADR 0016](adr/0047-catalogo-prompt-vlm.md#adr-0016)): la famiglia Gemini 3 la riceve come `thinking_level`; se non la imposti vale il default del modello, che per Gemini 3 è `high`, il più lento e costoso. Le altre famiglie la ignorano con un avviso all'avvio; un valore diverso dai tre ammessi blocca l'avvio con un errore.
 
 > **Servizio esterno:** entrambi i profili chiamano un'API a pagamento di terzi (OpenAI o Google) via rete. Serve una chiave valida e con credito per il provider scelto. La suite locale sostituisce il confine di rete; le esecuzioni dell’applicazione richiedono il provider reale.
 
@@ -247,7 +247,7 @@ python main.py --gui
 
 Chi configura la postazione imposta la frequenza e il filtro del titolo della finestra con `fps` e `window_title_contains` nella sezione `[agent]` di `config.ini`. Riavvia l’app dopo una modifica. Questi parametri restano esclusi dai comandi dell’operatore.
 
-In **Cattura**, lascia **Nuova sessione** e premi **Avvia**, oppure scegli una sessione salvata e premi **Riprendi**. Porta PEF in primo piano sul monitor configurato. I frame stabili vengono accodati; un processo locale legge le immagini con OCRia-nano e LiLT. Dati Estratti mostra una riga per pratica e consente l’export Excel. «Acquisisci ora» accoda uno scatto della pagina scelta nel thread di cattura: non interrompe un routing già in corso. Un errore consente un nuovo tentativo; una visita completata non viene ripetuta finché il frame resta identico. Il riepilogo conta le schermate acquisite, quelle ancora in elaborazione e le pratiche estratte. `get_results()` attende i risultati precedenti prima di rendere visibili quelli successivi ([API Python](12-python-api.md), ADR [0013](adr/0013-risultati-nell-ordine-di-acquisizione.md), [0014](adr/0014-acquisizione-per-visita-con-esito.md), [0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md)).
+In **Cattura**, lascia **Nuova sessione** e premi **Avvia**, oppure scegli una sessione salvata e premi **Riprendi**. Porta PEF in primo piano sul monitor configurato. I frame stabili vengono accodati; un processo locale legge le immagini con OCRia-nano e LiLT. Dati Estratti mostra una riga per pratica e consente l’export Excel. «Acquisisci ora» accoda uno scatto della pagina scelta nel thread di cattura: non interrompe un routing già in corso. Un errore consente un nuovo tentativo; una visita completata non viene ripetuta finché il frame resta identico. Il riepilogo conta le schermate acquisite, quelle ancora in elaborazione e le pratiche estratte. `get_results()` attende i risultati precedenti prima di rendere visibili quelli successivi ([API Python](12-python-api.md), ADR [0013](adr/0014-acquisizione-per-visita-con-esito.md#adr-0013), [0014](adr/0014-acquisizione-per-visita-con-esito.md), [0015](adr/0014-acquisizione-per-visita-con-esito.md#adr-0015)).
 
 ### Creare il portable Windows dell’edge-agent
 

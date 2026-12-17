@@ -12,7 +12,7 @@ I comandi si eseguono dalla radice del repository. Il percorso dell’operatore 
 
 La [guida operativa](../docs/processo-operativo-data-entry.md) descrive ingressi, azioni, dati, esiti e recuperi. Aprire il [registro filtrabile](../data/processo-mutui/registro.html) dalla copia locale. Per crearne una copia eseguire `python -m tools.registro_data_entry --out outputs/Registro-BPER.html`. Le pagine nel menu **Verifica data entry** distinguono la chiusura locale, le integrazioni, la restituzione e l’inoltro in Workflow. Il simulatore e l’export usano la stessa estensione del [grafo](../data/processo-mutui/README.md).
 
-[Confronto locale, video e tempi per funzione](../docs/processo-operativo-data-entry.md#confronto-con-le-registrazioni) · [Decisioni sulla chiusura](../docs/adr/0074-chiusura-data-entry.md)
+[Confronto locale, video e tempi per funzione](../docs/processo-operativo-data-entry.md#confronto-con-le-registrazioni) · [Decisioni sulla chiusura](../docs/adr/0076-grafo-eseguibile-data-entry.md#adr-0074)
 
 Avvia `python bper-emulator/serve_bper_simulator.py` dalla radice del progetto. Apri [Ricerca incarichi](http://127.0.0.1:8765/?percorso=qsearch&caso=mutui-001&guida=1) oppure premi **F3** nel simulatore. Il catalogo iniziale e le scorciatoie di cattura restano disponibili senza `percorso`.
 
@@ -167,4 +167,4 @@ Restano da verificare la Scheda Privati dei pensionati, le mensilità di un auto
 
 ## Esercizi PEF aggiuntivi
 
-La ricerca ordinaria apre i numeri `89000001`–`89000288`. Per provare la modifica di fidi e garanzie usare `/?percorso=p4&caso=pef-053&guida=1`. F3 apre la guida del catalogo selezionato. Il percorso `mutui-…` mantiene i suoi 366 casi e il passaggio a Q-Task. Le 288 pratiche `pef-…` hanno una sessione indipendente. Parere e delibera sono simulazioni facoltative esterne al data entry. Le catture restano separate. Vedere [ADR 0078](../docs/adr/0078-esercizi-pef.md).
+La ricerca ordinaria apre i numeri `89000001`–`89000288`. Per provare la modifica di fidi e garanzie usare `/?percorso=p4&caso=pef-053&guida=1`. F3 apre la guida del catalogo selezionato. Il percorso `mutui-…` mantiene i suoi 366 casi e il passaggio a Q-Task. Le 288 pratiche `pef-…` hanno una sessione indipendente. Parere e delibera sono simulazioni facoltative esterne al data entry. Le catture restano separate. Vedere [ADR 0078](../docs/adr/0075-catalogo-mutui.md#adr-0078).

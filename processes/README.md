@@ -117,7 +117,7 @@ riconoscerle. I campi e le colonne dell’export si verificano nelle
 4. Rendere le nuove viste riconoscibili ed estraibili a qualsiasi risoluzione e
    dimensione di finestra, con le pagine fuori catalogo come negativi. Segui la
    [procedura di addestramento](../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo)
-   e l'[ADR 0049](../docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md).
+   e l'[ADR 0049](../docs/adr/0044-corpus-emulatore-hd.md#adr-0049).
 
 Il candidato naturale è il gestionale di istruttoria mutui che compare nelle registrazioni:
 oggi è materiale da respingere, e diventerebbe un processo a sé con le proprie pagine.

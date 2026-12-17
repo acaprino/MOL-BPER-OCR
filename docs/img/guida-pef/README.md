@@ -33,4 +33,4 @@ Sorgenti: **R** = [`data/fonti/2026-11-27-referente/`](../../../data/fonti/2026-
 | `note-da-richiesta` | R 28 | operatore, istruttore, proponente, NDG e nome, autore e testo della nota, deliberante |
 | `note-a-istruttoria` | R 29 | come sopra |
 
-**Aggiungere un'immagine.** Prima si ritaglia, poi si copre; il riquadro è pieno, mai una sfocatura. Ogni immagine nuova si guarda a schermo intero prima di salvarla nel repository. Nessuna schermata di una pratica di test ([ADR 0027](../../adr/0027-ogni-pratica-ha-un-ruolo.md)).
+**Aggiungere un'immagine.** Prima si ritaglia, poi si copre; il riquadro è pieno, mai una sfocatura. Ogni immagine nuova si guarda a schermo intero prima di salvarla nel repository. Nessuna schermata di una pratica di test ([ADR 0027](../../adr/0044-corpus-emulatore-hd.md#adr-0027)).

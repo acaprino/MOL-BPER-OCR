@@ -9,7 +9,7 @@ Per il processo mutui completo (12 video, 23 pratiche con Q-Task + 1 solo PEF, 1
 
 ## Mappa delle raccolte in `data/` per dominio di governance
 
-Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 0032](../docs/adr/0032-data-in-una-sola-radice.md), [ADR 0044](../docs/adr/0044-corpus-emulatore-hd.md), [ADR 0068](../docs/adr/0068-corpus-genai-multi-applicativo.md), [ADR 0073](../docs/adr/0073-grafo-mutui-e-desktop.md)):
+Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 0032](../docs/adr/0044-corpus-emulatore-hd.md#adr-0032), [ADR 0044](../docs/adr/0044-corpus-emulatore-hd.md), [ADR 0068](../docs/adr/0077-desktop-multiapp.md#adr-0068), [ADR 0073](../docs/adr/0076-grafo-eseguibile-data-entry.md#adr-0073)):
 
 ### 1. Fonti reali riservate (contengono PII bancaria — **vietato** inviarle all'esterno o usarle nei pesi)
 
@@ -111,7 +111,7 @@ Le misure storiche dei due percorsi OCR + LiLT sono documentate separatamente in
 
 ### Ruoli e regole dell'archivio storico
 
-La colonna `Ruolo` di `pratiche.csv` distingue **18 pratiche di addestramento**, **2 di controllo** e **13 di test** ([ADR 0027](../docs/adr/0027-ogni-pratica-ha-un-ruolo.md)). Sei pratiche di test (`51027430`, `51886329`, `52102964`, `52136040`, `52186431`, `52196577`) hanno i valori di ogni pagina tutti sulla sua prima schermata (`<pagina>-01`).
+La colonna `Ruolo` di `pratiche.csv` distingue **18 pratiche di addestramento**, **2 di controllo** e **13 di test** ([ADR 0027](../docs/adr/0044-corpus-emulatore-hd.md#adr-0027)). Sei pratiche di test (`51027430`, `51886329`, `52102964`, `52136040`, `52186431`, `52196577`) hanno i valori di ogni pagina tutti sulla sua prima schermata (`<pagina>-01`).
 
 1. **Le immagini non si modificano.** `SHA256` in `schermate.csv` dice com'erano.
 2. **Il nome di una schermata è la sua chiave** in `valori.csv` e in qualsiasi OCR o modello costruito da qui. Cambiarlo è una nuova versione dell'archivio.
@@ -123,4 +123,4 @@ Nessuna delle voci seguenti ha scelto un parametro di un modello:
 - **2026-11-22, confronto del classificatore di pagine (DINOv2 e DINOv3):** calcolati gli embedding delle 240 schermate (nessuna immagine guardata; risultato scartato e rifatto sulle sole 20 pratiche di addestramento e controllo) e prova di `frame_normalize` sulle 240 schermate.
 - **2026-11-22, prova di OXR-1.0 e LightOnOCR-3** (ADR 0034): lettura di `51027430`.
 
-`tools/build_dataset_archive.py` ha costruito `data/dataset/` verificando gli SHA-256 rispetto al vecchio albero rimosso il 2026-11-22 ([ADR 0032](../docs/adr/0032-data-in-una-sola-radice.md), commit storico `b2d4b80`).
+`tools/build_dataset_archive.py` ha costruito `data/dataset/` verificando gli SHA-256 rispetto al vecchio albero rimosso il 2026-11-22 ([ADR 0032](../docs/adr/0044-corpus-emulatore-hd.md#adr-0032), commit storico `b2d4b80`).

@@ -1,6 +1,6 @@
 # Riconoscere lo schermo intero: esempi e testa per patch
 
-Guida tecnica alla parte del desktop che guarda **tutto il monitor** dell'operatore e dice se mostra un'interfaccia del processo (oggi la PEF), quale pagina e dove. Le decisioni sono nelle [ADR 0067](adr/0067-schermo-intero-riconosciuto-per-esempi.md) (esempi), [ADR 0070](adr/0070-schermo-intero-letto-per-patch.md) (testa per patch) e [ADR 0071](adr/0071-la-testa-decide-lo-scatto.md) (la testa decide lo scatto); i comandi in [training](../src/training/README.md#testa-dello-schermo-intero). Questa pagina spiega la tecnica dall'inizio alla fine e i passi per rifarla.
+Guida tecnica alla parte del desktop che guarda **tutto il monitor** dell'operatore e dice se mostra un'interfaccia del processo (oggi la PEF), quale pagina e dove. Le decisioni sono nelle [ADR 0067](adr/0071-la-testa-decide-lo-scatto.md#adr-0067) (esempi), [ADR 0070](adr/0071-la-testa-decide-lo-scatto.md#adr-0070) (testa per patch) e [ADR 0071](adr/0071-la-testa-decide-lo-scatto.md) (la testa decide lo scatto); i comandi in [training](../src/training/README.md#testa-dello-schermo-intero). Questa pagina spiega la tecnica dall'inizio alla fine e i passi per rifarla.
 
 ## In breve
 
@@ -93,8 +93,8 @@ Tutto con `tools/screen_head_corpus.py`, `tools/desktop_scenes.py`, `bper-emulat
 
 ### Passo 1. Le pratiche e le schermate estranee
 
-- **Pratiche PEF:** 46 pratiche sintetiche del simulatore, tutte di ruolo `addestramento` ([ADR 0027](adr/0027-ogni-pratica-ha-un-ruolo.md)). Le pratiche `controllo` servono solo alla prova finale, quelle `test` restano chiuse. Nessuna schermata reale.
-- **Estranei:** una cartella con una sottocartella per gruppo di programmi (`<cartella>/<gruppo>/*.png`). Per la testa di oggi: ScreenSpot-Pro, ScreenSpot-v2 e WebSight (fonti e licenze in [ADR 0070](adr/0070-schermo-intero-letto-per-patch.md#fonti-delle-schermate-estranee)). Le pagine WebSight sono solo contenuto di una finestra (`--content-only`), mai un monitor intero.
+- **Pratiche PEF:** 46 pratiche sintetiche del simulatore, tutte di ruolo `addestramento` ([ADR 0027](adr/0044-corpus-emulatore-hd.md#adr-0027)). Le pratiche `controllo` servono solo alla prova finale, quelle `test` restano chiuse. Nessuna schermata reale.
+- **Estranei:** una cartella con una sottocartella per gruppo di programmi (`<cartella>/<gruppo>/*.png`). Per la testa di oggi: ScreenSpot-Pro, ScreenSpot-v2 e WebSight (fonti e licenze in [ADR 0070](adr/0071-la-testa-decide-lo-scatto.md#fonti-delle-schermate-estranee)). Le pagine WebSight sono solo contenuto di una finestra (`--content-only`), mai un monitor intero.
 
 ### Passo 2. Il piano degli esempi
 

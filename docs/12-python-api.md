@@ -125,7 +125,7 @@ Per collegare una GUI alla navigazione, il worker BPER emette `navigation_change
 `page_key` come fallback. I tredici campi privati condividono il gruppo `note_da_richiesta`.
 `ColumnSpec.page_key/page_name` descrivono tale gruppo, mentre le voci canoniche emettono la
 pagina sorgente; l’ordine e le 45 colonne restano compatibili
-([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)).
+([ADR 0020](adr/0056-export-per-pratica-tra-sessioni.md#adr-0020)).
 
 ```python
 def consolidate(results: Sequence[Dict[str, Any]]) -> List[PracticeRecord]:
@@ -168,7 +168,7 @@ cambia solo il caso dell'archivio non scrivibile (copia non registrata, `version
 `None`). `export_unregistered_copy()` vale solo se `complete_but_unrecordable`.
 `export_workbook_with_status()` scrive le righe senza numero PEF della sessione e
 solleva `ExportPendingError` con letture in sospeso o da verificare
-([ADR 0057](adr/0057-versioni-export-acquisizioni-operatore.md),
+([ADR 0057](adr/0060-operatore-mancante-e-decisioni-sigillate.md#adr-0057),
 [ADR 0058](adr/0058-nessun-export-parziale.md)). Dopo `set_operator(None)` su un
 client che aveva un operatore, `operator_missing` è vero e correzioni, decisioni
 ed export sollevano `OperatorRequired` finché `set_operator()` non riceve un nome.

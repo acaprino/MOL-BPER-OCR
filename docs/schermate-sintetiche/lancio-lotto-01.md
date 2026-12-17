@@ -8,7 +8,7 @@ Esegui questo compito nel repository `D:\Projects\MOL-BPER-OCR`. Ispeziona le ev
 
 Il [lotto 01 pubblicato](../../data/desktop-multiapp/README.md) comprende 100 PNG ora censiti nel manifest unificato. Se è già presente, verifica le posizioni accettate nel suo manifest e termina senza nuove generazioni. Non sovrascrivere una versione pubblicata. Per un nuovo lancio usa una cartella di lavoro distinta sotto `outputs\`.
 
-Il lotto 01 serve al test di robustezza di DINOv3 dopo la selezione del candidato ([ADR 0069](../adr/0069-test-robustezza-desktop.md)). Sono esclusi addestramento dei pesi, taratura, banca dei riferimenti, OCR e LiLT. La tolleranza ±10 è specifica di questa versione. Per un nuovo corpus applica i requisiti dell'[ADR 0068](../adr/0068-corpus-genai-multi-applicativo.md) prima di pubblicarlo.
+Il lotto 01 serve al test di robustezza di DINOv3 dopo la selezione del candidato ([ADR 0069](../adr/0077-desktop-multiapp.md#adr-0069)). Sono esclusi addestramento dei pesi, taratura, banca dei riferimenti, OCR e LiLT. La tolleranza ±10 è specifica di questa versione. Per un nuovo corpus applica i requisiti dell'[ADR 0068](../adr/0077-desktop-multiapp.md#adr-0068) prima di pubblicarlo.
 
 Composizione delle 100 accettate:
 
@@ -23,7 +23,7 @@ Composizione delle 100 accettate:
 
 - `outputs\nano-banana-pilot\`: immagini, `manifest.jsonl`, `pilot_v11_metrics.json` del secondo giro del 15/12/2026 e gli eventuali script del pilota. Usa lo stesso OCR (rilevatore `PP-OCRv6_det_small.onnx` e lettore `models\ocria-nano-rec\rec_latin.onnx` in `.venv-ocr`).
 - `bper-emulator\capture_window_sizes.cjs` e `capture_training_archive.cjs` (`waitStep`): come si apre una pratica su una vista (`?practice=<chiave>&loading=off#<step>`) e quando la pagina è pronta. Gli step sono 1 Elenco, 4 Soggetti, 5–8 Gestione Fidi nei suoi quattro stati, 9 Note.
-- `docs\adr\0044-corpus-emulatore-hd.md` e `0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md`.
+- `docs\adr\0044-corpus-emulatore-hd.md` e `0044-corpus-emulatore-hd.md#adr-0049`.
 
 ## Lavoro richiesto
 

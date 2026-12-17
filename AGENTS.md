@@ -26,7 +26,7 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
   validation and test. Each synthetic practice stays in one split. Video frames and historical
   screenshots are source material for emulator fidelity and are excluded from model datasets.
   The dataset and evaluation contract is recorded in [ADR 0044](docs/adr/0044-corpus-emulatore-hd.md),
-  with window sizes in [ADR 0049](docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md).
+  with window sizes in [ADR 0049](docs/adr/0044-corpus-emulatore-hd.md#adr-0049).
 - **Any resolution, any window size (owner requirement, 2026-12-04).** The edge-agent must
   recognize every view and extract its fields at any monitor resolution and any browser
   window size, maximized or not. This binds every offline model (DINOv3 router, OCR, LiLT)
@@ -46,7 +46,7 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
   so the agent recognizes the application and what is inside it. Measure every router
   change inside containers other than a top toolbar too (side panel, status bar, a desktop
   application's frame, light and dark). The first measurement and what it leaves open are in
-  [ADR 0065](docs/adr/0065-vista-elenco-letta-dal-testo.md#indipendenza-dal-contenitore).
+  [ADR 0065](docs/adr/0066-applicativo-pagina-e-fase-letti-dal-testo.md#indipendenza-dal-contenitore).
   Application, page and phase are read from the screen's text with marks declared as data in
   `src/edge-agent/assets/workflow.json` (`recognition`, read by `screen_identity.py`); an automatic
   capture takes the page its text shows ([ADR 0066](docs/adr/0066-applicativo-pagina-e-fase-letti-dal-testo.md)).
@@ -54,13 +54,13 @@ desktop GUI, and a PyQt6 edge-agent that captures the screen live.
   The router can also name a whole frame in one DINOv3 forward by its nearest example screens
   (`screen_recognizer.py`, examples built by `tools/build_screen_references.py`); today the answer is only
   logged. The shipped examples (`assets/templates/bper/screen-references.json`) are the trial set, kept for
-  observation only ([ADR 0067](docs/adr/0067-schermo-intero-riconosciuto-per-esempi.md)). The same forward also
+  observation only ([ADR 0067](docs/adr/0071-la-testa-decide-lo-scatto.md#adr-0067)). The same forward also
   feeds a trained head over the patch tokens (`screen_head.py`, `assets/templates/bper/screen-head.json`, written by
   `tools/train_screen_head.py`) that says whether the screen shows the process, which page and where. That head decides
   automatic captures (`screen_decision.py`, owner's choice of 2026-12-16): nothing outside the process is framed, the
   page is the head's, its box is snapped to the window edges, and without a shipped head nothing is acquired
   automatically ([ADR 0071](docs/adr/0071-la-testa-decide-lo-scatto.md), logged as `screen_monitor.decide`). It was
-  trained with public screenshots of other programs, which the owner accepted ([ADR 0070](docs/adr/0070-schermo-intero-letto-per-patch.md)).
+  trained with public screenshots of other programs, which the owner accepted ([ADR 0070](docs/adr/0071-la-testa-decide-lo-scatto.md#adr-0070)).
 - For the bank operator's steps, clues on screen and field list read [the data-entry guide](docs/guida-pef.md).
 - The desktop replica and its history default to `backup/` next to the entry script or portable executable. Release archives include that directory empty.
 - For crash recovery, drafts, backup paths and offline export read [session recovery](docs/recupero-sessioni.md).
@@ -341,7 +341,7 @@ downstream effects.
     full-monitor frame the same fractions point at different content and page recognition drops to
     1 page out of 9. Do not move the normalization into a single consumer, and do not add a consumer
     that re-derives crops from a raw monitor grab.
-    See `docs/adr/0001-normalizzazione-inquadratura-frame.md`.
+    See `docs/adr/0042-inquadratura-finestra-attiva-e-guardie-non-bper.md#adr-0001`.
 14. **Prompts are data** -- every LLM prompt lives in `prompts/*.json` (one file per prompt) and is
     read once at import by the shared `src/prompt_store.py`, then served from memory. Do not re-add
     prompt literals to Python: `src/extraction/prompts.py`, `vlm_client.py`, `pipeline.py` and the

@@ -119,7 +119,7 @@ poc-data-extraction/
 
 - **`src/edge-agent/assets/templates/bper/prompts.json`** -- catalogo delle pagine, distinto dai prompt di estrazione. `PageRegistry.load()` valida nomi, ordine e template, condividendo identità e ordinamento tra worker e combo UI. Il router LLM legge anche indizi e campi attesi. Se il registro non si carica, worker e UI gestiscono l’errore e usano un registro vuoto; il catalogo LLM `prompts/*.json` resta invece fail-fast. Non sono più lette sequenze da XLSX o CSV.
 
-- **`src/edge-agent/assets/templates/bper/bper_page_prototypes.json`** (tracciato, distribuito con l'app) -- i prototipi DINOv2 delle 9 pagine e delle 3 classi di scarto, costruiti fuori dall'app da `tools/build_prototypes.py` (ADR 0030). L'app li carica e non legge immagini; li rifiuta se la loro `embedding_geometry()`, che descrive modello, ROI, resize e regola di punteggio, non coincide con quella del codice. Senza la seconda condizione la cache servirebbe in silenzio vettori costruiti con una geometria diversa da quella delle query ([ADR 0003](adr/0003-chiave-cache-prototipi-con-geometria.md)).
+- **`src/edge-agent/assets/templates/bper/bper_page_prototypes.json`** (tracciato, distribuito con l'app) -- i prototipi DINOv2 delle 9 pagine e delle 3 classi di scarto, costruiti fuori dall'app da `tools/build_prototypes.py` (ADR 0030). L'app li carica e non legge immagini; li rifiuta se la loro `embedding_geometry()`, che descrive modello, ROI, resize e regola di punteggio, non coincide con quella del codice. Senza la seconda condizione la cache servirebbe in silenzio vettori costruiti con una geometria diversa da quella delle query ([ADR 0003](adr/0002-riconoscimento-pagina-roi-e-coseno-centrato.md#adr-0003)).
 
 ### Build / tooling
 
@@ -205,7 +205,7 @@ Non esistono comandi di lint o migrazione database; il progetto non avvia un ser
 
 ### GUI Tkinter (`python gui_app.py`)
 
-1. `gui_app.py` carica `.env` prima di importare `extraction`. La configurazione già esportata prevale sul file; la chiave può anche essere inserita nel campo in-app ([ADR 0021](adr/0021-dotenv-prima-del-motore-nella-gui-tkinter.md)).
+1. `gui_app.py` carica `.env` prima di importare `extraction`. La configurazione già esportata prevale sul file; la chiave può anche essere inserita nel campo in-app ([ADR 0021](adr/0047-catalogo-prompt-vlm.md#adr-0021)).
 2. La finestra si apre con provider e modello effettivi e suggerimenti del provider selezionato; la creazione del menu conserva anche un modello configurato fuori catalogo. I suggerimenti sono alimentati da `PROVIDER_MODELS` (`src/extraction/config.py:22-33`). L'estrazione parte solo alla pressione del pulsante; la costruzione dei modelli (e quindi la validazione della chiave) avviene dentro `run_extraction_batch()` in quel momento.
 3. **Verifica:** l'albero dei risultati si popola, il pannello di riepilogo mostra accuratezza/costi, i file di output compaiono nella directory di lavoro.
 

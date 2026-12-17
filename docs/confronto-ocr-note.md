@@ -172,7 +172,7 @@ I [153 test mirati](https://modal.com/apps/alfio-caprino/main/ap-zA7cRZEkIBh06oB
 
 ## Risultati per finestra
 
-Ogni cella indica **note esatte · note con cifre diverse**. Una nota vuota rientra nelle cifre diverse. Nelle tabelle del primo corpus le prime 13 righe usano i pixel effettivi della pagina. Le ultime sette raggruppano le stesse 40 finestre casuali con nota completa prima per larghezza, poi per rapporto larghezza/altezza, come nell’[ADR 0049](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md). Le due suddivisioni non si sommano.
+Ogni cella indica **note esatte · note con cifre diverse**. Una nota vuota rientra nelle cifre diverse. Nelle tabelle del primo corpus le prime 13 righe usano i pixel effettivi della pagina. Le ultime sette raggruppano le stesse 40 finestre casuali con nota completa prima per larghezza, poi per rapporto larghezza/altezza, come nell’[ADR 0049](adr/0044-corpus-emulatore-hd.md#adr-0049). Le due suddivisioni non si sommano.
 
 ### Riquadri del client con due pixel di margine
 

@@ -70,7 +70,7 @@ Fidi e Note). La lista fa eccezione: alla scala nativa le sue colonne non sono q
 riconosciuta (qualunque schermata 1-3) e non fissa attese sui campi; l'oracolo ne legge solo l'NDG. La verità dei
 campi è quella per pratica (`/api/truth-practice/<chiave>.csv`), dopo il consolidamento. Su Gestione Fidi
 l'agente adotta la pagina (schermata 5) e il lettore nomina la vista 5-8 dal testo del tooltip
-([ADR 0050](../docs/adr/0050-vista-gestione-fidi-letta-dal-testo.md)). La sosta si giudica sulla vista che il client
+([ADR 0050](../docs/adr/0066-applicativo-pagina-e-fase-letti-dal-testo.md#adr-0050)). La sosta si giudica sulla vista che il client
 pubblica per quella cattura (`with_read_views`): se il lettore sbaglia il tooltip, la sosta conta `wrong`. Anche
 l'oracolo nomina la vista, come fa il lettore. La distinzione fra le
 schermate 1 e 2 viene dallo scorrimento della lista rispetto al suo intervallo, letto dal DOM. `missed` che la sosta bastava (2 s di stabilità più un fotogramma di conferma e uno di instradamento)

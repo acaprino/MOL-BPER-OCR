@@ -39,7 +39,7 @@ Each screenshot is processed in three stages by `ExtractionPipeline` in `src/ext
    arrays only for BODY (`ExtractionPipeline._merge_tables()`). An empty subject table can only
    be seeded with rows at or above `RETRY_CONF_MIN` containing a non-nullish NDG or denomination;
    each row is filtered independently, both on and off calibration
-   ([ADR 0019](adr/0019-filtro-soggetti-da-retry-su-tabella-vuota.md)). Populated-table selection
+   ([ADR 0019](adr/0004-budget-retry-derivato-dalle-aree.md#adr-0019)). Populated-table selection
    and fidi/garanzie admission stay unchanged.
    `creazione` belongs to HEADER. The five `tooltip_*` fields are explicitly listed in
    `UNRETRIED_FIELDS`: they are transient overlays with no reliable fixed retry crop, so only
@@ -63,7 +63,7 @@ runs *after* retries; then `soggetti[:4]` are flattened to `ndg_1..4` / `denomin
 table value wins, `_field_sources` records the accepted table's origin (`CONTENT_MAIN` or
 `RETRY_BODY`); a rejected retry table cannot change that origin. Only rows actually present
 produce candidates, so an empty `soggetti` leaves scalar values intact
-([ADR 0018](adr/0018-appiattimento-soggetti-con-merge-e-provenienza.md)). Flattened candidates
+([ADR 0018](adr/0004-budget-retry-derivato-dalle-aree.md#adr-0018)). Flattened candidates
 still omit `evidence_text`. Main-pass source labels for absent fields and coherence repairs
 remain limitations of `_field_sources`.
 
@@ -74,7 +74,7 @@ identifiers ([ADR 0017](adr/0017-identita-ndg-condivisa-tra-valutazione-e-consol
 Quantity comparison for `importo_euro` continues to use `norm_number_str()`. `n_fido` and
 `rapporto` are codes, compared like the training evaluator does (only spacing and case ignored,
 no fuzzy match), and only `valori.csv` rows with a scored outcome enter the score
-([ADR 0054](adr/0054-valutazione-vlm-identificativi-ed-esiti.md)).
+([ADR 0054](adr/0017-identita-ndg-condivisa-tra-valutazione-e-consolidamento.md#adr-0054)).
 <!-- Source: src/extraction/normalization.py:40; src/extraction/normalization.py:150; src/extraction/normalization.py:218; src/edge-agent/practice_consolidation.py:22; tests/test_normalization.py:22 -->
 
 Two entry methods exist by design:
@@ -101,7 +101,7 @@ Two entry methods exist by design:
 
 Canonical metadata names five source pages; the thirteen private-sheet fields belong to
 `scheda_privati`. A separate export-group override preserves the four existing UI/Excel bands
-and all 45 column positions ([ADR 0020](adr/0020-pagina-sorgente-separata-dal-gruppo-export.md)).
+and all 45 column positions ([ADR 0020](adr/0056-export-per-pratica-tra-sessioni.md#adr-0020)).
 The batch keeps all processed screenshots; no canonical-page deduplication is applied.
 
 CLI and the Tkinter GUI share `run_extraction_batch()` in `src/extraction/cli.py` -- do not duplicate the
@@ -147,7 +147,7 @@ BPERCaptureWorker (QThread)
   `_capture_sequence`, including errors. `result_ready` reports each completion as it happens;
   `get_results()` exposes only the contiguous completed prefix in capture order. The engine incrementally merges that prefix and publishes the same rows to the table and Excel in capture order. A numbered list row waits for selection. Detail frames without a practice number wait for confirmation within that visit. A slow earlier result can delay later rows even when the completion counter has advanced.
   An error occupies its sequence and releases following results; jobs progress independently.
-  See [ADR 0013](adr/0013-risultati-nell-ordine-di-acquisizione.md).
+  See [ADR 0013](adr/0014-acquisizione-per-visita-con-esito.md#adr-0013).
 - **Visits and acknowledgements:** the worker compares size, color mode and a BLAKE2b digest of
   normalized raw pixels before preprocessing. Any changed identity starts a new visit, even on the
   same page. Pending and completed visits suppress automatic duplicates and further router calls
@@ -163,7 +163,7 @@ BPERCaptureWorker (QThread)
   again. The result signal also only enqueues an acknowledgement; the loop applies it. An ongoing
   router call can delay a manual shot. Stop checks prevent later submission once control returns;
   the worker closes mss in `run()`'s `finally`, on the capture thread. Already running extraction
-  calls continue in the daemon pool. See [ADR 0015](adr/0015-scatto-manuale-nel-thread-di-cattura.md).
+  calls continue in the daemon pool. See [ADR 0015](adr/0014-acquisizione-per-visita-con-esito.md#adr-0015).
 - **Frame and page recognition.** The worker normalizes the capture to the application window. DINOv3 ViT-S/16 reads the whole screen and, since ADR 0071, its patch head (described below) names the page and frames the window; the locator and the linear head at 448 px, trained on many window sizes, now frame only manual shots the head does not name (and manual shots when the head is missing) and serve routers that report no head (`reads_screen_head()` returns `None`); a router whose head is missing or damaged takes nothing automatically; the offline reader names the Gestione Fidi view from the tooltip text (ADR 0050) and the Elenco Pratiche view from the table header and the evidence tooltip (ADR 0065). The reader also reports the application, page and phase the text shows, from the marks declared in `assets/workflow.json` (`screen_identity.py`): an automatic capture takes the page its text shows, and the head's page when the text names none (ADR 0066, 0071). With the shipped `screen-references.json` (the trial examples), the router also names the whole frame in one forward pass by its nearest example screens (`screen_recognizer.py`) and the worker logs the answer as `screen_monitor.shows`; it is observed only and changes no capture (ADR 0067). The same forward feeds the shipped `screen-head.json`, a two-layer head over the patch tokens (`screen_head.py`): the screen shows the process when enough patches name it, the page is the one with the highest summed probability over those patches and their rows and columns give the page's box; since ADR 0071 that head decides automatic captures: the worker hands it the frame it used to hand the locator (the OS window, or the whole monitor, a plain desktop too; a manual shot on a plain desktop is framed by the background as before), a frame with no catalogue page is not framed, a catalogue page is acquired as the head's page without asking the router, framed by snapping the head's box to the window edges first on the whole monitor and, if the window looks cut or the framing starts at a top panel's edge, again within the monitor's work area (`frame_window_in_work_area`: there a panel along the top edge counts as the screen's edge, so a window docked against it or maximized under it is not cut there; a taskbar along the bottom never does, since a window can run behind it) and only when the two overlap by half (`screen_decision.py`); without a shipped head nothing is acquired automatically and a critical alert says so. The decision is logged as `screen_monitor.decide`. A blank frame is never routed: capture pauses and the visit keeps its status. For manual shots the head does not name and for routers that report no head, the locator works as before: inside an OS window whose page fills it below the toolbar, the 448 px head reads the page without the toolbar when the locator finds its edge, the whole window otherwise (ADR 0065), and a window nested in a remote desktop is located and read on its own, page or not. The preflight verifies the local checkpoint and routing references. OCR preprocessing runs when the worker acquires the stable image. [Window selection](adr/0042-inquadratura-finestra-attiva-e-guardie-non-bper.md) · [Router benchmark](adr/0044-corpus-emulatore-hd.md)
 
 ### Recovery of desktop sessions
@@ -172,4 +172,4 @@ The GUI commits incoming pixels and sequence numbers before acknowledging a capt
 
 ### Operator, practice export and versions
 
-At every launch, after the preflight and before the recovery store opens, `operator_dialog.ask_operator_name()` asks who is working; «Esci» quits. Each capture after the first asks again, and so does a second launch while the app is open. The client signs grabs, corrections, decisions and exports with that name. A PEF practice is consolidated across every session that read it: within a session `pick_best()` chooses each field, across sessions the most recent reading wins. «Esporta pratica N» writes `pratica-N_vK.xlsx` only when the practice is complete; otherwise nothing is written, the operator may declare a view unavailable or exclude a session, each with a reason, and the practice stays in progress. A reading to review is closed in Coda with a reason signed by the operator: «Escludi questa lettura» for an unattributed, conflicting, failed or timed-out reading, «Accetta così» for an incomplete one, whose read fields count and whose empty ones are corrected by hand (ADR 0059). There is no partial export anywhere (ADR 0058): the session workbook of rows without a PEF number is refused too while readings are pending or to review, and `--recovery-export` writes only finished practices and sessions, listing the others in `riepilogo.txt` as to resume. Every version, grab and decision is an entry of the practice's append-only, hash-chained ledger in the encrypted store. Rows without a PEF number keep the per-session workbook. [ADR 0056](adr/0056-export-per-pratica-tra-sessioni.md) · [ADR 0057](adr/0057-versioni-export-acquisizioni-operatore.md) · [ADR 0058](adr/0058-nessun-export-parziale.md)
+At every launch, after the preflight and before the recovery store opens, `operator_dialog.ask_operator_name()` asks who is working; «Esci» quits. Each capture after the first asks again, and so does a second launch while the app is open. The client signs grabs, corrections, decisions and exports with that name. A PEF practice is consolidated across every session that read it: within a session `pick_best()` chooses each field, across sessions the most recent reading wins. «Esporta pratica N» writes `pratica-N_vK.xlsx` only when the practice is complete; otherwise nothing is written, the operator may declare a view unavailable or exclude a session, each with a reason, and the practice stays in progress. A reading to review is closed in Coda with a reason signed by the operator: «Escludi questa lettura» for an unattributed, conflicting, failed or timed-out reading, «Accetta così» for an incomplete one, whose read fields count and whose empty ones are corrected by hand (ADR 0059). There is no partial export anywhere (ADR 0058): the session workbook of rows without a PEF number is refused too while readings are pending or to review, and `--recovery-export` writes only finished practices and sessions, listing the others in `riepilogo.txt` as to resume. Every version, grab and decision is an entry of the practice's append-only, hash-chained ledger in the encrypted store. Rows without a PEF number keep the per-session workbook. [ADR 0056](adr/0056-export-per-pratica-tra-sessioni.md) · [ADR 0057](adr/0060-operatore-mancante-e-decisioni-sigillate.md#adr-0057) · [ADR 0058](adr/0058-nessun-export-parziale.md)

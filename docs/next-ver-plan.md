@@ -19,7 +19,7 @@ impediscono la promozione del candidato, anche quando accuratezza e velocità
 raggiungono gli altri obiettivi. Questo requisito comprende l'intero percorso locale:
 acquisizione, OCR, assegnazione dei campi, consolidamento ed esportazione.
 
-Secondo il contratto fissato in [`docs/adr/0022-addestramento-lilt-da-revisione-umana.md`](adr/0022-addestramento-lilt-da-revisione-umana.md), la pipeline è divisa in due stadi distinti:
+Secondo il contratto fissato in [`docs/adr/0028-tabelle-elenco-e-soggetti-lette-per-colonna.md#adr-0022`](adr/0028-tabelle-elenco-e-soggetti-lette-per-colonna.md#adr-0022), la pipeline è divisa in due stadi distinti:
 1. **Stadio A — Lettura OCR (`Immagine -> Box + Testo`)**: legge i caratteri visibili senza inventare testo non presente nei pixel.
 2. **Stadio B — Assegnazione dei ruoli e ricostruzione (`Box + Testo -> 45 campi BPER`)**: assegna i token OCR ai 36 ruoli semantici (`+ O`) e ricostruisce i 45 campi canonici.
 
