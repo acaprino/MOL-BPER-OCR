@@ -1,5 +1,7 @@
 # Atlante del processo mutui
 
+**[Matrice delle verifiche aperte](matrice-lacune.csv)** · [Perimetro del primo confronto con MOL](#primo-confronto-con-mol) · [Copertura P0 in Excel](copertura-P0.xlsx)
+
 **Il [percorso operativo](../../docs/processo-operativo-data-entry.md) comprende 104 nodi e 857 archi.** Il simulatore e il registro espandono la sezione `execution` con `workflow(operational=True)`. L’atlante e il manifest di cattura mantengono la proiezione originaria a 81 nodi e 233 archi. Le quantità relative all’atlante riportate sotto si riferiscono a quella proiezione.
 
 Le 23 finestre aggiuntive comprendono 14 viste prima dichiarate dall’interfaccia, tre avvisi o schermate tecniche e sei pannelli di verifica ed esito. Sette controlli esterni restano fuori dalla navigazione operativa. I 97 passi raggiungibili comprendono anche 15 viste successive. Apri il [registro operativo](registro.html) nella copia locale. Per rigenerarlo separatamente esegui `python -m tools.registro_data_entry`.
@@ -27,6 +29,32 @@ Apri [indice.html](indice.html) dalla copia locale del repository. Servono anche
 | [riscontro-campi.csv](riscontro-campi.csv) | 269 righe. Nodi da confrontare, destinazione, controllo, evidenze della sezione, `requisito` e `applicabilita` nell’esercizio. Il percorso proposto può richiedere più documenti e non dimostra l’uso degli appunti o l’obbligatorietà di un campo. |
 | [schermate.csv](schermate.csv) | Proiezione delle 4.165 righe del [manifest unico](../desktop-multiapp/manifest.jsonl). Percorsi relativi a questa directory. L’[atlante desktop](../desktop-multiapp/indice.html) offre filtri, annotazioni e campi. |
 | [Registro](../recordings-index/README.md) | 12 schede (`V01`–`V12`), 155 riscontri puntuali, identificativi pseudonimi, chiavi di sezione, elenco applicativi, passaggi e indici per fotogramma. |
+
+## Primo confronto con MOL
+
+Per Rita filtrare la [matrice interna](matrice-lacune.csv) su **Perimetro = Rita · ora**. Ci interessano soltanto le schermate di Nuova PEF 3.0 e del dettaglio PEF 2.0 delle pratiche già incontrate. Partire da una prima casa standard o CONSAP già vista. Per le differenze di canale bastano le righe dell’elenco già disponibili. Usare esempi oscurati e fermarsi a **Note da Richiesta**.
+
+| ID | Schermata | Che cosa confermare |
+|---|---|---|
+| PEF-01 | Elenco pratiche | Dove leggere tipo, evidenza, stato e fase. Distinguere BMB con evidenza BM da BMM. |
+| PEF-02 | Elenco soggetti | Quale riga identifica ciascun richiedente, la cointestazione e l’eventuale Fondo. |
+| PEF-03 | Gestione Fidi e Garanzie, Note da Richiesta | Come associare la garanzia alla linea corretta e visualizzare descrizioni e nota per intero. |
+
+Prepariamo noi i riferimenti. In questa fase nessuna ricerca di nuove tipologie, richiesta di registrazioni integrali o verifica di altri applicativi, inoltro o delibera. Il questionario esteso rimane disponibile per le fasi successive.
+
+### Come aggiornare le verifiche aperte
+
+La matrice CSV è un registro interno da aggiornare a mano, separato dalla fotografia tecnica P0. Mantiene tre assi.
+
+| Asse | Che cosa conserva | Come leggere i riferimenti |
+|---|---|---|
+| Tipologia | 23 famiglie dei 366 esercizi mutui e 68 denominazioni dei 288 esercizi PEF. | `FAM` usa `flow.kind`, `PRO` usa `flow.productName`. Le due classificazioni si sovrappongono. La presenza di un esercizio sintetico non dimostra l’uso in banca. |
+| Flusso | Le tre verifiche PEF e il percorso dall’incarico all’inoltro, con controlli, eccezioni, rientro e lacune del grafo. | Nei [12 video](../recordings-index/README.md) si distinguono 9 lavorazioni fino alla conferma Q-Task, 14 riesami e una sessione solo PEF. La conferma in Q-Task lascia da verificare lo stato finale PEF. |
+| Applicativo | Le 16 superfici censite nel [catalogo](../recordings-index/catalogo-unificato.json) e 6 voci senza apertura documentata nelle registrazioni. | Una finestra visibile può essere incidentale. AS/400, FICS, Scheda Privati, Scheda Immobili, GEP e Word restano fuori dalla prima fase. |
+
+Le colonne numeriche riguardano solo le tipologie. **Senza configurazione** confronta righe soggetto, fidi, CONSAP e numero di ipoteche. **Senza stato equivalente** confronta stato e fase PEF insieme a Q-Task. I due conteggi possono sovrapporsi. **Stato non confrontabile** segnala il dato mancante in `pef-024`. I tempi nelle righe prodotto provengono dagli [scenari PEF](pratiche-pef.csv). Indicano il contesto della sessione. Per attribuire un singolo stato usare le [letture PEF](../recordings-index/stati_pef.csv) e i [riscontri puntuali](../recordings-index/riletture.csv).
+
+Per ogni risposta mantenere l’ID e compilare **Riscontro o decisione**, **Referente** e **Data**. Aggiornare **Stato** con `Parziale`, `Confermato`, `Corretto` o `Non applicabile`. Per una correzione conservare anche la fonte, il caso e il punto del video o la data della conferma. Aggiungere i nuovi punti con ID nuovi, senza rinumerare quelli esistenti.
 
 ### Come usare la matrice P0
 
