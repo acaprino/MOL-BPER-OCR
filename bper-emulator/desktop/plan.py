@@ -197,4 +197,17 @@ def plan(cases):
             requested=[90,100,100,110][j["seed"]%4]
             j["zoom"]=requested if requested in choices else random.Random(j["seed"]).choice(choices)
             choices.remove(j["zoom"])
+    # Append only after the frozen plan. Do not consume its RNG or change existing assignments.
+    rng = random.Random(2026121704)
+    for key in [*SCREENS, "word", "otherhost", "f11", "qcase", "qdocs", "sheet"]:
+        pool = [p for p in cases if p["flow"]["split"] == SPLITS[0] and eligible(p, key)]
+        rng.shuffle(pool)
+        for i in range(18 if key in SCREENS else 6):
+            case = pool[i % len(pool)]["key"]
+            peer = pool[(i+1) % len(pool)]["key"]
+            sizes = SIZES[:2] if key=="p2" else [(1920,1200),(2048,1280),(2304,1440),(2560,1440)]
+            mode = (["maximized","free"] if key in SCREENS else ["maximized","behind"])[i%2]
+            jobs.append(dict(id=f"desktop-{len(jobs)+1001:06}",key=key,case=case,mode=mode,
+                             size=list(sizes[(i//2)%len(sizes)]),other="word" if key=="qcase" else "qcase",
+                             peer=peer,seed=rng.randrange(2**30),zoom=[100,90,100][i%3],supplement="simple"))
     return jobs

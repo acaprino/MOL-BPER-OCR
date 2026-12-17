@@ -1,5 +1,7 @@
 # Prompt per Nano Banana: schermate sintetiche di desktop multi-applicativo
 
+> **Uso storico del lotto 01.** Il percorso `data/genai-desktop-v1` è stato assorbito in [desktop-multiapp](../../data/desktop-multiapp/README.md). Cercare il lotto nelle informazioni di origine dei record `test_robustezza`. Queste immagini restano escluse dal fit e dalla scelta delle soglie. Conservare il lotto originale senza rigenerarlo.
+
 Scopo: produrre centinaia o migliaia di schermate di desktop varie (PEF dentro cornici diverse, terminali
 AS/400 5250, Word e altri programmi) per misurare e addestrare il riconoscimento a tre livelli
 **applicativo → pagina → fase** dell'edge-agent.
@@ -7,6 +9,13 @@ AS/400 5250, Word e altri programmi) per misurare e addestrare il riconoscimento
 Versione 1.1, 15/12/2026 (corretta dopo il pilota di 8 immagini, sezione 10). Modello di riferimento: Nano Banana 2 (Gemini 3.1 Flash Image) o Nano Banana Pro
 (Gemini 3 Pro Image), via Gemini API. Verificare nomi e limiti nella [documentazione ufficiale](https://ai.google.dev/gemini-api/docs/image-generation)
 prima del lancio: le fonti trovate non concordano su quali modelli siano correnti.
+
+> **Aggiornamento del 16/12/2026.** I modelli di prompt definitivi, con le correzioni del pilota già dentro
+> (taglio 2K, scala del display, tolleranza sul magenta, cattura nativa, lingua italiana), sono in
+> [`lancio-lotto-01.md`](lancio-lotto-01.md): è il testo da incollare nell'agente sul PC per generare il lotto da 100.
+> [`prompt-singoli.md`](prompt-singoli.md) contiene quattro prompt già compilati da incollare a mano in Gemini.
+> Dove questo file e `lancio-lotto-01.md` differiscono, vale il secondo. Qui restano le ragioni, le fonti
+> AS/400 e gli esiti del pilota e del lotto 01.
 
 ---
 
@@ -18,15 +27,18 @@ prima del lancio: le fonti trovate non concordano su quali modelli siano corrent
    trasferimento avviene comunque; con l'app Gemini gratuita i contenuti possono essere rivisti e usati.
    **Come immagini di partenza usare solo l'emulatore** (`bper-emulator`, pratiche `sim-*`), mai con
    `--include-reference` (aggiunge la pratica reale e la Scheda Privati di un cliente vero).
-2. **Le pratiche con ruolo `test` non si usano mai**, neppure come riferimento visivo ([ADR 0027](adr/0027-ogni-pratica-ha-un-ruolo.md)).
-3. **Provenienza e utilizzo.** Gli [esempi nativi](adr/0044-corpus-emulatore-hd.md) forniscono la verità per OCR e LiLT. Le immagini generate conservano provenienza `genai` e servono alla misura di applicativo, pagina e distrattori. Le due serie pubblicate sono in [desktop-multiapp](adr/0077-desktop-multiapp.md), riservate alla robustezza a candidato fissato. Le regole di generazione e i manifest di origine qui descritti non cambiano la destinazione dei file nel manifest unificato.
+2. **Le pratiche con ruolo `test` non si usano mai**, neppure come riferimento visivo (ADR 0027).
+3. **Il lotto 01 è il test di robustezza desktop di DINOv3.** L'[ADR 0077](../adr/0077-desktop-multiapp.md)
+   ne specifica l'uso dopo la scelta del candidato. L'ADR 0044 riserva il corpus nativo ai PNG
+   dell'emulatore. L'ADR 0077 regola l’uso delle immagini `genai` per applicativo, distrattori e
+   robustezza di pagina. OCR e LiLT restano sui PNG nativi.
 4. **L'etichetta viene dai parametri del prompt, non dall'immagine.** Ogni immagine accettata ha una riga
    di manifest (sezione 8). Un'immagine in cui il contenuto non corrisponde ai parametri si scarta, non si
    rietichetta.
 5. **Dimensioni.** Il modello esce solo in rapporti fissi (1:1, 4:3, 3:2, 16:9, 21:9, ...) e in tagli
    1K/2K/4K. La varietà di "risoluzione e finestra" va quindi messa **nel contenuto** (finestra non
    massimizzata, scala di Windows 100–175 %, monitor ultrawide) e non ottenuta ridimensionando a posteriori
-   (regola dell'[ADR 0049](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) per le schermate).
+   (regola dell'ADR 0049 per le schermate).
 
 ### Quale modalità usare per cosa
 
@@ -54,6 +66,7 @@ used as test data for a screen-recognition model.
   no device mockup, no perspective, no reflections, no hands, no watermark, no caption.
 - Render all UI text crisp and legible at native resolution, in the fonts the named program really uses
   (Segoe UI for Windows chrome, the program's own fonts inside it).
+- Operating system and every program are in Italian: menus, toolbars, notification bars, tooltips.
 - Every person name, tax code, account number and amount on screen is fictional; use plausible
   Italian names and numbers, never a real company's customer data.
 - Keep the exact on-screen strings given in quotes, spelled exactly as written.
@@ -90,8 +103,8 @@ Quote suggerite per un primo lotto di 2.000 immagini: 40 % PEF e Scheda Privati 
 ## 3. Modalità B: cornice generata + PEF incollata (consigliata per la PEF)
 
 Il modello disegna desktop e contenitore e lascia un rettangolo di colore pieno dove andrà il contenuto.
-Uno script misura quel rettangolo cercando i pixel vicini a `#FF00FF`, cattura l'emulatore nativamente
-alle stesse dimensioni, lo incolla 1:1 senza ridimensionare e scrive il manifest con le coordinate.
+Lo script misura il rettangolo, cattura la pagina dell'emulatore a quella misura e la incolla 1:1.
+Per le soglie, la pulizia del bordo e la verifica del contenitore usa la [procedura del lotto 01](lancio-lotto-01.md).
 
 ```text
 ### TASK
@@ -117,17 +130,10 @@ Valori di esempio: `tab_title` = "Nuova PEF", "PEF 3.0 - Gestione Pratica", "BSp
 `fake_url` = un indirizzo inventato del tipo "pef.intranet.local/nuovapef/pratica" (mai l'indirizzo vero
 della banca). `occlusion_over_viewport` = "nothing" nel 70 % dei casi.
 
-Controllo automatico dopo la generazione (corretto dopo il pilota, sezione 10): il modello restituisce un
-JPEG, quindi il magenta non è mai `#FF00FF` esatto. Cercare i pixel entro ±35 per canale da `#FF00FF`: un
-solo componente, rettangolare (riempimento > 98 % del suo riquadro), largo almeno 600 pixel. Altrimenti
-scartare. Includere l'eventuale bordo sfumato JPEG (fino a 2 pixel) nello stesso riquadro: quel riquadro
-va nel manifest come `viewport_box` e va usato per l'incolla, verificando che dopo l'incolla restino 0
-pixel magenta sul perimetro.
-
-Incolla (corretta dopo il pilota): **prima** si misura il riquadro magenta, **poi** si cattura l'emulatore
-nativamente con il viewport di quella stessa larghezza e altezza (`capture_window_sizes.cjs`) e lo si
-incolla 1:1. Non si rimpicciolisce uno screenshot già fatto: lascia una fascia bianca o taglia la pagina,
-rende il testo più piccolo del vero ed è vietato dall'[ADR 0049](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md).
+Il JPEG del pilota altera il colore del riquadro anche quando sembra uniforme. Usa lo stesso rettangolo
+interno per la cattura nativa (`capture_window_sizes.cjs`), l'incolla e il campo `viewport_box` del manifest.
+Il margine della pagina a destra della barra di scorrimento è distinto dall’alone esterno della cornice
+(vedi sezione 10).
 
 ---
 
@@ -135,7 +141,7 @@ rende il testo più piccolo del vero ed è vietato dall'[ADR 0049](adr/0049-qual
 
 Immagini di partenza: 1–3 screenshot nativi dell'emulatore della stessa vista (pratiche `sim-*` del ruolo
 addestramento del corpus emulatore). Serve per varietà di aspetto; l'etichetta valida è solo
-`applicativo` + `pagina`, non i campi (nel manifest `"testo_affidabile": false` e `"fase": null`).
+`applicativo` + `pagina`, non i campi.
 
 ```text
 ### TASK
@@ -291,46 +297,35 @@ Una riga JSON per immagine accettata (`manifest.jsonl`):
 ```json
 {"file": "genai/000123.png", "seed": 123, "modello": "gemini-3.1-flash-image",
  "modalita": "B", "applicativo": "pef", "pagina": "gestione_fidi", "vista": "tooltip_ipoteca",
- "fase": null, "testo_affidabile": true, "pratica_emulatore": "sim-041",
- "ruolo_pratica": "addestramento", "container": "edge", "window_state": "snap_sinistra",
- "ui_scale": 125, "aspect_ratio": "16:9", "viewport_box": [312, 148, 1540, 1012],
- "prompt_sha256": "…", "accettata": true, "motivo_scarto": null}
+ "fase": null, "pratica_emulatore": "sim-041", "ruolo_pratica": "addestramento",
+ "container": "edge", "window_state": "snap_sinistra", "ui_scale": 125, "aspect_ratio": "16:9",
+ "viewport_box": [312, 148, 1540, 1012], "prompt_sha256": "…", "accettata": true, "motivo_scarto": null}
 ```
-
-Per la modalità A impostare sempre `"testo_affidabile": false` e `"fase": null`; per `modello` scrivere
-l'identificativo esatto del modello chiamato via API, non il nome del lotto.
 
 Regole:
 
-1. **Split per sorgente.** Un'immagine generata eredita il ruolo della pratica emulatore che contiene
-   (variando le pratiche, non una sola); le immagini senza PEF si dividono per seme in blocchi interi, mai
-   la stessa scena in due split.
+1. **Split per sorgente.** Un'immagine generata eredita il ruolo della pratica emulatore che contiene; le
+   immagini senza PEF si dividono per seme in blocchi interi, mai la stessa scena in due split.
 2. **Doppioni.** Calcolare il pHash (già usato dall'edge-agent) e scartare le immagini a distanza ≤ 4 da
    un'altra.
 3. **Controllo umano a campione:** 50 immagini per tipo di `applicativo` per lotto, prima di generarne altre.
-4. **Lotti.** Usare la modalità batch della Gemini API (costo ridotto, nessun limite al minuto da gestire;
-   con tagli 2K/4K verificare il limite di 10 MB per riga JSONL sulle risposte inline e indirizzare gli
-   output su Cloud Storage se necessario). Generare 100 immagini, misurare il tasso di scarto, correggere
-   il prompt, poi andare a migliaia.
+4. **Lotti.** Usare la modalità batch della Gemini API (costo ridotto, nessun limite al minuto da gestire).
+   Generare 100 immagini, misurare il tasso di scarto, correggere il prompt, poi andare a migliaia.
 5. **Misura.** Riportare i risultati per `applicativo`, `container`, `window_state` e `aspect_ratio`, come
-   chiede l'[ADR 0049](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) per forme e dimensioni.
+   chiede l'ADR 0049 per forme e dimensioni.
 
 ## 9. Da provare nel primo lotto
 
-I quattro punti iniziali hanno una prima misura nel pilota (sezione 10). Nel primo lotto da 100 immagini
-restano da misurare su scala:
-
-- Se a taglio **2K** le barre del sistema e del browser restano in proporzione realistica (non ingrandite
-  insieme alla risoluzione) lasciando un viewport utile intorno a 900–1000 px su finestra massimizzata.
-- Tasso di scarto reale della modalità B su tutti i contenitori (inclusi Citrix, RDP, Firefox e app web
-  installata) e sui rapporti diversi da 16:9 (3:2, 21:9, 4:3, 5:4).
-- Frequenza di alterazione delle etichette fisse in modalità A su 20–30 schermate diverse.
-- Se a taglio 2K Nano Banana 2 basta per il testo piccolo a scala 100 % o se serve Pro su modalità A e
-  griglie 27 × 132 fitte.
+- Se la modalità B lascia davvero un magenta pulito in tutti i contenitori (Citrix e RDP sono i più a rischio).
+- Quanto spesso la modalità A altera le etichette fisse delle viste: decide se tenerla.
+- Se la griglia 5250 regge a 27 × 132 o va limitata a 24 × 80.
+- Se Nano Banana 2 basta o serve Pro per il testo piccolo a scala 100 %.
 
 ---
 
-## 10. Esito del pilota del 15/12/2026 (8 immagini, tutte 1344 × 756)
+## 10. Esiti del pilota e del lotto 01
+
+### Pilota del 15/12/2026 (8 immagini, tutte 1344 × 756)
 
 | Modalità | Esito | Cosa si è visto |
 |---|---|---|
@@ -359,3 +354,90 @@ Due osservazioni utili al riconoscimento, oltre al corpus:
   AS/400, la lettura del testo andrà misurata a parte.
 - Nel foglio Excel compare il marcatore «N. Pratica»: un buon distrattore per le regole di testo, che non
   possono basarsi su una sola parola.
+
+### Secondo giro del pilota (15/12/2026 sera, stesse 8 scene rigenerate)
+
+- **Risolto:** nessun pixel magenta residuo nelle tre immagini B; incolla nativa 1:1 con testo nitido;
+  cinque pratiche diverse (`sim-003`, `-005`, `-006`, `-007`, `-008`).
+- **Ancora aperto, il più importante:** le immagini sono sempre 1344 × 756. Con la cattura nativa la pagina
+  ora è tagliata come in una finestra piccola: in B2 della tabella FIDI si vede solo l'intestazione, in B3 la
+  nota si ferma alla sesta riga. La vista si riconosce, ma il contenuto che la distingue (righe, tooltip)
+  spesso resta fuori. Serve il taglio 2K prima del lotto da 100.
+- **Riquadro dell'incolla:** la pagina esce di 2–3 pixel dalla finestra (B1 a destra, B2 ai lati e sotto).
+  Usare il riquadro interno (tolleranza stretta) per incollare e riempire il bordo residuo con il colore
+  del pixel vicino.
+- **B2:** a destra della barra di scorrimento resta una fascia bianca di circa 45 pixel: controllare che la
+  larghezza della cattura sia quella del riquadro.
+- **Etichetta `container`:** B1 si chiama «edge» ma la cornice disegnata è quella di Chrome. Il nome del
+  contenitore va controllato a occhio nel campione, non dato per buono dal prompt.
+- **Lingua:** in B3 la barra della modalità Internet Explorer è in inglese. Aggiunta la riga sull'italiano
+  al blocco comune (sezione 1).
+- **Modalità A:** i valori grandi ora reggono, il testo piccolo no («Non Dieponibile», «Analizi Soggetti»,
+  «Fillare», «BPI Mutuai»). Resta valida solo per applicativo e pagina.
+- **C e D:** confermate. Griglia 5250 allineata in entrambe, Excel credibile.
+
+### Lotto 01 del 16/12/2026 — 100 schermate accettate
+
+In [`data/genai-desktop-v1/`](../../data/desktop-multiapp/README.md) le 100 schede di
+`indice.html` coincidono con le 100 accettate di `manifest.jsonl`. Il registro locale
+in `outputs/nano-banana-lotto-01/` conserva anche i 45 scarti e i motivi. Vedi il
+[rapporto](../../data/genai-desktop-v1/rapporto.md). Su 4.950 coppie la distanza pHash
+minima è 8 (022/037 e 043/050).
+
+| Modalità | Accettate | Scarti | Riscontro |
+|---|---:|---:|---|
+| B | 40 | 42 | 40 pratiche sintetiche distinte. Catture native identiche nel PNG finale e 16 tooltip su 16 visibili. |
+| A | 6 | 0 | L’OCR legge le etichette fisse. Testo inaffidabile e fase nulla. |
+| C | 24 | 1 | Sei pagine con quattro esempi ciascuna. 18 griglie 24 × 80 e 6 griglie 27 × 132. Titolo e almeno due tasti funzione riconosciuti, nessun marcatore PEF. |
+| D | 30 | 2 | Titolo riconosciuto in 28 finestre e due desktop senza finestre aperte. |
+
+**Risoluzione.** La prova 2K ha restituito 1344 × 756. Nessuna accettata raggiunge 2000 px
+sul lato lungo. Scala richiesta 100% in tutto il lotto. Mancano 21:9 e 5:4.
+
+| Rapporto | Dimensioni native e quantità |
+|---|---|
+| 16:9 | 46 da 1344 × 756 e 14 da 1672 × 941 |
+| 3:2 | 12 da 1248 × 832 e 8 da 1536 × 1024 |
+| 4:3 | 13 da 1152 × 864 e 7 da 1448 × 1086 |
+
+**Ripresa dopo la quota esaurita.** Gemini aveva restituito 97 immagini, con 90 accettate
+provvisorie e 7 scarti tecnici. Le 48 generazioni native di Codex hanno fornito le 10 mancanti
+(`091`–`100`) e 19 sostituzioni. Le altre 19 sono state scartate. Risultano 145 immagini e almeno
+un HTTP 429 senza immagine. Il registro iniziale non consente di ricostruire il numero esatto
+di richieste rispetto al limite di 170. I tentativi ulteriori autorizzati hanno mantenuto
+il vincolo del componente unico, fino al quinto tentativo per `091` e al settimo per `077`.
+
+**Contenitore e stato della finestra.** Verificati visivamente i controlli, le barre di sessione
+e i bordi rispetto al piano. Sostituite le cinque PWA con URL (`015`, `018`, `022`, `028`, `037`)
+e cinque finestre che lasciavano scoperta l’area di lavoro (`003`, `068`, `076`, `077`, `079`).
+Il controllo esteso ha trovato lo stesso difetto in `006`, `020`, `027`, `060`, `078`, `081` e
+`082`. In `023` e `025` mancava un campione pulito sul bordo inferiore. Rigenerate anche
+queste nove, conservando numeri e parametri di scena. Le cause di scarto più frequenti sono
+componenti magenta multipli (19), massimizzazione errata (12) e PWA con indirizzo (5).
+
+**Incolla B.** Il riquadro a ±10 ha un solo componente, pieno dal 98,21% al 100%, largo
+948–1672 px e alto 471–976 px. In 40 casi su 40 i pixel RGB dentro `viewport_box` coincidono
+con la cattura. Il margine di 39 px a destra del cursore in `002`, simile a quello di B2
+nel pilota, è già nella pagina nativa e va conservato (vedi [CSS](../../bper-emulator/site/detail.css)).
+
+La sola esclusione del magenta entro ±60 lasciava un filetto rosa in 39 cornici su 39.
+Cercando un campione pulito oltre la frangia, ora nessuna delle 40 presenta residui entro
+±60 o pixel con `min(R, B) − G ≥ 45` e `|R − B| < 60` nei 6 px esterni. Nessun altro pixel
+della cornice è cambiato. Riutilizzate 23 cornici del primo giro.
+
+**Gestione Fidi.** Il titolo comune non prova la presenza del tooltip. Con `#pd-tip` portato
+in vista prima della cattura e la verifica dei bordi del riquadro nel PNG si passa da 4 a 16
+tooltip interi su 16 (5 in `s6`, 5 in `s7`, 6 in `s8`). Le altre viste hanno 6 immagini ciascuna.
+La fase proviene dal navigatore dell’emulatore, con 28 istruttorie, 6 verifiche preliminari
+e 6 valori nulli.
+
+**Pubblicazione.** Il manifest versionato include provenienza, ruolo e hash dei PNG e dei
+prompt. I 100 PNG e il manifest sono replicati nel volume Modal `ocria-nano-train`, sotto
+`genai-desktop-v1/`. Le 46 pratiche PEF sono note al training. I risultati vanno tenuti
+separati dal test cieco. Per 29 immagini manca l’ID effettivo del modello. A ±35 solo
+2 riquadri su 40 coincidono con quelli dell’incolla a ±10. Il [registro del lotto](../../data/desktop-multiapp/README.md#eccezioni-storiche-della-serie-v1) documenta entrambe
+le eccezioni per questo lotto.
+
+La precisione delle celle 5250 resta da misurare. Per riscrivere la modalità C servono
+il nome dell’applicativo AS/400 del processo e una schermata autorizzata da esaminare
+localmente. Nessuna schermata reale va inviata al generatore.

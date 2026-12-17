@@ -1,19 +1,25 @@
 # 0077 — Desktop multiapplicativi, separazione degli usi e addestramento della testa
 
-**Decisione del 2026-12-17 · Aggiornata il 2026-12-17**  
+**Accettata il 2026-12-17 · Aggiornata il 2026-12-17**  
 Consolida 0068 e 0069 accettate. Sostituisce la separazione fisica delle raccolte. Inventario e trainer implementati. Nessun aggiornamento implicito dei pesi di [0071](0071-la-testa-decide-lo-scatto.md).
 
 ## Problema e contratto
 
-Uno split originario può indicare addestramento anche per un’immagine riservata alla robustezza. Le vecchie annotazioni non dimostrano retroattivamente visibilità di testo e tooltip. Il [manifest](../../data/desktop-multiapp/manifest.jsonl) governa ID, `file`, origine e uso di 3.949 PNG. [Tracciabilità](../../data/desktop-multiapp/tracciabilita.csv) conserva le chiavi precedenti.
+Uno split originario può indicare addestramento anche per un’immagine riservata alla robustezza. Le vecchie annotazioni non dimostrano retroattivamente visibilità di testo e tooltip. Il [manifest](../../data/desktop-multiapp/manifest.jsonl) governa ID, `file`, origine e uso di 4.165 PNG. [Tracciabilità](../../data/desktop-multiapp/tracciabilita.csv) conserva le chiavi precedenti.
 
 | Popolazione | Uso ammesso |
 |---|---|
-| Piano nativo, 96 pratiche `schermo-*` in 12 famiglie | Solo le 2.949 righe con `ammesso_trainer=true` in `examples.jsonl`. Fit 1.405, validazione 772, test interno 772 (split `controllo`). |
+| Piano nativo, 96 pratiche `schermo-*` in 12 famiglie | Solo le 3.165 righe con `ammesso_trainer=true` in `examples.jsonl`. Fit 1.621, validazione 772, test interno 772 (split `controllo`). |
 | Ex `mutui-desktop`, 48 chiavi della guida | 600 per consultazione e 200 per controllo congelato. Nessuna entra nell’ingresso del trainer. |
 | Ex `genai-desktop-v1` e serie v2 | 100 + 100 per `test_robustezza` dopo il congelamento. Le 46 pratiche PEF del primo lotto sono già note all’emulatore. Nessun fit, selezione, calibrazione, riferimento dei vicini, misura di fase o verità OCR. |
 
 Quattro immagini di regressione restano nelle fixture. Il lotto 02 delle prove storiche sulla testa è una popolazione diversa dalla serie v2. Le raccolte precedenti non vanno sommate di nuovo all’inventario.
+
+### Estensione del 17 dicembre
+
+Le 216 aggiunte sono riservate al fit. Per ciascuno dei nove step PEF sono disponibili 18 esempi semplici in più. La nota espansa aggiunge altre 18 schermate. I 36 esempi dei programmi di supporto e dei distrattori esercitano l’astensione della testa PEF. Tutti usano pratiche già assegnate al training. Il test interno, il confronto di robustezza e la validazione mantengono le stesse immagini. Conservare l’impronta delle proiezioni usate per ogni candidato.
+
+Con i pesi delle candidate già fissati, la [prova del 17 dicembre](../riconoscimento-schermo-intero.md#prova-desktop-multiapp-del-17-dicembre-2026) ha usato il controllo interno di 772 immagini. Per valutare modifiche successive serve un nuovo lotto indipendente.
 
 ## Invarianti del trainer
 
@@ -27,4 +33,4 @@ Per produzione di immagini con servizi esterni usare solo riferimenti sintetici 
 
 B inserisce PEF nativa 1:1 in una cornice generata. A rielabora PEF e richiede controllo delle etichette, testo inaffidabile e fase nulla. C riproduce il terminale 5250, D altri applicativi e distrattori. Per leggere campi servono [pixel nativi](0044-corpus-emulatore-hd.md), anche per un futuro terminale. Le eccezioni del lotto 01 restano circoscritte alla sua provenienza. Grafica condivisa e indisponibilità di alcuni volumi remoti limitano la prova di indipendenza.
 
-[Dataset e audit](../../data/desktop-multiapp/README.md) · [Generazione](../prompt-nano-banana-desktop.md) · [Trainer](../../tools/train_screen_head.py) · [Test dati](../../tests/test_desktop_multiapp.py) · [Test fit](../../tests/test_train_screen_head.py)
+[Dataset e audit](../../data/desktop-multiapp/README.md) · [Generazione](../schermate-sintetiche/prompt-nano-banana.md) · [Trainer](../../tools/train_screen_head.py) · [Test dati](../../tests/test_desktop_multiapp.py) · [Test fit](../../tests/test_train_screen_head.py)

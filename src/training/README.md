@@ -4,14 +4,16 @@
 
 [Contratto](../../data/desktop-multiapp/README.md) · [Decisione](../../docs/adr/0077-desktop-multiapp.md) · [Copertura e audit](../../data/desktop-multiapp/README.md#copertura-e-audit) · [Grafo](../../data/processo-mutui/README.md)
 
-La radice unica è `data/desktop-multiapp`. Il trainer legge `examples.jsonl` e verifica le impronte del manifest e degli esempi rispetto a `rapporto.json`. Le 2.949 schermate ammesse hanno 96 chiavi sintetiche. Il modulo `tools.screen_head_corpus` apre l’intero monitor. Gli esempi `native_desktop` contengono già i negativi. Usare la stessa radice per `--corpus` e `--extraneous` e una directory di token vuota.
+Le [due teste sperimentali](../../models/desktop-multiapp/) corrispondono al piano da 3.165 esempi. La [prova del 17 dicembre](../../docs/riconoscimento-schermo-intero.md#prova-desktop-multiapp-del-17-dicembre-2026) ha già letto il controllo interno una volta. Le correzioni successive si valutano su un nuovo controllo indipendente.
+
+La radice unica è `data/desktop-multiapp`. Il trainer legge `examples.jsonl` e verifica le impronte del manifest e degli esempi rispetto a `rapporto.json`. Le 3.165 schermate ammesse hanno 96 chiavi sintetiche. Il modulo `tools.screen_head_corpus` apre l’intero monitor. Gli esempi `native_desktop` contengono già i negativi. Usare la stessa radice per `--corpus` e `--extraneous` e una directory di token vuota.
 
 ```bash
 python -m tools.train_screen_head embed --corpus data/desktop-multiapp --extraneous data/desktop-multiapp --out outputs/desktop-token --workers 3
 python -m tools.train_screen_head fit --corpus data/desktop-multiapp --embeddings outputs/desktop-token --out outputs/desktop-head
 ```
 
-`embed` elabora 1.405 esempi di addestramento e 772 di validazione. Il fit esclude le sovrapposizioni dai bersagli e limita lo sbilanciamento delle patch. La validazione determina candidato e soglie. `fit --control` è disabilitato su questo dataset. A candidato fissato completare i token con `--include-test` e usare `check --split controllo` per i 772 esempi di test interno. `measure --lot data/desktop-multiapp` riserva ai 200 esempi di robustezza una valutazione separata. Il controllo precedente e le schermate di sola consultazione sono esclusi da questi comandi.
+`embed` elabora 1.621 esempi di addestramento e 772 di validazione. Il fit esclude le sovrapposizioni dai bersagli e limita lo sbilanciamento delle patch. La validazione determina candidato e soglie. `fit --control` è disabilitato su questo dataset. A candidato fissato completare i token con `--include-test` e usare `check --split controllo` per i 772 esempi di test interno. `measure --lot data/desktop-multiapp` riserva ai 200 esempi di robustezza una valutazione separata. Il controllo precedente e le schermate di sola consultazione sono esclusi da questi comandi.
 
 La definizione di positivo dipende dall’obiettivo. Per la testa attuale usare `classe_head` e `scatto_atteso`. Per un esperimento di riconoscimento del processo esteso usare `nel_processo`, `ruolo`, `applicativo_esatto` e `step_grafo` del manifest nativo. Una schermata di Q-Task può essere un passo del processo e restare fuori dal catalogo PEF. Per un modello di stato usare solo stati verificabili a schermo. L’incarico corrente può essere noto al simulatore e assente dai pixel.
 

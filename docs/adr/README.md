@@ -54,9 +54,9 @@ Lo stato formale si riferisce alla decisione originaria. Le estensioni proposte 
 | [0027 · Archivio e ruoli delle pratiche](0027-ogni-pratica-ha-un-ruolo.md) | Accettata | CLI e tracciabilità delle valutazioni storiche. |
 | [0044 · Corpus nativi dell’emulatore](0044-corpus-emulatore-hd.md) | Accettata | PNG e verità DOM. La singola dimensione resta riferimento. |
 | [0049 · Risoluzioni, DPI e zoom](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) | Requisito accettato | Misure per fascia, copertura ancora parziale. |
-| [0077 · Desktop multiapplicativi](0077-desktop-multiapp.md) | Decisione registrata | 3.949 PNG, 2.949 esempi ammessi fra fit, validazione e test. Trainer presente. |
+| [0077 · Desktop multiapplicativi](0077-desktop-multiapp.md) | Accettata | 4.165 PNG, 3.165 esempi ammessi fra fit, validazione e test. Le 216 aggiunte riguardano solo il fit. |
 | [0073 · Grafo e stati del processo mutui](0073-grafo-mutui-e-desktop.md) | Proposta | Proiezioni per catture e simulatore. Regole bancarie da validare. |
-| [0075 · Esercizi e chiusura del data entry](0075-catalogo-mutui.md) | Proposta | 366 casi, quattro varianti e controlli locali su copie sintetiche. |
+| [0075 · Esercizi e chiusura del data entry](0075-catalogo-mutui.md) | Proposta | 366 casi mutui e quattro varianti. I 288 esercizi PEF hanno sessioni e controlli indipendenti. |
 
 ### CLI e GUI Tkinter
 
@@ -106,6 +106,8 @@ Classificazione dei 65 record presenti in `0097149`, incluso l’ID mantenuto in
 | 0004 | 0004 A · 0010 A · 0018 A · 0019 A | Pipeline VLM, ritagli e fusione. |
 | 0016 | 0016 A · 0021 A · 0047 A | Inizializzazione e contratto provider. |
 | 0054 | 0054 A · 0017 P | NDG condiviso e codici esatti. |
+
+**Estensione successiva a `0097149`.** La proposta 0078, entrata in `develop` con `8dd05c6` e accorpata a 0075 in `50cf67a`, è in [0075 · Esercizi PEF indipendenti](0075-catalogo-mutui.md#adr-0078). Resta da validare con MOL ed è esterna ai 65 record della tabella.
 
 **Stato originario.** 0034 e 0036 registravano alternative rifiutate. 0051, 0052 e 0061 descrivevano regole senza uno stato formale esplicito. 0065–0067 e 0070–0076 erano proposte. 0077 era indicata come decisione. Gli altri record erano accettati, anche quando il loro contenuto è stato successivamente sostituito.
 

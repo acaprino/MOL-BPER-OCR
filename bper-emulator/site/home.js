@@ -23,7 +23,7 @@
       summary("hm-todo", "Da lavorare", WORK_TO_DO, assigned) + summary("hm-done", "Lavorate", WORK_DONE, assigned);
   }
 
-  function render(root, { onSearch }) {
+  function render(root, { onSearch, onQuick }) {
     root.innerHTML = `
       <div class="hm-content">
         <div class="hm-actions">
@@ -48,7 +48,13 @@
           <div class="hm-summaries" hidden></div>
         </section>
       </div>`;
-    // What "RIEPILOGO RICHIESTA STAMPE" opens was never shown: the button does nothing.
+    root.querySelector(".hm-outline").onclick=()=>window.BperList.printDialog();
+    for (const button of root.querySelectorAll(".hm-chips button")) {
+      const states={"IN ATTESA":["ATT"],"SOSPESE":["SOS","SOSP"]}[button.textContent];
+      if (!states || !onQuick) continue;
+      button.disabled=false;
+      button.onclick=()=>onQuick(states);
+    }
     root.querySelector(".hm-primary").addEventListener("click", () => onSearch());
     window.BperLoading.sequence([[DASHBOARD_DELAY, () => {
       root.querySelector(".hm-skeletons").hidden = true;

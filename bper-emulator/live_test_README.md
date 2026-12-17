@@ -9,7 +9,25 @@ Pratica → Elenco → menu a tre puntini → pratica), visita Soggetti, Fidi e 
 della lista, cambia pratica e ridimensiona la finestra. Mentre lavora registra con data e ora che cosa mostra la
 pagina (lo stato letto dal DOM): è la verità con cui si giudica ciò che l'agente ha adottato.
 
-Tre modi:
+### Monitor Linux isolato
+
+Per misurare la testa DINOv3 sull’intero schermo usare `bper-emulator/live_linux.py`. Lo script crea un display Xvfb 1920 × 1080 dedicato, un profilo temporaneo di Xfce e un database sintetico su una porta locale libera. Il client reale acquisisce il monitor con `mss` a un massimo di 3 fotogrammi al secondo. Nessun rettangolo di finestra viene passato al router. Le dimensioni che Chromium dichiara a inizio prova servono al resoconto.
+
+Servono i pacchetti Python del client ML, i pesi DINOv3 locali, PyQt6, `mss`, Node.js, Chromium, Xvfb con `-displayfd`, `xwininfo`, `dbus-run-session`, xfwm4, xfdesktop e xfce4-panel con il profilo predefinito in `/etc/xdg/xfce4/panel/default.xml`. Usare `CHROME_PATH` per indicare un eseguibile diverso da `chromium`. Scegliere una cartella di uscita nuova per ogni prova. Eseguire i confronti con lo stesso carico della macchina, senza addestramenti in corso.
+
+```bash
+python bper-emulator/live_linux.py --out runs/linux-distribuita --distractors
+python bper-emulator/live_linux.py --out runs/linux-candidata --head runs/fit/screen-head-patch.json --distractors
+python bper-emulator/live_linux.py --out runs/linux-cambio --geometry reference --both
+```
+
+Il percorso `careful-wide` usa di serie la pratica `sim-018`, soste di 3 secondi salvo indicazione dello scenario e tre geometrie successive (`wide`, `reference`, `maximized`). `--dwell 5000` porta le sole soste predefinite a 5 secondi. `--both` include il passaggio a `sim-006` per osservare il blocco del client. Il conteggio `blocked` distingue le soste interamente successive al blocco senza fotogrammi. Una sosta già iniziata rimane tra quelle valutate. `--head` sostituisce la testa solo in memoria per quella prova.
+
+L’opzione `--distractors` richiede anche `xprop`, Mousepad, xfce4-terminal e Thunar. Avvia un client separato per evitare che un blocco preesistente nasconda scatti indesiderati. Misura il desktop vuoto e quattro programmi in primo piano, incluse le impostazioni di Chromium su un profilo nuovo. Il totale comprende anche i passaggi tra programmi. Una scena senza fotogrammi acquisiti dal monitor invalida il controllo.
+
+Ogni sottocartella contiene `run.json` con l’impronta della testa, decisioni per fotogramma, scarti, lati tagliati e scatti. Per le pratiche, `score.segments` confronta le soste con la pagina rilevata dal DOM. `missed_timing` indica che almeno un’etichetta è stata accettata prima della fine della sosta. `missed_no_label` indica che nessuna lo è stata. La latenza parte dall’inizio della sosta e arriva al fotogramma adottato. Il lettore usa la verità sintetica del simulatore, perciò la prova misura la cattura e lascia fuori l’accuratezza OCR. Il test Linux non invia fotogrammi a fornitori esterni.
+
+### Modalità di `live_test.py`
 
 | Modo | Che cosa cattura | Costo | Finestra visibile |
 |---|---|---|---|

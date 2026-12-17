@@ -7,6 +7,15 @@ sui volumi Modal.
 
 Il [contratto per forma](../docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) riguarda sia riconoscimento sia campi. I [confronti storici](#confronti-storici-dei-router) distinguono viewport, monitor e percorso del client. Un asset versionato non identifica lo ZIP in uso presso MOL.
 
+## Teste DINOv3 del 17 dicembre 2026
+
+I file in [desktop-multiapp](desktop-multiapp/) sono candidati sperimentali e rimangono fuori dal pacchetto del client. La testa attiva è ancora [screen-head.json](../src/edge-agent/assets/templates/bper/screen-head.json), impronta `7f0730d5…`. Il [confronto](../docs/riconoscimento-schermo-intero.md#prova-desktop-multiapp-del-17-dicembre-2026) motiva la decisione. Le [misure](desktop-multiapp/metrics.json) includono le impronte complete, i risultati per forma di finestra, le soglie e la prova sul monitor Linux.
+
+| File | Uso |
+|---|---|
+| [screen-head-lineare.json](desktop-multiapp/screen-head-lineare.json) | Classificazione globale. Scelta dalla regola di validazione, senza coordinate per lo scatto. |
+| [screen-head-patch.json](desktop-multiapp/screen-head-patch.json) | Classificazione e riquadro. Compatibile con `live_linux.py --head`, peggiora sul test di robustezza. |
+
 ## `dinov3/` — riconoscimento delle schermate PEF
 
 **Scatto automatico.** Nel codice dal 16 dicembre 2026 la testa sulle patch di DINOv3 ViT-S/16 (`src/edge-agent/assets/templates/bper/screen-head.json`, SHA-256 `7f0730d5…`, scritta da `tools/train_screen_head.py`) individua processo, pagina e zona. Senza testa valida rimane il manuale. [Decisione e limiti](../docs/adr/0071-la-testa-decide-lo-scatto.md) · [Guida e prove](../docs/riconoscimento-schermo-intero.md)

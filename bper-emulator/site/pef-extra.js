@@ -76,6 +76,12 @@
       done: false, until: null };
     const request = viaRequest(practice);
     const withRequest = groups => request ? [groups[0], "RIC", ...groups.slice(1)] : groups;
+    if (practice.flow?.exercise) {
+      const done=["APP","RESP"].includes(practice.state);
+      const groups=practice.flow.flags.includes("blocked")?["VEP","IST"]:plain.groups;
+      return {...plain,groups:withRequest(groups),request,done,phase:practice.phase || null,
+        returned:Boolean(practice.flow.returnNote)};
+    }
     if (!viewOnly) return request ? { ...plain, groups: withRequest(plain.groups), request } : plain;
     const phase = ["VEP", "IST", "PRO", "DEL"].includes(practice.phase) ? practice.phase : "IST";
     if (!invented(practice)) {
@@ -89,7 +95,7 @@
     // The first draw once decided Richiesta: it is still taken, so the other three stay what they were.
     const [, parere, returned, region] = [next(), next() < 0.6, next() < 0.3,
       REGIONS[Math.floor(next() * REGIONS.length)]];
-    const body = `UFF.AN.E<br>CONC.CR.${practice.flow?.region.toUpperCase() || region}-...`;
+    const body = `UFF.AN.E<br>CONC.CR.${practice.flow?.region?.toUpperCase() || region}-...`;
     const groups = withRequest(["VEP", "IST", "PRO", ...(parere ? ["PAR"] : []), "DEL"]);
     // Approved or abandoned like the archive's practices (generated-set-02): every step done, or Istruttoria up to
     // Gestione Fidi e Garanzie and no later group.
@@ -134,7 +140,7 @@
   }
 
   function headerOf(practice, viewOnly) {
-    const legalForm = viewOnly && String(practice.name).includes(",") ? JOINT : "";
+    const legalForm = (viewOnly || practice.flow?.exercise) && String(practice.name).includes(",") ? JOINT : "";
     const box = boxOf(practice);
     // shortcut: a real practice shows no names nor segment, valori.csv has none and the profile format no field for
     // them; add them to both once the archive records them.
@@ -147,7 +153,7 @@
     return {
       instructor: past ? (numbered ? id : instructor) : "",
       proposer: past || (practice.phase === "IST" && proposed) ? proposer : "",
-      legalForm, segment, ...box,
+      legalForm, segment:practice.flow?.source==="V12" ? "FAIMP FAMILY A VALORE FOCUS IMPIEGHI" : segment, ...box,
     };
   }
 
@@ -173,7 +179,9 @@
     }
     const next = random(`${practice.key}|${subject.ndg}|segnalazioni`);
     const joint = String(subject.name).includes(",");
-    const existing = practice.flow && subject.ndg===practice.ndg
+    const existing = practice.flow?.exercise
+      ? (subject.ndg===practice.ndg ? Number(String(practice.existingTotal || "0").replaceAll(".","")) : 0)
+      : practice.flow?.debts && subject.ndg===practice.ndg
       ? practice.flow.debts.filter(d=>d.bank==="BPER" && !d.closed).reduce((sum,d)=>sum+d.balance/100,0) : 0;
     const fresh = practice.flow ? false : next() < 0.25;
     const internal = {
@@ -238,7 +246,7 @@
   // [{ndg, date, body, number, amount}], newest first: none for most practices and for every real one.
   function resolutionsOf(practice) {
     if (!invented(practice)) return [];
-    if (practice.flow) return [];
+    if (practice.flow && !practice.flow.exercise) return [];
     const next = random(practice.key + "|delibere");
     const count = [0, 0, 0, 1, 2, 3][Math.floor(next() * 6)];
     const days = Array.from({ length: count }, () => 5 + Math.floor(next() * 340)).sort((a, b) => a - b);

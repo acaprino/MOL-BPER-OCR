@@ -59,3 +59,24 @@ def test_v10_exit_warning_takes_precedence_over_the_historical_suspension_label(
     result = audit.compare(event, frame, [0,0,0,0], {}, pages)
     assert result["vista_proposta"] == "exit_dialog"
     assert result["titolo"] == "Modale Avviso Sospendi"
+
+
+@pytest.mark.parametrize(("title","expected"), [
+    ("PDF → Documento identità","identita"), ("PDF CIE","identita"), ("PDF 730/2025","redditi"),
+    ("Busta paga (PDF)","stipendio"), ("Cedolino pensione INPS","pensione"),
+    ("PDF APE","energia"), ("Planimetria catastale","planimetria"), ("Conteggio estintivo","estinzione"),
+    ("Domanda di mutuo","domanda"), ("Documento identità e busta paga","generico"),
+    ("Modale PDF 26 pagine","generico"), ("Capelli","generico"),
+])
+def test_previews_only_classify_explicit_unambiguous_document_titles(title: str, expected: str) -> None:
+    assert audit.document(title) == expected
+    assert expected in audit.PREVIEWS
+
+
+def test_each_preview_has_an_accessible_synthetic_document() -> None:
+    from mutui import workflow
+    cases = {p["key"]:p["flow"] for p in workflow()["cases"]}
+    for kind, name in audit.PREVIEWS.items():
+        flow = cases["mutui-"+audit.PREVIEW_CASES.get(kind, "001")]
+        assert any(d["ndg"] == flow["people"][0]["ndg"] and d["type"] == name and d["state"] == "presente"
+                   for d in flow["documents"])

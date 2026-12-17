@@ -19,6 +19,7 @@
 | Aggiornare e confrontare i due percorsi OCR con LiLT | [Modelli e ciclo di aggiornamento](ocr-lilt.md) · [Comandi](../src/training/README.md) |
 | Preparare training, validazione e test | [Corpus nativo](adr/0044-corpus-emulatore-hd.md) · [Misure del router](../models/README.md#confronti-storici-dei-router) · [Risoluzioni e finestre](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) |
 | Generare schermate sintetiche multi-applicativo (cornici, AS/400, distrattori) | [Cattura nativa](../data/desktop-multiapp/README.md#riproduzione) · [Contratto](adr/0077-desktop-multiapp.md) |
+| Consultare i prompt storici del lotto 01 riservato alla robustezza | [Lancio](schermate-sintetiche/lancio-lotto-01.md) · [Vincoli ed esiti](schermate-sintetiche/prompt-nano-banana.md) · [Prompt singoli](schermate-sintetiche/prompt-singoli.md) |
 | Capire lo scatto automatico | [Guida tecnica](riconoscimento-schermo-intero.md) · [Testa e osservazione](adr/0071-la-testa-decide-lo-scatto.md) · [Bordi e visibilità](adr/0001-normalizzazione-inquadratura-frame.md) · [Viste dal testo](adr/0050-vista-gestione-fidi-letta-dal-testo.md) |
 | Addestrare e verificare DINOv3 su Modal | [Prompt per il router e il riconoscimento a schermo intero](avvio-dinov3-desktop.md) |
 | Aggiungere una vista, uno step o un applicativo al flusso | [Procedura](../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo) · [Catalogo dei processi](../processes/README.md) |

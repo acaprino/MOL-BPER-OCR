@@ -34,4 +34,6 @@ Nelle [misure sul lotto 02](../riconoscimento-schermo-intero.md#misure) la testa
 
 Il lotto 02 è stato riusato per sviluppare l’area di lavoro. Errori su piccoli monitor e dettagli simili, falsi blocchi e latenza sotto carico restano aperti. Le misure Linux con lettore oracolo isolano il riconoscimento visivo. Non attestano estrazione, diritti sulle immagini commerciali o rilascio Windows.
 
+La [prova del 17 dicembre](../riconoscimento-schermo-intero.md#prova-desktop-multiapp-del-17-dicembre-2026) conferma la testa in uso. Sui monitor di robustezza riconosce 65 pagine PEF su 66 contro 51 della candidata a patch e attribuisce alla PEF 2 schermate estranee su 134 contro 14. La candidata lineare non localizza il riquadro. Entrambe le teste in `models/desktop-multiapp/` restano sperimentali.
+
 [Guida e confronti](../riconoscimento-schermo-intero.md) · [Decisione](../../src/edge-agent/screen_decision.py) · [Test della soglia](../../tests/test_screen_decision.py) · [Test della testa](../../tests/test_screen_head.py) · [Asset](../../tests/test_shipped_screen_head.py) · [Worker](../../tests/test_bper_capture_framing.py)

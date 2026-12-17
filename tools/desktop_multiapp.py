@@ -174,7 +174,7 @@ def fingerprint(rows):
     return sha256("".join(sorted(lines)).encode()).hexdigest()
 
 
-def audit_release(all_rows, folder, stage=None):
+def audit_release(all_rows, folder, stage=None, *, additions=False):
     rows = [r for r in all_rows if r["ammesso_trainer"]]
     reserved = [r for r in all_rows if not r["ammesso_trainer"]]
     if fingerprint(reserved) != "2ed0b8b8bc65a6262ea611b54ba6e7890d9cccbfc8f3fc705ddb86198cefc6d0":
@@ -272,18 +272,41 @@ def audit_release(all_rows, folder, stage=None):
     existing = {"immagini/"+f.name for f in (folder/"immagini").glob("*.png")}
     if stage:
         supplied = {"immagini/"+f.name for f in (stage/"immagini").glob("*.png")}
-        if supplied != {r["file"] for r in rows}:
+        expected = {r["file"] for r in rows}
+        if additions:
+            expected -= existing
+        if supplied != expected:
             raise ValueError("Cattura parziale o PNG fuori piano")
         existing.update(supplied)
     if paths != existing:
         raise ValueError("Immagini mancanti o fuori piano")
     for r in all_rows:
-        path = (stage if stage and r["ammesso_trainer"] else folder) / r["file"]
+        use_stage = stage and r["ammesso_trainer"] and (not additions or r["file"] in supplied)
+        path = (stage if use_stage else folder) / r["file"]
         if sha256(path.read_bytes()).hexdigest() != r["sha256"]:
             raise ValueError(f"{path}: hash")
         with Image.open(path) as im:
             if im.format != "PNG" or list(im.size) != r["dimensione"]:
                 raise ValueError(f"{path}: formato")
+
+
+def extend_fit(stage, published):
+    """Only append the next planned fit scenes. Keep all existing IDs and split assignments."""
+    old = {r["id"] for r in published}
+    expected = {j["id"] for j in plan(list(CASES.values())) if j.get("supplement") and j["id"] not in old}
+    paths = sorted((stage/"rows").glob("*.json"))
+    if not expected or {path.stem for path in paths} != expected:
+        raise ValueError("Estensione incompleta o già pubblicata")
+    new = []
+    for path in paths:
+        r = annotate(json.loads(path.read_text(encoding="utf-8")))
+        if (r["id"] != path.stem or r["file"] != f"immagini/{path.stem}.png"
+                or r["split"] != SPLITS[0] or not r["ammesso_trainer"] or r["uso"] != SPLITS[0]):
+            raise ValueError(f"{path}: ammessi solo nuovi esempi di addestramento")
+        r.update(origine=dict(id=r["id"], file="data/desktop-multiapp/"+r["file"], pratica=r["caso_generatore"]),
+                 azione="inclusa")
+        new.append(r)
+    return [r for r in published if r["ammesso_trainer"]] + new + [r for r in published if not r["ammesso_trainer"]]
 
 
 def read_capture(stage, published):
@@ -407,14 +430,17 @@ def gallery(rows, report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", type=Path, nargs="?", help="complete replay of the native capture plan")
+    parser.add_argument("--extend-fit", action="store_true", help="append new fit rows only from stage")
     parser.add_argument("--cache", type=Path, help="inspection records indexed by PNG SHA-256")
     args = parser.parse_args()
     known = identities()
     rows = load(LOT/"manifest.jsonl")
+    if args.extend_fit and not args.stage:
+        parser.error("--extend-fit richiede la cartella di cattura")
     if args.stage:
-        rows = read_capture(args.stage, rows)
-    audit = review(rows, args.cache, args.stage)
-    audit_release(rows, LOT, args.stage)
+        rows = (extend_fit if args.extend_fit else read_capture)(args.stage, rows)
+    audit = review(rows, args.cache, args.stage, additions=args.extend_fit)
+    audit_release(rows, LOT, args.stage, additions=args.extend_fit)
     targets = list(examples(rows))
     profiles = {p["key"]:p for p in synthetic_practices()+[case(i) for i in range(48)]}
     profiles.update(CASES)

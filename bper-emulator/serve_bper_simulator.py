@@ -23,7 +23,7 @@ ROUTES = {
     "/": (SIMULATOR_DIR / "index.html", "text/html; charset=utf-8"),
     **{
         f"/{name}.js": (SIMULATOR_DIR / f"{name}.js", "text/javascript; charset=utf-8")
-        for name in ("app", "list", "detail", "docs", "home", "search", "loading", "pef-extra", "mutui", "mutui-pages", "data-entry", "qtask", "matrice")
+        for name in ("app", "list", "detail", "docs", "home", "search", "loading", "pef-extra", "mutui", "mutui-pages", "data-entry", "qtask", "matrice", "pef-operations", "pef-pages", "pef-workflow")
     },
     **{
         f"/{name}.css": (SIMULATOR_DIR / f"{name}.css", "text/css; charset=utf-8")

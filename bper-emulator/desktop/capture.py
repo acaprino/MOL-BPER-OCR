@@ -38,7 +38,7 @@ def capture_assets(out):
         subprocess.run(["git","init","-q"],cwd=folder,check=True)
         subprocess.run(["git","apply",str(HERE.resolve()/"capture.patch")],cwd=folder,check=True)
         return {url:((folder/path.relative_to(ROOT)).read_bytes(),mime)
-                for url,(path,mime) in ROUTES.items() if url != "/data-entry.js"}
+                for url,(path,mime) in ROUTES.items() if (folder/path.relative_to(ROOT)).is_file()}
 
 
 # Serve only the simulator assets and the isolated synthetic model, never archive or reference routes.

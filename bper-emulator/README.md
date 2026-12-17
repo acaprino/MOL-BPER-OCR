@@ -166,3 +166,7 @@ Esegui `python bper-emulator/measure_fidelity.py --out CARTELLA [--classify]` pe
 Con `--classify` servono i pesi DINOv3 locali. La misura confronta l’etichetta del classificatore a 448 px con la singola vista attesa sul render nativo del simulatore. I file `composed_*.png` servono all’ispezione visiva. Per valutare lo scatto automatico su finestra o monitor seguire la [guida al riconoscimento](../docs/riconoscimento-schermo-intero.md).
 
 Restano da verificare la Scheda Privati dei pensionati, le mensilità di un autonomo socio d’impresa, il contenuto attuale di diverse pagine del Navigatore, i dettagli del layout PEF 2.0 a larghezze ridotte e i caratteri dei singoli elementi ancora da misurare. La prova a 400 × 642 del 26/11/2026 riguarda invece l’Elenco Pratiche di PEF 3.0. [Questioni aperte nella guida](../docs/guida-pef.md#9-cosa-non-sappiamo)
+
+## Esercizi PEF aggiuntivi
+
+La ricerca ordinaria apre i numeri `89000001`–`89000288`. Per provare la modifica di fidi e garanzie usare `/?percorso=p4&caso=pef-053&guida=1`. F3 apre la guida del catalogo selezionato. Il percorso `mutui-…` mantiene i suoi 366 casi e il passaggio a Q-Task. Le 288 pratiche `pef-…` hanno una sessione indipendente. Parere e delibera sono simulazioni facoltative esterne al data entry. Le catture restano separate. Vedere [ADR 0075](../docs/adr/0075-catalogo-mutui.md#adr-0078).

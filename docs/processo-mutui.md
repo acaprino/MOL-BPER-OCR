@@ -305,6 +305,41 @@ Le prime due serie erano destinate all’addestramento, la terza alla validazion
 
 ---
 
+### 2.8 Esercitazioni PEF basate sui video e varianti di catalogo
+
+Il [catalogo aggiuntivo](../data/processo-mutui/pratiche-pef.csv) abbina le righe `001`–`023` agli episodi della sezione 3.5 in ordine di visione. La riga `024` riproduce la sola consultazione di V12. Sono 9 lavorazioni, 14 riesami e una prova tecnica. Il gruppo di cinque incarichi cercati in blocco a fine V05 resta nel registro perché non si osserva la lavorazione dei singoli fascicoli. Ogni intervallo identifica una pratica nel filmato. Il tempo di un singolo clic va cercato nella cronologia. Per V11 l’intervallo parte da `00:00:13`, in linea con la tabella della stessa sezione.
+
+Le righe `025`–`048` combinano prodotti, modalità e condizioni del repertorio del capitolo 3. La presenza di un prodotto nel catalogo consente di costruire un esercizio. Non prova che si sia visto l’intero percorso, che la combinazione sia commercialmente disponibile o che le condizioni siano ancora in vigore.
+
+Apri [Ricerca Pratica](http://127.0.0.1:8765/#ricerca) e inserisci il numero, oppure usa **F3**. La guida distingue i dati di partenza dall’esito documentato. Nomi, importi, codici cliente, numeri di pratica e documenti dell’esercizio sono sintetici. I codici di prodotto, i riferimenti di rete e gli accordi osservati servono a confrontare i dati fra i sistemi.
+
+| Esercizio | Percorso e controllo |
+|---|---|
+| `89000001` · V01 | In **Elenco Soggetti** avvia lo step successivo. In **Recupero Segnalazioni** registra la presa visione di ogni riga. Verifica il passaggio da VEP a IST. Confronta la linea 457 con F1 e il Fondo. La checklist Q-Task resta indipendente. |
+| `89000003` · V03 | Verifica due richiedenti e un garante, poi la richiesta lavori. In **Gestione Documentale** controlla il SAL da integrare. In Q-Task confronta durata, preammortamento e valore dopo i lavori. |
+| `89000006` e `89000014` · V05/V06 | Cerca entrambe per numero. A parità di stato ABB, la prima ha una garanzia 456 difforme e un incarico archiviato. La seconda ha una rinuncia e un incarico in attesa di delibera. |
+| `89000019` · V07 | Conferma l’avvio della lavorazione. Consulta il report CaReN e il quadro RG. Confronta il fido PEF 477 con il codice prodotto 340170. L’esito osservato è PEF OK. |
+| `89000022` · V10 | In **Gestione Fidi e Garanzie** distingui il rapporto in estinzione dal nuovo fido e il terzo datore dai richiedenti. Sospendi con una motivazione, chiudi la pagina di logout con la X e verifica il fumetto SOS. |
+| `89000024` · V12 | Confronta le note in PEF 2.0 autonoma e nella cornice PEF 3.0. Il modello BStore mantiene le etichette relative alla prima casa visibili nel filmato anche per la sostituzione con liquidità. Non è stato osservato un incarico Q-Task. |
+| `89000029` e `89000040` · catalogo | Confronta la matrice di un voucher privo di immobile con un acquisto con lavori, due unità, due fidi e garanzie distinte. Controlla la somma delle linee e l’associazione fra fido e ipoteca. |
+
+#### 2.8.1 Collaudo sintetico di una pratica
+
+Il [registro di collaudo](../data/processo-mutui/collaudo-pef.jsonl) copre altre 60 famiglie con quattro prove per ciascuna. Le 240 pratiche sono simulate. Ogni gruppo parte con un caso regolare, un documento assente o senza firma, una discordanza su importi o collegamenti e un quarto caso per la gestione degli stati. Le nove modalità di tasso comprendono le voci del menu riportato nel capitolo 3. La presenza di un’opzione nei listini o nel menu non dimostra l’ammissibilità commerciale della combinazione.
+
+Nella [guida F3](http://127.0.0.1:8765/?percorso=p1&caso=pef-053&guida=1) scegli **Prova trascrizione Q-Task** per esercitarti nell’inserimento e **Controlli di fine fase** per verificare la proposta. Le due verifiche sono distinte. Il punteggio valuta solo i campi salvati. L’iter controlla i dati PEF e gli allegati.
+
+| Passaggio simulato | Verifica e alternativa |
+|---|---|
+| Presa in carico e VEP | Se lo stato è ATT avvia la lavorazione dall’elenco. Se la fase è VEP aggiorna e verifica tutti i soggetti. |
+| IST → PRO | Verifica i richiedenti e i rapporti in essere. Riconcilia gli importi F1 e F2 con la richiesta e le garanzie con il relativo fido. In presenza di documenti mancanti simula l’integrazione oppure sospendi motivando. |
+| PRO → PAR → DEL | Controlla il riepilogo, richiedi il parere e motivane l’esito. Da ogni fase successiva a IST puoi restituire la pratica con una nota. |
+| DEL → APP o RESP | L’operatore sceglie e motiva l’esito. La pratica conclusa si riapre in consultazione. Lo stato Q-Task è indipendente. |
+
+Questi passaggi si svolgono nel dettaglio PEF. L’[ADR 0075](adr/0075-catalogo-mutui.md#adr-0078) distingue le simulazioni operative dalle schermate usate per i modelli.
+
+Il [simulatore](../bper-emulator/README.md) riproduce le interazioni principali. Pannelli di dettaglio, controlli avanzati, report e conferme ricostruiti hanno contenuto dimostrativo. La matrice dei nodi e le etichette DINOv3 dell’atlante restano quelle del lotto acquisito.
+
 <a id="1-identificare-la-tipologia-su-più-assi"></a>
 ## 3. Tassonomia completa delle tipologie di pratiche
 
@@ -3285,7 +3320,7 @@ L’indice a 16 fps consente di localizzare le transizioni. L’analisi visiva s
 |---|---|---|
 | **Localizzazione sub-secondo di eventi, cambi vista e transizioni visive** | **`data/recordings-index/`** (`fotogrammi/`, `intervalli.csv`, `passaggi.csv`, `riscontri.csv`) | Fornisce l'indice esatto a **16 fps** (`427.233` frame con PTS e Δ luminanza) per ispezionare al singolo fotogramma l'aspetto di una finestra, di un tooltip o di un'occlusione prima di riprodurlo in `bper-emulator`. |
 | **Verità semantica di applicativo, pagina, stato, overlay e regole** | **`docs/processo-mutui.md` + `data/recordings-index/catalogo-unificato.json` + `intervalli.csv`** | Sovrascrive le etichette stimate da miniature di `intervalli.csv` (correggendo i `43,05 min` di confusione intra-PEF, i `10,48 min` di popup `Q-Task` sopra `PEF PDF` e risolvendo `500/501` `'Da identificare'`), fornisce i cataloghi dropdown completi e le regole di `non-scattare`. |
-| **Addestramento di candidati per la testa** | `data/desktop-multiapp/examples.jsonl` | 2.949 esempi nativi ammessi fra fit, validazione e test. Solo il fit aggiorna i pesi. Il grafo aiuta a costruire le scene. Dati dei clienti esclusi. |
+| **Addestramento di candidati per la testa** | `data/desktop-multiapp/examples.jsonl` | 3.165 esempi nativi ammessi fra fit, validazione e test. Solo il fit aggiorna i pesi. Il grafo aiuta a costruire le scene. Dati dei clienti esclusi. |
 | **Stress test di cornici VDI, Citrix, temi e altri programmi** | `data/desktop-multiapp/manifest.jsonl` con uso `test_robustezza` | Le serie v1 e v2 (100 + 100 PNG) misurano la robustezza dopo il congelamento. Escluse da addestramento e verità OCR/LiLT. |
 
 #### Proposte storiche da sottoporre a verifica

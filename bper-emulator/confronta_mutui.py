@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 from functools import lru_cache
 import shutil
@@ -23,7 +24,27 @@ DIALOGS = {"busy", "exit_dialog", "logout"}
 EXTRA = ("editall qnotes qdocs noteform upload producer tasks comms private_search sticky "
          "explorer outlook checklist access_error").split()
 PREVIEWS = {"visura": "Visura catastale", "caren": "CaReN", "rata": "Simulazione della rata",
-            "generico": "Documento di identità"}
+            "generico": "Documento di identità", "identita": "Documento di identità",
+            "redditi": "Redditi PF", "stipendio": "Busta paga", "pensione": "Cedolino pensione",
+            "energia": "APE", "planimetria": "Planimetria", "estinzione": "Conteggio estintivo",
+            "perizia": "Perizia", "domanda": "Domanda di mutuo", "isee": "ISEE",
+            "preliminare": "Preliminare", "cessione": "Avviso di cessione", "rogito": "Rogito",
+            "lavori": "Preventivo lavori", "fondo": "Domanda Fondo prima casa"}
+PREVIEW_CASES = {"stipendio": "002", "pensione": "065", "energia": "059", "estinzione": "006",
+                 "cessione": "018", "rogito": "093", "lavori": "003"}
+# A title may describe a sequence. Avoid choosing arbitrarily between two different families.
+DOCUMENT_TYPES = {
+    "identita": r"cie|(?:carta|documento) (?:di |d[’'] ?)?identit[àa]",
+    "redditi": r"730|redditi pf|modello unico|dichiarazione dei redditi",
+    "stipendio": r"busta paga|buste pag[ah]e?|cedolino (?:stipendio|paga)",
+    "pensione": r"cedolin[oi] (?:di |della )?(?:pensione|inps)|obism",
+    "energia": r"ape|attestato di prestazione energetica",
+    "planimetria": r"planimetri[ae]", "estinzione": r"conteggio estintivo",
+    "perizia": r"(?:relazione di |pdf |modale )perizia|perizia (?:tecnica|immobiliare|estimativa)",
+    "domanda": r"domanda (?:di )?mutuo", "isee": r"isee", "preliminare": r"preliminare (?:di )?(?:vendita|compravendita)",
+    "cessione": r"avviso di cessione", "rogito": r"rogito", "lavori": r"preventivo (?:dei |per i )?lavori",
+    "fondo": r"domanda (?:di accesso al )?(?:fondo prima casa|consap)",
+}
 CASES = dict(reason="008", sal="003", transfer="006", wait="010", archive="008",
              compile="009", person="003")
 
@@ -95,7 +116,8 @@ def capture(directory: Path, nodes: dict[str, Record], port: int) -> None:
                 page.frame_locator("#mut-sheet").locator("body[data-ready]").wait_for(state="attached")
             page.screenshot(path=directory / (key + ".png"))
         for variant, name in PREVIEWS.items():
-            page.goto(f"http://127.0.0.1:{port}/?percorso=documents&caso=mutui-001&fermo=1&loading=off")
+            case = PREVIEW_CASES.get(variant, "001")
+            page.goto(f"http://127.0.0.1:{port}/?percorso=documents&caso=mutui-{case}&fermo=1&loading=off")
             page.get_by_role("button", name="Visualizza " + name).first.click()
             page.wait_for_selector(".pv-sheet")
             page.evaluate("document.fonts.ready")
@@ -119,7 +141,8 @@ def document(title: str) -> str:
                        ("simulatore rata", "rata"), ("preventivo mutuionline", "preventivo")]:
         if part in text:
             return kind
-    return "generico"
+    matches = [kind for kind, pattern in DOCUMENT_TYPES.items() if re.search(r"\b(?:" + pattern + r")\b", text)]
+    return matches[0] if len(matches) == 1 else "generico"
 
 
 def route(app: str, title: str) -> str:

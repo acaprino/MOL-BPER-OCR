@@ -23,6 +23,6 @@ Una successione di finestre non prova quale comando sia stato eseguito. Una pagi
 
 ## Limiti da validare
 
-In V07/C19 è confermato il passaggio a Compilazione PEF. In V10/C22 PDCGPC0012A documenta un’uscita, senza prova della sospensione PEF. Conservare titolo originale e rettifica. Il registro separa intervalli candidati, riletture e lacune. Una fonte di sezione non prova il valore o l’obbligatorietà di ciascun campo. Restano 87 chiavi da verificare, oltre a permessi, lock, eccezioni, rientri, attributo VOUCHER e servizi remoti. La delibera creditizia è fuori perimetro.
+In V07/C19 è confermato il passaggio a Compilazione PEF. In V10/C22 PDCGPC0012A documenta un’uscita, senza prova della sospensione PEF. Conservare titolo originale e rettifica. Il registro separa intervalli candidati, riletture e lacune. Una fonte di sezione non prova il valore o l’obbligatorietà di ciascun campo. Restano 87 chiavi da verificare, oltre a permessi, lock, eccezioni, rientri, attributo VOUCHER e servizi remoti. La delibera creditizia resta fuori dal data entry. Gli [esercizi PEF indipendenti](0075-catalogo-mutui.md#adr-0078) consentono di simularla facoltativamente.
 
 [Guida e riscontri temporali](../processo-operativo-data-entry.md) · [Dati](../../data/processo-mutui/README.md) · [Grafo](../../tests/test_data_entry.py) · [Contratto delle catture](../../tests/test_mutui_workbench.py)

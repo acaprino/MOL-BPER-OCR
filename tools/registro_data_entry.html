@@ -45,6 +45,7 @@ const notes={
  Varianti:"Quattro esercitazioni aggiuntive disponibili nel selettore delle varianti. Ogni variante ha una sessione indipendente dal caso base.",
  Riletture:"Confronta le testate prima e dopo l’inoltro. La sola scelta della destinazione nel modulo Workflow non conferma il nuovo stato.",
  Video:"I codici V01–V12 identificano i video di origine. Le impronte consentono di verificare le copie locali. Questo registro non incorpora filmati.",
+ "Coppie da verificare":"Ordine per frequenza. I percorsi ipotetici collegano al massimo due finestre intermedie senza effetti o condizioni sugli archi. Il video resta la fonte per verificare la sequenza. Una riga vuota richiede una verifica diretta.",
  Cambi:"Segmenti contigui di una stessa pratica C01–C23 con analoghi diversi. La sequenza suggerisce un cambio di finestra. Non prova quale comando sia stato usato. Cerca «Senza arco diretto» per i passaggi ancora da chiarire.",
  Intervalli:"Estremo finale escluso. L’analogo è un abbinamento proposto alla vista del simulatore. La rettifica V10 conserva il titolo originario e la motivazione.",
  "Senza analogo":"Segmenti senza associazione affidabile. Includono desktop, cambi rapidi, caricamenti e schermate da riesaminare."
@@ -63,8 +64,9 @@ function redraw(){
    let [code,title,extra]=values;
    if(tab==="Riletture") [code,title,extra]=[row.id,row.evidenza,row.pratica];
    if(tab==="Archi") [code,title,extra]=[row.Partenza.split(" · ")[0],row.Azione,row.Arrivo];
+   if(tab==="Coppie da verificare") [code,title,extra]=[row.Occorrenze+" passaggi",row.Da+" → "+row.A,row["Percorso ipotetico"]||"Percorso da chiarire"];
    if(tab==="Cambi") [code,title,extra]=[row.Video+" · "+row.Caso,row.Da+" → "+row.A,row.Intervallo];
-   if(tab==="Intervalli"||tab==="Senza analogo")[code,title,extra]=[row.Video+" · "+row.Da,row["Vista del registro"],row.Analogo||"Senza analogo"];
+   if(tab==="Intervalli"||tab==="Senza analogo")[code,title,extra]=[row.Video+" · "+row.Da,row["Vista del registro"],row.Analogo||row.Classificazione];
    if(tab==="Trasferimenti")[code,title,extra]=[row.Riferimenti.slice(0,3),row.Campo,row.Destinazione];
    if(tab==="Eccezioni")[code,title,extra]=[row.Riferimenti.slice(0,3),row.Caso,row.Applicativi];
    if(tab==="Gesti")[code,title,extra]=[row.Riferimenti.slice(0,3),row.Azione,row.Applicativo];

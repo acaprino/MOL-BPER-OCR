@@ -4,20 +4,22 @@
 
 Aprire `indice.html` in Chromium o Firefox aggiornato mantenendo la struttura del repository. La galleria funziona da file locale. Il pannello iniziale contiene il confronto prima e dopo. Si può cercare per ID, selezionare un preset e combinare i filtri. Frecce destra e sinistra per sfogliare, Esc per chiudere. Il comando dei riquadri alterna geometrie, campi e immagine libera. La vista 1:1 usa i pixel del PNG. I dettagli compressi sono incorporati nell’HTML, la decodifica richiede DecompressionStream. Le miniature sono solo anteprime del browser.
 
+Le [misure DINOv3 del 17 dicembre](../../docs/riconoscimento-schermo-intero.md#prova-desktop-multiapp-del-17-dicembre-2026) riguardano il piano da 3.165 esempi e i 200 monitor di robustezza. Il controllo interno è stato letto a candidati fissati. Per una successiva decisione indipendente serviranno nuovi casi riservati. I 200 monitor del controllo precedente restano separati.
+
 ## Perimetro e split
 
-Il [manifest](manifest.jsonl) è l’inventario unico di **3.949 schermate**, tutte in `immagini/`. Per aprire una schermata usare `file`, relativo a questa cartella. Per unire audit, esempi e riferimenti usare `id`. Il [navigatore del processo](../processo-mutui/indice.html) legge gli stessi record e gli stessi PNG. L’atlante si apre su **Tutte**. Il filtro **Utilizzo** distingue gli esempi d’addestramento dai casi riservati, anche quando lo split di origine coincide.
+Il [manifest](manifest.jsonl) è l’inventario unico di **4.165 schermate**, tutte in `immagini/`. Per aprire una schermata usare `file`, relativo a questa cartella. Per unire audit, esempi e riferimenti usare `id`. Il [navigatore del processo](../processo-mutui/indice.html) legge gli stessi record e gli stessi PNG. L’atlante si apre su **Tutte**. Il filtro **Utilizzo** distingue gli esempi d’addestramento dai casi riservati, anche quando lo split di origine coincide.
 
 | Utilizzo | PNG | In `examples.jsonl` | Impiego consentito |
 |---|---:|:---:|---|
-| `addestramento` | 1.405 | Sì | Fit |
+| `addestramento` | 1.621 | Sì | Fit |
 | `validazione` | 772 | Sì | Scelta di candidato e soglie |
 | `test` | 772 | Sì | Controllo interno sigillato |
 | `consultazione` | 600 | No | Ispezione e confronto |
 | `controllo_congelato` | 200 | No | Controllo precedente immutabile |
 | `test_robustezza` | 200 | No | Verifica di robustezza a candidato fissato |
 
-Il solo ingresso DINOv3 è [examples.jsonl](examples.jsonl), derivato dalle 2.949 righe con `ammesso_trainer=true`. Il fit usa solo `split=addestramento` di questo ingresso. La selezione sul solo split del manifest includerebbe 399 immagini destinate alla consultazione. Le immagini con misure mancanti conservano valori nulli e il motivo in `limiti`. Gli identificativi di provenienza, gli usi dichiarati alla fonte e le decisioni pregresse disponibili sono in `origine`. I relativi nomi di file sono riferimenti d’archivio. I collegamenti attivi puntano tutti a `immagini/desktop-NNNNNN.png`.
+Il solo ingresso DINOv3 è [examples.jsonl](examples.jsonl), derivato dalle 3.165 righe con `ammesso_trainer=true`. Il fit usa solo `split=addestramento` di questo ingresso. La selezione sul solo split del manifest includerebbe 399 immagini destinate alla consultazione. Le immagini con misure mancanti conservano valori nulli e il motivo in `limiti`. Gli identificativi di provenienza, gli usi dichiarati alla fonte e le decisioni pregresse disponibili sono in `origine`. I relativi nomi di file sono riferimenti d’archivio. I collegamenti attivi puntano tutti a `immagini/desktop-NNNNNN.png`.
 
 I 190 fascicoli in [pratiche.jsonl](pratiche.jsonl) comprendono i 96 del piano, i 48 della guida del processo e i 46 profili già noti presenti nei test di robustezza. Per i negativi senza pratica il riferimento può essere nullo. Il trainer verifica le impronte del manifest e degli esempi e legge l’intero monitor. Gli ID, i riquadri, la pratica e il testo DOM servono alla supervisione e restano fuori dall’input visivo.
 
@@ -55,26 +57,26 @@ Il generatore misura le righe DOM con Range, verifica il clipping, controlla il 
 
 ## Copertura e audit
 
-Le 2.949 schermate ammesse al trainer comprendono 1.016 acquisizioni attese e 1.933 rifiuti. Delle 1.405 immagini di addestramento, 749 sono scene pulite (53,3%). Fra le 516 acquisizioni attese in addestramento, 420 sono pulite (81,4%).
+Le 3.165 schermate ammesse al trainer comprendono 1.196 acquisizioni attese e 1.969 rifiuti. Delle 1.621 immagini di addestramento, 947 sono scene pulite (58,4%). Fra le 696 acquisizioni attese in addestramento, 600 sono pulite (86,2%).
 
 [Confronto fra i lotti](#prima-e-dopo) · [Audit storico](#esame-dei-file-precedenti) · [Esempi per step PEF](#composizione-degli-esempi-del-trainer) · [Variazioni e fonti](#variazioni-e-fonti) · [Riproduzione](#riproduzione)
 
-La base è il commit `872da74c2f77ebeea4c893a388fe65424578065f`. I 1.000 monitor iniziali conservano i byte, le assegnazioni di split e le informazioni di provenienza. Il consolidamento dei 3.949 monitor cambia i percorsi e gli ID senza ricampionare le immagini. Il registro conserva l’associazione con i nomi precedenti. Nessun fotogramma dei clienti è entrato nel dataset. Non sono stati prodotti embedding, pesi o metriche di accuratezza.
+La base è il commit `872da74c2f77ebeea4c893a388fe65424578065f`. I 1.000 monitor iniziali conservano i byte, le assegnazioni di split e le informazioni di provenienza. Il consolidamento dei primi 3.949 monitor cambia i percorsi e gli ID senza ricampionare le immagini. Il registro conserva l’associazione con i nomi precedenti. Nessun fotogramma dei clienti è entrato nel dataset. I 216 monitor aggiunti dopo il consolidamento hanno ID da `desktop-003950` a `desktop-004165`. Le prime 180 schermate sono viste PEF semplici, 18 per step da 1 a 9 e altre 18 con nota espansa. Seguono 6 esempi per ciascuna delle viste Word, terminale AS/400 di magazzino, FICS, incarico Q-Task, documenti Q-Task ed Excel. In 18 di questi esempi è visibile una seconda finestra. Le 216 schermate entrano soltanto nel fit.
 
 ### Prima e dopo
 
 | Indicatore | Prima della revisione | Ora |
 |---|---:|---:|
-| PNG complessivi | 1.000 | 3.949 |
+| PNG complessivi | 1.000 | 4.165 |
 | Risoluzioni complessive | 37 | 42 |
 | Pratiche identificate | 94 | 190 |
-| PNG ammessi al trainer | 800 | 2.949 |
-| Addestramento | 399 | 1.405 |
+| PNG ammessi al trainer | 800 | 3.165 |
+| Addestramento | 399 | 1.621 |
 | Validazione | 201 | 772 |
 | Test interno del piano | 200 | 772 |
 | Pratiche del piano | 48 | 96 |
-| Acquisizioni attese nel piano | 284 | 1.016 |
-| Mancate acquisizioni nel piano | 516 | 1.933 |
+| Acquisizioni attese nel piano | 284 | 1.196 |
+| Rifiuti attesi nel piano | 516 | 1.969 |
 | Risoluzioni del piano | 11 | 11 |
 | Nodi del grafo di riferimento | 81 | 81 |
 | Viste del piano | 81 | 129 |
@@ -101,7 +103,7 @@ Sono emersi 628 record con almeno un segnale, inclusi i quattro stress test inte
 | Dettaglio PEF stretto | 31 | Layout ampi per le scene pulite e rifiuti di visibilità nei casi limite. |
 | Cattura segnalata parziale | 1 | Conservato il verdetto storico, senza promozione al fit. |
 
-Il controllo precedente e la robustezza conservano 400 monitor congelati. I quattro riferimenti di regressione restano nella directory dei test. Fra i 600 record di consultazione, 316 hanno richiesto una rigenerazione per vista e 284 erano privi di segnali iniziali. Il [registro di tracciabilità](tracciabilita.csv) copre i 3.949 file e indica per i 1.000 precedenti un esempio analogo per funzione e, quando applicabile, split. Più immagini possono rimandare alla stessa configurazione. Il confronto non impiega pixel o fascicoli dei test per generare esempi di training.
+Il controllo precedente e la robustezza conservano 400 monitor congelati. I quattro riferimenti di regressione restano nella directory dei test. Fra i 600 record di consultazione, 316 hanno richiesto una rigenerazione per vista e 284 erano privi di segnali iniziali. Il [registro di tracciabilità](tracciabilita.csv) copre i 4.165 file e indica per i 1.000 precedenti un esempio analogo per funzione e, quando applicabile, split. Più immagini possono rimandare alla stessa configurazione. Il confronto non impiega pixel o fascicoli dei test per generare esempi di training.
 
 Le 100 immagini create con strumenti generativi restano confinate alla robustezza. Comprendono 40 cornici con PEF nativa, 6 PEF ridisegnate, 24 terminali e 30 distrattori. Il bilancio iniziale era di 100 accettate e 45 scartate. Le 100 valutazioni individuali disponibili per le restanti immagini di robustezza sono conservate in `origine.decisione`.
 
@@ -110,55 +112,55 @@ Le 100 immagini create con strumenti generativi restano confinate alla robustezz
 | Misura | Training | Validazione | Test | Totale |
 |---|---:|---:|---:|---:|
 | Pratiche | 48 | 24 | 24 | 96 |
-| Pulite | 749 | 426 | 426 | 1.601 |
-| Operative | 338 | 176 | 176 | 690 |
+| Pulite | 947 | 426 | 426 | 1.799 |
+| Operative | 356 | 176 | 176 | 708 |
 | Limite | 318 | 170 | 170 | 658 |
-| Acquisizioni attese | 516 | 250 | 250 | 1.016 |
-| Rifiuti attesi | 889 | 522 | 522 | 1.933 |
-| PNG | 1.405 | 772 | 772 | 2.949 |
+| Acquisizioni attese | 696 | 250 | 250 | 1.196 |
+| Rifiuti attesi | 925 | 522 | 522 | 1.969 |
+| PNG | 1.621 | 772 | 772 | 3.165 |
 
 | Step PEF | Pulite train | Pulite val. | Pulite test | Acquisizioni complessive | Rifiuti geometrici |
 |---|---:|---:|---:|---:|---:|
-| 1 · Elenco | 48 | 24 | 24 | 113 | 7 |
-| 2 · Data di creazione | 48 | 24 | 24 | 113 | 7 |
-| 3 · Tooltip evidenza B | 19 | 9 | 9 | 54 | 7 |
-| 4 · Soggetti | 48 | 24 | 24 | 118 | 7 |
-| 5 · Fidi | 48 | 24 | 24 | 113 | 7 |
-| 6 · Descrizione fido | 48 | 24 | 24 | 113 | 7 |
-| 7 · Garanzia CONSAP | 17 | 7 | 7 | 48 | 7 |
-| 8 · Ipoteca | 48 | 24 | 24 | 113 | 7 |
-| 9 · Note | 96 | 48 | 48 | 231 | 14 |
-| Totale | 420 | 208 | 208 | 1.016 | 70 |
+| 1 · Elenco | 66 | 24 | 24 | 131 | 7 |
+| 2 · Data di creazione | 66 | 24 | 24 | 131 | 7 |
+| 3 · Tooltip evidenza B | 37 | 9 | 9 | 72 | 7 |
+| 4 · Soggetti | 66 | 24 | 24 | 136 | 7 |
+| 5 · Fidi | 66 | 24 | 24 | 131 | 7 |
+| 6 · Descrizione fido | 66 | 24 | 24 | 131 | 7 |
+| 7 · Garanzia CONSAP | 35 | 7 | 7 | 66 | 7 |
+| 8 · Ipoteca | 66 | 24 | 24 | 131 | 7 |
+| 9 · Note | 132 | 48 | 48 | 267 | 14 |
+| Totale | 600 | 208 | 208 | 1.196 | 70 |
 
-Le viste 3 e 7 richiedono condizioni specifiche. Forzarle su ogni pratica produrrebbe esempi falsi. Tutte le coppie ammissibili hanno almeno una scena pulita. Le 96 note espanse pulite coincidono integralmente con i testi sintetici. Le 96 anteprime pulite sono segnalate come parziali. Lo scorrimento corretto dello step 2 evita la sovrapposizione della colonna fissa sulla data. Ogni acquisizione attesa contiene almeno un riscontro per tutti i campi richiesti dal relativo contratto.
+Le viste 3 e 7 richiedono condizioni specifiche. Forzarle su ogni pratica produrrebbe esempi falsi. Tutte le coppie ammissibili hanno almeno una scena pulita. Le 114 note espanse pulite coincidono integralmente con i testi sintetici. Le 114 anteprime pulite sono segnalate come parziali. Lo scorrimento corretto dello step 2 evita la sovrapposizione della colonna fissa sulla data. Ogni acquisizione attesa contiene almeno un riscontro per tutti i campi richiesti dal relativo contratto.
 
 | Classe della testa | Training | Validazione | Test |
 |---|---:|---:|---:|
-| elenco_pratiche | 142 | 69 | 69 |
-| elenco_soggetti | 60 | 29 | 29 |
-| gestione_fidi | 197 | 95 | 95 |
-| note_da_richiesta | 117 | 57 | 57 |
+| elenco_pratiche | 196 | 69 | 69 |
+| elenco_soggetti | 78 | 29 | 29 |
+| gestione_fidi | 269 | 95 | 95 |
+| note_da_richiesta | 153 | 57 | 57 |
 | pef_altra | 220 | 132 | 132 |
-| estraneo | 669 | 390 | 390 |
+| estraneo | 705 | 390 | 390 |
 
 Le classi grezze hanno frequenze diverse. La quota di `estraneo` deriva anche da Q-Task, dai terminali e dagli strumenti operativi. Il campionamento per patch limita il rapporto massimo a 2 a 1 durante il fit e mantiene invariati i dati di valutazione. Non ci sono immagini replicate per aumentare il peso delle classi rare.
 
 ### Variazioni e fonti
 
-- Il piano include 387 combinazioni vista-split e 2.856 celle osservate nella tabella multidimensionale, su 3.802 dell’intero inventario. I 129 stati derivano da 81 nodi e 48 varianti locali, compresi i negativi. L’obiettivo è la copertura delle condizioni ammissibili, senza imporre un prodotto cartesiano con combinazioni impossibili.
-- Tra le 32 etichette applicative, incluse le superfici Desktop e Terminale, si contano 920 scene PEF 2.0, 547 PEF 3.0, 540 Q-Task, 135 FICS, 93 PriceLab e 33 DeskWorkflow. I nove terminali FICS, le schede anagrafiche, immobili e GEP hanno ruolo successivo. Word nel processo è una simulazione di estensione. Il catalogo separa tali casi dalle viste documentate.
-- 1.481 schermate hanno un riferimento di pagina ai filmati, 826 una ricostruzione contestuale, 261 fonti documentali e 381 una simulazione. La distinzione riguarda la funzione rappresentata. I dati e i pixel di tutte le immagini sono sintetici.
-- 917 finestre libere, 733 massimizzate, 424 con applicazioni dietro, 384 sovrapposte, 168 affiancate, 158 fuori monitor, 114 con Chromium e schede reali, 30 con pannello, 12 col contenitore di riferimento e 9 desktop vuoti. Fra le combinazioni, 795 includono più pratiche nella scena o nel portafoglio. Le barre applicazioni sono 2.149 e i dock 686.
-- Zoom al 90%, 100% e 110% per 764, 1.470 e 715 immagini. Le 160 viste con spostamento orizzontale e le 93 con spostamento verticale sono conteggiate sul contenuto della finestra principale. Il rendering è nativo. Il ridimensionamento per confronto visivo riguarda solo i descrittori di audit.
+- Il piano include 387 combinazioni vista-split. I 129 stati derivano da 81 nodi e 48 varianti locali, compresi i negativi. La [tabella multidimensionale](copertura.csv) espone le combinazioni effettivamente presenti.
+- Il trainer comprende 1.046 scene PEF 2.0, 601 PEF 3.0, 552 Q-Task, 141 FICS, 93 PriceLab e 33 DeskWorkflow. I nove terminali FICS, le schede anagrafiche, immobili e GEP hanno ruolo successivo. Word nel processo è una simulazione di estensione.
+- Il [rapporto](rapporto.json) distingue riferimenti di pagina, ricostruzioni contestuali, fonti documentali e simulazioni. Dati e pixel del piano sono sintetici.
+- 1.007 finestre libere, 841 massimizzate, 442 con applicazioni dietro, 384 sovrapposte, 168 affiancate, 158 fuori monitor, 114 con Chromium e schede reali, 30 con pannello, 12 col contenitore di riferimento e 9 desktop vuoti.
+- Zoom al 90%, 100% e 110% per 836, 1.614 e 715 immagini. Il rendering è nativo. Il ridimensionamento per confronto visivo riguarda solo i descrittori di audit.
 - I negativi comprendono Word, Excel, lettori PDF, calcolatrice, ricerca web, posta, terminali e gestionali bancari simulati fuori processo. Per Home, Ricerca e altri stati PEF il motivo di mancata acquisizione resta distinto dal riconoscimento dell’applicativo.
 
 ### Integrità e limiti
 
-Le impronte dei 3.949 PNG sono tutte distinte, anche dopo la decodifica in RGB. Il confronto visivo calcola il vicino più prossimo su tutto l’inventario, incluse quattro fixture, con distanza quadratica media RGB su descrittori 48 × 27. La soglia 6 segnala 413 schermate, 199 fra le precedenti e 214 fra le ammesse al trainer. Le pagine con lo stesso modello grafico o con tooltip diversi possono risultare molto simili. L’atlante riporta il vicino e la distanza. Le segnalazioni sono diagnostiche. L’audit finale registra 1.283 righe con almeno un segnale su 3.953, incluse le quattro fixture.
+Le impronte dei 4.165 PNG sono tutte distinte, anche dopo la decodifica in RGB. Il confronto visivo calcola il vicino più prossimo su tutto l’inventario, incluse quattro fixture, con distanza quadratica media RGB su descrittori 48 × 27. La soglia 6 segnala le immagini più simili. L’atlante riporta il vicino e la distanza. Le segnalazioni sono diagnostiche. Il [rapporto](rapporto.json) riporta i conteggi aggiornati dei segnali e dei campi, comprese le finestre secondarie.
 
-Sono annotati 187.527 campi e frammenti di testo, incluse le finestre secondarie. Il controllo di visibilità è geometrico e basato sul DOM. Le schermate di caricamento, i desktop vuoti e le finestre coperte possono avere un elenco vuoto. Nel registro storico i dati non più recuperabili sono nulli. Le simulazioni Office, desktop e applicazioni bancarie riproducono funzioni circoscritte. L’accuratezza su applicazioni reali resta da misurare.
+Il controllo di visibilità è geometrico e basato sul DOM. Le schermate di caricamento, i desktop vuoti e le finestre coperte possono avere un elenco vuoto. Nel registro storico i dati non più recuperabili sono nulli. Le simulazioni Office, desktop e applicazioni bancarie riproducono funzioni circoscritte. L’accuratezza su applicazioni reali resta da misurare.
 
-Il controllo di isolamento comprende 198 profili sintetici locali, le pratiche del piano e quelle nelle tabelle secondarie. Sono stati esaminati generatori e contratti degli altri corpus dell’emulatore. Le raccolte remote Modal, incluse le 2.050 schermate di `emulator-hd-v1`, i corpus `emulator-shapes-*` e le correzioni `labels-7-8-v1`, erano prive di mount e credenziali in questo ambiente. I rispettivi PNG non sono stati verificati. La replica remota dichiarata è coperta solo tramite i 100 file locali. I dati reali riservati restano fuori dall’audit sintetico. Le verifiche di pubblicazione sono state eseguite durante la produzione dei dati. Al momento della pubblicazione i test software erano in attesa della CI del progetto.
+Il controllo di isolamento comprende 198 profili sintetici locali, le pratiche del piano e quelle nelle tabelle secondarie. Sono stati esaminati generatori e contratti degli altri corpus dell’emulatore. Le raccolte remote Modal, incluse le 2.050 schermate di `emulator-hd-v1`, i corpus `emulator-shapes-*` e le correzioni `labels-7-8-v1`, erano prive di mount e credenziali in questo ambiente. I rispettivi PNG non sono stati verificati. La replica remota dichiarata è coperta solo tramite i 100 file locali. I dati reali riservati restano fuori dall’audit sintetico. Le verifiche di pubblicazione sono state eseguite durante la produzione dei dati. 
 
 ## Riproduzione
 
@@ -172,10 +174,12 @@ python bper-emulator/desktop/capture.py work/desktop --headed
 python -m tools.desktop_multiapp work/desktop
 ```
 
+Per riprodurre le sole 216 aggiunte usare `python bper-emulator/desktop/capture.py work/aggiunte --after 3949`. Partendo dall’inventario precedente, `python -m tools.desktop_multiapp work/aggiunte --extend-fit` ammette solo l’estensione completa e rifiuta modifiche ai file pubblicati. Su un inventario già esteso usare il ricalcolo senza cartella di lavoro.
+
 Il generatore scrive in un’area temporanea. `--shard 0/4` fino a `--shard 3/4` divide il lavoro headless. `--keys` e `--ids` limitano la riproduzione a singole viste o immagini. Il comando con cartella di lavoro richiede il piano completo e accetta solo una riproduzione identica, per evitare sovrascritture. Font, porta di loopback, browser e ambiente grafico possono cambiare i pixel.
 
 Per ricalcolare l’audit e tutti gli indici a partire dai PNG esistenti basta `python -m tools.desktop_multiapp`. Il comando rilegge ogni PNG, verifica le impronte degli insiemi riservati, i gruppi, le etichette, la geometria e il piano. I [risultati per file](audit.jsonl) comprendono anche quattro riferimenti esterni di regressione in `tests/fixtures/desktop`. La [tracciabilità](tracciabilita.csv) associa ciascun ID alla sua origine e, per i 1.000 monitor già disponibili, a un analogo funzionale del piano. Le frecce dell’atlante rispettano i filtri. Il pulsante **Vedi analogo** apre la schermata corrispondente.
 
 ### Eccezioni storiche della serie v1
 
-Nel primo lotto la verifica di robustezza distingue 40 B, 6 A, 24 terminali e 30 distrattori. Le 46 pratiche PEF erano in `emulator-shapes-train-v1/pratiche.csv` come addestramento. Questi monitor sono quindi una misura di robustezza su pratiche note. Per le 40 B il rettangolo a ±10 coincideva con i pixel nativi, mentre a ±35 sarebbe cambiato in 38 casi. Resta il rettangolo effettivo. Per 29 immagini lo strumento non esponeva il modello e si conserva `modello=null` insieme alle impronte di immagini e prompt. Queste eccezioni non si estendono a nuovi lotti. La [specifica di generazione](../../docs/prompt-nano-banana-desktop.md) disciplina le modalità.
+Nel primo lotto la verifica di robustezza distingue 40 B, 6 A, 24 terminali e 30 distrattori. Le 46 pratiche PEF erano in `emulator-shapes-train-v1/pratiche.csv` come addestramento. Questi monitor sono quindi una misura di robustezza su pratiche note. Per le 40 B il rettangolo a ±10 coincideva con i pixel nativi, mentre a ±35 sarebbe cambiato in 38 casi. Resta il rettangolo effettivo. Per 29 immagini lo strumento non esponeva il modello e si conserva `modello=null` insieme alle impronte di immagini e prompt. Queste eccezioni non si estendono a nuovi lotti. La [specifica di generazione](../../docs/schermate-sintetiche/prompt-nano-banana.md) disciplina le modalità.
