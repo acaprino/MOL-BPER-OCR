@@ -2,7 +2,7 @@
 
 Per seguire una pratica apri la [guida operativa](../docs/processo-operativo-data-entry.md) e il [registro locale](processo-mutui/registro.html). Le schede **Passi**, **Archi** e **Campi** collegano le azioni dell’operatore alle fonti. Per distinguere stati PEF e Q-Task, selezioni ed esiti confronta le [22 riletture](recordings-index/riletture.csv) con il [player](recordings-index/indice.html).
 
-Per la testa DINOv3 usa [desktop-multiapp](desktop-multiapp/README.md). L’[atlante](desktop-multiapp/indice.html) mostra tutte le 3.949 schermate. Il [rapporto](desktop-multiapp/rapporto.md) descrive quali entrano nel trainer e perché.
+Per la testa DINOv3 usa [desktop-multiapp](desktop-multiapp/README.md). L’[atlante](desktop-multiapp/indice.html) mostra tutte le 3.949 schermate. La sezione [Copertura e audit](desktop-multiapp/README.md#copertura-e-audit) descrive quali entrano nel trainer e perché.
 Per il processo mutui completo (12 video, 23 pratiche con Q-Task + 1 solo PEF, 16 applicativi, 269 chiavi e 295 descrizioni di trasferimenti, 74 regole) leggi [`docs/processo-mutui.md`](../docs/processo-mutui.md).
 
 ---
@@ -24,7 +24,7 @@ Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 003
 | Cartella | Peso / File | Contenuto | Ruolo nel progetto | Origine vs file derivati |
 |---|---:|---|---|---|
 | [`recordings-index/`](recordings-index/README.md) | 38 file | Indice unificato (16 fps + audio + 1080p) di `V01`–`V12`: [`catalogo-unificato.json`](recordings-index/catalogo-unificato.json), [`intervalli.csv`](recordings-index/intervalli.csv) (`4.478` righe a 19 colonne: confini 16 fps + verifica multimodale), `video.csv`, `pratiche.csv` (`C01`–`C23`), `stati_pef.csv`, `riletture.csv`, `riscontri.csv`, `campi.csv`, `riferimenti_campi.csv`, `passaggi.csv`, `marcatori_ocr.csv`, `fotogrammi/V01..V12.csv.gz`, `schede/V01..V12.md` e player `indice.html` | Tempi, pratiche, campi e interpretazioni degli intervalli | Tabelle e catalogo di origine. Il player viene generato da `tools/index_mutui.py` |
-| [`processo-mutui/`](processo-mutui/README.md) | 10 file | [Grafo](processo-mutui/grafo.json) operativo a 104 nodi e 857 archi. Il [catalogo](../docs/catalogo-mutui.md) ha 366 esercizi. Il simulatore aggiunge 4 varianti separate. | [Registro](processo-mutui/registro.html) per l’operatore e [atlante](processo-mutui/indice.html) di 3.949 immagini con 81 nodi, 233 archi e le prime 48 chiavi di pratica | `python -m tools.index_mutui` legge il grafo e il catalogo. Rigenera gli indici, la cronologia, il registro e i riscontri dei campi. |
+| [`processo-mutui/`](processo-mutui/README.md) | 10 file | [Grafo](processo-mutui/grafo.json) operativo a 104 nodi e 857 archi. Il [catalogo](../bper-emulator/README.md#catalogo-dei-366-esercizi) ha 366 esercizi. Il simulatore aggiunge 4 varianti separate. | [Registro](processo-mutui/registro.html) per l’operatore e [atlante](processo-mutui/indice.html) di 3.949 immagini con 81 nodi, 233 archi e le prime 48 chiavi di pratica | `python -m tools.index_mutui` legge il grafo e il catalogo. Rigenera gli indici, la cronologia, il registro e i riscontri dei campi. |
 
 ### 3. Desktop sintetici per DINOv3
 

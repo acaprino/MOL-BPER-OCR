@@ -1,6 +1,8 @@
 # 0074 — Chiusura del data entry e confronto con le registrazioni
 
-Proposta del 17 dicembre 2026. Integra [0073](0073-grafo-mutui-e-desktop.md).
+Proposta del 17 dicembre 2026. Integra [0073](0073-grafo-mutui-e-desktop.md). La [0076](0076-grafo-eseguibile-data-entry.md) supera la parte relativa alla gestione delle finestre.
+
+Gli 81 nodi e 233 archi descritti qui restano il riferimento per le catture. Il simulatore e l’esportazione HTML usano il grafo operativo esteso a 104 nodi e 857 archi. Restano validi per l’esercitazione i controlli sulla nota, sulla matrice e sull’inoltro descritti di seguito.
 
 ## Problema
 
@@ -17,5 +19,5 @@ Conservare il solo CSV avrebbe eliminato il gesto di selezione e imbarco dell'Ex
 ## Conseguenze e verifiche
 
 - Il salto di pagina, il reset di un caso, il caricamento interattivo e le catture ferme restano distinguibili. I test in [bper_mutui.cjs](../../tests/browser/bper_mutui.cjs) esercitano anche matrice alterata, modifica successiva, attributo, PDF, filtri, tastiera e transizione finale.
-- L'[indice di confronto](../fedelta-data-entry.md) presenta l'abbinamento alla simulazione come proposta. [I test del confronto](../../tests/test_bper_confronta_mutui.py) verificano l'aggancio temporale e impediscono di scegliere la pagina in base allo scarto più favorevole.
+- L'[indice di confronto](../processo-operativo-data-entry.md#confronto-con-le-registrazioni) presenta l'abbinamento alla simulazione come proposta. [I test del confronto](../../tests/test_bper_confronta_mutui.py) verificano l'aggancio temporale e impediscono di scegliere la pagina in base allo scarto più favorevole.
 - Un video è una fonte riservata. Le registrazioni, le miniature e le pagine storiche rimangono fuori dal corpus dei modelli. Nessuna nuova classe di riconoscimento automatico o cattura viene introdotta.

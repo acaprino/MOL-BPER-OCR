@@ -4,9 +4,9 @@
 
 | Obiettivo | Documento |
 |---|---|
-| Validare il processo con MOL e seguire le azioni proposte | [Piano di lavoro](report-finale-data-entry-6ba3eb9.md) · [Rapporto PDF](report-finale-data-entry-6ba3eb9.pdf) · [Word modificabile](report-finale-data-entry-6ba3eb9.docx) |
-| Lavorare una pratica, controllare le fonti e gestire le anomalie | [Guida operativa](processo-operativo-data-entry.md) · [Registro filtrabile](../data/processo-mutui/registro.html) · [366 esercizi e varianti](catalogo-mutui.md) |
-| Confrontare schermate, tempi e chiusura del data entry | [Riscontri e simulazione](fedelta-data-entry.md) |
+| Validare il data entry con MOL e seguire i punti aperti | [Evidenze e questionario operativo (Word modificabile)](Mutui-BPER-evidenze-e-questionario-MOL.docx) · Schermate simulate, dodici anomalie, 269 campi e verbale di collaudo |
+| Lavorare una pratica, controllare le fonti e gestire le anomalie | [Guida operativa](processo-operativo-data-entry.md) · [Registro filtrabile](../data/processo-mutui/registro.html) · [366 esercizi e varianti](../bper-emulator/README.md#catalogo-dei-366-esercizi) |
+| Confrontare schermate, tempi e chiusura del data entry | [Chiusura](processo-operativo-data-entry.md#ripetere-la-chiusura) · [Riscontri per funzione](processo-operativo-data-entry.md#confronto-con-le-registrazioni) · [Confronto locale](processo-operativo-data-entry.md#rigenerare-e-navigare-il-confronto-locale) |
 | Seguire un mutuo tra applicativi, regole, campi e riprodurre le varianti | [Specifica unificata processo mutui (12 video + 12 esempi)](processo-mutui.md) · [Atlante navigabile](../data/processo-mutui/indice.html) · [Registro video](../data/recordings-index/README.md) · [Simulatore](../bper-emulator/README.md) |
 | Scegliere i dati di addestramento o di verifica | [Indice dei dati](../data/README.md) · [Dataset desktop-multiapp per DINOv3](../data/desktop-multiapp/README.md) |
 | Usare l'Edge Agent, la GUI Tkinter e la CLI con quickstart, screenshot, tutorial ed esempi | [Manuale utente](manuale-utente.md) · [Pratica sbagliata e ripresa](manuale-utente.md#47-blocco-di-sicurezza-cattura-in-pausa) |

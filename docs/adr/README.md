@@ -34,10 +34,10 @@ L’indice include le decisioni fino alla [0077](0077-desktop-multiapp.md) del 1
 - [0071 · La testa dello schermo decide lo scatto automatico](0071-la-testa-decide-lo-scatto.md) · proposta
 - [0072 · Recuperare bordi concordi e distinguere i dettagli PEF](0072-bordi-e-dettagli-pef.md) · proposta
 - [0073 · Distinguere il processo mutui dalle viste da acquisire](0073-grafo-mutui-e-desktop.md) · proposta
-- [0074 · Chiusura del data entry e confronto con le registrazioni](0074-chiusura-data-entry.md) · proposta
+- [0074 · Chiusura del data entry e confronto con le registrazioni](0074-chiusura-data-entry.md) · proposta, superata dalla [0076](0076-grafo-eseguibile-data-entry.md) per la gestione delle finestre
 - [0075 · Catalogo sintetico riproducibile per il percorso mutui](0075-catalogo-mutui.md) · proposta
 - [0076 · Grafo eseguibile per analisi e data entry](0076-grafo-eseguibile-data-entry.md) · proposta
-- [0077 · Un solo dataset desktop-multiapp per la testa DINOv3](0077-desktop-multiapp.md)
+- [0077 · Un solo dataset desktop-multiapp per la testa DINOv3](0077-desktop-multiapp.md) · decisione
 - [0051 · Verifica delle catture PEF](0051-verifica-delle-catture-pef.md)
 - [0052 · Verifica prima dell’export Excel](0052-verifica-prima-dell-export.md) · superata in parte dalla [0056](0056-export-per-pratica-tra-sessioni.md) e dalla [0058](0058-nessun-export-parziale.md)
 

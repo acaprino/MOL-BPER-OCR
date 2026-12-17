@@ -2,7 +2,7 @@
 
 ## Percorso mutui con 366 casi
 
-Avvia il simulatore e premi **F3** oppure apri [Ricerca incarichi](http://127.0.0.1:8765/?percorso=qsearch&guida=1). Nel [catalogo dei mutui](../data/processo-mutui/catalogo.csv) trovi numero di pratica, incarico, NDG e risultato atteso. La [guida alle esercitazioni](../docs/catalogo-mutui.md) spiega come filtrare, riprodurre gli audit e rigenerare il catalogo.
+Avvia il simulatore e premi **F3** oppure apri [Ricerca incarichi](http://127.0.0.1:8765/?percorso=qsearch&guida=1). Nel [catalogo dei mutui](../data/processo-mutui/catalogo.csv) trovi numero di pratica, incarico, NDG e risultato atteso. La [guida alle esercitazioni](README.md#catalogo-dei-366-esercizi) spiega come filtrare, riprodurre gli audit e rigenerare il catalogo.
 
 ## Ricerca nel catalogo PEF per OCR
 

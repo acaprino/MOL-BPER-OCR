@@ -8,7 +8,7 @@ I 48 casi associati alle catture ripetevano dodici famiglie operative. Le applic
 
 ## Decisione
 
-Versioniamo [366 esercizi](../catalogo-mutui.md) con i dati iniziali, le fonti e destinazioni, le difformità intenzionali e i risultati attesi. Ogni pratica usa un seme derivato dalla versione, dal seme della pubblicazione e dal proprio progressivo. Il generatore calcola gli importi in centesimi. Un controllo rilegge i legami e le formule e confronta i file rigenerati byte per byte.
+Versioniamo [366 esercizi](../../bper-emulator/README.md#catalogo-dei-366-esercizi) con i dati iniziali, le fonti e destinazioni, le difformità intenzionali e i risultati attesi. Ogni pratica usa un seme derivato dalla versione, dal seme della pubblicazione e dal proprio progressivo. Il generatore calcola gli importi in centesimi. Un controllo rilegge i legami e le formule e confronta i file rigenerati byte per byte.
 
 Il simulatore legge il medesimo JSONL per HTTP ed esportazione autonoma, controllandone versione, numero di righe e impronta SHA-256. La sessione modifica una copia. Le risposte sono visibili nella guida per l’autoverifica. Il browser costruisce la matrice dai valori del modulo. I test confrontano il risultato visualizzato con le risposte registrate.
 

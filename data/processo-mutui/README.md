@@ -18,7 +18,7 @@ Apri [indice.html](indice.html) dalla copia locale del repository. Servono anche
 | File | Significato |
 |---|---|
 | [registro.html](registro.html) | Passi, archi, campi, 22 controlli, esercizi e varianti. Le schede Riletture, Cambi e Senza analogo isolano le fonti puntuali e i limiti. Ogni selezione è esportabile in CSV. |
-| [catalogo.csv](catalogo.csv) | [366 esercizi del percorso mutui](../../docs/catalogo-mutui.md) con chiavi di ricerca, condizioni, eccezioni ed esiti. |
+| [catalogo.csv](catalogo.csv) | [366 esercizi del percorso mutui](../../bper-emulator/README.md#catalogo-dei-366-esercizi) con chiavi di ricerca, condizioni, eccezioni ed esiti. |
 | [casi.jsonl](casi.jsonl) | Una pratica per riga con dati iniziali, percorso, trascrizioni e matrice attesa. |
 | [copertura.json](copertura.json) | Versione, seme, SHA-256 dei casi e conteggi per asse. |
 | [grafo.json](grafo.json) | 81 nodi, 233 archi, 21 sezioni, 269 chiavi, dizionario dei 12 filmati (`V01`–`V12`), riscontri e regole di confronto proposte. Il simulatore legge direttamente questo file. |

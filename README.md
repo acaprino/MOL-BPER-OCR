@@ -10,7 +10,7 @@ Il data entrista individua la pratica in Nuova PEF, apre soggetti, fidi, garanzi
 | Risolvere l’avviso «Nota · verifica cifre e segni» | [Doppia lettura e nuovo scatto](docs/manuale-utente.md#doppia-lettura-della-nota) · [Prove con l’emulatore](docs/confronto-ocr-note.md#verifica-del-client-con-doppia-lettura) |
 | Riprendere il lavoro dopo un arresto o recuperare un backup | [Recupero ed esportazione delle sessioni](docs/recupero-sessioni.md) |
 | Mantenere RapidOCR + LiLT e OCRia-nano-1 di LlamaIndex + LiLT | [Stato dei due percorsi, risultati e ciclo di aggiornamento](docs/ocr-lilt.md) · [Comandi di training](src/training/README.md) |
-| Esaminare i desktop sintetici per DINOv3 | [Atlante](data/desktop-multiapp/indice.html) · [Rapporto](data/desktop-multiapp/rapporto.md) · [Contratto](data/desktop-multiapp/README.md) |
+| Esaminare i desktop sintetici per DINOv3 | [Atlante](data/desktop-multiapp/indice.html) · [Copertura e audit](data/desktop-multiapp/README.md#copertura-e-audit) · [Contratto](data/desktop-multiapp/README.md) |
 | Addestrare e misurare i modelli su screenshot HD | [Corpus dell'emulatore e comandi](src/training/README.md) · [Benchmark DINO](docs/adr/0044-corpus-emulatore-hd.md) |
 | Installare e usare l’app | [Avvio](docs/07-getting-started.md) · [Configurazione](docs/10-configuration-guide.md) |
 | Segnalare un problema di Edge Agent o verificare una correzione | [Registro dei problemi](docs/problemi-edge-agent.md) · [Playbook di diagnosi e collaudo](docs/playbook-edge-agent.md) |

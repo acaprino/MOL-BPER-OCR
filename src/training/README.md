@@ -2,7 +2,7 @@
 
 ## Testa dello schermo su desktop-multiapp
 
-[Contratto](../../data/desktop-multiapp/README.md) · [Decisione](../../docs/adr/0077-desktop-multiapp.md) · [Rapporto](../../data/desktop-multiapp/rapporto.md) · [Grafo](../../data/processo-mutui/README.md)
+[Contratto](../../data/desktop-multiapp/README.md) · [Decisione](../../docs/adr/0077-desktop-multiapp.md) · [Copertura e audit](../../data/desktop-multiapp/README.md#copertura-e-audit) · [Grafo](../../data/processo-mutui/README.md)
 
 La radice unica è `data/desktop-multiapp`. Il trainer legge `examples.jsonl` e verifica le impronte del manifest e degli esempi rispetto a `rapporto.json`. Le 2.949 schermate ammesse hanno 96 chiavi sintetiche. Il modulo `tools.screen_head_corpus` apre l’intero monitor. Gli esempi `native_desktop` contengono già i negativi. Usare la stessa radice per `--corpus` e `--extraneous` e una directory di token vuota.
 
