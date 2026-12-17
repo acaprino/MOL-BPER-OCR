@@ -112,7 +112,10 @@ def write_recordings_index() -> None:
 def main() -> None:
     from tools.registro_data_entry import write_register
 
+    from pef_exercises import exercises
+
     graph = workflow(capture_only=True)
+    graph["exercises"] = exercises()
     rows = [dict(r, file="../desktop-multiapp/"+r["file"]) for r in records(LOT)]
     write_transfers(workflow(operational=True))
     write_recordings_index()

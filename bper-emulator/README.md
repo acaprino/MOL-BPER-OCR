@@ -164,3 +164,7 @@ Le 33 pratiche reali dell'archivio `data/dataset` entrano nel catalogo solo con 
 Esegui `python bper-emulator/measure_fidelity.py --out CARTELLA [--classify]` per le nove schermate e `python bper-emulator/measure_scheda.py --out CARTELLA` per la Scheda Privati. I due comandi confrontano i render del simulatore e gli screenshot originali. Servono Chrome o Edge (`CHROME_PATH`). Gli script `measure_video_pages.py`, `measure_documents.py`, `measure_pef_pages.py`, `measure_loading.py` e `measure_list_font.cjs` confrontano i render con i fotogrammi delle registrazioni. I test del browser in `tests/browser/` richiedono Playwright (`PLAYWRIGHT_MODULE`).
 
 Restano da verificare la Scheda Privati dei pensionati, le mensilità di un autonomo socio d’impresa, il contenuto attuale di diverse pagine del Navigatore, i dettagli del layout PEF 2.0 a larghezze ridotte e i caratteri dei singoli elementi ancora da misurare. La prova a 400 × 642 del 26/11/2026 riguarda invece l’Elenco Pratiche di PEF 3.0. [Questioni aperte nella guida](../docs/guida-pef.md#9-cosa-non-sappiamo)
+
+## Esercizi PEF aggiuntivi
+
+La ricerca ordinaria apre i numeri `89000001`–`89000288`. Per provare la modifica di fidi e garanzie usare `/?percorso=p4&caso=pef-053&guida=1`. F3 apre la guida del catalogo selezionato. Il percorso `mutui-…` mantiene i suoi 366 casi e il passaggio a Q-Task. Le 288 pratiche `pef-…` hanno una sessione indipendente. Parere e delibera sono simulazioni facoltative esterne al data entry. Le catture restano separate. Vedere [ADR 0078](../docs/adr/0078-esercizi-pef.md).

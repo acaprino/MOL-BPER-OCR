@@ -36,3 +36,7 @@ Le 32 righe `qtask` riguardano 23 pratiche riconoscibili. Alle 31 letture aggreg
 ## Rigenerazione
 
 `python -m tools.index_mutui` rilegge grafo, catalogo, manifest desktop e indice video per aggiornare navigatore, registro, player e CSV. La guida usa i primi 48 esercizi. `python -m tools.desktop_multiapp` rigenera anche audit, proiezione del trainer, matrice e atlante. Il [contratto desktop](../desktop-multiapp/README.md) specifica l’uso delle immagini e la procedura di cattura.
+
+## Esercizi PEF aggiuntivi
+
+La ricerca ordinaria apre i numeri `89000001`–`89000288`. Per provare la modifica di fidi e garanzie usare `/?percorso=p4&caso=pef-053&guida=1`. F3 apre la guida del catalogo selezionato. Il percorso `mutui-…` mantiene i suoi 366 casi e il passaggio a Q-Task. Le 288 pratiche `pef-…` hanno una sessione indipendente. Parere e delibera sono simulazioni facoltative esterne al data entry. Le catture restano separate. Vedere [ADR 0078](../../docs/adr/0078-esercizi-pef.md).

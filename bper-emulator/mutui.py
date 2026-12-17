@@ -23,6 +23,7 @@ from bper_synthetic_db import (
     bstore_template,
     product_for,
 )
+from pef_exercises import exercises
 from mutui_plan import exercise, money, qtask_values
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1022,7 +1023,12 @@ def workflow(*, capture_only: bool = False, operational: bool = False) -> dict:
     cases = [json.loads(line) for line in data.splitlines()]
     if len(cases) != COUNT:
         raise ValueError("Catalogo mutui incompleto")
+    if not capture_only:
+        graph["exercises"] = exercises()
     if operational:
+        # The PEF sandbox has independent state and only the original navigation routes.
+        if not capture_only:
+            graph["exerciseGraph"] = {k: v for k, v in read_graph().items() if k != "execution"}
         _expand(graph)
     else:
         graph.pop("execution")

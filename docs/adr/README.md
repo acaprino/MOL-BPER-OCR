@@ -119,6 +119,8 @@ I numeri ritirati restano riservati. Per leggere le misure e le discussioni orig
 | 0035 | [0027](0027-ogni-pratica-ha-un-ruolo.md) | Il permesso di leggere i pixel è distinto dall’uso dei valori riservati per scegliere un modello. |
 | 0037 | [0043](0043-stato-pratica-e-blocco-cattura.md) | La copertura della navigazione segue il numero pratica PEF verificato. |
 
+[0078 · Esercizi PEF](0078-esercizi-pef.md) riunisce le proposte del ramo `work` numerate in origine 0074 e 0075. I 288 esercizi aggiuntivi sono distinti dai 366 casi mutui.
+
 ## Manutenzione
 
 Assegnare un nuovo ID quando cambia una scelta architetturale. Conservare il motivo, le alternative rilevanti, gli effetti e il test o la misura che permettono di verificarla. Aggiornare questo indice e i rimandi quando una decisione viene sostituita, accorpata o divisa.
