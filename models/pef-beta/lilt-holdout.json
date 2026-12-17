@@ -1,0 +1,3016 @@
+{
+  "adapter_sha256": "8ef59856171bb631c9db625a23a60b7197328c192b1ad57785c1d5386d5efa8d",
+  "materialized_sha256": "9bf51194f8d87bc97cb054a5b50f9b683863eb1ba981c3f9793edd820d7700e5",
+  "split": {
+    "positive_pages": 62,
+    "practices": 8,
+    "values": 485,
+    "keys": 32,
+    "words": 14559,
+    "labels": {
+      "IGNORE": 67,
+      "O": 13221,
+      "creazione": 20,
+      "denominazione": 120,
+      "descrizione": 33,
+      "evidenze": 14,
+      "fase": 20,
+      "filiale_relazione": 137,
+      "importo_euro": 25,
+      "n_fido": 26,
+      "ndg": 57,
+      "note_della_richiesta": 436,
+      "rapporto": 104,
+      "scadenza": 25,
+      "sogg_denominazione": 44,
+      "sogg_ndg": 17,
+      "sogg_ruolo": 29,
+      "stato": 17,
+      "tipo": 13,
+      "tipo_op": 50,
+      "tooltip_descrizione_bmb": 16,
+      "tooltip_descrizione_consap_dr_bis": 16,
+      "tooltip_descrizione_ipoteca": 32,
+      "tooltip_descrizione_m_consap": 14,
+      "tooltip_evidenze_b": 6
+    },
+    "segments": 577,
+    "unmatched": 17,
+    "ambiguous": 0,
+    "rejected_by_ocr": 0,
+    "examples_sha256": "13642a81330e82a19fe1c6c857952667644b4cd1642c2040d77e370cc74e036f",
+    "raw": 67,
+    "off_catalogue": 2,
+    "duplicates": 3,
+    "shapes": {
+      "1912x1012": 10,
+      "1280x1025": 7,
+      "1920x1053": 9,
+      "1912x1030": 8,
+      "2160x1200": 6,
+      "1536x940": 8,
+      "2560x1440": 8,
+      "2880x1620": 6
+    },
+    "profiles": [
+      "probe-07",
+      "probe-08",
+      "probe-09",
+      "probe-10",
+      "probe-11",
+      "probe-12",
+      "probe-13",
+      "probe-14"
+    ]
+  },
+  "validation_replay_identical": true,
+  "baseline": {
+    "metrics": {
+      "all": {
+        "total": 485,
+        "correct": 450,
+        "pages": 62,
+        "extra_keys": 42,
+        "exact_pages": 12,
+        "wrong": 14,
+        "missing": 21
+      },
+      "field:creazione": {
+        "total": 20,
+        "correct": 16,
+        "missing": 4
+      },
+      "field:denominazione": {
+        "total": 62,
+        "correct": 59,
+        "wrong": 3
+      },
+      "field:denominazione_1": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:denominazione_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:denominazione_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:denominazione_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:descrizione": {
+        "total": 26,
+        "correct": 25,
+        "missing": 1
+      },
+      "field:evidenze": {
+        "total": 14,
+        "correct": 14
+      },
+      "field:fase": {
+        "total": 20,
+        "correct": 14,
+        "missing": 6
+      },
+      "field:filiale_relazione": {
+        "total": 42,
+        "correct": 39,
+        "wrong": 3
+      },
+      "field:importo_euro": {
+        "total": 26,
+        "correct": 25,
+        "missing": 1
+      },
+      "field:n_fido": {
+        "total": 26,
+        "correct": 26
+      },
+      "field:ndg": {
+        "total": 62,
+        "correct": 58,
+        "wrong": 4
+      },
+      "field:ndg_1": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:ndg_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:ndg_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:ndg_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:note_della_richiesta": {
+        "total": 8,
+        "correct": 6,
+        "wrong": 2
+      },
+      "field:rapporto": {
+        "total": 26,
+        "correct": 26
+      },
+      "field:ruolo_1": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:ruolo_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:ruolo_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:ruolo_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:scadenza": {
+        "total": 26,
+        "correct": 25,
+        "missing": 1
+      },
+      "field:stato": {
+        "total": 18,
+        "correct": 14,
+        "missing": 4
+      },
+      "field:tipo": {
+        "total": 13,
+        "correct": 10,
+        "missing": 3
+      },
+      "field:tipo_op": {
+        "total": 26,
+        "correct": 23,
+        "wrong": 2,
+        "missing": 1
+      },
+      "field:tooltip_descrizione_bmb": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:tooltip_descrizione_consap_dr_bis": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:tooltip_descrizione_ipoteca": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:tooltip_descrizione_m_consap": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:tooltip_evidenze_b": {
+        "total": 3,
+        "correct": 3
+      },
+      "practice:probe-07": {
+        "total": 86,
+        "correct": 84,
+        "pages": 10,
+        "extra_keys": 6,
+        "exact_pages": 2,
+        "wrong": 2
+      },
+      "practice:probe-08": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "practice:probe-09": {
+        "total": 66,
+        "correct": 66,
+        "pages": 9,
+        "extra_keys": 5,
+        "exact_pages": 4
+      },
+      "practice:probe-10": {
+        "total": 63,
+        "correct": 57,
+        "pages": 8,
+        "extra_keys": 6,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "practice:probe-11": {
+        "total": 50,
+        "correct": 50,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 1
+      },
+      "practice:probe-12": {
+        "total": 58,
+        "correct": 56,
+        "pages": 8,
+        "extra_keys": 5,
+        "exact_pages": 2,
+        "wrong": 1,
+        "missing": 1
+      },
+      "practice:probe-13": {
+        "total": 61,
+        "correct": 54,
+        "pages": 8,
+        "extra_keys": 5,
+        "exact_pages": 3,
+        "wrong": 3,
+        "missing": 4
+      },
+      "practice:probe-14": {
+        "total": 44,
+        "correct": 32,
+        "wrong": 8,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "missing": 4
+      },
+      "size:1280x1025": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "size:1536x940": {
+        "total": 58,
+        "correct": 56,
+        "pages": 8,
+        "extra_keys": 5,
+        "exact_pages": 2,
+        "wrong": 1,
+        "missing": 1
+      },
+      "size:1912x1012": {
+        "total": 86,
+        "correct": 84,
+        "pages": 10,
+        "extra_keys": 6,
+        "exact_pages": 2,
+        "wrong": 2
+      },
+      "size:1912x1030": {
+        "total": 63,
+        "correct": 57,
+        "pages": 8,
+        "extra_keys": 6,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "size:1920x1053": {
+        "total": 66,
+        "correct": 66,
+        "pages": 9,
+        "extra_keys": 5,
+        "exact_pages": 4
+      },
+      "size:2160x1200": {
+        "total": 50,
+        "correct": 50,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 1
+      },
+      "size:2560x1440": {
+        "total": 61,
+        "correct": 54,
+        "pages": 8,
+        "extra_keys": 5,
+        "exact_pages": 3,
+        "wrong": 3,
+        "missing": 4
+      },
+      "size:2880x1620": {
+        "total": 44,
+        "correct": 32,
+        "wrong": 8,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "missing": 4
+      },
+      "view:note_open": {
+        "total": 32,
+        "correct": 30,
+        "pages": 8,
+        "extra_keys": 8,
+        "exact_pages": 0,
+        "wrong": 2
+      },
+      "view:p1": {
+        "total": 84,
+        "correct": 72,
+        "pages": 12,
+        "extra_keys": 0,
+        "exact_pages": 9,
+        "missing": 12
+      },
+      "view:p2": {
+        "total": 26,
+        "correct": 19,
+        "wrong": 2,
+        "pages": 5,
+        "extra_keys": 0,
+        "exact_pages": 1,
+        "missing": 5
+      },
+      "view:p3": {
+        "total": 22,
+        "correct": 21,
+        "wrong": 1,
+        "pages": 3,
+        "extra_keys": 0,
+        "exact_pages": 2
+      },
+      "view:p4": {
+        "total": 75,
+        "correct": 74,
+        "pages": 8,
+        "extra_keys": 8,
+        "exact_pages": 0,
+        "wrong": 1
+      },
+      "view:p5": {
+        "total": 72,
+        "correct": 69,
+        "pages": 8,
+        "extra_keys": 8,
+        "exact_pages": 0,
+        "wrong": 3
+      },
+      "view:p6": {
+        "total": 74,
+        "correct": 68,
+        "pages": 8,
+        "extra_keys": 8,
+        "exact_pages": 0,
+        "missing": 4,
+        "wrong": 2
+      },
+      "view:p7": {
+        "total": 20,
+        "correct": 20,
+        "pages": 2,
+        "extra_keys": 2,
+        "exact_pages": 0
+      },
+      "view:p8": {
+        "total": 80,
+        "correct": 77,
+        "pages": 8,
+        "extra_keys": 8,
+        "exact_pages": 0,
+        "wrong": 3
+      },
+      "width:1400-1999": {
+        "total": 187,
+        "correct": 179,
+        "pages": 25,
+        "extra_keys": 16,
+        "exact_pages": 6,
+        "missing": 7,
+        "wrong": 1
+      },
+      "width:2000-2799": {
+        "total": 111,
+        "correct": 104,
+        "pages": 14,
+        "extra_keys": 10,
+        "exact_pages": 4,
+        "wrong": 3,
+        "missing": 4
+      },
+      "width:<1400": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "width:>=2800": {
+        "total": 44,
+        "correct": 32,
+        "wrong": 8,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "missing": 4
+      },
+      "width:ref": {
+        "total": 86,
+        "correct": 84,
+        "pages": 10,
+        "extra_keys": 6,
+        "exact_pages": 2,
+        "wrong": 2
+      }
+    },
+    "words": {
+      "tp": 1266,
+      "fp": 120,
+      "fn": 5,
+      "micro_f1": 0.9529544599171998
+    },
+    "errors": [
+      {
+        "id": "test-probe-07-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-07-p2",
+        "mismatches": {
+          "denominazione": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-07-p3",
+        "mismatches": {
+          "denominazione": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-07-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-07-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-07-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-07-p7",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-07-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-08-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-08-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-08-p2",
+        "mismatches": {
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-08-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-08-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-08-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-08-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-09-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-09-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-09-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-09-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-09-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-10-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-10-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-10-p2",
+        "mismatches": {
+          "stato": "missing",
+          "fase": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-10-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-10-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-10-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-10-p7",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-10-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-11-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-11-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-11-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-11-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-11-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-12-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-12-p2",
+        "mismatches": {
+          "denominazione": "wrong",
+          "fase": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-12-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-12-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-12-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-12-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-13-note_open",
+        "mismatches": {
+          "note_della_richiesta": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-13-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-13-p5",
+        "mismatches": {
+          "tipo_op": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-13-p6",
+        "mismatches": {
+          "descrizione": "missing",
+          "scadenza": "missing",
+          "importo_euro": "missing",
+          "tipo_op": "missing"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-13-p8",
+        "mismatches": {
+          "tipo_op": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-14-note_open",
+        "mismatches": {
+          "note_della_richiesta": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-14-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-p4",
+        "mismatches": {
+          "ndg": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-14-p5",
+        "mismatches": {
+          "ndg": "wrong",
+          "filiale_relazione": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-14-p6",
+        "mismatches": {
+          "ndg": "wrong",
+          "filiale_relazione": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-14-p8",
+        "mismatches": {
+          "ndg": "wrong",
+          "filiale_relazione": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      }
+    ],
+    "role_hashes": {
+      "test-probe-07-hover": "5919fe31cae821eeb1482c31bfcd3dad3f65589f1a1a8a50c581248cc38d08e4",
+      "test-probe-07-note_open": "62c667e6a1c91c85fa936d947194499a7d2b0cbad0cd06abb570fedb1ac6992c",
+      "test-probe-07-p1": "8b3223e6831fe81c85ca4625e09a741abbc56228ce67837ddd614cc3495f469b",
+      "test-probe-07-p2": "ddc128ff7806409c77898dd52dc89d1306b6813991200b061bdaf6ded281e6eb",
+      "test-probe-07-p3": "ad0a7c4c78bc6afe82862628e614068f190cf91e450e11e80c1212c6d1d58b3c",
+      "test-probe-07-p4": "b039a186178efada552b913ea687e35198712c1b3fcf697217e47c78739cf3db",
+      "test-probe-07-p5": "db71a0768ac5096dd4390e59202020866f64b84de057845ec6373e5fcceb1c6b",
+      "test-probe-07-p6": "cee8492d9c9e237c0a07eda1140f6eab44b9e63a2875482e86897a93f251c20c",
+      "test-probe-07-p7": "6f657b398718139e2d101b351b3bfc71c2472f52e01401f38fa2142601478eb0",
+      "test-probe-07-p8": "7c446b606dbe2eea18a2acba302e2adf7f294f2487ee6332aa4a1550b99360e5",
+      "test-probe-08-note_open": "b4e95a5aaeb45cc16da03e27df1beeb29d895e84471c6111f8e9178bcf75d22c",
+      "test-probe-08-p1": "e76b05414802eb8b09694cc4e470122cd247756442066fb8126361cdab6ea304",
+      "test-probe-08-p2": "4c67da751b338f33e562ccddcd16fdd4153893cfc6a85f0128c0eb9290b07112",
+      "test-probe-08-p4": "fa5e4b08ac1fb91a9183e9477a538d6809fe02e57c6d51b89dd0ffb82468fc7d",
+      "test-probe-08-p5": "355bca2cd53144852fe0ac3becc9d9cefe59bf73f6d67d96e2b1000943813d9b",
+      "test-probe-08-p6": "f924556c6a7e06a4f9c23a840c18f7d051f532cb730aa63424fb8c90292d34e4",
+      "test-probe-08-p8": "6b22d7aa471bafcbbffbadd7079b4ae3b986a9dc7f0251da0069e81e78887d63",
+      "test-probe-09-hover": "952f38b46bd947d47f57c22456afab63f036a8f3b98c4a0664370f002bad0acd",
+      "test-probe-09-note_open": "6344f94a7181e20dad811aaade53443a28e30bba8f0fe288773b118a53e77f9e",
+      "test-probe-09-p1": "216a3ba272499d0a0488c1f209e1e66fed71a58cbecf8ac19bf00da3ad2500f3",
+      "test-probe-09-p2": "bdddba34ae9bfd2f9354e9d9c41adfb819a78ad575076c0c805cb2b07a8f398b",
+      "test-probe-09-p3": "ac7b1ff96ac35b373feef70c095bb74f418fb8e9129b72b98e8dd81a52485dff",
+      "test-probe-09-p4": "dd0006daee4ac6aae78d56d8125083549bb58be84a9dd1e0e2fd01fc51fe9bef",
+      "test-probe-09-p5": "3c132417c436792ac32f425c67801078f414175ec1dc313ed18ee06c80183a90",
+      "test-probe-09-p6": "679e0ad8392ed3f0deb8d8400e5e4506b646cef91e550182998ec0e6c4847bde",
+      "test-probe-09-p8": "d9255db84309cb2b65166eb1ed02a7d182721e39f452daa77bb8a59ea7d62185",
+      "test-probe-10-note_open": "a990e1813d057a55faacf97a903ae33e3bee70658aa78e92cd1955e865a894d8",
+      "test-probe-10-p1": "ec473519730662ce9c2e2a1b19a2d9f496e87eec8edfd30cc2a02cc1dd13ec3c",
+      "test-probe-10-p2": "1a27b22f70619a8b65d6d2f5287840dfab5daf13c3820d3d2cfcafb113c79de3",
+      "test-probe-10-p4": "3126721b8c399287c33bd57c77344c2e0101224821946add61c3e480175625c1",
+      "test-probe-10-p5": "5ad8b27544adf528bb524d6098d744b7ed59dd26caf5abebe427ca599cfe5adb",
+      "test-probe-10-p6": "5ff1420ca0b9ae26cca03b91c3d67e8f81d91e3ee99c4e56b6f54c8a32a0a777",
+      "test-probe-10-p7": "82eea67070e121a0959c7d6ff57a7e6f91cbdaa21fbf3b9d2f8346b924946212",
+      "test-probe-10-p8": "c50f100f320896781954e5fbf755b638cde72a67c8e60e9b7c7252904b677e99",
+      "test-probe-11-note_open": "8f48dd54c8f807e19465b64f958cb82ca7cf520f8ac5b94c76adb4e70e48ddae",
+      "test-probe-11-p1": "0db8a2fad761ab1cb84ff31a6b6749ddf63cd71d8ecd20254f44aa6d515a019c",
+      "test-probe-11-p4": "308da4e1326ec8a83941bfa1ef57de908ed122026cda74d28847dd363ac8f68b",
+      "test-probe-11-p5": "1a2caec83655ce3da934d6799c1e3d22ae2a6c8af8b9292a7a5094bb0ecc204a",
+      "test-probe-11-p6": "f840460c5f95f6cff162dccc14e547a24e7fbae5d625cb8768b3083b886d0a0e",
+      "test-probe-11-p8": "00afc5a05efebad4545d70d57da892c0c4c1a86c528cfd1598fcdc3146cf9d12",
+      "test-probe-12-hover": "78ca0446ad352deb7115e749e37672f6bb0b917e0edc8199d9badb167eff126f",
+      "test-probe-12-note_open": "15024e2f153f246f9a558be421bb69119b930f6f3f5fa49b4dec06da60425dab",
+      "test-probe-12-p1": "cee9ce19b11e357f9e512b24b2d98fdf3803902d3a2d6d2ebf4d1b2bd1556282",
+      "test-probe-12-p2": "67d2dfcdbfb2ba4bb7edfb2b82c90759f546807151a1b3651d385468cf77332b",
+      "test-probe-12-p4": "fe98b7a534c350f7bc4db300cc7229be38e173349165e714b178b3af68001cbd",
+      "test-probe-12-p5": "3a389a644873534c12d77a9baa8f3563a893d2a7b99fe111ef8d45cffc6ced77",
+      "test-probe-12-p6": "e8e63ab9a32f71443a7344036d5603c3dd32fdce733e6405a737e6b89202d8f8",
+      "test-probe-12-p8": "fd9e5bd98f772a55b3f8abbbb65aef7ec2692a809887ed8f4540778e28e6b934",
+      "test-probe-13-hover": "e0e7ca629e4b392918daaf2a7669f7f735321d64e486d7de5c1900c44c9d029c",
+      "test-probe-13-note_open": "8df96835f17de1345ddf31e99ee1ad8f2b0bb9acbd7063c0cefbe3db7b4b2977",
+      "test-probe-13-p1": "60a8f39dd59d216d88cba08991f704e447959dc085b08fd8e9537aa3c10b8f28",
+      "test-probe-13-p3": "583c3a5bed6f116572e6601a30701a0362b5fca1ccb399f4e70f66f83ca27f44",
+      "test-probe-13-p4": "cc456e83889a7fa2c1380a2972dd322612a63d3bd0079b222036ab467c9c7211",
+      "test-probe-13-p5": "a97d2a171626a507f243ea63b3390523ac3c15d464731ffd26775753f70db770",
+      "test-probe-13-p6": "da93db5bf45783d6c242d318938b1287af731b932b950a33052f5cb5b2aee12a",
+      "test-probe-13-p8": "cf4007c9da71c3578b166f62a18c12b700249c8a3462c8c7c6dc003e9e917968",
+      "test-probe-14-note_open": "35927ce4371ca72fe17a792b12d09e552211e4073a3d968f16fafa6227131d93",
+      "test-probe-14-p1": "30127997171fdb536ba343d3dc5f7532ea6f73c0aa4eea259e120c65cdc5d6d7",
+      "test-probe-14-p4": "85f4632fc8d381c38fdf866b4bd085e85634a473fc3d3bb9c83837cc3b75d10c",
+      "test-probe-14-p5": "cbc9671a92e490f619997f9ed059068fbb8c781239fc0746f6a28363a911b5d8",
+      "test-probe-14-p6": "47afb9d3ea8f7d99d8e4910ede96ec19b4f81231b2e49d0c150ff7762f1734ad",
+      "test-probe-14-p8": "6fbe76698284cea289047e2249534bafd2269d3e6967e31ae765570a197d5422"
+    }
+  },
+  "baseline_filtered": {
+    "metrics": {
+      "all": {
+        "total": 485,
+        "correct": 450,
+        "pages": 62,
+        "extra_keys": 42,
+        "exact_pages": 12,
+        "wrong": 12,
+        "missing": 23
+      },
+      "field:creazione": {
+        "total": 20,
+        "correct": 16,
+        "missing": 4
+      },
+      "field:denominazione": {
+        "total": 62,
+        "correct": 59,
+        "wrong": 3
+      },
+      "field:denominazione_1": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:denominazione_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:denominazione_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:denominazione_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:descrizione": {
+        "total": 26,
+        "correct": 25,
+        "missing": 1
+      },
+      "field:evidenze": {
+        "total": 14,
+        "correct": 14
+      },
+      "field:fase": {
+        "total": 20,
+        "correct": 14,
+        "missing": 6
+      },
+      "field:filiale_relazione": {
+        "total": 42,
+        "correct": 39,
+        "wrong": 3
+      },
+      "field:importo_euro": {
+        "total": 26,
+        "correct": 25,
+        "missing": 1
+      },
+      "field:n_fido": {
+        "total": 26,
+        "correct": 26
+      },
+      "field:ndg": {
+        "total": 62,
+        "correct": 58,
+        "wrong": 4
+      },
+      "field:ndg_1": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:ndg_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:ndg_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:ndg_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:note_della_richiesta": {
+        "total": 8,
+        "correct": 7,
+        "missing": 1
+      },
+      "field:rapporto": {
+        "total": 26,
+        "correct": 26
+      },
+      "field:ruolo_1": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:ruolo_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:ruolo_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:ruolo_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:scadenza": {
+        "total": 26,
+        "correct": 25,
+        "missing": 1
+      },
+      "field:stato": {
+        "total": 18,
+        "correct": 14,
+        "missing": 4
+      },
+      "field:tipo": {
+        "total": 13,
+        "correct": 10,
+        "missing": 3
+      },
+      "field:tipo_op": {
+        "total": 26,
+        "correct": 23,
+        "wrong": 2,
+        "missing": 1
+      },
+      "field:tooltip_descrizione_bmb": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:tooltip_descrizione_consap_dr_bis": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:tooltip_descrizione_ipoteca": {
+        "total": 8,
+        "correct": 7,
+        "missing": 1
+      },
+      "field:tooltip_descrizione_m_consap": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:tooltip_evidenze_b": {
+        "total": 3,
+        "correct": 3
+      },
+      "practice:probe-07": {
+        "total": 86,
+        "correct": 84,
+        "pages": 10,
+        "extra_keys": 6,
+        "exact_pages": 2,
+        "wrong": 2
+      },
+      "practice:probe-08": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "practice:probe-09": {
+        "total": 66,
+        "correct": 66,
+        "pages": 9,
+        "extra_keys": 5,
+        "exact_pages": 4
+      },
+      "practice:probe-10": {
+        "total": 63,
+        "correct": 57,
+        "pages": 8,
+        "extra_keys": 6,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "practice:probe-11": {
+        "total": 50,
+        "correct": 49,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 1,
+        "missing": 1
+      },
+      "practice:probe-12": {
+        "total": 58,
+        "correct": 56,
+        "pages": 8,
+        "extra_keys": 5,
+        "exact_pages": 2,
+        "wrong": 1,
+        "missing": 1
+      },
+      "practice:probe-13": {
+        "total": 61,
+        "correct": 55,
+        "pages": 8,
+        "extra_keys": 5,
+        "exact_pages": 3,
+        "wrong": 2,
+        "missing": 4
+      },
+      "practice:probe-14": {
+        "total": 44,
+        "correct": 32,
+        "missing": 5,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "wrong": 7
+      },
+      "size:1280x1025": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "size:1536x940": {
+        "total": 58,
+        "correct": 56,
+        "pages": 8,
+        "extra_keys": 5,
+        "exact_pages": 2,
+        "wrong": 1,
+        "missing": 1
+      },
+      "size:1912x1012": {
+        "total": 86,
+        "correct": 84,
+        "pages": 10,
+        "extra_keys": 6,
+        "exact_pages": 2,
+        "wrong": 2
+      },
+      "size:1912x1030": {
+        "total": 63,
+        "correct": 57,
+        "pages": 8,
+        "extra_keys": 6,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "size:1920x1053": {
+        "total": 66,
+        "correct": 66,
+        "pages": 9,
+        "extra_keys": 5,
+        "exact_pages": 4
+      },
+      "size:2160x1200": {
+        "total": 50,
+        "correct": 49,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 1,
+        "missing": 1
+      },
+      "size:2560x1440": {
+        "total": 61,
+        "correct": 55,
+        "pages": 8,
+        "extra_keys": 5,
+        "exact_pages": 3,
+        "wrong": 2,
+        "missing": 4
+      },
+      "size:2880x1620": {
+        "total": 44,
+        "correct": 32,
+        "missing": 5,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "wrong": 7
+      },
+      "view:note_open": {
+        "total": 32,
+        "correct": 31,
+        "pages": 8,
+        "extra_keys": 8,
+        "exact_pages": 0,
+        "missing": 1
+      },
+      "view:p1": {
+        "total": 84,
+        "correct": 72,
+        "pages": 12,
+        "extra_keys": 0,
+        "exact_pages": 9,
+        "missing": 12
+      },
+      "view:p2": {
+        "total": 26,
+        "correct": 19,
+        "wrong": 2,
+        "pages": 5,
+        "extra_keys": 0,
+        "exact_pages": 1,
+        "missing": 5
+      },
+      "view:p3": {
+        "total": 22,
+        "correct": 21,
+        "wrong": 1,
+        "pages": 3,
+        "extra_keys": 0,
+        "exact_pages": 2
+      },
+      "view:p4": {
+        "total": 75,
+        "correct": 74,
+        "pages": 8,
+        "extra_keys": 8,
+        "exact_pages": 0,
+        "wrong": 1
+      },
+      "view:p5": {
+        "total": 72,
+        "correct": 69,
+        "pages": 8,
+        "extra_keys": 8,
+        "exact_pages": 0,
+        "wrong": 3
+      },
+      "view:p6": {
+        "total": 74,
+        "correct": 68,
+        "pages": 8,
+        "extra_keys": 8,
+        "exact_pages": 0,
+        "missing": 4,
+        "wrong": 2
+      },
+      "view:p7": {
+        "total": 20,
+        "correct": 20,
+        "pages": 2,
+        "extra_keys": 2,
+        "exact_pages": 0
+      },
+      "view:p8": {
+        "total": 80,
+        "correct": 76,
+        "pages": 8,
+        "extra_keys": 8,
+        "exact_pages": 0,
+        "missing": 1,
+        "wrong": 3
+      },
+      "width:1400-1999": {
+        "total": 187,
+        "correct": 179,
+        "pages": 25,
+        "extra_keys": 16,
+        "exact_pages": 6,
+        "missing": 7,
+        "wrong": 1
+      },
+      "width:2000-2799": {
+        "total": 111,
+        "correct": 104,
+        "pages": 14,
+        "extra_keys": 10,
+        "exact_pages": 4,
+        "missing": 5,
+        "wrong": 2
+      },
+      "width:<1400": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "width:>=2800": {
+        "total": 44,
+        "correct": 32,
+        "missing": 5,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "wrong": 7
+      },
+      "width:ref": {
+        "total": 86,
+        "correct": 84,
+        "pages": 10,
+        "extra_keys": 6,
+        "exact_pages": 2,
+        "wrong": 2
+      }
+    },
+    "words": {
+      "tp": 1266,
+      "fp": 120,
+      "fn": 5,
+      "micro_f1": 0.9529544599171998
+    },
+    "errors": [
+      {
+        "id": "test-probe-07-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-07-p2",
+        "mismatches": {
+          "denominazione": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-07-p3",
+        "mismatches": {
+          "denominazione": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-07-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-07-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-07-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-07-p7",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-07-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-08-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-08-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-08-p2",
+        "mismatches": {
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-08-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-08-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-08-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-08-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-09-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-09-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-09-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-09-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-09-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-10-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-10-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-10-p2",
+        "mismatches": {
+          "stato": "missing",
+          "fase": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-10-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-10-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-10-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-10-p7",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-10-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-11-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-11-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-11-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-11-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-11-p8",
+        "mismatches": {
+          "tooltip_descrizione_ipoteca": "missing"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-12-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-12-p2",
+        "mismatches": {
+          "denominazione": "wrong",
+          "fase": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-12-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-12-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-12-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-12-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-13-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-13-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-13-p5",
+        "mismatches": {
+          "tipo_op": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-13-p6",
+        "mismatches": {
+          "descrizione": "missing",
+          "scadenza": "missing",
+          "importo_euro": "missing",
+          "tipo_op": "missing"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-13-p8",
+        "mismatches": {
+          "tipo_op": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-14-note_open",
+        "mismatches": {
+          "note_della_richiesta": "missing"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-14-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-p4",
+        "mismatches": {
+          "ndg": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-14-p5",
+        "mismatches": {
+          "ndg": "wrong",
+          "filiale_relazione": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-14-p6",
+        "mismatches": {
+          "ndg": "wrong",
+          "filiale_relazione": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "test-probe-14-p8",
+        "mismatches": {
+          "ndg": "wrong",
+          "filiale_relazione": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      }
+    ],
+    "role_hashes": {
+      "test-probe-07-hover": "5919fe31cae821eeb1482c31bfcd3dad3f65589f1a1a8a50c581248cc38d08e4",
+      "test-probe-07-note_open": "62c667e6a1c91c85fa936d947194499a7d2b0cbad0cd06abb570fedb1ac6992c",
+      "test-probe-07-p1": "8b3223e6831fe81c85ca4625e09a741abbc56228ce67837ddd614cc3495f469b",
+      "test-probe-07-p2": "ddc128ff7806409c77898dd52dc89d1306b6813991200b061bdaf6ded281e6eb",
+      "test-probe-07-p3": "ad0a7c4c78bc6afe82862628e614068f190cf91e450e11e80c1212c6d1d58b3c",
+      "test-probe-07-p4": "b039a186178efada552b913ea687e35198712c1b3fcf697217e47c78739cf3db",
+      "test-probe-07-p5": "db71a0768ac5096dd4390e59202020866f64b84de057845ec6373e5fcceb1c6b",
+      "test-probe-07-p6": "cee8492d9c9e237c0a07eda1140f6eab44b9e63a2875482e86897a93f251c20c",
+      "test-probe-07-p7": "6f657b398718139e2d101b351b3bfc71c2472f52e01401f38fa2142601478eb0",
+      "test-probe-07-p8": "7c446b606dbe2eea18a2acba302e2adf7f294f2487ee6332aa4a1550b99360e5",
+      "test-probe-08-note_open": "b4e95a5aaeb45cc16da03e27df1beeb29d895e84471c6111f8e9178bcf75d22c",
+      "test-probe-08-p1": "e76b05414802eb8b09694cc4e470122cd247756442066fb8126361cdab6ea304",
+      "test-probe-08-p2": "4c67da751b338f33e562ccddcd16fdd4153893cfc6a85f0128c0eb9290b07112",
+      "test-probe-08-p4": "fa5e4b08ac1fb91a9183e9477a538d6809fe02e57c6d51b89dd0ffb82468fc7d",
+      "test-probe-08-p5": "355bca2cd53144852fe0ac3becc9d9cefe59bf73f6d67d96e2b1000943813d9b",
+      "test-probe-08-p6": "f924556c6a7e06a4f9c23a840c18f7d051f532cb730aa63424fb8c90292d34e4",
+      "test-probe-08-p8": "6b22d7aa471bafcbbffbadd7079b4ae3b986a9dc7f0251da0069e81e78887d63",
+      "test-probe-09-hover": "952f38b46bd947d47f57c22456afab63f036a8f3b98c4a0664370f002bad0acd",
+      "test-probe-09-note_open": "6344f94a7181e20dad811aaade53443a28e30bba8f0fe288773b118a53e77f9e",
+      "test-probe-09-p1": "216a3ba272499d0a0488c1f209e1e66fed71a58cbecf8ac19bf00da3ad2500f3",
+      "test-probe-09-p2": "bdddba34ae9bfd2f9354e9d9c41adfb819a78ad575076c0c805cb2b07a8f398b",
+      "test-probe-09-p3": "ac7b1ff96ac35b373feef70c095bb74f418fb8e9129b72b98e8dd81a52485dff",
+      "test-probe-09-p4": "dd0006daee4ac6aae78d56d8125083549bb58be84a9dd1e0e2fd01fc51fe9bef",
+      "test-probe-09-p5": "3c132417c436792ac32f425c67801078f414175ec1dc313ed18ee06c80183a90",
+      "test-probe-09-p6": "679e0ad8392ed3f0deb8d8400e5e4506b646cef91e550182998ec0e6c4847bde",
+      "test-probe-09-p8": "d9255db84309cb2b65166eb1ed02a7d182721e39f452daa77bb8a59ea7d62185",
+      "test-probe-10-note_open": "a990e1813d057a55faacf97a903ae33e3bee70658aa78e92cd1955e865a894d8",
+      "test-probe-10-p1": "ec473519730662ce9c2e2a1b19a2d9f496e87eec8edfd30cc2a02cc1dd13ec3c",
+      "test-probe-10-p2": "1a27b22f70619a8b65d6d2f5287840dfab5daf13c3820d3d2cfcafb113c79de3",
+      "test-probe-10-p4": "3126721b8c399287c33bd57c77344c2e0101224821946add61c3e480175625c1",
+      "test-probe-10-p5": "5ad8b27544adf528bb524d6098d744b7ed59dd26caf5abebe427ca599cfe5adb",
+      "test-probe-10-p6": "5ff1420ca0b9ae26cca03b91c3d67e8f81d91e3ee99c4e56b6f54c8a32a0a777",
+      "test-probe-10-p7": "82eea67070e121a0959c7d6ff57a7e6f91cbdaa21fbf3b9d2f8346b924946212",
+      "test-probe-10-p8": "c50f100f320896781954e5fbf755b638cde72a67c8e60e9b7c7252904b677e99",
+      "test-probe-11-note_open": "8f48dd54c8f807e19465b64f958cb82ca7cf520f8ac5b94c76adb4e70e48ddae",
+      "test-probe-11-p1": "0db8a2fad761ab1cb84ff31a6b6749ddf63cd71d8ecd20254f44aa6d515a019c",
+      "test-probe-11-p4": "308da4e1326ec8a83941bfa1ef57de908ed122026cda74d28847dd363ac8f68b",
+      "test-probe-11-p5": "1a2caec83655ce3da934d6799c1e3d22ae2a6c8af8b9292a7a5094bb0ecc204a",
+      "test-probe-11-p6": "f840460c5f95f6cff162dccc14e547a24e7fbae5d625cb8768b3083b886d0a0e",
+      "test-probe-11-p8": "00afc5a05efebad4545d70d57da892c0c4c1a86c528cfd1598fcdc3146cf9d12",
+      "test-probe-12-hover": "78ca0446ad352deb7115e749e37672f6bb0b917e0edc8199d9badb167eff126f",
+      "test-probe-12-note_open": "15024e2f153f246f9a558be421bb69119b930f6f3f5fa49b4dec06da60425dab",
+      "test-probe-12-p1": "cee9ce19b11e357f9e512b24b2d98fdf3803902d3a2d6d2ebf4d1b2bd1556282",
+      "test-probe-12-p2": "67d2dfcdbfb2ba4bb7edfb2b82c90759f546807151a1b3651d385468cf77332b",
+      "test-probe-12-p4": "fe98b7a534c350f7bc4db300cc7229be38e173349165e714b178b3af68001cbd",
+      "test-probe-12-p5": "3a389a644873534c12d77a9baa8f3563a893d2a7b99fe111ef8d45cffc6ced77",
+      "test-probe-12-p6": "e8e63ab9a32f71443a7344036d5603c3dd32fdce733e6405a737e6b89202d8f8",
+      "test-probe-12-p8": "fd9e5bd98f772a55b3f8abbbb65aef7ec2692a809887ed8f4540778e28e6b934",
+      "test-probe-13-hover": "e0e7ca629e4b392918daaf2a7669f7f735321d64e486d7de5c1900c44c9d029c",
+      "test-probe-13-note_open": "8df96835f17de1345ddf31e99ee1ad8f2b0bb9acbd7063c0cefbe3db7b4b2977",
+      "test-probe-13-p1": "60a8f39dd59d216d88cba08991f704e447959dc085b08fd8e9537aa3c10b8f28",
+      "test-probe-13-p3": "583c3a5bed6f116572e6601a30701a0362b5fca1ccb399f4e70f66f83ca27f44",
+      "test-probe-13-p4": "cc456e83889a7fa2c1380a2972dd322612a63d3bd0079b222036ab467c9c7211",
+      "test-probe-13-p5": "a97d2a171626a507f243ea63b3390523ac3c15d464731ffd26775753f70db770",
+      "test-probe-13-p6": "da93db5bf45783d6c242d318938b1287af731b932b950a33052f5cb5b2aee12a",
+      "test-probe-13-p8": "cf4007c9da71c3578b166f62a18c12b700249c8a3462c8c7c6dc003e9e917968",
+      "test-probe-14-note_open": "35927ce4371ca72fe17a792b12d09e552211e4073a3d968f16fafa6227131d93",
+      "test-probe-14-p1": "30127997171fdb536ba343d3dc5f7532ea6f73c0aa4eea259e120c65cdc5d6d7",
+      "test-probe-14-p4": "85f4632fc8d381c38fdf866b4bd085e85634a473fc3d3bb9c83837cc3b75d10c",
+      "test-probe-14-p5": "cbc9671a92e490f619997f9ed059068fbb8c781239fc0746f6a28363a911b5d8",
+      "test-probe-14-p6": "47afb9d3ea8f7d99d8e4910ede96ec19b4f81231b2e49d0c150ff7762f1734ad",
+      "test-probe-14-p8": "6fbe76698284cea289047e2249534bafd2269d3e6967e31ae765570a197d5422"
+    }
+  },
+  "candidate": {
+    "metrics": {
+      "all": {
+        "total": 485,
+        "correct": 450,
+        "pages": 62,
+        "extra_keys": 0,
+        "exact_pages": 45,
+        "wrong": 14,
+        "missing": 21
+      },
+      "field:creazione": {
+        "total": 20,
+        "correct": 16,
+        "missing": 4
+      },
+      "field:denominazione": {
+        "total": 62,
+        "correct": 59,
+        "wrong": 3
+      },
+      "field:denominazione_1": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:denominazione_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:denominazione_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:denominazione_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:descrizione": {
+        "total": 26,
+        "correct": 25,
+        "missing": 1
+      },
+      "field:evidenze": {
+        "total": 14,
+        "correct": 14
+      },
+      "field:fase": {
+        "total": 20,
+        "correct": 14,
+        "missing": 6
+      },
+      "field:filiale_relazione": {
+        "total": 42,
+        "correct": 39,
+        "wrong": 3
+      },
+      "field:importo_euro": {
+        "total": 26,
+        "correct": 25,
+        "missing": 1
+      },
+      "field:n_fido": {
+        "total": 26,
+        "correct": 26
+      },
+      "field:ndg": {
+        "total": 62,
+        "correct": 58,
+        "wrong": 4
+      },
+      "field:ndg_1": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:ndg_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:ndg_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:ndg_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:note_della_richiesta": {
+        "total": 8,
+        "correct": 6,
+        "wrong": 2
+      },
+      "field:rapporto": {
+        "total": 26,
+        "correct": 26
+      },
+      "field:ruolo_1": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:ruolo_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:ruolo_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:ruolo_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:scadenza": {
+        "total": 26,
+        "correct": 25,
+        "missing": 1
+      },
+      "field:stato": {
+        "total": 18,
+        "correct": 14,
+        "missing": 4
+      },
+      "field:tipo": {
+        "total": 13,
+        "correct": 10,
+        "missing": 3
+      },
+      "field:tipo_op": {
+        "total": 26,
+        "correct": 23,
+        "wrong": 2,
+        "missing": 1
+      },
+      "field:tooltip_descrizione_bmb": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:tooltip_descrizione_consap_dr_bis": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:tooltip_descrizione_ipoteca": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:tooltip_descrizione_m_consap": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:tooltip_evidenze_b": {
+        "total": 3,
+        "correct": 3
+      },
+      "practice:probe-07": {
+        "total": 86,
+        "correct": 84,
+        "pages": 10,
+        "extra_keys": 0,
+        "exact_pages": 8,
+        "wrong": 2
+      },
+      "practice:probe-08": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 6
+      },
+      "practice:probe-09": {
+        "total": 66,
+        "correct": 66,
+        "pages": 9,
+        "extra_keys": 0,
+        "exact_pages": 9
+      },
+      "practice:probe-10": {
+        "total": 63,
+        "correct": 57,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 6,
+        "missing": 6
+      },
+      "practice:probe-11": {
+        "total": 50,
+        "correct": 50,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 6
+      },
+      "practice:probe-12": {
+        "total": 58,
+        "correct": 56,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 7,
+        "wrong": 1,
+        "missing": 1
+      },
+      "practice:probe-13": {
+        "total": 61,
+        "correct": 54,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 4,
+        "wrong": 3,
+        "missing": 4
+      },
+      "practice:probe-14": {
+        "total": 44,
+        "correct": 32,
+        "wrong": 8,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 0,
+        "missing": 4
+      },
+      "size:1280x1025": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 6
+      },
+      "size:1536x940": {
+        "total": 58,
+        "correct": 56,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 7,
+        "wrong": 1,
+        "missing": 1
+      },
+      "size:1912x1012": {
+        "total": 86,
+        "correct": 84,
+        "pages": 10,
+        "extra_keys": 0,
+        "exact_pages": 8,
+        "wrong": 2
+      },
+      "size:1912x1030": {
+        "total": 63,
+        "correct": 57,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 6,
+        "missing": 6
+      },
+      "size:1920x1053": {
+        "total": 66,
+        "correct": 66,
+        "pages": 9,
+        "extra_keys": 0,
+        "exact_pages": 9
+      },
+      "size:2160x1200": {
+        "total": 50,
+        "correct": 50,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 6
+      },
+      "size:2560x1440": {
+        "total": 61,
+        "correct": 54,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 4,
+        "wrong": 3,
+        "missing": 4
+      },
+      "size:2880x1620": {
+        "total": 44,
+        "correct": 32,
+        "wrong": 8,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 0,
+        "missing": 4
+      },
+      "view:note_open": {
+        "total": 32,
+        "correct": 30,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 6,
+        "wrong": 2
+      },
+      "view:p1": {
+        "total": 84,
+        "correct": 72,
+        "pages": 12,
+        "extra_keys": 0,
+        "exact_pages": 9,
+        "missing": 12
+      },
+      "view:p2": {
+        "total": 26,
+        "correct": 19,
+        "wrong": 2,
+        "pages": 5,
+        "extra_keys": 0,
+        "exact_pages": 1,
+        "missing": 5
+      },
+      "view:p3": {
+        "total": 22,
+        "correct": 21,
+        "wrong": 1,
+        "pages": 3,
+        "extra_keys": 0,
+        "exact_pages": 2
+      },
+      "view:p4": {
+        "total": 75,
+        "correct": 74,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 7,
+        "wrong": 1
+      },
+      "view:p5": {
+        "total": 72,
+        "correct": 69,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 6,
+        "wrong": 3
+      },
+      "view:p6": {
+        "total": 74,
+        "correct": 68,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 6,
+        "missing": 4,
+        "wrong": 2
+      },
+      "view:p7": {
+        "total": 20,
+        "correct": 20,
+        "pages": 2,
+        "extra_keys": 0,
+        "exact_pages": 2
+      },
+      "view:p8": {
+        "total": 80,
+        "correct": 77,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 6,
+        "wrong": 3
+      },
+      "width:1400-1999": {
+        "total": 187,
+        "correct": 179,
+        "pages": 25,
+        "extra_keys": 0,
+        "exact_pages": 22,
+        "missing": 7,
+        "wrong": 1
+      },
+      "width:2000-2799": {
+        "total": 111,
+        "correct": 104,
+        "pages": 14,
+        "extra_keys": 0,
+        "exact_pages": 10,
+        "wrong": 3,
+        "missing": 4
+      },
+      "width:<1400": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 6
+      },
+      "width:>=2800": {
+        "total": 44,
+        "correct": 32,
+        "wrong": 8,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 0,
+        "missing": 4
+      },
+      "width:ref": {
+        "total": 86,
+        "correct": 84,
+        "pages": 10,
+        "extra_keys": 0,
+        "exact_pages": 8,
+        "wrong": 2
+      }
+    },
+    "words": {
+      "tp": 1266,
+      "fp": 3,
+      "fn": 5,
+      "micro_f1": 0.9968503937007874
+    },
+    "errors": [
+      {
+        "id": "test-probe-07-p2",
+        "mismatches": {
+          "denominazione": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-07-p3",
+        "mismatches": {
+          "denominazione": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-08-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-08-p2",
+        "mismatches": {
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-10-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-10-p2",
+        "mismatches": {
+          "stato": "missing",
+          "fase": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-12-p2",
+        "mismatches": {
+          "denominazione": "wrong",
+          "fase": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-13-note_open",
+        "mismatches": {
+          "note_della_richiesta": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-13-p5",
+        "mismatches": {
+          "tipo_op": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-13-p6",
+        "mismatches": {
+          "descrizione": "missing",
+          "scadenza": "missing",
+          "importo_euro": "missing",
+          "tipo_op": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-13-p8",
+        "mismatches": {
+          "tipo_op": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-note_open",
+        "mismatches": {
+          "note_della_richiesta": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-p4",
+        "mismatches": {
+          "ndg": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-p5",
+        "mismatches": {
+          "ndg": "wrong",
+          "filiale_relazione": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-p6",
+        "mismatches": {
+          "ndg": "wrong",
+          "filiale_relazione": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-p8",
+        "mismatches": {
+          "ndg": "wrong",
+          "filiale_relazione": "wrong"
+        },
+        "extra": []
+      }
+    ],
+    "role_hashes": {
+      "test-probe-07-hover": "5919fe31cae821eeb1482c31bfcd3dad3f65589f1a1a8a50c581248cc38d08e4",
+      "test-probe-07-note_open": "9c4bd568a52aa17c17c584034427931e0816879d58b4945a7b443199b2037860",
+      "test-probe-07-p1": "8b3223e6831fe81c85ca4625e09a741abbc56228ce67837ddd614cc3495f469b",
+      "test-probe-07-p2": "ddc128ff7806409c77898dd52dc89d1306b6813991200b061bdaf6ded281e6eb",
+      "test-probe-07-p3": "ad0a7c4c78bc6afe82862628e614068f190cf91e450e11e80c1212c6d1d58b3c",
+      "test-probe-07-p4": "a8598537c6d47f4117f3044054dfa0a51d7296ce3a9a22c23999c18010a29e0b",
+      "test-probe-07-p5": "a5d0f101997febab3a5f06c1a30d8c9bb27299e6c7baadd68f0d2d6b7c2c6220",
+      "test-probe-07-p6": "2420ef49b7c8cc3cc167614c576e2ea0d2144045a5295c4824867fb9e2f8fe87",
+      "test-probe-07-p7": "d05f99416ebe4fb351ee1b7606c8879514580d544c117625c91293ecb244eeab",
+      "test-probe-07-p8": "d72f1f6b540126b79be25076a084134e4d3758ae4a1a000f1658ea6eccad1d98",
+      "test-probe-08-note_open": "c4842d3684b3af087f993450f702ee4dec24f9bf993dd8df9bbf95773185a721",
+      "test-probe-08-p1": "e76b05414802eb8b09694cc4e470122cd247756442066fb8126361cdab6ea304",
+      "test-probe-08-p2": "4c67da751b338f33e562ccddcd16fdd4153893cfc6a85f0128c0eb9290b07112",
+      "test-probe-08-p4": "c65911b141c7cbf42642328496be9e19c6cb8c335f4e7bb25febdfe055cc3de6",
+      "test-probe-08-p5": "c1cf94daf42fe203a9c3dcb472c8583c6ce80dc4d6344e7524f159b21492d2dd",
+      "test-probe-08-p6": "1f583b334694507bfa3d8af78f305af5917413fd2d2c2db33f68f947a47e5b67",
+      "test-probe-08-p8": "e3e6706ddec9f1108cd991722abd0bc6b5d32e6759d9332b4b9240849805836b",
+      "test-probe-09-hover": "952f38b46bd947d47f57c22456afab63f036a8f3b98c4a0664370f002bad0acd",
+      "test-probe-09-note_open": "ff8a41f9ebc945a67619e2e9814caeab2de874d3fb95bd0fbd93db368461db77",
+      "test-probe-09-p1": "216a3ba272499d0a0488c1f209e1e66fed71a58cbecf8ac19bf00da3ad2500f3",
+      "test-probe-09-p2": "bdddba34ae9bfd2f9354e9d9c41adfb819a78ad575076c0c805cb2b07a8f398b",
+      "test-probe-09-p3": "ac7b1ff96ac35b373feef70c095bb74f418fb8e9129b72b98e8dd81a52485dff",
+      "test-probe-09-p4": "4d23eecae7a144cc3c7003c8b4fbd07f1ebc9217dff8291cecbc09f05b5ad596",
+      "test-probe-09-p5": "40c53dc5812416ea05dfc96bb1b416111fa64049f74b83b91d77675696d96f09",
+      "test-probe-09-p6": "6185c6d23d6da9b00a72cd7b90d5caa784dec4ef2856f60d0516b5bbc56bce7d",
+      "test-probe-09-p8": "091da26da64892e1c0bdc9a8713b8ec54352413b127ccfbf42616133a5a7bc78",
+      "test-probe-10-note_open": "500cf71acf655edbbf72ebc5f192bdbabbb7348e39a6898d560d40f00561b913",
+      "test-probe-10-p1": "ec473519730662ce9c2e2a1b19a2d9f496e87eec8edfd30cc2a02cc1dd13ec3c",
+      "test-probe-10-p2": "1a27b22f70619a8b65d6d2f5287840dfab5daf13c3820d3d2cfcafb113c79de3",
+      "test-probe-10-p4": "9afdaa58c13277b47f8b9ce17c0bda85722e2fafecfe92b060e22073e0fd93c4",
+      "test-probe-10-p5": "71da4f80ae42990721440994bfe6cbe3c280cbe56631b2514e6b712bc86ef71d",
+      "test-probe-10-p6": "eea739f2ce7b8dda7e9143d88be2170af35148137e37af7f0e1e5f74706e8454",
+      "test-probe-10-p7": "e73ba3fd0cd8c16ba5649af0a72110c39608250b644f4b36a3ea3336f4a172d8",
+      "test-probe-10-p8": "7a2f2dccd81c1e950644cc62dd9267531bb859daaa78ad54029c4cb87c991dff",
+      "test-probe-11-note_open": "ce7fdf3915b49b61e2af5127d3cb882ffc4871fbc77648c141990a499af1d89b",
+      "test-probe-11-p1": "0db8a2fad761ab1cb84ff31a6b6749ddf63cd71d8ecd20254f44aa6d515a019c",
+      "test-probe-11-p4": "cdc19b682344d4db1a89f86e13aeda2524c7413590c189250272a15681d08653",
+      "test-probe-11-p5": "61515b27c1465aa9a2a45dcf723e805af8c4cfa8861a09955c58be7e55aba997",
+      "test-probe-11-p6": "d88d164ffe006449bdc0f5a8c11374c817fa152d87ec67941b88a57c760f8cf6",
+      "test-probe-11-p8": "b6015ca2fdd5fdc074a85a76775a0c902890f7c075d2a6153f0f5e1f9ceec768",
+      "test-probe-12-hover": "78ca0446ad352deb7115e749e37672f6bb0b917e0edc8199d9badb167eff126f",
+      "test-probe-12-note_open": "712e5c398ff942b95b0fad3b14d60990d4ce014c0104b0093c132be802c4c75d",
+      "test-probe-12-p1": "cee9ce19b11e357f9e512b24b2d98fdf3803902d3a2d6d2ebf4d1b2bd1556282",
+      "test-probe-12-p2": "67d2dfcdbfb2ba4bb7edfb2b82c90759f546807151a1b3651d385468cf77332b",
+      "test-probe-12-p4": "27d825f7aa18c2caa3d35a1817910597a08149ce38ba7f76d79fabfbf1626021",
+      "test-probe-12-p5": "bcfa126fc82c4007853560939ebc41ecdee6df866888d710955e15244d273bf9",
+      "test-probe-12-p6": "4636a9ddd3d4ec1edde676a72cb205bb357de4c7f31ca03f8bddd16721517b74",
+      "test-probe-12-p8": "bcf5ac0190aee047df2a2e1dc1fec36e97bf851b1a9a73ffd6561c4295649aa8",
+      "test-probe-13-hover": "e0e7ca629e4b392918daaf2a7669f7f735321d64e486d7de5c1900c44c9d029c",
+      "test-probe-13-note_open": "33a951280ff46e3f0d7488a209606025488788d55f07d7fce0830657b19990d8",
+      "test-probe-13-p1": "60a8f39dd59d216d88cba08991f704e447959dc085b08fd8e9537aa3c10b8f28",
+      "test-probe-13-p3": "583c3a5bed6f116572e6601a30701a0362b5fca1ccb399f4e70f66f83ca27f44",
+      "test-probe-13-p4": "8fcbad9c4bfc257cb5300f1bdd4f80d67c7d3cef3c33896242fcd1e76e258b3c",
+      "test-probe-13-p5": "7c291d43c21f43ea4630bb9e2a038590ce87554fd994b9e8e31e455e583fe162",
+      "test-probe-13-p6": "37aa9775bb39217a1fe0d5cfdb473de8394150656d7c262bd360dc58f4995982",
+      "test-probe-13-p8": "eadef46131b3109e4b1aeb6106f023343f03c5bd76f8c32cdd00dad15a158edd",
+      "test-probe-14-note_open": "3856c984ed58cb9f5f63543eb193d35c0ef9289a645b9d6a75015f2ac033a82b",
+      "test-probe-14-p1": "30127997171fdb536ba343d3dc5f7532ea6f73c0aa4eea259e120c65cdc5d6d7",
+      "test-probe-14-p4": "cdffffdc71a03132a2c302476d8ba1381ea0fb1acfafe7b2d83c119bfae0bd01",
+      "test-probe-14-p5": "e711af169c6b5c99127a1ebfc452b245a1b99f83ea437231496dfb22f357cb49",
+      "test-probe-14-p6": "8437a5ec11e11c8c56fc8fd4f67df970dee31ef0306fbe71c4281745fefb2bc8",
+      "test-probe-14-p8": "2bdffe2124d9c070b4010cd104f4324f7b9a8adeda392f2ab45e0aaf7efd1377"
+    }
+  },
+  "candidate_filtered": {
+    "metrics": {
+      "all": {
+        "total": 485,
+        "correct": 450,
+        "pages": 62,
+        "extra_keys": 0,
+        "exact_pages": 45,
+        "wrong": 12,
+        "missing": 23
+      },
+      "field:creazione": {
+        "total": 20,
+        "correct": 16,
+        "missing": 4
+      },
+      "field:denominazione": {
+        "total": 62,
+        "correct": 59,
+        "wrong": 3
+      },
+      "field:denominazione_1": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:denominazione_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:denominazione_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:denominazione_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:descrizione": {
+        "total": 26,
+        "correct": 25,
+        "missing": 1
+      },
+      "field:evidenze": {
+        "total": 14,
+        "correct": 14
+      },
+      "field:fase": {
+        "total": 20,
+        "correct": 14,
+        "missing": 6
+      },
+      "field:filiale_relazione": {
+        "total": 42,
+        "correct": 39,
+        "wrong": 3
+      },
+      "field:importo_euro": {
+        "total": 26,
+        "correct": 25,
+        "missing": 1
+      },
+      "field:n_fido": {
+        "total": 26,
+        "correct": 26
+      },
+      "field:ndg": {
+        "total": 62,
+        "correct": 58,
+        "wrong": 4
+      },
+      "field:ndg_1": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:ndg_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:ndg_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:ndg_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:note_della_richiesta": {
+        "total": 8,
+        "correct": 7,
+        "missing": 1
+      },
+      "field:rapporto": {
+        "total": 26,
+        "correct": 26
+      },
+      "field:ruolo_1": {
+        "total": 8,
+        "correct": 8
+      },
+      "field:ruolo_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:ruolo_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:ruolo_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:scadenza": {
+        "total": 26,
+        "correct": 25,
+        "missing": 1
+      },
+      "field:stato": {
+        "total": 18,
+        "correct": 14,
+        "missing": 4
+      },
+      "field:tipo": {
+        "total": 13,
+        "correct": 10,
+        "missing": 3
+      },
+      "field:tipo_op": {
+        "total": 26,
+        "correct": 23,
+        "wrong": 2,
+        "missing": 1
+      },
+      "field:tooltip_descrizione_bmb": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:tooltip_descrizione_consap_dr_bis": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:tooltip_descrizione_ipoteca": {
+        "total": 8,
+        "correct": 7,
+        "missing": 1
+      },
+      "field:tooltip_descrizione_m_consap": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:tooltip_evidenze_b": {
+        "total": 3,
+        "correct": 3
+      },
+      "practice:probe-07": {
+        "total": 86,
+        "correct": 84,
+        "pages": 10,
+        "extra_keys": 0,
+        "exact_pages": 8,
+        "wrong": 2
+      },
+      "practice:probe-08": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 6
+      },
+      "practice:probe-09": {
+        "total": 66,
+        "correct": 66,
+        "pages": 9,
+        "extra_keys": 0,
+        "exact_pages": 9
+      },
+      "practice:probe-10": {
+        "total": 63,
+        "correct": 57,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 6,
+        "missing": 6
+      },
+      "practice:probe-11": {
+        "total": 50,
+        "correct": 49,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 1
+      },
+      "practice:probe-12": {
+        "total": 58,
+        "correct": 56,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 7,
+        "wrong": 1,
+        "missing": 1
+      },
+      "practice:probe-13": {
+        "total": 61,
+        "correct": 55,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "wrong": 2,
+        "missing": 4
+      },
+      "practice:probe-14": {
+        "total": 44,
+        "correct": 32,
+        "missing": 5,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 0,
+        "wrong": 7
+      },
+      "size:1280x1025": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 6
+      },
+      "size:1536x940": {
+        "total": 58,
+        "correct": 56,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 7,
+        "wrong": 1,
+        "missing": 1
+      },
+      "size:1912x1012": {
+        "total": 86,
+        "correct": 84,
+        "pages": 10,
+        "extra_keys": 0,
+        "exact_pages": 8,
+        "wrong": 2
+      },
+      "size:1912x1030": {
+        "total": 63,
+        "correct": 57,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 6,
+        "missing": 6
+      },
+      "size:1920x1053": {
+        "total": 66,
+        "correct": 66,
+        "pages": 9,
+        "extra_keys": 0,
+        "exact_pages": 9
+      },
+      "size:2160x1200": {
+        "total": 50,
+        "correct": 49,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 1
+      },
+      "size:2560x1440": {
+        "total": 61,
+        "correct": 55,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "wrong": 2,
+        "missing": 4
+      },
+      "size:2880x1620": {
+        "total": 44,
+        "correct": 32,
+        "missing": 5,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 0,
+        "wrong": 7
+      },
+      "view:note_open": {
+        "total": 32,
+        "correct": 31,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 7,
+        "missing": 1
+      },
+      "view:p1": {
+        "total": 84,
+        "correct": 72,
+        "pages": 12,
+        "extra_keys": 0,
+        "exact_pages": 9,
+        "missing": 12
+      },
+      "view:p2": {
+        "total": 26,
+        "correct": 19,
+        "wrong": 2,
+        "pages": 5,
+        "extra_keys": 0,
+        "exact_pages": 1,
+        "missing": 5
+      },
+      "view:p3": {
+        "total": 22,
+        "correct": 21,
+        "wrong": 1,
+        "pages": 3,
+        "extra_keys": 0,
+        "exact_pages": 2
+      },
+      "view:p4": {
+        "total": 75,
+        "correct": 74,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 7,
+        "wrong": 1
+      },
+      "view:p5": {
+        "total": 72,
+        "correct": 69,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 6,
+        "wrong": 3
+      },
+      "view:p6": {
+        "total": 74,
+        "correct": 68,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 6,
+        "missing": 4,
+        "wrong": 2
+      },
+      "view:p7": {
+        "total": 20,
+        "correct": 20,
+        "pages": 2,
+        "extra_keys": 0,
+        "exact_pages": 2
+      },
+      "view:p8": {
+        "total": 80,
+        "correct": 76,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 1,
+        "wrong": 3
+      },
+      "width:1400-1999": {
+        "total": 187,
+        "correct": 179,
+        "pages": 25,
+        "extra_keys": 0,
+        "exact_pages": 22,
+        "missing": 7,
+        "wrong": 1
+      },
+      "width:2000-2799": {
+        "total": 111,
+        "correct": 104,
+        "pages": 14,
+        "extra_keys": 0,
+        "exact_pages": 10,
+        "missing": 5,
+        "wrong": 2
+      },
+      "width:<1400": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 6
+      },
+      "width:>=2800": {
+        "total": 44,
+        "correct": 32,
+        "missing": 5,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 0,
+        "wrong": 7
+      },
+      "width:ref": {
+        "total": 86,
+        "correct": 84,
+        "pages": 10,
+        "extra_keys": 0,
+        "exact_pages": 8,
+        "wrong": 2
+      }
+    },
+    "words": {
+      "tp": 1266,
+      "fp": 3,
+      "fn": 5,
+      "micro_f1": 0.9968503937007874
+    },
+    "errors": [
+      {
+        "id": "test-probe-07-p2",
+        "mismatches": {
+          "denominazione": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-07-p3",
+        "mismatches": {
+          "denominazione": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-08-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-08-p2",
+        "mismatches": {
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-10-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-10-p2",
+        "mismatches": {
+          "stato": "missing",
+          "fase": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-11-p8",
+        "mismatches": {
+          "tooltip_descrizione_ipoteca": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-12-p2",
+        "mismatches": {
+          "denominazione": "wrong",
+          "fase": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-13-p5",
+        "mismatches": {
+          "tipo_op": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-13-p6",
+        "mismatches": {
+          "descrizione": "missing",
+          "scadenza": "missing",
+          "importo_euro": "missing",
+          "tipo_op": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-13-p8",
+        "mismatches": {
+          "tipo_op": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-note_open",
+        "mismatches": {
+          "note_della_richiesta": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-p4",
+        "mismatches": {
+          "ndg": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-p5",
+        "mismatches": {
+          "ndg": "wrong",
+          "filiale_relazione": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-p6",
+        "mismatches": {
+          "ndg": "wrong",
+          "filiale_relazione": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "test-probe-14-p8",
+        "mismatches": {
+          "ndg": "wrong",
+          "filiale_relazione": "wrong"
+        },
+        "extra": []
+      }
+    ],
+    "role_hashes": {
+      "test-probe-07-hover": "5919fe31cae821eeb1482c31bfcd3dad3f65589f1a1a8a50c581248cc38d08e4",
+      "test-probe-07-note_open": "9c4bd568a52aa17c17c584034427931e0816879d58b4945a7b443199b2037860",
+      "test-probe-07-p1": "8b3223e6831fe81c85ca4625e09a741abbc56228ce67837ddd614cc3495f469b",
+      "test-probe-07-p2": "ddc128ff7806409c77898dd52dc89d1306b6813991200b061bdaf6ded281e6eb",
+      "test-probe-07-p3": "ad0a7c4c78bc6afe82862628e614068f190cf91e450e11e80c1212c6d1d58b3c",
+      "test-probe-07-p4": "a8598537c6d47f4117f3044054dfa0a51d7296ce3a9a22c23999c18010a29e0b",
+      "test-probe-07-p5": "a5d0f101997febab3a5f06c1a30d8c9bb27299e6c7baadd68f0d2d6b7c2c6220",
+      "test-probe-07-p6": "2420ef49b7c8cc3cc167614c576e2ea0d2144045a5295c4824867fb9e2f8fe87",
+      "test-probe-07-p7": "d05f99416ebe4fb351ee1b7606c8879514580d544c117625c91293ecb244eeab",
+      "test-probe-07-p8": "d72f1f6b540126b79be25076a084134e4d3758ae4a1a000f1658ea6eccad1d98",
+      "test-probe-08-note_open": "c4842d3684b3af087f993450f702ee4dec24f9bf993dd8df9bbf95773185a721",
+      "test-probe-08-p1": "e76b05414802eb8b09694cc4e470122cd247756442066fb8126361cdab6ea304",
+      "test-probe-08-p2": "4c67da751b338f33e562ccddcd16fdd4153893cfc6a85f0128c0eb9290b07112",
+      "test-probe-08-p4": "c65911b141c7cbf42642328496be9e19c6cb8c335f4e7bb25febdfe055cc3de6",
+      "test-probe-08-p5": "c1cf94daf42fe203a9c3dcb472c8583c6ce80dc4d6344e7524f159b21492d2dd",
+      "test-probe-08-p6": "1f583b334694507bfa3d8af78f305af5917413fd2d2c2db33f68f947a47e5b67",
+      "test-probe-08-p8": "e3e6706ddec9f1108cd991722abd0bc6b5d32e6759d9332b4b9240849805836b",
+      "test-probe-09-hover": "952f38b46bd947d47f57c22456afab63f036a8f3b98c4a0664370f002bad0acd",
+      "test-probe-09-note_open": "ff8a41f9ebc945a67619e2e9814caeab2de874d3fb95bd0fbd93db368461db77",
+      "test-probe-09-p1": "216a3ba272499d0a0488c1f209e1e66fed71a58cbecf8ac19bf00da3ad2500f3",
+      "test-probe-09-p2": "bdddba34ae9bfd2f9354e9d9c41adfb819a78ad575076c0c805cb2b07a8f398b",
+      "test-probe-09-p3": "ac7b1ff96ac35b373feef70c095bb74f418fb8e9129b72b98e8dd81a52485dff",
+      "test-probe-09-p4": "4d23eecae7a144cc3c7003c8b4fbd07f1ebc9217dff8291cecbc09f05b5ad596",
+      "test-probe-09-p5": "40c53dc5812416ea05dfc96bb1b416111fa64049f74b83b91d77675696d96f09",
+      "test-probe-09-p6": "6185c6d23d6da9b00a72cd7b90d5caa784dec4ef2856f60d0516b5bbc56bce7d",
+      "test-probe-09-p8": "091da26da64892e1c0bdc9a8713b8ec54352413b127ccfbf42616133a5a7bc78",
+      "test-probe-10-note_open": "500cf71acf655edbbf72ebc5f192bdbabbb7348e39a6898d560d40f00561b913",
+      "test-probe-10-p1": "ec473519730662ce9c2e2a1b19a2d9f496e87eec8edfd30cc2a02cc1dd13ec3c",
+      "test-probe-10-p2": "1a27b22f70619a8b65d6d2f5287840dfab5daf13c3820d3d2cfcafb113c79de3",
+      "test-probe-10-p4": "9afdaa58c13277b47f8b9ce17c0bda85722e2fafecfe92b060e22073e0fd93c4",
+      "test-probe-10-p5": "71da4f80ae42990721440994bfe6cbe3c280cbe56631b2514e6b712bc86ef71d",
+      "test-probe-10-p6": "eea739f2ce7b8dda7e9143d88be2170af35148137e37af7f0e1e5f74706e8454",
+      "test-probe-10-p7": "e73ba3fd0cd8c16ba5649af0a72110c39608250b644f4b36a3ea3336f4a172d8",
+      "test-probe-10-p8": "7a2f2dccd81c1e950644cc62dd9267531bb859daaa78ad54029c4cb87c991dff",
+      "test-probe-11-note_open": "ce7fdf3915b49b61e2af5127d3cb882ffc4871fbc77648c141990a499af1d89b",
+      "test-probe-11-p1": "0db8a2fad761ab1cb84ff31a6b6749ddf63cd71d8ecd20254f44aa6d515a019c",
+      "test-probe-11-p4": "cdc19b682344d4db1a89f86e13aeda2524c7413590c189250272a15681d08653",
+      "test-probe-11-p5": "61515b27c1465aa9a2a45dcf723e805af8c4cfa8861a09955c58be7e55aba997",
+      "test-probe-11-p6": "d88d164ffe006449bdc0f5a8c11374c817fa152d87ec67941b88a57c760f8cf6",
+      "test-probe-11-p8": "b6015ca2fdd5fdc074a85a76775a0c902890f7c075d2a6153f0f5e1f9ceec768",
+      "test-probe-12-hover": "78ca0446ad352deb7115e749e37672f6bb0b917e0edc8199d9badb167eff126f",
+      "test-probe-12-note_open": "712e5c398ff942b95b0fad3b14d60990d4ce014c0104b0093c132be802c4c75d",
+      "test-probe-12-p1": "cee9ce19b11e357f9e512b24b2d98fdf3803902d3a2d6d2ebf4d1b2bd1556282",
+      "test-probe-12-p2": "67d2dfcdbfb2ba4bb7edfb2b82c90759f546807151a1b3651d385468cf77332b",
+      "test-probe-12-p4": "27d825f7aa18c2caa3d35a1817910597a08149ce38ba7f76d79fabfbf1626021",
+      "test-probe-12-p5": "bcfa126fc82c4007853560939ebc41ecdee6df866888d710955e15244d273bf9",
+      "test-probe-12-p6": "4636a9ddd3d4ec1edde676a72cb205bb357de4c7f31ca03f8bddd16721517b74",
+      "test-probe-12-p8": "bcf5ac0190aee047df2a2e1dc1fec36e97bf851b1a9a73ffd6561c4295649aa8",
+      "test-probe-13-hover": "e0e7ca629e4b392918daaf2a7669f7f735321d64e486d7de5c1900c44c9d029c",
+      "test-probe-13-note_open": "33a951280ff46e3f0d7488a209606025488788d55f07d7fce0830657b19990d8",
+      "test-probe-13-p1": "60a8f39dd59d216d88cba08991f704e447959dc085b08fd8e9537aa3c10b8f28",
+      "test-probe-13-p3": "583c3a5bed6f116572e6601a30701a0362b5fca1ccb399f4e70f66f83ca27f44",
+      "test-probe-13-p4": "8fcbad9c4bfc257cb5300f1bdd4f80d67c7d3cef3c33896242fcd1e76e258b3c",
+      "test-probe-13-p5": "7c291d43c21f43ea4630bb9e2a038590ce87554fd994b9e8e31e455e583fe162",
+      "test-probe-13-p6": "37aa9775bb39217a1fe0d5cfdb473de8394150656d7c262bd360dc58f4995982",
+      "test-probe-13-p8": "eadef46131b3109e4b1aeb6106f023343f03c5bd76f8c32cdd00dad15a158edd",
+      "test-probe-14-note_open": "3856c984ed58cb9f5f63543eb193d35c0ef9289a645b9d6a75015f2ac033a82b",
+      "test-probe-14-p1": "30127997171fdb536ba343d3dc5f7532ea6f73c0aa4eea259e120c65cdc5d6d7",
+      "test-probe-14-p4": "cdffffdc71a03132a2c302476d8ba1381ea0fb1acfafe7b2d83c119bfae0bd01",
+      "test-probe-14-p5": "e711af169c6b5c99127a1ebfc452b245a1b99f83ea437231496dfb22f357cb49",
+      "test-probe-14-p6": "8437a5ec11e11c8c56fc8fd4f67df970dee31ef0306fbe71c4281745fefb2bc8",
+      "test-probe-14-p8": "2bdffe2124d9c070b4010cd104f4324f7b9a8adeda392f2ab45e0aaf7efd1377"
+    }
+  },
+  "full_forward_verified": [
+    "test-probe-07-hover",
+    "test-probe-07-note_open",
+    "test-probe-07-p1",
+    "test-probe-07-p4",
+    "test-probe-07-p5"
+  ]
+}

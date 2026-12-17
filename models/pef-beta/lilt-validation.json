@@ -1,0 +1,1430 @@
+{
+  "settings": {
+    "seed": 7,
+    "epochs": 4,
+    "batch_pages": 4,
+    "adapter_lr": 0.0008,
+    "classifier_lr": 0.0002,
+    "weight_decay": 0.01,
+    "max_grad_norm": 1.0,
+    "negative_weight": 0.25,
+    "rank": 8,
+    "scale": 2.0,
+    "modules": [
+      "query",
+      "key",
+      "value",
+      "layout_query",
+      "layout_key"
+    ],
+    "layer": 11,
+    "dropout": false,
+    "ignored_index": -100,
+    "selection": [
+      "max correct fields",
+      "min extra PEF keys",
+      "max word micro F1 (excluding O)",
+      "earliest epoch"
+    ],
+    "optimizer": "AdamW",
+    "loss": "cross-entropy, first subword per OCR word, normalized by total class weight across the batch",
+    "max_tokens": 512,
+    "ignored": "IGNORE",
+    "trainable_classifier": "weight, bias",
+    "rest_frozen": true
+  },
+  "base": {
+    "config.json": "0961e0fa0c46453307ff6a5dcd7e9beaf76af7d9a72ec514fb9b03cfbf577f3f",
+    "labelmap.json": "5d278eee16e19449e0e44eabea1cd0ee9d2caa84e74fcd7186c2924546a39b17",
+    "model.safetensors": "30ccba87993f22b5f9df663a63210dc844c9fe40b51b67c8d4d1e390d921bf14",
+    "tokenizer.json": "3a56def25aa40facc030ea8b0b87f3688e4b3c39eb8b45d5702b3a1300fe2a20",
+    "tokenizer_config.json": "0f078f36a89267073a1e44353823c663117b1e6dfbbda07680cdca9bbe94ba61"
+  },
+  "train": {
+    "positive_pages": 203,
+    "practices": 26,
+    "values": 1598,
+    "keys": 32,
+    "words": 45634,
+    "labels": {
+      "IGNORE": 144,
+      "O": 41597,
+      "creazione": 63,
+      "denominazione": 439,
+      "descrizione": 112,
+      "evidenze": 50,
+      "fase": 68,
+      "filiale_relazione": 435,
+      "importo_euro": 80,
+      "n_fido": 73,
+      "ndg": 203,
+      "note_della_richiesta": 1063,
+      "rapporto": 320,
+      "scadenza": 80,
+      "sogg_denominazione": 183,
+      "sogg_ndg": 70,
+      "sogg_ruolo": 119,
+      "stato": 57,
+      "tipo": 40,
+      "tipo_op": 154,
+      "tooltip_descrizione_bmb": 52,
+      "tooltip_descrizione_consap_dr_bis": 56,
+      "tooltip_descrizione_ipoteca": 96,
+      "tooltip_descrizione_m_consap": 56,
+      "tooltip_evidenze_b": 24
+    },
+    "segments": 1854,
+    "unmatched": 22,
+    "ambiguous": 0,
+    "rejected_by_ocr": 0,
+    "examples_sha256": "ee50e390233d1c1e886df3caac9d4da92efe6261e72635c423f572c17861b8de",
+    "raw": 213,
+    "off_catalogue": 6,
+    "duplicates": 4,
+    "shapes": {
+      "1912x1012": 39,
+      "1280x1025": 40,
+      "1920x1053": 32,
+      "1912x1030": 34,
+      "2160x1200": 27,
+      "1536x940": 31
+    },
+    "profiles": [
+      "schermo-145",
+      "schermo-146",
+      "schermo-147",
+      "schermo-148",
+      "schermo-149",
+      "schermo-150",
+      "schermo-151",
+      "schermo-152",
+      "schermo-153",
+      "schermo-154",
+      "schermo-155",
+      "schermo-156",
+      "schermo-157",
+      "schermo-158",
+      "schermo-159",
+      "schermo-160",
+      "schermo-161",
+      "schermo-162",
+      "schermo-163",
+      "schermo-164",
+      "schermo-165",
+      "schermo-166",
+      "schermo-167",
+      "schermo-168",
+      "schermo-169",
+      "schermo-170"
+    ]
+  },
+  "val": {
+    "positive_pages": 48,
+    "practices": 6,
+    "values": 380,
+    "keys": 32,
+    "words": 11241,
+    "labels": {
+      "IGNORE": 35,
+      "O": 10214,
+      "creazione": 16,
+      "denominazione": 96,
+      "descrizione": 28,
+      "evidenze": 9,
+      "fase": 16,
+      "filiale_relazione": 102,
+      "importo_euro": 20,
+      "n_fido": 20,
+      "ndg": 48,
+      "note_della_richiesta": 322,
+      "rapporto": 80,
+      "scadenza": 20,
+      "sogg_denominazione": 40,
+      "sogg_ndg": 15,
+      "sogg_ruolo": 27,
+      "stato": 14,
+      "tipo": 9,
+      "tipo_op": 40,
+      "tooltip_descrizione_bmb": 12,
+      "tooltip_descrizione_consap_dr_bis": 16,
+      "tooltip_descrizione_ipoteca": 24,
+      "tooltip_descrizione_m_consap": 14,
+      "tooltip_evidenze_b": 4
+    },
+    "segments": 453,
+    "unmatched": 4,
+    "ambiguous": 0,
+    "rejected_by_ocr": 0,
+    "examples_sha256": "d756e9d773c14597a2080cea1a05a3b51e1c67e0261fb0d2c3870a461e7f24c5",
+    "raw": 51,
+    "off_catalogue": 2,
+    "duplicates": 1,
+    "shapes": {
+      "1912x1012": 10,
+      "1280x1025": 7,
+      "1920x1053": 9,
+      "1912x1030": 8,
+      "2160x1200": 6,
+      "1536x940": 8
+    },
+    "profiles": [
+      "probe-01",
+      "probe-02",
+      "probe-03",
+      "probe-04",
+      "probe-05",
+      "probe-06"
+    ]
+  },
+  "trainable": 71461,
+  "parameters": 283633893,
+  "baseline": {
+    "metrics": {
+      "all": {
+        "total": 380,
+        "correct": 365,
+        "pages": 48,
+        "extra_keys": 32,
+        "exact_pages": 10,
+        "missing": 13,
+        "wrong": 2
+      },
+      "field:creazione": {
+        "total": 16,
+        "correct": 13,
+        "missing": 3
+      },
+      "field:denominazione": {
+        "total": 48,
+        "correct": 47,
+        "wrong": 1
+      },
+      "field:denominazione_1": {
+        "total": 6,
+        "correct": 6
+      },
+      "field:denominazione_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:denominazione_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:denominazione_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:descrizione": {
+        "total": 20,
+        "correct": 20
+      },
+      "field:evidenze": {
+        "total": 11,
+        "correct": 9,
+        "missing": 2
+      },
+      "field:fase": {
+        "total": 16,
+        "correct": 12,
+        "missing": 4
+      },
+      "field:filiale_relazione": {
+        "total": 32,
+        "correct": 32
+      },
+      "field:importo_euro": {
+        "total": 20,
+        "correct": 20
+      },
+      "field:n_fido": {
+        "total": 20,
+        "correct": 20
+      },
+      "field:ndg": {
+        "total": 48,
+        "correct": 48
+      },
+      "field:ndg_1": {
+        "total": 6,
+        "correct": 6
+      },
+      "field:ndg_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:ndg_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:ndg_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:note_della_richiesta": {
+        "total": 6,
+        "correct": 5,
+        "wrong": 1
+      },
+      "field:rapporto": {
+        "total": 20,
+        "correct": 20
+      },
+      "field:ruolo_1": {
+        "total": 6,
+        "correct": 6
+      },
+      "field:ruolo_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:ruolo_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:ruolo_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:scadenza": {
+        "total": 20,
+        "correct": 20
+      },
+      "field:stato": {
+        "total": 14,
+        "correct": 12,
+        "missing": 2
+      },
+      "field:tipo": {
+        "total": 9,
+        "correct": 7,
+        "missing": 2
+      },
+      "field:tipo_op": {
+        "total": 20,
+        "correct": 20
+      },
+      "field:tooltip_descrizione_bmb": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:tooltip_descrizione_consap_dr_bis": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:tooltip_descrizione_ipoteca": {
+        "total": 6,
+        "correct": 6
+      },
+      "field:tooltip_descrizione_m_consap": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:tooltip_evidenze_b": {
+        "total": 2,
+        "correct": 2
+      },
+      "practice:probe-01": {
+        "total": 86,
+        "correct": 86,
+        "pages": 10,
+        "extra_keys": 6,
+        "exact_pages": 4
+      },
+      "practice:probe-02": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "practice:probe-03": {
+        "total": 66,
+        "correct": 66,
+        "pages": 9,
+        "extra_keys": 5,
+        "exact_pages": 4
+      },
+      "practice:probe-04": {
+        "total": 63,
+        "correct": 58,
+        "wrong": 1,
+        "pages": 8,
+        "extra_keys": 6,
+        "exact_pages": 1,
+        "missing": 4
+      },
+      "practice:probe-05": {
+        "total": 50,
+        "correct": 50,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 1
+      },
+      "practice:probe-06": {
+        "total": 58,
+        "correct": 54,
+        "missing": 3,
+        "pages": 8,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "wrong": 1
+      },
+      "size:1280x1025": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "size:1536x940": {
+        "total": 58,
+        "correct": 54,
+        "missing": 3,
+        "pages": 8,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "wrong": 1
+      },
+      "size:1912x1012": {
+        "total": 86,
+        "correct": 86,
+        "pages": 10,
+        "extra_keys": 6,
+        "exact_pages": 4
+      },
+      "size:1912x1030": {
+        "total": 63,
+        "correct": 58,
+        "wrong": 1,
+        "pages": 8,
+        "extra_keys": 6,
+        "exact_pages": 1,
+        "missing": 4
+      },
+      "size:1920x1053": {
+        "total": 66,
+        "correct": 66,
+        "pages": 9,
+        "extra_keys": 5,
+        "exact_pages": 4
+      },
+      "size:2160x1200": {
+        "total": 50,
+        "correct": 50,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 1
+      },
+      "view:note_open": {
+        "total": 24,
+        "correct": 23,
+        "pages": 6,
+        "extra_keys": 6,
+        "exact_pages": 0,
+        "wrong": 1
+      },
+      "view:p1": {
+        "total": 63,
+        "correct": 53,
+        "pages": 9,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 10
+      },
+      "view:p2": {
+        "total": 26,
+        "correct": 22,
+        "pages": 5,
+        "extra_keys": 0,
+        "exact_pages": 3,
+        "missing": 3,
+        "wrong": 1
+      },
+      "view:p3": {
+        "total": 14,
+        "correct": 14,
+        "pages": 2,
+        "extra_keys": 0,
+        "exact_pages": 2
+      },
+      "view:p4": {
+        "total": 63,
+        "correct": 63,
+        "pages": 6,
+        "extra_keys": 6,
+        "exact_pages": 0
+      },
+      "view:p5": {
+        "total": 54,
+        "correct": 54,
+        "pages": 6,
+        "extra_keys": 6,
+        "exact_pages": 0
+      },
+      "view:p6": {
+        "total": 56,
+        "correct": 56,
+        "pages": 6,
+        "extra_keys": 6,
+        "exact_pages": 0
+      },
+      "view:p7": {
+        "total": 20,
+        "correct": 20,
+        "pages": 2,
+        "extra_keys": 2,
+        "exact_pages": 0
+      },
+      "view:p8": {
+        "total": 60,
+        "correct": 60,
+        "pages": 6,
+        "extra_keys": 6,
+        "exact_pages": 0
+      },
+      "width:1400-1999": {
+        "total": 187,
+        "correct": 178,
+        "pages": 25,
+        "extra_keys": 16,
+        "exact_pages": 5,
+        "wrong": 2,
+        "missing": 7
+      },
+      "width:2000-2799": {
+        "total": 50,
+        "correct": 50,
+        "pages": 6,
+        "extra_keys": 5,
+        "exact_pages": 1
+      },
+      "width:<1400": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 5,
+        "exact_pages": 0,
+        "missing": 6
+      },
+      "width:ref": {
+        "total": 86,
+        "correct": 86,
+        "pages": 10,
+        "extra_keys": 6,
+        "exact_pages": 4
+      }
+    },
+    "words": {
+      "tp": 991,
+      "fp": 102,
+      "fn": 1,
+      "micro_f1": 0.950599520383693
+    },
+    "errors": [
+      {
+        "id": "val-probe-01-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-01-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-01-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-01-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-01-p7",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-01-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-02-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-02-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "val-probe-02-p2",
+        "mismatches": {
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "val-probe-02-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-02-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-02-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-02-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-03-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-03-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-03-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-03-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-03-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-04-note_open",
+        "mismatches": {
+          "note_della_richiesta": "wrong"
+        },
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-04-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "val-probe-04-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-04-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-04-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-04-p7",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-04-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-05-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-05-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-05-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-05-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-05-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-06-hover",
+        "mismatches": {
+          "evidenze": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "val-probe-06-note_open",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-06-p1",
+        "mismatches": {
+          "evidenze": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "val-probe-06-p2",
+        "mismatches": {
+          "denominazione": "wrong",
+          "fase": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "val-probe-06-p4",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-06-p5",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-06-p6",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      },
+      {
+        "id": "val-probe-06-p8",
+        "mismatches": {},
+        "extra": [
+          "tipo"
+        ]
+      }
+    ],
+    "role_hashes": {
+      "val-probe-01-hover": "5919fe31cae821eeb1482c31bfcd3dad3f65589f1a1a8a50c581248cc38d08e4",
+      "val-probe-01-note_open": "07386be297a32112510e3c9627b2e1db6837ed47ba909b50796c014388de2579",
+      "val-probe-01-p1": "8b3223e6831fe81c85ca4625e09a741abbc56228ce67837ddd614cc3495f469b",
+      "val-probe-01-p2": "7444551d86d74cd3c30b6570a5c2436cf1e76e94f000dbfc4b31af197b9ca26c",
+      "val-probe-01-p3": "8be6c9673a2d5a8431badaff81a56e0bffcce543aeefbbb43bb38498a7dd7d2c",
+      "val-probe-01-p4": "e0f21cb3f612ed6653977a784c923e7d61f2c70956c001c6d001a09a1adfd69e",
+      "val-probe-01-p5": "a37bcab134a34763de232773f090e344e7ca58a9537e4948501ad0d3e5900c3f",
+      "val-probe-01-p6": "2f5a0d169d2f7490912e0307b776598c1bf14f175a892eec61b1809c1626b0e5",
+      "val-probe-01-p7": "8b4c65bfe4291937448b4a539306ce6ac7e1e951d88ba3ec807d03b72451a500",
+      "val-probe-01-p8": "78ef6c9548bfe556a094f99fc40a072da435cd31d21a2f0e5590b98453c8ebcc",
+      "val-probe-02-note_open": "cc05dc55cac310f98781ecba27459f91de7ff42374cb08cd10bab570f797b6bb",
+      "val-probe-02-p1": "e76b05414802eb8b09694cc4e470122cd247756442066fb8126361cdab6ea304",
+      "val-probe-02-p2": "5ba3dc7b18bdeea271cd509946a2459ae235e2c20a59c9690d06ab425ac5c2ba",
+      "val-probe-02-p4": "85dc6f4dadb873487a5cd3bbbc313bcd5ac1e0cbe2ab989bfafa933031657287",
+      "val-probe-02-p5": "f6f3c13f79a50bfda2b5ac479af85a87a76e40a525d12ce6d42fd4d666425901",
+      "val-probe-02-p6": "a0b132009e3b6adec294240fe0f65a7d52a6ce96ee446df261be101884e72615",
+      "val-probe-02-p8": "117c99bee663a0f06ce09f367a01a8435f6251465ecaeb5234f2f156c9f1d35d",
+      "val-probe-03-hover": "952f38b46bd947d47f57c22456afab63f036a8f3b98c4a0664370f002bad0acd",
+      "val-probe-03-note_open": "431d5bf7ee380ff5e57451395365787fab6ab2c6cef53375f979e6055dc16e75",
+      "val-probe-03-p1": "216a3ba272499d0a0488c1f209e1e66fed71a58cbecf8ac19bf00da3ad2500f3",
+      "val-probe-03-p2": "3d3b7b5cd1e9a11d2f7fa0548912eec14bacba0f17b64c1deeb1ead18ca56359",
+      "val-probe-03-p3": "023c89ac31265f64d18149bd1e08e6439e087eee18acf383509e393ae533bbde",
+      "val-probe-03-p4": "2059f10e9ad0669156e30f2d4c41a04d17b104b4e18e871e4223b195436e63f0",
+      "val-probe-03-p5": "711dd0c103b3332f2abb15b2b56551eb3cfdc3b2ef8829633d2b1d537775b360",
+      "val-probe-03-p6": "7199fbe47e4cb3bd878243eececcab6cb9fb2087b9353005936b9bbda13d26c1",
+      "val-probe-03-p8": "35fc1aa118ca441d1d38e02340f268892ed245d74c6736508ce0269a67682bc4",
+      "val-probe-04-note_open": "56aec7571fd6b195fce1ee5a974478903e2015fbb46d61eb48f3bac975fa65f2",
+      "val-probe-04-p1": "b4fdbaf231ea928cc6397f0337e6a33ec923f991c21ba7e974f6da8ddba94d1a",
+      "val-probe-04-p2": "d9a3ae5c92b6951ca1dd9e1ba0d74a21b0df4364d9567f1d30d5a4e1a6a6cc9b",
+      "val-probe-04-p4": "b898bc60fd5059728596294618e0c3d600115e421edd193be85bade80cfc71c6",
+      "val-probe-04-p5": "d2e0452665bb7764251a049046b31794f81777ffa24f6038a21a9dfc96c13a4c",
+      "val-probe-04-p6": "f104729624f087970b207de9a166a00ffb730c5ec2774f0812fda87a7965fbff",
+      "val-probe-04-p7": "6f8a31d1a8b07d1434c117603f9730cd4669ed12d96e3039d7549e9920e47991",
+      "val-probe-04-p8": "e085df870e14de5176ee8520a01929c8c7feee484d501ffa458c9732ecdd03e8",
+      "val-probe-05-note_open": "d568e161521722f76e48a243fb6f1402e4de5fbacc95a9ccdd34613ab897edf0",
+      "val-probe-05-p1": "bccb9e09f6258b1450d3070efba3a95d0ca928b31df454542ddda195be88357f",
+      "val-probe-05-p4": "7962e6d3d14e8e2eefc8786d54a65ec63aaf08ec4ee3be127787b71ae12e7f39",
+      "val-probe-05-p5": "4f255bf353d8e89caad545d3598c2793b8a6661dbbeb01a4c5327d2100329d77",
+      "val-probe-05-p6": "c7115c2d1bf8deecaec30828c4d0443ce583df53b70cefe2887aeeab71f523e4",
+      "val-probe-05-p8": "e8950bd2de79a31fde714bf570860017a9da96cebd140100ec5113efbd70cb33",
+      "val-probe-06-hover": "78a4a38e3d54abd2aa8f6adfa136bd1cac85418723ecd007199e5e05c81ecb7a",
+      "val-probe-06-note_open": "12a0c6ce143b09741ff9b13e7304f1f6ef4ba44582376be50d74de95b79498c3",
+      "val-probe-06-p1": "280d90b1c545376e31e7c7ac4618af26fb1d5a4b812d99e7db9825659e3acc13",
+      "val-probe-06-p2": "305a7de5632dc8a1dde3d7e7c74ec053c0f085a82c0bc8f187310f9462ac2c25",
+      "val-probe-06-p4": "f3216db6d38c15e7d67b80baa3f4ed08d41cad4395e8530fe5fbf2b665bd8d50",
+      "val-probe-06-p5": "0eeb04d3624346cc30658e8b2c0f8a48977ca802e68c81793ff56d3f6c951277",
+      "val-probe-06-p6": "1e30ae40d6948945aee926d5aad6def007e4bb6e58ac361510d56770d55594c1",
+      "val-probe-06-p8": "ce68eb015e0ef2e9552255f03466fad9fd2563b7992d89e4819a0e8d02c98e3e"
+    }
+  },
+  "epochs": [
+    {
+      "epoch": 1,
+      "mean_loss": 0.022544087570758767,
+      "values": {
+        "total": 380,
+        "correct": 365,
+        "pages": 48,
+        "extra_keys": 0,
+        "exact_pages": 41,
+        "missing": 13,
+        "wrong": 2
+      },
+      "words": {
+        "tp": 991,
+        "fp": 4,
+        "fn": 1,
+        "micro_f1": 0.9974836436839456
+      }
+    },
+    {
+      "epoch": 2,
+      "mean_loss": 0.002124233393771126,
+      "values": {
+        "total": 380,
+        "correct": 365,
+        "pages": 48,
+        "extra_keys": 0,
+        "exact_pages": 41,
+        "missing": 13,
+        "wrong": 2
+      },
+      "words": {
+        "tp": 991,
+        "fp": 4,
+        "fn": 1,
+        "micro_f1": 0.9974836436839456
+      }
+    },
+    {
+      "epoch": 3,
+      "mean_loss": 0.001413183877077538,
+      "values": {
+        "total": 380,
+        "correct": 365,
+        "pages": 48,
+        "extra_keys": 0,
+        "exact_pages": 41,
+        "missing": 13,
+        "wrong": 2
+      },
+      "words": {
+        "tp": 991,
+        "fp": 4,
+        "fn": 1,
+        "micro_f1": 0.9974836436839456
+      }
+    },
+    {
+      "epoch": 4,
+      "mean_loss": 0.0010858171751826917,
+      "values": {
+        "total": 380,
+        "correct": 365,
+        "pages": 48,
+        "extra_keys": 0,
+        "exact_pages": 41,
+        "missing": 13,
+        "wrong": 2
+      },
+      "words": {
+        "tp": 991,
+        "fp": 4,
+        "fn": 1,
+        "micro_f1": 0.9974836436839456
+      }
+    }
+  ],
+  "chosen_epoch": 1,
+  "candidate": {
+    "metrics": {
+      "all": {
+        "total": 380,
+        "correct": 365,
+        "pages": 48,
+        "extra_keys": 0,
+        "exact_pages": 41,
+        "missing": 13,
+        "wrong": 2
+      },
+      "field:creazione": {
+        "total": 16,
+        "correct": 13,
+        "missing": 3
+      },
+      "field:denominazione": {
+        "total": 48,
+        "correct": 47,
+        "wrong": 1
+      },
+      "field:denominazione_1": {
+        "total": 6,
+        "correct": 6
+      },
+      "field:denominazione_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:denominazione_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:denominazione_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:descrizione": {
+        "total": 20,
+        "correct": 20
+      },
+      "field:evidenze": {
+        "total": 11,
+        "correct": 9,
+        "missing": 2
+      },
+      "field:fase": {
+        "total": 16,
+        "correct": 12,
+        "missing": 4
+      },
+      "field:filiale_relazione": {
+        "total": 32,
+        "correct": 32
+      },
+      "field:importo_euro": {
+        "total": 20,
+        "correct": 20
+      },
+      "field:n_fido": {
+        "total": 20,
+        "correct": 20
+      },
+      "field:ndg": {
+        "total": 48,
+        "correct": 48
+      },
+      "field:ndg_1": {
+        "total": 6,
+        "correct": 6
+      },
+      "field:ndg_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:ndg_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:ndg_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:note_della_richiesta": {
+        "total": 6,
+        "correct": 5,
+        "wrong": 1
+      },
+      "field:rapporto": {
+        "total": 20,
+        "correct": 20
+      },
+      "field:ruolo_1": {
+        "total": 6,
+        "correct": 6
+      },
+      "field:ruolo_2": {
+        "total": 4,
+        "correct": 4
+      },
+      "field:ruolo_3": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:ruolo_4": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:scadenza": {
+        "total": 20,
+        "correct": 20
+      },
+      "field:stato": {
+        "total": 14,
+        "correct": 12,
+        "missing": 2
+      },
+      "field:tipo": {
+        "total": 9,
+        "correct": 7,
+        "missing": 2
+      },
+      "field:tipo_op": {
+        "total": 20,
+        "correct": 20
+      },
+      "field:tooltip_descrizione_bmb": {
+        "total": 3,
+        "correct": 3
+      },
+      "field:tooltip_descrizione_consap_dr_bis": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:tooltip_descrizione_ipoteca": {
+        "total": 6,
+        "correct": 6
+      },
+      "field:tooltip_descrizione_m_consap": {
+        "total": 2,
+        "correct": 2
+      },
+      "field:tooltip_evidenze_b": {
+        "total": 2,
+        "correct": 2
+      },
+      "practice:probe-01": {
+        "total": 86,
+        "correct": 86,
+        "pages": 10,
+        "extra_keys": 0,
+        "exact_pages": 10
+      },
+      "practice:probe-02": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 6
+      },
+      "practice:probe-03": {
+        "total": 66,
+        "correct": 66,
+        "pages": 9,
+        "extra_keys": 0,
+        "exact_pages": 9
+      },
+      "practice:probe-04": {
+        "total": 63,
+        "correct": 58,
+        "wrong": 1,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 6,
+        "missing": 4
+      },
+      "practice:probe-05": {
+        "total": 50,
+        "correct": 50,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 6
+      },
+      "practice:probe-06": {
+        "total": 58,
+        "correct": 54,
+        "missing": 3,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "wrong": 1
+      },
+      "size:1280x1025": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 6
+      },
+      "size:1536x940": {
+        "total": 58,
+        "correct": 54,
+        "missing": 3,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "wrong": 1
+      },
+      "size:1912x1012": {
+        "total": 86,
+        "correct": 86,
+        "pages": 10,
+        "extra_keys": 0,
+        "exact_pages": 10
+      },
+      "size:1912x1030": {
+        "total": 63,
+        "correct": 58,
+        "wrong": 1,
+        "pages": 8,
+        "extra_keys": 0,
+        "exact_pages": 6,
+        "missing": 4
+      },
+      "size:1920x1053": {
+        "total": 66,
+        "correct": 66,
+        "pages": 9,
+        "extra_keys": 0,
+        "exact_pages": 9
+      },
+      "size:2160x1200": {
+        "total": 50,
+        "correct": 50,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 6
+      },
+      "view:note_open": {
+        "total": 24,
+        "correct": 23,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "wrong": 1
+      },
+      "view:p1": {
+        "total": 63,
+        "correct": 53,
+        "pages": 9,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 10
+      },
+      "view:p2": {
+        "total": 26,
+        "correct": 22,
+        "pages": 5,
+        "extra_keys": 0,
+        "exact_pages": 3,
+        "missing": 3,
+        "wrong": 1
+      },
+      "view:p3": {
+        "total": 14,
+        "correct": 14,
+        "pages": 2,
+        "extra_keys": 0,
+        "exact_pages": 2
+      },
+      "view:p4": {
+        "total": 63,
+        "correct": 63,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 6
+      },
+      "view:p5": {
+        "total": 54,
+        "correct": 54,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 6
+      },
+      "view:p6": {
+        "total": 56,
+        "correct": 56,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 6
+      },
+      "view:p7": {
+        "total": 20,
+        "correct": 20,
+        "pages": 2,
+        "extra_keys": 0,
+        "exact_pages": 2
+      },
+      "view:p8": {
+        "total": 60,
+        "correct": 60,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 6
+      },
+      "width:1400-1999": {
+        "total": 187,
+        "correct": 178,
+        "pages": 25,
+        "extra_keys": 0,
+        "exact_pages": 20,
+        "wrong": 2,
+        "missing": 7
+      },
+      "width:2000-2799": {
+        "total": 50,
+        "correct": 50,
+        "pages": 6,
+        "extra_keys": 0,
+        "exact_pages": 6
+      },
+      "width:<1400": {
+        "total": 57,
+        "correct": 51,
+        "pages": 7,
+        "extra_keys": 0,
+        "exact_pages": 5,
+        "missing": 6
+      },
+      "width:ref": {
+        "total": 86,
+        "correct": 86,
+        "pages": 10,
+        "extra_keys": 0,
+        "exact_pages": 10
+      }
+    },
+    "words": {
+      "tp": 991,
+      "fp": 4,
+      "fn": 1,
+      "micro_f1": 0.9974836436839456
+    },
+    "errors": [
+      {
+        "id": "val-probe-02-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "val-probe-02-p2",
+        "mismatches": {
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "val-probe-04-note_open",
+        "mismatches": {
+          "note_della_richiesta": "wrong"
+        },
+        "extra": []
+      },
+      {
+        "id": "val-probe-04-p1",
+        "mismatches": {
+          "tipo": "missing",
+          "stato": "missing",
+          "fase": "missing",
+          "creazione": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "val-probe-06-hover",
+        "mismatches": {
+          "evidenze": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "val-probe-06-p1",
+        "mismatches": {
+          "evidenze": "missing"
+        },
+        "extra": []
+      },
+      {
+        "id": "val-probe-06-p2",
+        "mismatches": {
+          "denominazione": "wrong",
+          "fase": "missing"
+        },
+        "extra": []
+      }
+    ],
+    "role_hashes": {
+      "val-probe-01-hover": "7bf427e40e9f43d39bfe71079b0ac2fd28c2d704446b69f9dc7f7322c2c5cae0",
+      "val-probe-01-note_open": "716cca73cf7517379c11053a198a49491de601342acba11419e5ab04f0c14590",
+      "val-probe-01-p1": "8b3223e6831fe81c85ca4625e09a741abbc56228ce67837ddd614cc3495f469b",
+      "val-probe-01-p2": "7444551d86d74cd3c30b6570a5c2436cf1e76e94f000dbfc4b31af197b9ca26c",
+      "val-probe-01-p3": "8be6c9673a2d5a8431badaff81a56e0bffcce543aeefbbb43bb38498a7dd7d2c",
+      "val-probe-01-p4": "72bff227600f339f56e8d91b53335ca905b2e6143fb589868b104a44b8d5c5c5",
+      "val-probe-01-p5": "afa1e4db39ceb5f2703b11717ad49ead8f4acc778fad4dbf712c627591e6be64",
+      "val-probe-01-p6": "37dc277b062285ef886b88cfefcf7afcdf35c6ae8d7b2281205dc09dea43b04b",
+      "val-probe-01-p7": "f372a1fc38ab84fea32eacc32f76e2b74db294e76c2505d281e0968231268e21",
+      "val-probe-01-p8": "43fd793234fd14fd8290b8a27d9274cd3bda03ce5b31bb1c36ecf78a6f5acb50",
+      "val-probe-02-note_open": "b24c38abc52cd46b9ce9b05c67902f2a708a246d9ccf77c02ff8c616b303de51",
+      "val-probe-02-p1": "e76b05414802eb8b09694cc4e470122cd247756442066fb8126361cdab6ea304",
+      "val-probe-02-p2": "5ba3dc7b18bdeea271cd509946a2459ae235e2c20a59c9690d06ab425ac5c2ba",
+      "val-probe-02-p4": "9e3b4a47eb12bbe77ed69fe41b89fa3e3a19ddfa706ab4f65a750e04bf1bcd7a",
+      "val-probe-02-p5": "dddd94402d7afe813d8f57fb254b922042d680209eb8a2c03683c1c084fd6427",
+      "val-probe-02-p6": "4bab41e0b98e8e9f687e1c789abf24952012c5f64cf1d27dfaddbe924f38410a",
+      "val-probe-02-p8": "a7fdcdd3e3f38c7e49fb1b82d9f71d8eef680e177d5221a3649b6fe436af400d",
+      "val-probe-03-hover": "952f38b46bd947d47f57c22456afab63f036a8f3b98c4a0664370f002bad0acd",
+      "val-probe-03-note_open": "415433698759c887766bf76c51536b7c6e4ddea9a7e4be2e9ccd61fd81a41c87",
+      "val-probe-03-p1": "216a3ba272499d0a0488c1f209e1e66fed71a58cbecf8ac19bf00da3ad2500f3",
+      "val-probe-03-p2": "3d3b7b5cd1e9a11d2f7fa0548912eec14bacba0f17b64c1deeb1ead18ca56359",
+      "val-probe-03-p3": "023c89ac31265f64d18149bd1e08e6439e087eee18acf383509e393ae533bbde",
+      "val-probe-03-p4": "c9486d85f3326e0d7c430ef805ca343434ec1c5581bb249b576c93096c73a441",
+      "val-probe-03-p5": "3470b43337cfe927683e8bf80c32394dbbcbf2d3b7450ff819affa991551716f",
+      "val-probe-03-p6": "34a818272a338a24f72546ac1fbc07f5ecfb4460eb0e4729736edf3b9cdd08f0",
+      "val-probe-03-p8": "b96550cca85166adcfe544bebfdb448d4bf0bea255b610801abd553877cf9439",
+      "val-probe-04-note_open": "d63f4f14eb5f9a02564023c0b907cdfc0a76835e9e73bf14ae414d12572a5c11",
+      "val-probe-04-p1": "b4fdbaf231ea928cc6397f0337e6a33ec923f991c21ba7e974f6da8ddba94d1a",
+      "val-probe-04-p2": "d9a3ae5c92b6951ca1dd9e1ba0d74a21b0df4364d9567f1d30d5a4e1a6a6cc9b",
+      "val-probe-04-p4": "ecbf1ff4939d65a1c400bf6c200ff0ba1a80ebad1a541d2d4ffe53543c38a8a6",
+      "val-probe-04-p5": "9025dd3febd4a32c360145b83932f9207d380e00e884240512763a0b82d66407",
+      "val-probe-04-p6": "9377099207fd9e5fd7445e38320e83a75388fa98b692988cedafdb45a7691c47",
+      "val-probe-04-p7": "5b2ee8a7418045187261ef73d42d781337053d75baf0664ae803e98f64409e09",
+      "val-probe-04-p8": "3655798f1e806c43cc4c1f6aed241730caee3a477d29e67bf0d6c662e3e52d98",
+      "val-probe-05-note_open": "ea281b5c60d1f43d5f0aa042ccde3f6224e95d95c01f5a994887156a24fc1405",
+      "val-probe-05-p1": "bccb9e09f6258b1450d3070efba3a95d0ca928b31df454542ddda195be88357f",
+      "val-probe-05-p4": "e9812b14921021a00fe92e13bd0154737e00711dd399c27eb4dd2ca63886817e",
+      "val-probe-05-p5": "22339268b56cb9c1ff9269f522f74581d6d2db9b3bfffc5ee494b0ea33bf7012",
+      "val-probe-05-p6": "1e9b730b7e009f6f9ad2f6656ee97ee77febd98ec52099e94700f852ea295697",
+      "val-probe-05-p8": "40596dbe4200f566e44cf2bcc355e80cee9da35d888a090ccd3417121a050a1f",
+      "val-probe-06-hover": "78a4a38e3d54abd2aa8f6adfa136bd1cac85418723ecd007199e5e05c81ecb7a",
+      "val-probe-06-note_open": "eb1ccd9f8ba49ff0a0b6ba0b974c057c43965e6baaf60764ff49a96d78593431",
+      "val-probe-06-p1": "280d90b1c545376e31e7c7ac4618af26fb1d5a4b812d99e7db9825659e3acc13",
+      "val-probe-06-p2": "305a7de5632dc8a1dde3d7e7c74ec053c0f085a82c0bc8f187310f9462ac2c25",
+      "val-probe-06-p4": "9e63217711c089c899b58ba96761dcc41e7830c87123a09f1a274f0602d8cec0",
+      "val-probe-06-p5": "957ce59af771f27d9ae7b60e227a94883c3b56407edd41ae86d12c1fbb076bab",
+      "val-probe-06-p6": "4ac032ae8e16f02c682c8c7309ce7bcd076f20b7d259bdf6594d632d02a92410",
+      "val-probe-06-p8": "de95678b49732c16716d8c087b408a43adc55579e846ed813a667453dae757ac"
+    }
+  },
+  "adapter_sha256": "8ef59856171bb631c9db625a23a60b7197328c192b1ad57785c1d5386d5efa8d",
+  "source": {
+    "revision": "59a7ff87cb81301831aa6614e78c61724d8ce318",
+    "ui_base": "872da74c2f77ebeea4c893a388fe65424578065f",
+    "ui_patch_sha256": "7a49b0edc111e98edb055ce82f3f7d18060c609f446e90f34dca2828ba25f9f4",
+    "chromium": "156.0.8078.79",
+    "locale": "it-IT",
+    "zoom": 100,
+    "device_scale_factor": 1,
+    "labels": "visible DOM fields aligned to native OCR words",
+    "data": "data/pef-beta/lilt",
+    "manifests": {
+      "train": {
+        "manifest.jsonl": "26a8e2c6240467e9e851fbfca474d8c90a6192c4005ce16a57c7ab656d7412d6",
+        "samples.jsonl.gz": "325f910df12993937ffc3c2ad38d505b35d4bf1ae53f430fd388774654ae0a52"
+      },
+      "val": {
+        "manifest.jsonl": "5bfb31700f88178c704a7855f07bd899062d0c079e58538c392cb681b36e5edf",
+        "samples.jsonl.gz": "d5d6e350afc52a1cc8a04732966bbf288aaad87a6a85f6421d222e0cf4dc5651"
+      },
+      "test": {
+        "manifest.jsonl": "1d36d8757afc4d1ba55088ea5b9965d49e63d13d789a513e444261e1f4ed0273",
+        "samples.jsonl.gz": "19e7fa31b6d095d320b1e7805d136168c5517227b8e61d917df6454c255b32cd"
+      }
+    },
+    "detector": {
+      "PP-OCRv6_det_small.onnx": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f"
+    },
+    "recognizer": {
+      "rec_latin.onnx": "b3945f42182935bcf98f05ef910c6130eebb4bc3c3a4e64882221e4e9e010c47"
+    },
+    "engine": {
+      "python": "3.12.14",
+      "torch": "2.15.0+cpu",
+      "numpy": "2.5.4",
+      "transformers": "5.27.0",
+      "safetensors": "0.8.0",
+      "hardware": "CPU",
+      "threads": 1
+    }
+  }
+}

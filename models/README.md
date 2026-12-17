@@ -7,6 +7,10 @@ sui volumi Modal.
 
 Il [contratto per forma](../docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) riguarda sia riconoscimento sia campi. I [confronti storici](#confronti-storici-dei-router) distinguono viewport, monitor e percorso del client. Un asset versionato non identifica lo ZIP in uso presso MOL.
 
+## Beta PEF del 17 dicembre 2026
+
+Il [confronto dei candidati PEF](pef-beta/README.md) riguarda la testa DINOv3 dopo 320 immagini aggiuntive e l’adattamento di LiLT su 26 pratiche sintetiche. Include i risultati per forma di finestra, gli errori sui valori e le istruzioni per ricostruire il candidato LiLT. I modelli del client rimangono invariati.
+
 ## Teste DINOv3 del 17 dicembre 2026
 
 I file in [desktop-multiapp](desktop-multiapp/) sono candidati sperimentali e rimangono fuori dal pacchetto del client. La testa attiva è ancora [screen-head.json](../src/edge-agent/assets/templates/bper/screen-head.json), impronta `7f0730d5…`. Il [confronto](../docs/riconoscimento-schermo-intero.md#prova-desktop-multiapp-del-17-dicembre-2026) motiva la decisione. Le [misure](desktop-multiapp/metrics.json) includono le impronte complete, i risultati per forma di finestra, le soglie e la prova sul monitor Linux.

@@ -1,0 +1,402 @@
+{
+  "val": {
+    "baseline": {
+      "header_ablation": [
+        {
+          "id": "val-probe-02-p1",
+          "header_y": [
+            336,
+            754
+          ],
+          "row_y": 802,
+          "delta": {
+            "tipo": [
+              "missing",
+              "correct"
+            ],
+            "stato": [
+              "missing",
+              "correct"
+            ],
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        },
+        {
+          "id": "val-probe-02-p2",
+          "header_y": [
+            336,
+            753
+          ],
+          "row_y": 802,
+          "delta": {
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        },
+        {
+          "id": "val-probe-04-p1",
+          "header_y": [
+            336,
+            756
+          ],
+          "row_y": 806,
+          "delta": {
+            "tipo": [
+              "missing",
+              "correct"
+            ],
+            "stato": [
+              "missing",
+              "correct"
+            ],
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        }
+      ],
+      "detail_tipo_vs_dom": {
+        "correct": 32
+      }
+    },
+    "candidate": {
+      "header_ablation": [
+        {
+          "id": "val-probe-02-p1",
+          "header_y": [
+            336,
+            754
+          ],
+          "row_y": 802,
+          "delta": {
+            "tipo": [
+              "missing",
+              "correct"
+            ],
+            "stato": [
+              "missing",
+              "correct"
+            ],
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        },
+        {
+          "id": "val-probe-02-p2",
+          "header_y": [
+            336,
+            753
+          ],
+          "row_y": 802,
+          "delta": {
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        },
+        {
+          "id": "val-probe-04-p1",
+          "header_y": [
+            336,
+            756
+          ],
+          "row_y": 806,
+          "delta": {
+            "tipo": [
+              "missing",
+              "correct"
+            ],
+            "stato": [
+              "missing",
+              "correct"
+            ],
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        }
+      ],
+      "detail_tipo_vs_dom": {
+        "missing": 32
+      }
+    }
+  },
+  "test": {
+    "baseline": {
+      "header_ablation": [
+        {
+          "id": "test-probe-08-p1",
+          "header_y": [
+            336,
+            754
+          ],
+          "row_y": 802,
+          "delta": {
+            "tipo": [
+              "missing",
+              "correct"
+            ],
+            "stato": [
+              "missing",
+              "correct"
+            ],
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        },
+        {
+          "id": "test-probe-08-p2",
+          "header_y": [
+            336,
+            753
+          ],
+          "row_y": 802,
+          "delta": {
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        },
+        {
+          "id": "test-probe-10-p1",
+          "header_y": [
+            336,
+            756
+          ],
+          "row_y": 806,
+          "delta": {
+            "tipo": [
+              "missing",
+              "correct"
+            ],
+            "stato": [
+              "missing",
+              "correct"
+            ],
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        },
+        {
+          "id": "test-probe-10-p2",
+          "header_y": [
+            336,
+            756
+          ],
+          "row_y": 805,
+          "delta": {
+            "stato": [
+              "missing",
+              "wrong"
+            ],
+            "fase": [
+              "missing",
+              "correct"
+            ]
+          }
+        },
+        {
+          "id": "test-probe-14-p1",
+          "header_y": [
+            336,
+            1052
+          ],
+          "row_y": 1100,
+          "delta": {
+            "tipo": [
+              "missing",
+              "correct"
+            ],
+            "stato": [
+              "missing",
+              "correct"
+            ],
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        }
+      ],
+      "detail_tipo_vs_dom": {
+        "correct": 42
+      }
+    },
+    "candidate": {
+      "header_ablation": [
+        {
+          "id": "test-probe-08-p1",
+          "header_y": [
+            336,
+            754
+          ],
+          "row_y": 802,
+          "delta": {
+            "tipo": [
+              "missing",
+              "correct"
+            ],
+            "stato": [
+              "missing",
+              "correct"
+            ],
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        },
+        {
+          "id": "test-probe-08-p2",
+          "header_y": [
+            336,
+            753
+          ],
+          "row_y": 802,
+          "delta": {
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        },
+        {
+          "id": "test-probe-10-p1",
+          "header_y": [
+            336,
+            756
+          ],
+          "row_y": 806,
+          "delta": {
+            "tipo": [
+              "missing",
+              "correct"
+            ],
+            "stato": [
+              "missing",
+              "correct"
+            ],
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        },
+        {
+          "id": "test-probe-10-p2",
+          "header_y": [
+            336,
+            756
+          ],
+          "row_y": 805,
+          "delta": {
+            "stato": [
+              "missing",
+              "wrong"
+            ],
+            "fase": [
+              "missing",
+              "correct"
+            ]
+          }
+        },
+        {
+          "id": "test-probe-14-p1",
+          "header_y": [
+            336,
+            1052
+          ],
+          "row_y": 1100,
+          "delta": {
+            "tipo": [
+              "missing",
+              "correct"
+            ],
+            "stato": [
+              "missing",
+              "correct"
+            ],
+            "fase": [
+              "missing",
+              "correct"
+            ],
+            "creazione": [
+              "missing",
+              "correct"
+            ]
+          }
+        }
+      ],
+      "detail_tipo_vs_dom": {
+        "missing": 42
+      }
+    }
+  }
+}
