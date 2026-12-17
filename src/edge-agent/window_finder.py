@@ -316,19 +316,14 @@ def work_area(image: Image.Image) -> Rect:
     return (0, top, width, bottom) if bottom - top >= MIN_WINDOW_SIDE else (0, 0, width, height)
 
 
-def _paired_edges(image: Image.Image, content: Rect, rect: Rect) -> Rect | None:
-    """Recover a bezel the region filter dropped, only with two matching, continuous vertical edges.
-
-    A free window must close on all four sides. A snapped pane can share its bottom
-    with the taskbar. In that case require the inset border at both corners, near
-    the monitor edge and the divider, with a second parallel line at the divider.
-    The same inset border can surround a side panel of a maximized application.
-    """
+def _walls(image: Image.Image, content: Rect) -> dict[int, tuple[int, int]] | None:
+    """The vertical lines that cross the page's band and run on, nearly unbroken, above and below it, by column, with
+    where each run starts and ends; None when the band is out of the image or crossed by too many lines."""
     width, height = image.size
     x0, y0, x1, y1 = content
     if not (0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height):
         return None
-    across, down = colour_steps(image)
+    across, _down = colour_steps(image)
     # Include hairlines here. A single such line could just be a table rule.
     counts = across[y0:y1].sum(axis=0)
     columns = np.flatnonzero(counts >= CORNER_COV * (y1 - y0))
@@ -340,6 +335,20 @@ def _paired_edges(image: Image.Image, content: Rect, rect: Rect) -> Rect | None:
         top, bottom = _run_bounds(across[:, x], (y0 + y1) // 2)
         if bottom - top >= MIN_WINDOW_SIDE and across[top:bottom, x].mean() >= WORK_AREA_COVER:
             walls[x] = top, bottom
+    return walls
+
+
+def _paired_edges(image: Image.Image, content: Rect, rect: Rect) -> Rect | None:
+    """Recover a bezel the region filter dropped, only with two matching, continuous vertical edges.
+
+    A free window must close on all four sides. A snapped pane can share its bottom with the taskbar: then
+    `_snapped_pane` must find it with the same sides as `rect`. The same inset border can surround a side panel of a
+    maximized application.
+    """
+    walls = _walls(image, content)
+    if walls is None:
+        return None
+    height = image.size[1]
 
     # A status bar or panel can extend past the page. A flush window can
     # instead have just an inset frame, a few pixels inside the desktop.
@@ -358,7 +367,24 @@ def _paired_edges(image: Image.Image, content: Rect, rect: Rect) -> Rect | None:
             if (iou(candidate, content) >= agreement and edges_hold(image, candidate, min_cov=WORK_AREA_COVER)
                     and not assess_visibility(image, candidate).partial):
                 return candidate
+    return _snapped_pane(image.size, content, walls, rect, merged=False)
 
+
+def _snapped_pane(
+    size: tuple[int, int], content: Rect, walls: dict[int, tuple[int, int]], rect: Rect, *, merged: bool,
+) -> Rect | None:
+    """A window snapped between the monitor's side and a divider, wherever the layout puts the divider (a half, a
+    third, a quarter), or the page beside a panel of a maximized application.
+
+    The pane needs a wall at the monitor's side, its foot near the monitor's bottom and its head in the top fifth,
+    and a divider with the same ends doubled by a second parallel line. A strip narrower than a third of the monitor
+    can instead be a panel whose page is the other side: the head's box, which must cover the pane closely, tells
+    the two apart, and of the panes that fit, the one it covers best is kept. Without `merged` the pane has `rect`'s
+    sides; with it `rect` closed the pane together with a window beside it, and the pane need only lie inside `rect`.
+    """
+    width, height = size
+    best: Rect | None = None
+    best_agreement = BEZEL_AGREE
     for edge, (top, bottom) in walls.items():
         if min(edge, width - edge) > BORDER_SNAP or height - bottom > WORK_AREA_MARGIN:
             continue
@@ -369,29 +395,36 @@ def _paired_edges(image: Image.Image, content: Rect, rect: Rect) -> Rect | None:
                 continue
             if not any(0 < abs(x - divider) <= BORDER_SNAP for x in walls):
                 continue
-            if abs(divider - width // 2) <= BORDER_SNAP:
-                # The two sides of a half-screen pane.
-                left, right = sorted((edge, divider))
-            elif abs(edge - divider) < width // 3:
-                # The panel and the page share their bars. Keep the page side.
-                left, right = (divider, width) if edge < divider else (0, divider)
-            else:
-                continue
-            if abs(left - rect[0]) > BORDER_SNAP or abs(right - rect[2]) > BORDER_SNAP:
-                continue
-            candidate = left, top, right, bottom
-            if iou(candidate, content) >= BEZEL_AGREE:
-                return candidate
-    return None
+            pane = min(edge, divider), max(edge, divider)
+            beyond = (divider, width) if edge < divider else (0, divider)
+            for left, right in (pane, beyond) if abs(edge - divider) < width // 3 else (pane,):
+                if merged:
+                    fits = rect[0] - BORDER_SNAP <= left and right <= rect[2] + BORDER_SNAP
+                else:
+                    fits = abs(left - rect[0]) <= BORDER_SNAP and abs(right - rect[2]) <= BORDER_SNAP
+                candidate = left, top, right, bottom
+                agreement = iou(candidate, content)
+                if fits and agreement >= best_agreement:
+                    best, best_agreement = candidate, agreement
+    return best
 
 
 def frame_window_in_work_area(image: Image.Image, content: Rect) -> tuple[Rect, WindowVisibility]:
-    """Retry a partial framing only when the thin outer borders agree on both corners."""
+    """Retry a partial framing only when the thin outer borders agree on both corners.
+
+    A whole framing that the head's box covers loosely can close two windows snapped side by side, whose bars and
+    feet line up: the head's page is then the pane on its side of the divider.
+    """
     rect, visibility = _frame_with_panel(image, content)
     if visibility.partial:
         recovered = _paired_edges(image, content, rect)
         if recovered is not None:
             return recovered, WindowVisibility(partial=False)
+    elif iou(rect, content) < BEZEL_AGREE:
+        walls = _walls(image, content)
+        pane = _snapped_pane(image.size, content, walls, rect, merged=True) if walls else None
+        if pane is not None:
+            return pane, visibility
     return rect, visibility
 
 

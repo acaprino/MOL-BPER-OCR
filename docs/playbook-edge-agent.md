@@ -27,7 +27,7 @@ Quando cambia la preparazione OCR, prova anche [lo scatto senza classificazione]
 
 ## Come verificare bordi e dettagli PEF
 
-Per [EA-04](problemi-edge-agent.md#ea-04) confronta il rettangolo e la pagina di `screen_monitor.decide` con `screen_monitor.locate` e l’eventuale `screen_monitor.detail`. Ripeti con il monitor intero, finestra libera, affiancata, massimizzata e pannello laterale. Prova Soggetti, Fidi e Note sia al 100% sia con zoom elevato. Controlla che la finestra coperta o trascinata fuori resti bloccata, come pure la testa assente o discordante. Confronta separatamente le 16 pagine ammesse e gli 84 scarti del [lotto multiapplicativo](../data/desktop-multiapp-v2/README.md). Registra il controllo sullo ZIP Windows separatamente.
+Per [EA-04](problemi-edge-agent.md#ea-04) confronta il rettangolo e la pagina di `screen_monitor.decide` con `screen_monitor.locate` e l’eventuale `screen_monitor.detail`. Ripeti con il monitor intero, finestra libera, affiancata, massimizzata e pannello laterale. Affianca la pagina a metà e a un terzo del monitor, accanto a un’altra finestra dello stesso programma e di un altro. Prova Soggetti, Fidi e Note sia al 100% sia con zoom elevato. Controlla che la finestra coperta o trascinata fuori resti bloccata, come pure la testa assente o discordante. Confronta separatamente le 16 pagine ammesse e gli 84 scarti del [lotto multiapplicativo](../data/desktop-multiapp-v2/README.md). Registra il controllo sullo ZIP Windows separatamente.
 
 ## Collaudo del pacchetto Windows
 
