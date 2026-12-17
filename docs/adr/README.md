@@ -1,6 +1,6 @@
 # Decisioni architetturali di MOL-BPER-OCR
 
-**24 decisioni su `develop` · 17 dicembre 2026**  
+**25 decisioni su `develop` · 17 dicembre 2026**  
 Il riferimento prima del consolidamento è `0097149`. I numeri mancanti restano riservati. [Corrispondenza degli ID](#corrispondenza-degli-id) · [Questioni aperte](#questioni-aperte) · [Guide operative](../INDEX.md)
 
 ## Architettura in breve
@@ -29,6 +29,7 @@ Lo stato formale si riferisce alla decisione originaria. Le estensioni proposte 
 | [0041 · Confini offline e pacchetto Windows](0041-edge-agent-solo-offline.md) | Accettata | DINOv3 unico modello visivo del router. Lettura locale, preflight e ricetta PyInstaller. |
 | [0040 · Sessione operatore, tray e resilienza](0040-daemon-system-tray-e-notifiche.md) | Accettata | Sessione utente, tema Qt, notifiche e riavvio controllato. |
 | [0071 · Classificazione e scatto](0071-la-testa-decide-lo-scatto.md) | Metodo confermato, collaudo bancario aperto | Testa sulle patch ufficiale e primaria. Fra i due metodi del client per lo schermo intero, gli esempi sono secondi per qualità e servono alla diagnosi. |
+| [0078 · Verifica della cattura PEF](0078-verifica-cattura-pef.md) | Accettata nei sorgenti | Inquadratura su monitor e finestra, prove appaiate delle teste e lettura delle tabelle. Verifica Windows aperta. |
 | [0001 · Inquadratura, visibilità e dettagli](0001-normalizzazione-inquadratura-frame.md) | Accettata con estensione proposta | Monitor o finestra, occlusioni, accordo fra bordi e stima, verifica PEF. |
 | [0014 · Visita, stabilità e manuale](0014-acquisizione-per-visita-con-esito.md) | Accettata | Deduplicazione esatta, attesa, esito e retry nel thread proprietario. |
 | [0050 · Identità e viste dal testo](0050-vista-gestione-fidi-letta-dal-testo.md) | Fidi accettata, estensioni proposte | Regole Elenco e Fidi, pagina, applicativo e fase già nel lettore. |

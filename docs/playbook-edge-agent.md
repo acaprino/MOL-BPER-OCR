@@ -4,6 +4,8 @@
 
 ## Controlli ripetibili per la beta PEF
 
+Prima di sostituire i pesi eseguire il [confronto per fotogramma](adr/0078-verifica-cattura-pef.md). Ripetere sul dispositivo MOL con la sessione remota a schermo intero e con PEF in una finestra interna. Verificare che il numero della pratica sia incluso e che la finestra vicina resti fuori. In Elenco aprire una pratica sotto una prima tabella vuota. Scorrere orizzontalmente e controllare Tipo, Stato e Fase. Se una sigla non è riconosciuta, la lettura deve restare da verificare e la sigla deve essere assente dai valori esportabili.
+
 Iniziare a finestra massimizzata sulla postazione abituale. Ripetere l’intero percorso con una finestra libera lasciata sempre nella stessa posizione. Registrare schermo, dimensioni della finestra, scala e zoom iniziali. Contare separatamente pagine riconosciute, scatti effettivi e valori esportati. Le prove con finestre sovrapposte o tagliate verificano la sicurezza e vanno conteggiate a parte.
 
 1. In `pef-016` aprire il testo del Tipo BMB e poi quello di Evidenze B. Ripetere sul Tipo BMS di `pef-002` e su BM di `pef-004`. Verificare che soltanto il primo passaggio valorizzi la descrizione BMB. In `pef-022` confrontare la filiale in Elenco con Filiale relazione nel Dettaglio. Esportare e rileggere i valori nelle colonne storiche.

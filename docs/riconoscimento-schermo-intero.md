@@ -1,5 +1,7 @@
 # Riconoscere lo schermo intero: esempi e testa per patch
 
+Per confrontare le teste usare la [verifica appaiata della cattura](adr/0078-verifica-cattura-pef.md). Include il contenuto del ritaglio, le finestre piccole e il percorso fino all’accodamento. I confronti storici qui sotto restano riferiti alle revisioni indicate.
+
 Il client osserva la finestra indicata dal sistema o il monitor intero. La [decisione sullo scatto](adr/0071-la-testa-decide-lo-scatto.md) distingue la testa attiva dagli esempi in osservazione. Per i nuovi candidati seguire il [contratto desktop-multiapp](adr/0077-desktop-multiapp.md) e i [comandi di training](../src/training/README.md#testa-dello-schermo-su-desktop-multiapp).
 
 ## In breve

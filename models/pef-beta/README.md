@@ -2,7 +2,9 @@
 
 Questa prova riguarda la raccolta dei campi PEF sulle tipologie già note. Word, AS/400 e Q-Task compaiono solo come schermate da ignorare. I pesi in questa cartella sono separati dagli asset del client. Restano attivi la [testa distribuita](../../src/edge-agent/assets/templates/bper/screen-head.json) e il [LiLT di base](../lilt/).
 
-**Esito per la beta.** Mantenere i modelli attivi. Sulle nuove scene con finestra massimizzata la nuova testa ammette 33 pagine utili su 39 contro 38 della distribuita. Sulle otto pratiche di verifica LiLT resta a 450 valori corretti su 485. Prima di una promozione occorre risolvere le perdite di Gestione fidi e verificare la scelta della tabella nell’Elenco.
+**Aggiornamento dopo la correzione del localizzatore e del decoder.** La [verifica per fotogramma](../../docs/adr/0078-verifica-cattura-pef.md) documenta i nuovi criteri e i comandi. I [risultati della cattura](capture-check.json) e la [verifica dei campi](field-check.json) riguardano il codice aggiornato, a pesi invariati. Resta attiva la testa distribuita. Le prove sotto questa sezione descrivono il punto di partenza.
+
+**Confronto storico prima delle correzioni.** Sulle nuove scene con finestra massimizzata la nuova testa ammette 33 pagine utili su 39 contro 38 della distribuita. Sulle otto pratiche di verifica LiLT resta a 450 valori corretti su 485. Prima di una promozione occorre risolvere le perdite di Gestione fidi e verificare la scelta della tabella nell’Elenco.
 
 ## Come leggere la prova
 

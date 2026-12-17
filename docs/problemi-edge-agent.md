@@ -57,6 +57,8 @@ Nel passaggio dal terminale al browser sono comparsi candidati «Colonne estese�
 
 ### EA-04
 
+**Aggiornamento del 17 dicembre 2026.** Nell’Elenco il decoder usava anche l’intestazione di una tabella vuota sopra quella della pratica. La correzione in `657f307` recupera 15 campi su 485 a parità di parole OCR e ruoli LiLT. Il [riscontro per campo](../models/pef-beta/field-check.json) separa recuperi e codici da verificare. Testare anche la seconda tabella dopo lo scorrimento.
+
 **Vista dell’Elenco errata al cambio di inquadratura** · P0 · Corretto nei sorgenti il 15 dicembre 2026, da verificare su Modal e sul pacchetto.
 
 In Edge massimizzato le viste 1, 2 e 3 sono state tutte chiamate «Colonne estese». In F11 l’elenco scorso è stato classificato una volta «Gestione Fidi e Garanzie». Nei giri C e D la vista 3 con tooltip è stata salvata come 2.
@@ -103,6 +105,10 @@ Con F1 completo e una lettura parziale più sicura di F2 si poteva ottenere l’
 - **Chiusura** — Ripetere sullo ZIP candidato con numero leggibile, coperto e con due descrizioni uguali. La [scelta della linea prioritaria](../data/processo-mutui/matrice-lacune.csv) resta una questione operativa se entrambi i fidi sono compatibili. Tenere il dato in verifica finché il collegamento è incerto.
 
 ### EA-20
+
+**Aggiornamento del 17 dicembre 2026.** Il confronto sui medesimi fotogrammi ha isolato due cause ulteriori. Una barra interna poteva vincere sui bordi del desktop e la somiglianza del colore al centro variava spostando la stima di una patch. La [decisione 0078](adr/0078-verifica-cattura-pef.md) definisce l’inquadratura e il confronto per singolo scatto. La chiusura richiede la prova sul dispositivo Windows e sulla sessione remota degli operatori.
+
+Su due schermate il rettangolo esterno della sessione certificava anche la pagina interna tagliata. La correzione `bd19662` tratta una sessione a schermo intero come il monitor. La verifica comprende il test `test_fullscreen_session_does_not_certify_an_inner_window_as_complete` e dodici fotogrammi aggiuntivi su quattro pratiche. Nel client le quattro pagine intere passano, le otto coperte o tagliate vengono fermate.
 
 **Falsi tagli sulle tabelle e due finestre riunite in un solo riquadro** · Riprodotti il 17 dicembre 2026 con il client Linux su monitor sintetici. Correzione nei sorgenti, verifica Windows aperta.
 
