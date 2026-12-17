@@ -4,7 +4,7 @@
 - **Data della decisione:** 2026-12-15
 - **Lotto 01:** [ADR 0069](0069-test-robustezza-desktop.md) per il test di robustezza, la tolleranza del riquadro e gli ID modello non esposti.
 - **Integra:** [0044](0044-corpus-emulatore-hd.md) (provenienza dei dataset) · [0049](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) (forme e dimensioni di finestra)
-- **Specifica operativa:** [Prompt per Nano Banana: schermate sintetiche di desktop multi-applicativo](../prompt-nano-banana-desktop.md)
+- **Specifica operativa:** [Prompt per Nano Banana: schermate sintetiche di desktop multi-applicativo](../schermate-sintetiche/prompt-nano-banana.md)
 
 ## Contesto
 
