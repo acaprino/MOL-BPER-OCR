@@ -4,7 +4,7 @@ La scheda **Cattura → Guida alla pratica** risponde a tre domande. Quale vista
 
 Apri **Mappa** per vedere i collegamenti tra le viste, la schermata sul monitor e la **Cronologia**. Ogni ritorno crea una visita. Se l’OCR identifica un tooltip di Gestione Fidi, oppure le colonne finali o il tooltip Evidenze dell’Elenco, aggiorna il nome della visita esistente. Accanto a un dettaglio verificato compaiono il numero pratica e gli ultimi stato e fase PEF disponibili.
 
-Per passare dall’incarico Q-Task alla matrice dati vedi il [processo mutui](processo-mutui.md). Il [grafo dell’esercitazione](../data/processo-mutui-v1/README.md) comprende anche strumenti di consultazione, revisioni e rami successivi. La mappa del client continua a seguire le nove viste di `bper-p1`. In particolare, la comparsa di un documento o di una finestra di inserimento persona non completa una vista mancante.
+Per passare dall’incarico Q-Task alla matrice dati vedi il [processo mutui](processo-mutui.md). Il [grafo dell’esercitazione](../data/processo-mutui/README.md) comprende anche strumenti di consultazione, revisioni e rami successivi. La mappa del client continua a seguire le nove viste di `bper-p1`. In particolare, la comparsa di un documento o di una finestra di inserimento persona non completa una vista mancante.
 
 ## Se una lettura non compare nella pratica
 

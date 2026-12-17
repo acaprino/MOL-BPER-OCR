@@ -10,7 +10,7 @@
     "total_chunks_multimodal": 118,
     "cases_c01_c23": 23,
     "batch_deferred_search_v05": "5 incarichi Mediatori Creditizi in RicercaIncarichi.aspx (V05 00:58:45-00:59:10)",
-    "method": "Fusione dell'indicizzazione visuale a 16 fps + OCR locale (recordings-index-v1 e grafo processo-mutui-v1) con l'analisi multimodale continua (video 1 fps + audio integrale italiano/rumeno + verifica forense su fotogrammi nativi 1920x1080).",
+    "method": "Fusione dell'indicizzazione visuale a 16 fps + OCR locale (recordings-index e grafo processo-mutui) con l'analisi multimodale continua (video 1 fps + audio integrale italiano/rumeno + verifica forense su fotogrammi nativi 1920x1080).",
     "pii_policy": "Zero PII: nessun nominativo reale di clienti o operatori (eccetto il nome letterale su disco del file V07.mp4), nessun NDG privato, numero pratica/incarico/rapporto reale, CF, IBAN o email personale.",
     "pef_only_cases_without_qtask": "1 pratica PEF aperta in sola lettura in V12 (P_V12: Mutuo Sostituzione + Liquidità Tasso Fisso, BMB · ABB · IST)"
   },
@@ -65,8 +65,8 @@
       "Microsoft Word"
     ]
   },
-  "grafo_processo_mutui_v1_link": {
-    "path": "data/processo-mutui-v1/grafo.json",
+  "grafo_processo_mutui_link": {
+    "path": "data/processo-mutui/grafo.json",
     "nodes_count": 81,
     "edges_count": 233,
     "campi_csv_keys_count": 269,

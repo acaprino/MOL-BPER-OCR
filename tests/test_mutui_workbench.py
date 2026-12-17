@@ -13,7 +13,7 @@ from tools.screen_head_corpus import captures_of, read_rows, render, scene_of
 
 
 def table(name: str) -> list[dict[str, str]]:
-    with (ROOT / "data" / "recordings-index-v1" / f"{name}.csv").open(encoding="utf-8-sig") as stream:
+    with (ROOT / "data" / "recordings-index" / f"{name}.csv").open(encoding="utf-8-sig") as stream:
         return list(csv.DictReader(stream))
 
 

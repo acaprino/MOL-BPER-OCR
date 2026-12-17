@@ -6,15 +6,15 @@ data/recordings/*.mp4 filter=lfs diff=lfs merge=lfs -text
 data/dataset/pratiche/**/*.png -text
 data/desktop-multiapp/immagini/*.png -text
 data/fonti/**/*.png -text
-data/mutui-desktop-v1/immagini/*.png -text
-data/recordings-index-v1/fotogrammi/*.gz -text
+data/mutui-desktop/immagini/*.png -text
+data/recordings-index/fotogrammi/*.gz -text
 
 # Canonical LF text artifacts (synthetic manifests & tools/index_mutui.py outputs)
 data/desktop-multiapp/*.jsonl text eol=lf
 data/desktop-multiapp/decisioni-v2.csv text eol=lf
 data/desktop-multiapp/indice.html text eol=lf
-data/mutui-desktop-v1/*.jsonl text eol=lf
-data/processo-mutui-v1/*.jsonl text eol=lf
-data/processo-mutui-v1/*.csv text eol=lf
-data/processo-mutui-v1/grafo.json text eol=lf
-data/processo-mutui-v1/indice.html text eol=lf
+data/mutui-desktop/*.jsonl text eol=lf
+data/processo-mutui/*.jsonl text eol=lf
+data/processo-mutui/*.csv text eol=lf
+data/processo-mutui/grafo.json text eol=lf
+data/processo-mutui/indice.html text eol=lf

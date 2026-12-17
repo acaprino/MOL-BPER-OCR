@@ -1,6 +1,6 @@
 # Mutui desktop v1 · 800 monitor nativi
 
-[Atlante](../processo-mutui-v1/indice.html) · [Manifest delle schermate](manifest.jsonl) · [Input del trainer](examples.jsonl) · [Percorso con esempi](../../docs/processo-mutui.md)
+[Atlante](../processo-mutui/indice.html) · [Manifest delle schermate](manifest.jsonl) · [Input del trainer](examples.jsonl) · [Percorso con esempi](../../docs/processo-mutui.md)
 
 I PNG sono catture Chromium dell’[emulatore](../../bper-emulator/README.md) con contenitore e desktop sintetici. Le riprese e le schermate storiche hanno fornito struttura, voci, stati, condizioni e configurazioni delle finestre. Nomi, identificativi, testi dei documenti e valori nelle nuove immagini sono inventati. Un riferimento al filmato è una fonte di ricostruzione e non identifica il soggetto simulato. Non ci sono fotogrammi dei clienti nel lotto.
 

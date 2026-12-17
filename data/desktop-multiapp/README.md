@@ -20,13 +20,13 @@ Raccolta unificata dei **200 desktop sintetici multiapplicativi** di verifica de
 | `v2` (Lotto 02) | Modalità **B** · PEF `Home` e `Ricerca` (`pef_altra`) | 4 | Nessuno | Rifiuto delle viste PEF fuori catalogo di acquisizione |
 | `v2` (Lotto 02) | Modalità **C** · Terminali 5250 Chromium | 18 | Nessuno | Rifiuto sessioni 5250 simulate in HTML |
 | `v2` (Lotto 02) | Modalità **D** · Word (18), Excel (8), Outlook (6), PDF (6), Teams (5), Esplora file (5), Terminale/Intranet (8), Calendario/PPT (6) | 62 | Nessuno | Rifiuto programmi aziendali in cornici desktop native |
-| **Totale** | **200 desktop multiapplicativi (`v1` + `v2`)** | **200** | **62 PEF catalogo/A + 138 scarti** | **0 sovrapposizioni SHA-256 tra `v1`, `v2` e gli 800 PNG di `mutui-desktop-v1`** |
+| **Totale** | **200 desktop multiapplicativi (`v1` + `v2`)** | **200** | **62 PEF catalogo/A + 138 scarti** | **0 sovrapposizioni SHA-256 tra `v1`, `v2` e gli 800 PNG di `mutui-desktop`** |
 
 ---
 
 ## Regole di utilizzo e comandi di verifica
 
-1. **Mai usare per training, taratura o OCR/LiLT.** Tutte le pratiche PEF usate in `v1` (46) e `v2` (20) provengono dal gruppo `addestramento` del simulatore (nessun dato o pixel reale dei clienti). Queste 200 schermate sono **escluse** da `mutui-desktop-v1/examples.jsonl`, dal fit dei pesi, dalla scelta delle soglie e dalla banca degli esempi dei vicini; i loro punteggi vanno sempre tenuti separati dal test cieco su pratiche indipendenti.
+1. **Mai usare per training, taratura o OCR/LiLT.** Tutte le pratiche PEF usate in `v1` (46) e `v2` (20) provengono dal gruppo `addestramento` del simulatore (nessun dato o pixel reale dei clienti). Queste 200 schermate sono **escluse** da `mutui-desktop/examples.jsonl`, dal fit dei pesi, dalla scelta delle soglie e dalla banca degli esempi dei vicini; i loro punteggi vanno sempre tenuti separati dal test cieco su pratiche indipendenti.
 2. **Misura automatica con `tools.train_screen_head`:** il comando `measure` legge direttamente l'intero set da 200 immagini (riportando sia il totale sia i sotto-riepiloghi separati `lotto_v1` e `lotto_v2`), oppure una singola serie tramite `--lotto v1` o `--lotto v2`:
 
 ```bash

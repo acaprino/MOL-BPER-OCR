@@ -1,4 +1,4 @@
-/* Synthetic facsimiles based on the visual references in recordings-index-v1 and processes/bper-p1. */
+/* Synthetic facsimiles based on the visual references in recordings-index and processes/bper-p1. */
 (() => {
   "use strict";
   const euro = n => n == null ? "" : n.toLocaleString("it-IT");

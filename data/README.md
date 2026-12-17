@@ -1,7 +1,7 @@
 # Indice e architettura dei dati (`data/` · 2,31 GB)
 
 Per verificare DINOv3 dopo l'addestramento apri la raccolta unificata di [200 desktop multiapplicativi (v1 + v2)](desktop-multiapp/README.md).
-Per addestrare la testa del router e scegliere le soglie usa [`mutui-desktop-v1/examples.jsonl`](mutui-desktop-v1/README.md) e i [corpus nativi su Modal](#corpus-nativi-su-modal).
+Per addestrare la testa del router e scegliere le soglie usa [`mutui-desktop/examples.jsonl`](mutui-desktop/README.md) e i [corpus nativi su Modal](#corpus-nativi-su-modal).
 Per il processo mutui completo (12 video, 23 pratiche con Q-Task + 1 solo PEF, 16 applicativi, 269+295 campi, 74 regole) leggi [`docs/processo-mutui.md`](../docs/processo-mutui.md).
 
 ---
@@ -22,27 +22,27 @@ Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 003
 
 | Cartella | Peso / File | Contenuto | Ruolo nel progetto | Origine vs file derivati |
 |---|---:|---|---|---|
-| [`recordings-index-v1/`](recordings-index-v1/README.md) | `10,5 MB` · 37 file | Indice unificato (16 fps + audio + 1080p) di `V01`–`V12`: [`catalogo-unificato.json`](recordings-index-v1/catalogo-unificato.json), [`intervalli.csv`](recordings-index-v1/intervalli.csv) (`4.478` righe a 19 colonne: confini 16 fps + verifica multimodale), `video.csv`, `pratiche.csv` (`C01`–`C23`), `stati_pef.csv`, `riscontri.csv`, `campi.csv`, `riferimenti_campi.csv`, `passaggi.csv`, `marcatori_ocr.csv`, `fotogrammi/V01..V12.csv.gz`, `schede/V01..V12.md` e player `indice.html` | Sorgente primaria Zero-PII di tempi, pratiche, campi e verità semantica degli intervalli | **Sorgente primaria** letta da `tools/index_mutui.py` e `tests/test_mutui_workbench.py` |
-| [`processo-mutui-v1/`](processo-mutui-v1/README.md) | `4,5 MB` · 7 file | [`grafo.json`](processo-mutui-v1/grafo.json) (`81` nodi, `233` archi, `269` chiavi) + [navigatore lineare `indice.html`](processo-mutui-v1/indice.html), `cronologia.csv`, `riscontro-campi.csv`, `schermate.csv`, `manifest.jsonl` | Grafo eseguibile del simulatore (`bper-emulator/mutui.py`) e navigatore passo-passo video ↔ grafo ↔ 1.000 schermate | `grafo.json` è **sorgente**; gli altri 5 file sono **rigenerati** da `python -m tools.index_mutui` |
+| [`recordings-index/`](recordings-index/README.md) | `10,5 MB` · 37 file | Indice unificato (16 fps + audio + 1080p) di `V01`–`V12`: [`catalogo-unificato.json`](recordings-index/catalogo-unificato.json), [`intervalli.csv`](recordings-index/intervalli.csv) (`4.478` righe a 19 colonne: confini 16 fps + verifica multimodale), `video.csv`, `pratiche.csv` (`C01`–`C23`), `stati_pef.csv`, `riscontri.csv`, `campi.csv`, `riferimenti_campi.csv`, `passaggi.csv`, `marcatori_ocr.csv`, `fotogrammi/V01..V12.csv.gz`, `schede/V01..V12.md` e player `indice.html` | Sorgente primaria Zero-PII di tempi, pratiche, campi e verità semantica degli intervalli | **Sorgente primaria** letta da `tools/index_mutui.py` e `tests/test_mutui_workbench.py` |
+| [`processo-mutui/`](processo-mutui/README.md) | `4,5 MB` · 7 file | [`grafo.json`](processo-mutui/grafo.json) (`81` nodi, `233` archi, `269` chiavi) + [navigatore lineare `indice.html`](processo-mutui/indice.html), `cronologia.csv`, `riscontro-campi.csv`, `schermate.csv`, `manifest.jsonl` | Grafo eseguibile del simulatore (`bper-emulator/mutui.py`) e navigatore passo-passo video ↔ grafo ↔ 1.000 schermate | `grafo.json` è **sorgente**; gli altri 5 file sono **rigenerati** da `python -m tools.index_mutui` |
 
 ### 3. Corpus sintetici desktop per DINOv3 (Zero-PII, fisicamente separati per ruolo)
 
 | Cartella | Peso / File | Contenuto | Ruolo nel progetto | Regola di separazione |
 |---|---:|---|---|---|
-| [`mutui-desktop-v1/`](mutui-desktop-v1/README.md) | `242,9 MB` · 800 `.png` + 2 `.jsonl` | 800 monitor nativi Chromium del simulatore su 48 pratiche sintetiche (`mutui-001`–`048`: `399` addestramento, `201` validazione, `200` controllo), incluso Word esterno | **Addestramento, validazione e controllo** della patch-head DINOv3 (`examples.jsonl` rigenerato da `tools/index_mutui.py`) | Split rigoroso per pratica sintetica; zero pixel reali; il DOM non certifica OCR/LiLT |
+| [`mutui-desktop/`](mutui-desktop/README.md) | `242,9 MB` · 800 `.png` + 2 `.jsonl` | 800 monitor nativi Chromium del simulatore su 48 pratiche sintetiche (`mutui-001`–`048`: `399` addestramento, `201` validazione, `200` controllo), incluso Word esterno | **Addestramento, validazione e controllo** della patch-head DINOv3 (`examples.jsonl` rigenerato da `tools/index_mutui.py`) | Split rigoroso per pratica sintetica; zero pixel reali; il DOM non certifica OCR/LiLT |
 | [`desktop-multiapp/`](desktop-multiapp/README.md) | `112,2 MB` · 200 `.png` + `manifest.jsonl` + `indice.html` | **Raccolta unificata di robustezza multiapplicativa (`v1` + `v2`)**: 100 PNG serie `v1` (Lotto 01 GenAI / Modalità A–D: browser, Citrix, RDP, 5250, Office) + 100 PNG serie `v2` (Lotto 02 Chromium: 16 PEF catalogo, 4 PEF Home/Ricerca, 18 Word, 18 terminali 5250, 44 Excel/Outlook/PDF/Teams/OS) con `rapporto-v1.md` e `decisioni-v2.csv` | Verifica di fine ciclo su contenitori, inquadratura e falsi positivi (`tools.train_screen_head measure --lot data/desktop-multiapp [--lotto v1\|v2]`) | Pratiche PEF note al training: **mai** fondere con `examples.jsonl` né usare per fit/soglie/OCR ([ADR 0069](../docs/adr/0069-test-robustezza-desktop.md), [0072](../docs/adr/0072-bordi-e-dettagli-pef.md), [0073](../docs/adr/0073-grafo-mutui-e-desktop.md)) |
 
 ### Flusso di dipendenza e rigenerazione automatica
 
 ```mermaid
 flowchart LR
-    REC["recordings/*.mp4 (12 video LFS)"] -.->|"estrazione 16 fps + audio + 1080p (Zero-PII)"| RIDX["recordings-index-v1/ (intervalli.csv, campi.csv, catalogo-unificato.json)"]
-    GRAF["processo-mutui-v1/grafo.json + bper-emulator/mutui.py"] --> IDX["python -m tools.index_mutui"]
+    REC["recordings/*.mp4 (12 video LFS)"] -.->|"estrazione 16 fps + audio + 1080p (Zero-PII)"| RIDX["recordings-index/ (intervalli.csv, campi.csv, catalogo-unificato.json)"]
+    GRAF["processo-mutui/grafo.json + bper-emulator/mutui.py"] --> IDX["python -m tools.index_mutui"]
     RIDX --> IDX
-    MDESK["mutui-desktop-v1/manifest.jsonl (800 PNG)"] --> IDX
+    MDESK["mutui-desktop/manifest.jsonl (800 PNG)"] --> IDX
     GDESK["desktop-multiapp/manifest.jsonl (200 PNG: v1 + v2)"] --> IDX
-    IDX -->|"genera"| EX["mutui-desktop-v1/examples.jsonl (solo 800 nativi per training)"]
-    IDX -->|"genera"| OUT["processo-mutui-v1/ (indice.html, cronologia.csv, riscontro-campi.csv, schermate.csv, manifest.jsonl)"]
+    IDX -->|"genera"| EX["mutui-desktop/examples.jsonl (solo 800 nativi per training)"]
+    IDX -->|"genera"| OUT["processo-mutui/ (indice.html, cronologia.csv, riscontro-campi.csv, schermate.csv, manifest.jsonl)"]
 ```
 
 ---

@@ -19,8 +19,8 @@ sys.path.insert(0, str(ROOT / "bper-emulator"))
 from mutui import workflow  # noqa: E402
 
 DATA = ROOT / "data"
-INDEX = DATA / "processo-mutui-v1"
-LOT = DATA / "mutui-desktop-v1"
+INDEX = DATA / "processo-mutui"
+LOT = DATA / "mutui-desktop"
 OLD = DATA / "desktop-multiapp"
 
 
@@ -113,7 +113,7 @@ CANDIDATES = {
 
 
 def source_table(name: str) -> list[dict[str, str]]:
-    with (DATA / "recordings-index-v1" / f"{name}.csv").open(encoding="utf-8-sig") as file:
+    with (DATA / "recordings-index" / f"{name}.csv").open(encoding="utf-8-sig") as file:
         return list(csv.DictReader(file))
 
 

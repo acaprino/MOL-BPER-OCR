@@ -6,7 +6,7 @@ from typing import Any
 from bper_simulator_truth import available_steps
 from bper_synthetic_db import BROKER, BRANCHES, bstore_template, product_for
 
-GRAPH = Path(__file__).resolve().parents[1] / "data" / "processo-mutui-v1" / "grafo.json"
+GRAPH = Path(__file__).resolve().parents[1] / "data" / "processo-mutui" / "grafo.json"
 # The source is an example of a branch. No reconstructed contract is a transcription of a customer.
 FAMILIES = (
     ("Prima casa CONSAP 80%", "BMB", "V01", "LAV", "VEP", "Fondo prima casa e verifica della linea di garanzia."),

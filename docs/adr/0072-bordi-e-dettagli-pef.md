@@ -31,11 +31,11 @@ Le scene di `tools.desktop_scenes` mettono accanto a una finestra affiancata sol
 | Acquisita con un riquadro diverso dalla pagina | 61 | 39 |
 | Persa | 77 | 55 |
 
-Nessuna scena intera è peggiorata. Quattro scene prima perse ora prendono la finestra insieme al suo pannello laterale. Sugli 800 desktop di [mutui-desktop-v1](../../data/mutui-desktop-v1/README.md) nessuna delle 284 cornici delle pagine del catalogo cambia. Le regressioni sono in `test_window_finder.py`.
+Nessuna scena intera è peggiorata. Quattro scene prima perse ora prendono la finestra insieme al suo pannello laterale. Sugli 800 desktop di [mutui-desktop](../../data/mutui-desktop/README.md) nessuna delle 284 cornici delle pagine del catalogo cambia. Le regressioni sono in `test_window_finder.py`.
 
 ## Limiti
 
-La correzione dipende dai contrasti e dalla disposizione attuale di PEF. Una variante grafica può togliere il riscontro. Una cornice del contenuto e una vera finestra sovrapposta possono avere bordi simili. Conservare casi negativi di trascinamento, copertura e barra in primo piano e verificare sul client Windows prima della distribuzione. Gli [indici delle registrazioni](../../data/recordings-index-v1/README.md) documentano cosa riprodurre nel simulatore. Rimangono fuori dal training i fotogrammi con dati reali.
+La correzione dipende dai contrasti e dalla disposizione attuale di PEF. Una variante grafica può togliere il riscontro. Una cornice del contenuto e una vera finestra sovrapposta possono avere bordi simili. Conservare casi negativi di trascinamento, copertura e barra in primo piano e verificare sul client Windows prima della distribuzione. Gli [indici delle registrazioni](../../data/recordings-index/README.md) documentano cosa riprodurre nel simulatore. Rimangono fuori dal training i fotogrammi con dati reali.
 
 Se una delle due finestre affiancate non ha bordo, il suo contenuto tocca l’altra finestra e il divisore può non vedersi. Nella prova serale la pagina resta unita all’altra finestra o va persa in 46 delle 80 scene di quel tipo, prima e dopo la correzione.
 

@@ -8,7 +8,7 @@ accodano in sequenza: `bper-p1` è il primo, e altri potranno seguirlo.
 |---|---|---|---|
 | `bper-p1.json` | `bper-p1` | BPER Gestione Pratiche (PEF) | 9 |
 
-Il [grafo del processo mutui](../data/processo-mutui-v1/README.md) descrive anche le azioni fra applicativi. I nodi `p1`–`p9` e la variante `note_open` riportano il numero di vista di questo catalogo in `screen`. Gli altri nodi restano fuori dallo scatto automatico. Il grafo serve al simulatore e ai corpus.
+Il [grafo del processo mutui](../data/processo-mutui/README.md) descrive anche le azioni fra applicativi. I nodi `p1`–`p9` e la variante `note_open` riportano il numero di vista di questo catalogo in `screen`. Gli altri nodi restano fuori dallo scatto automatico. Il grafo serve al simulatore e ai corpus.
 
 Per seguire una pratica, dalla ricerca fino alla verifica delle 45 colonne, consulta il
 [percorso dell’operatore](../docs/guida-pef.md). I nove template PEF rappresentano

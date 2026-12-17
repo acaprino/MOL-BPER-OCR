@@ -1,17 +1,17 @@
 # Processo Mutui BPER / MOL — Dall’incarico alla matrice dati
 
-[Apri l’atlante locale](../data/processo-mutui-v1/indice.html) · [Registro e player dei 12 video](../data/recordings-index-v1/README.md) · [Catalogo JSON unificato](../data/recordings-index-v1/catalogo-unificato.json) · [Intervalli verificati (16 fps + multimodale)](../data/recordings-index-v1/intervalli.csv) · [Avvio del simulatore](../bper-emulator/README.md) · [Guida alle viste PEF](guida-pef.md) · [Riconoscimento schermo intero (DINOv3)](riconoscimento-schermo-intero.md)
+[Apri l’atlante locale](../data/processo-mutui/indice.html) · [Registro e player dei 12 video](../data/recordings-index/README.md) · [Catalogo JSON unificato](../data/recordings-index/catalogo-unificato.json) · [Intervalli verificati (16 fps + multimodale)](../data/recordings-index/intervalli.csv) · [Avvio del simulatore](../bper-emulator/README.md) · [Guida alle viste PEF](guida-pef.md) · [Riconoscimento schermo intero (DINOv3)](riconoscimento-schermo-intero.md)
 
 Specifica operativa e tecnica unificata del processo di analisi, pre-istruttoria (`Checklist`), data entry e riesame dei mutui BPER / MutuiOnline, ottenuta dalla **fusione e verifica incrociata** delle due elaborazioni sui **12 video integrali (`V01`–`V12`, `07:27:59,595`, `430.078` fotogrammi a ~16 fps)**:
-1. **Indicizzazione visuale a 16 fps e OCR locale** ([`data/recordings-index-v1/`](../data/recordings-index-v1/README.md) e grafo [`data/processo-mutui-v1/`](../data/processo-mutui-v1/README.md): `16.402` campioni, `4.478` tagli d'intervallo al millisecondo, `155` riscontri, `35` stati PEF, `269` chiavi campo, `81` nodi e `233` archi del simulatore);
+1. **Indicizzazione visuale a 16 fps e OCR locale** ([`data/recordings-index/`](../data/recordings-index/README.md) e grafo [`data/processo-mutui/`](../data/processo-mutui/README.md): `16.402` campioni, `4.478` tagli d'intervallo al millisecondo, `155` riscontri, `35` stati PEF, `269` chiavi campo, `81` nodi e `233` archi del simulatore);
 2. **Analisi multimodale continua (video + parlato integrale degli operatori + verifica forense su fotogrammi nativi `1920 × 1080` / `1910 × 1076`)**: tutte le `23` pratiche Q-Task `C01`–`C23`, `1` pratica PEF in sola lettura (`P_V12` in `V12`, *Mutuo Sostituzione + Liquidità*) più la ricerca batch finale di `V05`, `16` superfici realmente aperte a schermo (e verifica a `0 s` dei sistemi a valle), `49` profili tipologici, `156` rilevazioni di stato, `295` flussi di copia/trasformazione dati, `12` cataloghi dropdown completi letti a 1080p, `74` regole condizionali `SE -> ALLORA` (`273` occorrenze nel catalogo JSON), `12` errori reali di audit e `196` segnali visivi per il training della head **DINOv3** (inclusi `PEF 2.0` fuori iframe, Chrome DevTools laterale e sweep di zoom `25%–500%`).
 
-**Come leggere i riferimenti e politica Zero-PII.** `V01`–`V12` indicano i [file MP4, le durate e gli SHA-256 Git LFS](../data/recordings-index-v1/video.csv) con tempi relativi all’inizio di ciascun video (al secondo `HH:MM:SS` per gli intervalli continui e al millisecondo `MM:SS.mmm` per i fotogrammi a 16 fps). `C01`–`C23` identificano le [23 pratiche ricorrenti con Q-Task](../data/recordings-index-v1/pratiche.csv) e `P_V12` la pratica ispezionata solo in PEF nel collaudo zoom `V12`; `mutui-001`–`mutui-048` identificano le pratiche sintetiche del simulatore. Nessun dato personale reale di clienti o operatori (nomi, NDG privati, numeri pratica/incarico/rapporto reali, CF, IBAN, email personali o importi puntuali di clienti) è riportato nel documento; sono conservati integralmente applicativi, URL strutturali verificati a 1080p, etichette UI, codici istituzionali di catalogo/fido/garanzia/stato/mediatore e regole operative.
+**Come leggere i riferimenti e politica Zero-PII.** `V01`–`V12` indicano i [file MP4, le durate e gli SHA-256 Git LFS](../data/recordings-index/video.csv) con tempi relativi all’inizio di ciascun video (al secondo `HH:MM:SS` per gli intervalli continui e al millisecondo `MM:SS.mmm` per i fotogrammi a 16 fps). `C01`–`C23` identificano le [23 pratiche ricorrenti con Q-Task](../data/recordings-index/pratiche.csv) e `P_V12` la pratica ispezionata solo in PEF nel collaudo zoom `V12`; `mutui-001`–`mutui-048` identificano le pratiche sintetiche del simulatore. Nessun dato personale reale di clienti o operatori (nomi, NDG privati, numeri pratica/incarico/rapporto reali, CF, IBAN, email personali o importi puntuali di clienti) è riportato nel documento; sono conservati integralmente applicativi, URL strutturali verificati a 1080p, etichette UI, codici istituzionali di catalogo/fido/garanzia/stato/mediatore e regole operative.
 
 ## Indice
 
 1. [Indice completo delle 12 registrazioni e delle pratiche osservate (`V01`–`V12`, `C01`–`C23` + `P_V12`)](#1-indice-completo-delle-12-registrazioni-e-pratiche-osservate)
-2. [Processo end-to-end (`F0`–`F13`), grafo `processo-mutui-v1` e 12 casi sintetici (`mutui-001`–`mutui-012`)](#2-processo-end-to-end-di-analisi-e-data-entry-di-una-pratica)
+2. [Processo end-to-end (`F0`–`F13`), grafo `processo-mutui` e 12 casi sintetici (`mutui-001`–`mutui-012`)](#2-processo-end-to-end-di-analisi-e-data-entry-di-una-pratica)
    - [Grafo navigabile e cambi di stato a 16 fps](#2-grafo-e-cambi-di-stato) · [Dodici casi completi per esercitarsi](#4-esempi-completi-per-esercitarsi)
 3. [Tassonomia completa delle tipologie di pratiche su 6 assi](#1-identificare-la-tipologia-su-più-assi)
 4. [Tutti gli stati, macrostati e fasi possibili (per applicativo e disaccoppiamenti)](#4-tutti-gli-stati-macrostati-e-fasi-possibili-per-applicativo)
@@ -44,7 +44,7 @@ Specifica operativa e tecnica unificata del processo di analisi, pre-istruttoria
 
 ## 1. Indice completo delle 12 registrazioni e pratiche osservate
 
-L'analisi multimodale (traccia video integrale `1920 × 1080` / `1910 × 1076` + traccia audio degli operatori) copre tutte le **12 registrazioni** BPER/MOL (`V01`–`V12`) per una durata complessiva di **07:27:59** (`07:27:59,595` esatti in `data/recordings-index-v1/video.csv`, pari a `26.879,595 s` e `430.078` fotogrammi a ~16 fps).
+L'analisi multimodale (traccia video integrale `1920 × 1080` / `1910 × 1076` + traccia audio degli operatori) copre tutte le **12 registrazioni** BPER/MOL (`V01`–`V12`) per una durata complessiva di **07:27:59** (`07:27:59,595` esatti in `data/recordings-index/video.csv`, pari a `26.879,595 s` e `430.078` fotogrammi a ~16 fps).
 
 Il corpus documenta complessivamente **25 voci operative** rilevate via audio+video:
 - **9 lavorazioni ex-novo** in fase `Preistruttoria / Checklist` (`V01`, `V02`, `V03`, `V04`, `V07`, `V08`, `V09`, `V10`, `V11`), di cui **1 eseguita con passaggio del controllo remoto dello schermo su Microsoft Teams** (`V07`).
@@ -111,11 +111,11 @@ La tabella seguente censisce ogni singola pratica (anonimizzata secondo la regol
 
 ---
 
-### 1.3 Confronto con `data/recordings-index-v1/video.csv` e distinzione delle fonti (solo-OCR vs multimodale)
+### 1.3 Confronto con `data/recordings-index/video.csv` e distinzione delle fonti (solo-OCR vs multimodale)
 
-Il confronto puntuale tra l'indice visivo/OCR precedente (`data/recordings-index-v1/video.csv`, `pratiche.csv`, `README.md`) e l'analisi multimodale integrale audio+video (livello multimodale `catalogo-unificato.json`) conferma l'integrità dei file sorgente (tutti gli 11 hash SHA-256 Git LFS coincidono e la durata totale coincide al secondo: `07:25:01` arrotondato vs `07:25:01,762` esatto), ma fa emergere **cinque differenze sostanziali** rese visibili solo dall'integrazione video continuo + audio parlato:
+Il confronto puntuale tra l'indice visivo/OCR precedente (`data/recordings-index/video.csv`, `pratiche.csv`, `README.md`) e l'analisi multimodale integrale audio+video (livello multimodale `catalogo-unificato.json`) conferma l'integrità dei file sorgente (tutti gli 11 hash SHA-256 Git LFS coincidono e la durata totale coincide al secondo: `07:25:01` arrotondato vs `07:25:01,762` esatto), ma fa emergere **cinque differenze sostanziali** rese visibili solo dall'integrazione video continuo + audio parlato:
 
-| Dimensione di confronto | `data/recordings-index-v1` (solo-OCR / campionamento fotogrammi) | Analisi multimodale audio+video (livello multimodale `catalogo-unificato.json`) | Impatto analitico e operativo |
+| Dimensione di confronto | `data/recordings-index` (solo-OCR / campionamento fotogrammi) | Analisi multimodale audio+video (livello multimodale `catalogo-unificato.json`) | Impatto analitico e operativo |
 |---|---|---|---|
 | **Numero di pratiche rilevate** | **23 chiavi** (`C01`–`C23`), contate solo se la chiave bancaria compare con stato Q-Task almeno **3 volte** (`pratiche.csv`). | **24 voci** = le stesse **23 pratiche lavorate/riesaminate (`C01`–`C23`)** **+ 1 blocco batch di 5 incarichi Mediatori Creditizi** cercati in due query consecutive in `V05 (00:58:45–00:59:10)` (`Risultati 1–2` + `Risultati 1–3` in `Istruttoria / Attesa delibera`, mix CONSAP e ordinari). | L'audio di `V05 (00:58:45–00:59:10)` dimostra che le pratiche solo elencate in `RicercaIncarichi` non sono rumore di coda, ma il lotto Mediatori rinviato per fine tempo alla sessione del giorno successivo (`V06`, `C13`–`C18`). |
 | **Transizione Workflow in `V07` (`C19`)** | `pratiche.csv` e `README.md` registrano `V07` solo in `Preistruttoria · Checklist` fino a `00:48:42.938`, dichiarando la sessione chiusa senza transizione visibile a `Compilazione PEF`. | In `V07 (00:48:05–00:49:06)` l'operatore completa regolarmente l'imbarco Excel in `Documenti` (su richiamo vocale *"Documenti prima"*) ed esegue la **transizione Workflow a `Istruttoria / Compilazione PEF`** (Attributo vuoto), prima del logout PEF 2.0 (`00:49:07–00:49:37`). | Conferma che **9 pratiche ex-novo su 9 (`100%`)** completano la transizione verso `Istruttoria / Compilazione PEF` (o `Completazione PEF` in `V10`); il mancato riscontro in `index-v1` era dovuto al campionamento fotogrammi negli ultimi secondi prima dello switch finestra. |
@@ -262,9 +262,9 @@ Le sessioni **`V05`** (`00:59:10`, 8 pratiche riesaminate + 6 ricercate/rinviate
 ---
 
 <a id="2-grafo-e-cambi-di-stato"></a>
-### 2.6 Grafo navigabile (`processo-mutui-v1/grafo.json`) e sintesi dei riscontri a 16 fps
+### 2.6 Grafo navigabile (`processo-mutui/grafo.json`) e sintesi dei riscontri a 16 fps
 
-Nell’[atlante interattivo locale](../data/processo-mutui-v1/indice.html) e nel file [`grafo.json`](../data/processo-mutui-v1/grafo.json) (che alimenta anche il pannello guida del [simulatore](../bper-emulator/README.md)) il processo è modellato in **81 nodi** e **233 archi** verificabili passo-passo; la cronologia completa a 16 fps è esportata in [`cronologia.csv`](../data/processo-mutui-v1/cronologia.csv) e arricchita semanticamente in [`intervalli.csv`](../data/recordings-index-v1/intervalli.csv).
+Nell’[atlante interattivo locale](../data/processo-mutui/indice.html) e nel file [`grafo.json`](../data/processo-mutui/grafo.json) (che alimenta anche il pannello guida del [simulatore](../bper-emulator/README.md)) il processo è modellato in **81 nodi** e **233 archi** verificabili passo-passo; la cronologia completa a 16 fps è esportata in [`cronologia.csv`](../data/processo-mutui/cronologia.csv) e arricchita semanticamente in [`intervalli.csv`](../data/recordings-index/intervalli.csv).
 
 | Combinazione `Tipo · Stato · Fase` | Riscontri puntuali a 16 fps (`stati_pef.csv` / `pratiche.csv`) | Regola operativa di ricostruzione e verifica |
 |---|---|---|
@@ -282,7 +282,7 @@ Nell’[atlante interattivo locale](../data/processo-mutui-v1/indice.html) e nel
 <a id="4-esempi-completi-per-esercitarsi"></a>
 ### 2.7 Dodici casi sintetici completi per esercitarsi nel simulatore (`mutui-001`–`mutui-012`)
 
-La tabella seguente raccoglie la prima serie di **12 pratiche sintetiche** implementate in [`bper-emulator/mutui.py`](../bper-emulator/mutui.py) e nel lotto [`data/mutui-desktop-v1/`](../data/mutui-desktop-v1/README.md). Per ripetere ciascuna famiglia su anagrafiche diverse si sommano **+12**, **+24** o **+36** al progressivo (`mutui-001`..`mutui-048`: le prime due serie per addestramento, la terza per validazione, la quarta per controllo cieco). Tutti gli importi e gli identificativi `mutui-…` sono interamente sintetici.
+La tabella seguente raccoglie la prima serie di **12 pratiche sintetiche** implementate in [`bper-emulator/mutui.py`](../bper-emulator/mutui.py) e nel lotto [`data/mutui-desktop/`](../data/mutui-desktop/README.md). Per ripetere ciascuna famiglia su anagrafiche diverse si sommano **+12**, **+24** o **+36** al progressivo (`mutui-001`..`mutui-048`: le prime due serie per addestramento, la terza per validazione, la quarta per controllo cieco). Tutti gli importi e gli identificativi `mutui-…` sono interamente sintetici.
 
 | Caso sintetico | Ingresso PEF, capitale, mesi | Dato da riscontrare e operazione | Esito da verificare nell’esercizio |
 |---|---|---|---|
@@ -684,7 +684,7 @@ Questo capitolo ricostruisce in modo analitico la topologia, la struttura dell'i
 
 - **Evidenza visiva a schermo** vs **regole, motivazioni e casi limite ricavati dal parlato degli operatori** (es. gestione lock `PDCGPC0002A`, esclusioni documentali, regole di troncamento codici, gerarchia delle fonti tra `PEF 2.0`, `PriceLab`, `OneDrive` e `Q-Task`).
 - **Applicativi effettivamente aperti e operati a schermo** vs **applicativi esterni o di fasi successive** presenti soltanto come link di menu, campi codificati, output PDF incorporati o citazioni vocali/testuali (`AS400/5250/3270`, `FICS`, `Scheda Privati`, `Scheda Immobili`, `GEP`).
-- **Riconciliazione puntuale con `data/processo-mutui-v1/grafo.json`** (81 nodi, 233 archi), segnalando sia le corrispondenze esatte sia tutte le schermate, i popup, i modali di errore e gli interi applicativi emersi in più nelle 11 sessioni reali.
+- **Riconciliazione puntuale con `data/processo-mutui/grafo.json`** (81 nodi, 233 archi), segnalando sia le corrispondenze esatte sia tutte le schermate, i popup, i modali di errore e gli interi applicativi emersi in più nelle 11 sessioni reali.
 
 ---
 
@@ -774,7 +774,7 @@ La tabella seguente isola rigorosamente tutti i sistemi **mai aperti in sessione
 | `BSpace — Profilo` | Switch finestra browser verso `Microsoft Edge` (`Q-Task`) | `Q-Task (MOL) — Ricerca incarichi / PaginaIncarico (Workflow)` | `V03 (00:38:14); V08 (00:00:12); V10 (00:00:10)` |
 | `BSpace — Profilo` | Chiusura finestra browser (`X`) a fine sessione | `Desktop Windows 10 Enterprise (VDI)` | `V08 (00:30:45)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Combacia:** il nodo **`portal`** (`BSpace — Profilo e procedure`, `role=operativo`, `scope=pagina`, 3 sorgenti) rappresenta esattamente la coppia pagina `Profilo` + overlay `Le mie procedure`.
 - **Emerso in più nei 11 video:** la presenza trasversale in `11/11` video (non solo 3), il dettaglio dei codici transazione (`SX:95.70.30`, `SX:95.01.00`, `Ex 07.70.02`, `Ex 18.51`, `Ex 18.52`, `Ex 18.55`, `99.01.000`), la distinzione visiva tra etichette `PEF 2.0` e `PEF 3.0` che convergono entrambe su `Nuova PEF 3.0`, e l'uso del tab `Profilo` come punto di transito verso `OneDrive` (`V02, V03, V06, V08, V11`).
 
@@ -854,7 +854,7 @@ La tabella seguente isola rigorosamente tutti i sistemi **mai aperti in sessione
 | `Nuova PEF 3.0 — Ricerca Pratica` | Click su tab `Profilo` o chiusura finestra browser (`X`) | `BSpace — Profilo` | `V03 (00:38:11); V08 (00:30:43)` |
 | `Nuova PEF 3.0 — Ricerca Pratica` | Chiusura / minimizzazione finestra browser a fine sessione | `Desktop Windows 10 Enterprise (VDI)` | `V02 (00:34:04); V09 (00:25:24)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Combaciano 9 nodi su 13 di `PEF 3.0`:** `home` (`Gestione pratiche`, marcato in grafo come `scope=simulazione` con 0 sorgenti ma effettivamente osservato in `V01, V03, V04, V05, V07, V08, V09, V11`), `search` (`Ricerca pratica`), `loading` (`Attesa elenco o dettaglio`), `p1` (`Elenco pratiche`), `p2` (`Colonne estese`), `p3` (`Tooltip evidenza B`), `reason` (`Messaggio di stato` / tooltip abbandono), `menu` (`Menu della riga`), `monitor` (`Monitoraggio pratica`, invocato via `Evidenze` in `V06@00:38:41`).
 - **Nodi del grafo non attivati come schermate autonome nei 11 video:** `empty` (`Nessun risultato` visto solo come sezione superiore `0 risultati` sopra la coda `BStore`), `assign` (`Assegna pratica`), `suspend` (`Sospendi pratica` da elenco PEF 3.0 — la sospensione reale in `V10` avviene invece dal Navigatore interno di `PEF 2.0`), `abandon` (`Abbandona pratica` — visto solo come stato/tooltip `ABB`).
 - **Schermate/stati emersi in più nei 11 video (assenti in `grafo.json`):** `Document management` (`#/dossiers-management`, `V07`), errore applicativo `GetCopertina NullPointerException` (`V06`), `Modale Avviso chiusura tab` + pagina terminale bloccante `Pagina legacy / logout / input PEF` (`V03, V05, V06, V08, V10`), `Popup conferma Avvia Lavorazione` (`V07`) e il tooltip su colonna `Tipo` (`BMB`/`BMS`/`BMM`/`0848`, chiave di smistamento canale).
@@ -984,7 +984,7 @@ flowchart TD
 | `PEF 2.0 — Note da Richiesta / Gestione Documentale` | Click su tab browser `Profilo` (`BSpace`) | `BSpace — Profilo / Le mie procedure` | `V01 (00:09:09); V03 (00:33:35)` |
 | `PEF 2.0 — Gestione Documentale / PDF` | Apertura nuova scheda Edge (`+`) -> preferito `Verifica partita Iva` | `Agenzia delle Entrate — Verifica partita IVA` | `V03 (00:21:23, 00:21:24)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Combaciano tutti gli 11 nodi di `PEF 2.0` nel grafo:** `p4` (`Elenco soggetti`, screen 4), `alerts` (`Recupero segnalazioni`), `resolutions` (`Note delibere precedenti`), `p5` (`Gestione fidi e garanzie`, screen 5), `p6` (`Descrizione fido`, screen 6), `p7` (`Descrizione CONSAP DR BIS`, screen 7), `p8` (`Descrizione ipoteca`, screen 8), `p9` (`Note da Richiesta`, screen 9), `note_open` (`Nota della richiesta espansa`, screen 9), `instruction` (`Note a Istruttoria`), `save` (`Conferma salvataggio` / messaggi conferma).
 - **Correzione importante rispetto ai metadati di `grafo.json`:** i nodi `resolutions` (`Note delibere precedenti`) e `instruction` (`Note a Istruttoria`) sono etichettati nel grafo con `scope=simulazione` e `sources: []`, mentre negli 11 video reali **entrambi sono stati effettivamente operati a schermo** (`resolutions` in `V01, V02, V03, V07, V08, V09, V10, V11`; `instruction` in `V05@00:21:08–00:23:05`).
 - **Schermate e modali emersi in più nei 11 video (assenti in `grafo.json`):** `Popup Avviso PDCGPC0002A` (lock/sblocco pratica dopo freeze, `V08`), `Modale Avvertenza PDCGPC0012A` + `Pagina logout PEF` (`V01, V02, V03, V04, V05, V07, V09`), `Modale Avviso Sospendi` (`V10`), vista `Avversità` (`Documenti da FICS`) + errore `java.lang.NullPointerException` (`V05`), overlay asincrono `Recupero Fidi e Garanzie in corso` (`9/11` video), `Report BPER CaReN incorporato` (`V07`), vista `Dati CR` (`V07`), scheda `Istruttoria -> Dettaglio` (`V03`), e modale `Note da Richiesta - Dettaglio SFI` (`V11`).
@@ -1080,7 +1080,7 @@ flowchart TD
 | `Gestione Documentale — Lista Documenti` | Click su `+` (Nuova scheda) per lookup geografico Comune -> Regione | `Browser Web — Ricerca Google` | `V10 (00:43:42)` |
 | `Visualizzatore PDF integrato` | Minimizzazione finestra Chrome | `Microsoft Teams / VDI` (finestra chiamata) | `V07 (00:39:51)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Combaciano i 2 nodi di `Gestione documentale` nel grafo:** **`documents`** (`Lista documenti`, `role=operativo`, `scope=pagina`, 5 sorgenti) e **`viewer`** (`Anteprima documento`, `role=operativo`, `scope=pagina`, 8 sorgenti).
 - **Emerso in più nei 11 video (assente in `grafo.json`):** la presenza in `11/11` video (non solo 5–8), la scheda intermedia `Dettaglio allegato MOD. 02/1565` (`V01`), la vista alternativa `VERIFICHE/PERIZIE` per perizie SAL `Eagle & Wise` (`V06`), la modale `Avvertenza` su `Stampa Lista per il Cliente` (`V06`), il flusso export ZIP `scaricaAllegati.do` (`V04`), il box `AVVISI IN CORSO - NON BLOCCANTE` (`V05`) e i 3 eventi critici di freeze su spinner `"Estrazione del testo dal PDF in corso..."` (`V08`).
 
@@ -1230,7 +1230,7 @@ flowchart TD
 | `Q-Task — PaginaIncarico (Tab Immobili)` | Click `+` Nuova scheda in Edge per verifica regione geografica | `Browser Web — Bing Search` | `V02 (00:31:17)` |
 | `Q-Task — Ricerca incarichi / Tab Note` | Riduzione/chiusura finestre a fine sessione | `Microsoft Teams / Desktop VDI / OneDrive / Nuova PEF 3.0` | `V03 (00:38:51); V09 (00:25:10); V10 (00:45:34); V11 (00:32:50)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Combaciano tutti i 20 nodi di `Q-Task` nel grafo:** `qsearch` (`Ricerca incarichi`), `qlist` (`Risultati incarichi`), `qcase` (`Incarico e immobili`), `people` (`Persone`), `person` (`Inserimento persona`), `contacts` (`Documenti, indirizzi e contatti`), `property` (`Inserimento immobile`), `data` (`Dati aggiuntivi`), `loan` (`Finanziamento e condizioni`), `fund` (`Fondo di garanzia`), `sal` (`Valori immobile e SAL`), `transfer` (`Surroga e cessione`), `insurance` (`Coperture e redditi`), `notes` (`Note per ruolo`), `reports` (`Report Server`), `matrix` (`Matrice dati checklist`), `check` (`Preistruttoria · Checklist`), `compile` (`Istruttoria · Compilazione PEF`), `wait` (`Istruttoria · Attesa delibera`), `archive` (`Archiviata · Abbandonata`).
 - **Nota architetturale rispetto al grafo:** i 6 nodi `data`, `loan`, `fund`, `sal`, `transfer`, `insurance` di `grafo.json` rappresentano in realtà **sezioni verticali contigue dello stesso lungo form scorrevole** (`Tab Dati aggiuntivi` read-only a 3 colonne e `PopupDatiAggiuntivi.aspx` editabile a 2 colonne), non tab separati.
 - **Popup, tab e modali emersi in più nei 11 video (assenti in `grafo.json`):** `PopupAssociaProduttore.aspx` (`V02, V03, V04, V07, V08, V09`), `PopupNote.aspx / PopupInserisciNota.aspx` + alert di validazione caratteri speciali (`V08`), **`Tab Documenti` + `PopupDocumento.aspx`** (imbarco obbligatorio della matrice Excel prima del cambio stato, presente in `V01, V02, V03, V04, V07, V08, V09, V10, V11`), `Tab Attività` (`V02, V09`), `Tab Comunicazioni` (`V09`), micro-modale `PopupDatoAggiuntivo` per `Provider` (`V06`), micro-modale `Nome filiale` (`V10`) e pagine transitorie `Loading.htm` / `Loading2.htm` / `EsternaBox`.
@@ -1281,7 +1281,7 @@ flowchart TD
 | `PriceLab — Dettaglio Proposta / Ricognitore` | Click su `Ricerca` / freccia Indietro nel titolo Raccoglitore | `PriceLab — Ricerca Proposte` | `V05 (00:10:08, 00:14:04)` |
 | `PriceLab — Dettaglio Proposta / Ricognitore` | Click su tab `Nuova PEF 3.0` o chiusura `X` tab `DeskWorkflow` | `Nuova PEF 3.0 / PEF 2.0 (Note da Richiesta / Ricerca Pratica)` | `V01 (00:12:49); V05 (00:20:12); V11 (00:09:03)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Combaciano tutti e 3 i nodi di `DeskWorkflow / PriceLab` nel grafo:** **`offers`** (`Ricerca proposte`, 3 sorgenti), **`price`** (`Condizioni proposta`, 3 sorgenti) e **`print`** (`Stampa proposta`, 2 sorgenti — corrispondente al PDF `PROPOSTA_n_<COD>.pdf` descritto in sez. `5.10`).
 - **Emerso in più nei 11 video:** il filtro `Tipologia = DEROGHE SU SIMULAZIONI`, il passaggio al tab `3 Tutte` (`V11`), il dialogo OS `Salva con nome` nella cartella locale `PRICELAB` e la regola di rimozione degli zeri iniziali (`00`) dal numero proposta.
 
@@ -1324,7 +1324,7 @@ flowchart TD
 | `OneDrive / SharePoint — Viewer PDF / Cartelle` | Switch finestra (`Alt+Tab` / taskbar) verso `Q-Task` per trascrivere tasso e spese | `Q-Task (MOL) — PopupDatiAggiuntivi.aspx` | `V02 (00:28:48, 00:29:59, 00:30:18, 00:30:31, 00:30:52); V07 (00:44:21, 00:44:54); V08 (00:23:55)` |
 | `OneDrive / SharePoint — Viewer PDF / Cartelle` | Chiusura `X` PDF (se aperto) e cambio tab/finestra verso `Nuova PEF 3.0` / `PEF 2.0` (o `Q-Task`/`BSpace`) | `PEF 2.0 (Gestione Documentale)` / `Nuova PEF 3.0 (Document management)` / `Q-Task` | `V02 (00:31:03, 00:31:04); V03 (00:34:06, 00:34:25, 00:34:52); V06 (00:06:41, 00:07:57, 00:08:07, 00:18:09, 00:19:17, 00:37:42); V07 (00:46:02); V08 (00:24:16, 00:24:17); V09 (00:25:11); V11 (00:29:43, 00:29:47)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Combaciano i 2 nodi di supporto nel grafo:** **`files`** (`OneDrive / SharePoint — Raccolta e listini`, `role=supporto`, `scope=pagina`, 2 sorgenti) e **`tariffs`** (`Listini — Tabella delle condizioni`, `role=supporto`, `scope=pagina`, 3 sorgenti). Il nodo `otherfiles` (`Materiale ufficio`, `role=esterno`, `scope=simulazione`) è una classe negativa di addestramento mai apparsa nei video.
 - **Emerso in più nei 11 video:** l'ampiezza reale dell'uso (`8/11` video, 14,9 min), l'alberatura multi-versione datata (`04_06_2025` vs `22_07_2025`) governata dalla regola dei 3 mesi, e le circolari/schede prodotto (`Mutuo Assicurato ICA001`, `Promo Green IV`, `Promo III 2025`).
 
@@ -1386,7 +1386,7 @@ flowchart LR
 | `Microsoft Excel — Foglio Checklist` | Switch finestra verso `Microsoft Edge` (`BSpace`) | `BSpace — Profilo` | `V10 (00:00:08)` |
 | `Microsoft Excel — Foglio Checklist` | Click su `X` chiusura Excel -> `Salva` nel dialogo modale | `PEF 2.0 — Gestione Documentale / PDF` | `V08 (00:27:33)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Combacia:** il nodo **`sheet`** (`Excel — NOTE QTASK`, `role=supporto`, `scope=pagina`, 2 sorgenti). Il nodo `office` (`Piano turni`, `role=esterno`, `scope=simulazione`) è una classe negativa di addestramento mai apparsa nei video.
 - **Emerso in più nei 11 video:** la presenza sistematica in `8/11` video (15,4 min), la struttura del foglio `note` (tabelle lookup `MEDIATORI`/`COMPARATORI`/`SEGNALATORI` e codici provvigione) e il dialogo modale di salvataggio chiusura (`V08`).
 
@@ -1432,7 +1432,7 @@ flowchart LR
 | `Documento Identità (<NDG>) — CIE fronte/retro` | Click su tab browser `Nuova PEF 3.0` per rientrare su `Mod. 02.24.0698` / viewer inline | `PEF 2.0 — Gestione Documentale / Modale PDF` | `V01 (00:17:46, 00:32:59, 00:33:06, 00:33:10, 00:33:14, 00:33:26); V08 (00:26:42, 00:26:49)` |
 | `Browser PDF Viewer (Perizia locale Eagle & Wise)` | Switch finestra verso `Q-Task` (`Tab Immobili` / `Dati aggiuntivi`) o `Nuova PEF 3.0` | `Q-Task (MOL)` o `PEF 2.0 (in Nuova PEF 3.0)` | `V06 (00:26:59, 00:27:56, 00:28:10, 00:29:01)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Combaciano 3 nodi di supporto nel grafo:** **`handbook`** (`Manuale operativo — Manuale di processo`, 3 sorgenti), **`pdf`** (`Adobe Acrobat — Perizia immobiliare`, 1 sorgente) e **`print`** (`DeskWorkflow / PriceLab — Stampa proposta`, 2 sorgenti). Il nodo `manual` (`Adobe Acrobat — Manuale di manutenzione`, `role=esterno`, `scope=simulazione`) è una classe negativa di addestramento mai apparsa nei video.
 - **Emerso in più nei 11 video:** il pattern sistematico di download e apertura in scheda browser dedicata del **`Documento Identità / CIE`** (`V01, V08`) per aggirare il limite mono-documento del viewer di `PEF 2.0` durante la verifica CONSAP.
 
@@ -1472,7 +1472,7 @@ flowchart LR
 | `Dialogo nativo Windows Apri (Download)` | Selezione file Excel matrice checklist e click `Apri` | `Q-Task (MOL) — Popup Imbarco documento` | `V07 (00:48:34)` |
 | `Desktop Windows VDI / PEF 2.0 Pagina logout` | Arresto condivisione schermo / interruzione controllo remoto | `Microsoft Teams — Chiamata (solo audio/avatar)` | `V02 (00:34:08); V07 (00:49:30)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Assente in `grafo.json`:** `Microsoft Teams` e l'ambiente desktop Windows VDI non hanno nodi nel grafo, ma costituiscono la **cornice sistemica reale** in `11/11` video (elemento fondamentale per la robustezza del classificatore DINOv3 rispetto a finestre ridimensionate al 73%–85% con banda nera laterale).
 
 ---
@@ -1505,7 +1505,7 @@ flowchart LR
 | `Q-Task (Dati aggiuntivi) / PEF 2.0 PDF` | Apertura `Calcolatrice Windows` dalla taskbar in sovrimpressione | `Calcolatrice Windows (Standard)` | `V05 (00:27:35, 00:34:09, 00:34:39, 00:41:44, 00:54:22)` |
 | `Calcolatrice Windows (Standard)` | Chiusura (`X`), minimizzazione o click/`Alt+Tab` sulla finestra sottostante | `Q-Task (PopupDatiAggiuntivi / Tab Note)` o `PEF 2.0 (Viewer PDF)` | `V01 (00:21:57, 00:38:33); V02 (00:13:27, 00:30:57); V03 (00:34:42); V04 (00:12:20, 00:16:05, 00:19:56, 00:21:30); V05 (00:27:44, 00:34:32, 00:34:48, 00:35:10, 00:41:57, 00:54:30); V06 (00:15:06, 00:19:11); V07 (00:45:35); V08 (00:05:37); V10 (00:06:04, 00:08:08, 00:17:59, 00:25:26, 00:27:51); V11 (00:08:24, 00:08:50, 00:16:48)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Combacia:** il nodo **`calc`** (`Calcolatrice — Calcolo di controllo`, `role=supporto`, `scope=pagina`, 2 sorgenti). Il nodo `othercalc` (`Calcolo generico`, `role=esterno`, `scope=simulazione`) è una classe negativa di addestramento mai apparsa nei video. Nei 11 video la Calcolatrice emerge come strumento **universale (`11/11` video)**, sempre in overlay sopra una finestra bancaria.
 
 ---
@@ -1537,7 +1537,7 @@ flowchart LR
 | `Ricerca Google (SERP)` | Cambio finestra verso `PEF 2.0 (Visura catastale)` | `PEF 2.0 — Gestione Documentale / PDF (Visura catastale)` | `V09 (00:14:08)` |
 | `Browser Web (Ricerca Google)` | Click sulla tab `Nuova PEF 3.0` e ritorno a `Q-Task Dati Aggiuntivi` | `Q-Task (PopupDatiAggiuntivi)` | `V10 (00:43:51)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Combaciano i 2 nodi di supporto:** **`bing`** (`Bing — Ricerca esterna`, 1 sorgente) e **`google`** (`Google — Ricerca esterna`, 2 sorgenti). I nodi `otherbing` (`Ricerca viaggi`) e `othersearch` (`Ricerca orari`) sono classi negative `scope=simulazione` mai apparse nei video.
 
 ---
@@ -1563,7 +1563,7 @@ flowchart LR
 |---|---|---|---|
 | `Note Windows (Sticky Notes)` | Chiusura/cambio finestra di ritorno su `PEF 2.0 Viewer PDF` | `PEF 2.0 — Visualizzatore PDF integrato / modale` | `V04 (00:11:41)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Assente in `grafo.json`:** `Sticky Notes` non è modellato nel grafo (appunto personale estemporaneo rilevato solo in `V04`).
 
 ---
@@ -1594,7 +1594,7 @@ flowchart LR
 | `Risultato della verifica` | Switch finestra verso `PopupDatiAggiuntivi.aspx` dopo copia denominazione | `Q-Task (MOL) — PopupDatiAggiuntivi.aspx` | `V03 (00:21:42)` |
 | `Risultato della verifica` | Click sul tab browser `Nuova PEF 3.0` | `PEF 2.0 — Gestione Documentale / PDF` | `V03 (00:24:02)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Combaciano perfettamente entrambi i nodi del grafo:** **`iva`** (`Agenzia delle Entrate — Verifica partita IVA`, 1 sorgente) e **`result`** (`Agenzia delle Entrate — Esito IVA`, 1 sorgente).
 
 ---
@@ -1625,7 +1625,7 @@ flowchart LR
 | `Outlook Web` | Cambio scheda browser Edge verso `OneDrive` / `Nuova PEF 3.0` | `OneDrive / SharePoint BPER -> Nuova PEF 3.0` | `V06 (00:38:00)` |
 | `Outlook — Posta in arrivo` | Click icona 9 puntini -> click su `OneDrive` | `OneDrive / SharePoint BPER (Home)` | `V07 (00:43:14)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Assente in `grafo.json`:** `Microsoft Outlook` non è modellato nel grafo (strumento periferico di coordinamento assegnazioni e app launcher Microsoft 365).
 
 ---
@@ -1659,7 +1659,7 @@ flowchart LR
 | `Esplora File Windows — Dialogo Salva con nome` | Click su `Salva` e apertura PDF dalla barra download Edge | `Browser PDF Viewer (PROPOSTA_n_<COD>.pdf)` | `V11 (00:06:05)` |
 | `Esplora File Windows — Dialogo Apri (Download)` | Selezione file Excel `BPER Matrice Dati Checklist` e click su `Apri` | `Q-Task (MOL) — PopupDocumento.aspx (Imbarco documento)` | `V04 (00:33:48); V11 (00:32:00)` |
 
-#### 5. Riconciliazione con `data/processo-mutui-v1/grafo.json`
+#### 5. Riconciliazione con `data/processo-mutui/grafo.json`
 - **Assente in `grafo.json`:** né la finestra cartella né i dialoghi nativi `Apri`/`Salva con nome` sono modellati come nodi nel grafo, nonostante ricorrano regolarmente nella chiusura di ogni pratica (`Tab Report Server -> Export Excel -> Dialog Apri -> Tab Documenti`).
 
 ---
@@ -1687,9 +1687,9 @@ Questa sezione sintetizza le evidenze esatte (distinguendo voce di menu, campo d
 
 ---
 
-### 5.19 Riconciliazione sinottica con `data/processo-mutui-v1/grafo.json` (81 nodi, 233 archi)
+### 5.19 Riconciliazione sinottica con `data/processo-mutui/grafo.json` (81 nodi, 233 archi)
 
-Il grafo di processo `data/processo-mutui-v1/grafo.json` censiva **81 nodi** su 20 applicativi logici (`47` di ruolo `operativo`, `14` `successivo`, `13` `supporto`, `7` `esterno` di addestramento negativo). La tabella seguente riconcilia integralmente tutti gli 81 nodi con l'evidenza empirica degli 11 video `V01`–`V11`:
+Il grafo di processo `data/processo-mutui/grafo.json` censiva **81 nodi** su 20 applicativi logici (`47` di ruolo `operativo`, `14` `successivo`, `13` `supporto`, `7` `esterno` di addestramento negativo). La tabella seguente riconcilia integralmente tutti gli 81 nodi con l'evidenza empirica degli 11 video `V01`–`V11`:
 
 | Applicativo in `grafo.json` | Ruolo | Nodi in `grafo.json` (81/81) | Stato verifica nei 11 video (`V01`–`V11`) | Delta / Schermate e stati emersi in più nei video |
 |---|---|---|---|---|
@@ -1715,7 +1715,7 @@ Il grafo di processo `data/processo-mutui-v1/grafo.json` censiva **81 nodi** su 
 
 ### 6.0 Raccordo con il dizionario a 269 chiavi (`campi.csv`) e il grafo (`riscontro-campi.csv`)
 
-Il [dizionario strutturato dei campi](../data/recordings-index-v1/campi.csv) censisce **269 chiavi** suddivise in **21 sezioni** (45 campi storici del client Edge Agent — incluse 13 voci facoltative di Scheda Privati prive di schermata nei video — più 224 voci di moduli Q-Task, proposte PriceLab, controlli e matrice), collegate ai nodi del grafo nella [tabella di riconciliazione dei 269 campi](../data/processo-mutui-v1/riscontro-campi.csv) e ai riferimenti multipli di sezione in [`riferimenti_campi.csv`](../data/recordings-index-v1/riferimenti_campi.csv). Ad esempio `da_04` rappresenta l'importo richiesto in `Dati aggiuntivi` da confrontare con fido, nota e proposta; `ma_16` è la sua rilettura nella matrice Report Server; `su_03` è il dato di surroga destinato al nodo `transfer`. Una voce presente in una sezione non è, per questo solo fatto, sempre obbligatoria: le sezioni `6.1`–`6.9` specificano per ciascun dato la sorgente esatta, la trasformazione parlata dall'istruttore, i vincoli di obbligatorietà per canale/prodotto e i cataloghi dropdown completi verificati a 1080p.
+Il [dizionario strutturato dei campi](../data/recordings-index/campi.csv) censisce **269 chiavi** suddivise in **21 sezioni** (45 campi storici del client Edge Agent — incluse 13 voci facoltative di Scheda Privati prive di schermata nei video — più 224 voci di moduli Q-Task, proposte PriceLab, controlli e matrice), collegate ai nodi del grafo nella [tabella di riconciliazione dei 269 campi](../data/processo-mutui/riscontro-campi.csv) e ai riferimenti multipli di sezione in [`riferimenti_campi.csv`](../data/recordings-index/riferimenti_campi.csv). Ad esempio `da_04` rappresenta l'importo richiesto in `Dati aggiuntivi` da confrontare con fido, nota e proposta; `ma_16` è la sua rilettura nella matrice Report Server; `su_03` è il dato di surroga destinato al nodo `transfer`. Una voce presente in una sezione non è, per questo solo fatto, sempre obbligatoria: le sezioni `6.1`–`6.9` specificano per ciascun dato la sorgente esatta, la trasformazione parlata dall'istruttore, i vincoli di obbligatorietà per canale/prodotto e i cataloghi dropdown completi verificati a 1080p.
 
 | Sorgente operativa | Nodi destinazione in `grafo.json` | Chiavi principali e controllo incrociato |
 |---|---|---|
@@ -3010,7 +3010,7 @@ Per allineare l'addestramento della testa alla realtà operativa senza perdere i
 | **Agenzia delle Entrate (Web)** (`0,3 min`) | `distrattore_ade_piva` (`Verifica Partita IVA` con CAPTCHA e pagina Risultato) | `distrattore_esterno` | Portale pubblico aperto in tab dello stesso Edge di Nuova PEF 3.0 | V03 (00:21:23–00:21:41, 00:24:00–00:24:02) |
 | **Microsoft Outlook** (`0,1 min`) | `distrattore_outlook_web` (`Outlook Web App` + app launcher Microsoft 365) | `distrattore_esterno` | Webmail di assegnazione giornaliera / launcher OneDrive | V05 (00:46:24–00:46:25, 00:46:39–00:46:39, 00:50:48–00:50:51, 00:59:05–00:59:05); V06 (00:37:58–00:38:00); V07 (00:43:11–00:43:15) |
 
-> **Applicativi fuori tabella perché MAI aperti a schermo in `V01`–`V11`:** `AS400 / 5250`, le 9 schermate terminale `FICS` (`f11..f19`), `Scheda Privati`, `Scheda Immobili`, `Gestione GEP` e `Microsoft Word` **non compaiono mai** in nessuna delle 11 registrazioni (compaiono solo come link del menu `BSpace`, nomi di campo o citazioni vocali/testuali, oppure come simulazioni sintetiche nel grafo `processo-mutui-v1`, vedi §9.5.D). Non vanno pertanto promossi a classi operative di `screen-head.json` finché non saranno raccolti riscontri nativi dedicati.
+> **Applicativi fuori tabella perché MAI aperti a schermo in `V01`–`V11`:** `AS400 / 5250`, le 9 schermate terminale `FICS` (`f11..f19`), `Scheda Privati`, `Scheda Immobili`, `Gestione GEP` e `Microsoft Word` **non compaiono mai** in nessuna delle 11 registrazioni (compaiono solo come link del menu `BSpace`, nomi di campo o citazioni vocali/testuali, oppure come simulazioni sintetiche nel grafo `processo-mutui`, vedi §9.5.D). Non vanno pertanto promossi a classi operative di `screen-head.json` finché non saranno raccolti riscontri nativi dedicati.
 
 ---
 
@@ -3079,7 +3079,7 @@ I **193 segnali visivi** censiti in `V01`–`V11` convergono su **5 famiglie di 
 1. **Zero pixel reali nei pesi e nei dataset pubblici ([ADR 0044](adr/0044-corpus-emulatore-hd.md)):** gli 11 video `V01`–`V11` servono **esclusivamente** come specifica visiva/comportamentale per estendere `bper-emulator` e verificare i casi limite; **nessun fotogramma reale dei clienti** entra nei corpus di training/validazione/test, nei pesi di `screen-head.json` o su servizi generativi esterni (segreto bancario e GDPR).
 2. **Cattura nativa senza ridimensionamento ([ADR 0049](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md)):** ogni nuova vista, risoluzione, scala DPI (`100 %`, `125 %`, `150 %`) e **zoom browser (`80 %–125 %`)** deve essere renderizzata nativamente alla dimensione esatta della finestra ospite, mantenendo lo split rigoroso per pratica sintetica ([ADR 0027](adr/0027-ogni-pratica-ha-un-ruolo.md)) e la colonna di controllo `1912 × 1012` in ogni misura.
 3. **Corpus `genai` separato e solo per robustezza ([ADR 0068](adr/0068-corpus-genai-multi-applicativo.md)):** le scene generate (`data/desktop-multiapp` serie `v1`, Modalità B con incolla nativa 1:1 del viewport emulatore e Modalità D per distrattori/cornici VDI-Citrix-RDP) restano fisicamente separate dai corpus nativi e non sono mai usate per OCR/LiLT.
-4. **Riuso diretto dell'infrastruttura nativa già pronta ([ADR 0073](adr/0073-grafo-mutui-e-desktop.md)):** `data/mutui-desktop-v1` contiene già **800 monitor nativi** (`48` pratiche sintetiche in `12` famiglie, `399` addestramento / `201` validazione / `200` controllo, `81` nodi del grafo `data/processo-mutui-v1/grafo.json`, `20` applicativi, `284` target positivi PEF + `88` `pef_altra` + `428` `estraneo`, con `window_box`, `viewport_box`, `foreground_box`, `applicativo_esatto` e `applicativo_sottostante` già esposti in `examples.jsonl` con layout `native_desktop` supportato da `tools/screen_head_corpus.py:185`).
+4. **Riuso diretto dell'infrastruttura nativa già pronta ([ADR 0073](adr/0073-grafo-mutui-e-desktop.md)):** `data/mutui-desktop` contiene già **800 monitor nativi** (`48` pratiche sintetiche in `12` famiglie, `399` addestramento / `201` validazione / `200` controllo, `81` nodi del grafo `data/processo-mutui/grafo.json`, `20` applicativi, `284` target positivi PEF + `88` `pef_altra` + `428` `estraneo`, con `window_box`, `viewport_box`, `foreground_box`, `applicativo_esatto` e `applicativo_sottostante` già esposti in `examples.jsonl` con layout `native_desktop` supportato da `tools/screen_head_corpus.py:185`).
 
 #### Roadmap incrementale in 3 ondate
 
@@ -3089,19 +3089,19 @@ flowchart LR
     W2 --> W3["Wave 3: Collaudo Live Windows 11/VDI e Fasi Successive solo con riscontri nativi"]
 ```
 
-| Ondata | Modifiche mirate a `bper-emulator`, `mutui-desktop-v1` e `tools/screen_head_corpus.py` | Target quantitativo / verifica prima del rilascio |
+| Ondata | Modifiche mirate a `bper-emulator`, `mutui-desktop` e `tools/screen_head_corpus.py` | Target quantitativo / verifica prima del rilascio |
 |---|---|---|
-| **Wave 1 — Immediata** *(Zero cambi al vocabolario a 6 classi e zero cambi al codice runtime del client)* | 1. **Espandere `pef_altra` (`OTHER_PEF`) in `tools/screen_head_corpus.py`** (oggi solo `"home"` e `"ricerca"`): aggiungere le pagine emulatore `note_a_istruttoria`, `recupero_segnalazioni`, `note_delibere_precedenti`, `gestione_documentale_lista`, `gestione_documentale_pdf_viewer`, `loading_recupero_fidi`, `modale_avvertenza_lock_pdcgpc`, `pagina_logout_errore_npe`.<br>2. **Iniettare hard negative bancari in `estraneo`** integrando le catture native di `mutui-desktop-v1` (`Q-Task`, `Excel Checklist`, `OneDrive Listini`, `PriceLab`, `Acrobat Manuale`, `BSpace`) e aggiungendo **scene con occlusione parziale** (`Calcolatrice` flottante sopra PEF, `PopupImmobile`/`PopupPersona` sopra PEF PDF, popup `Google Translate` su `Nuova PEF 3.0`).<br>3. **Raddoppiare la densità di `note_da_richiesta`** (compatte, espanse e variante modale `Note Richiesta` / `SFI`) su monitor piccoli (`1280×1025`, `1312×738`, `1512×944`) e aggiungere **zoom browser (`90 %`, `110 %`, `125 %`)** e scale DPI (`100/125/150 %`) nel training di `screen_head_corpus.py` (oggi le scale >100 % sono solo nel Lotto 02!).<br>4. **Rafforzare `shows_nothing()` / guardie pre-scatto** sugli overlay `'Recupero Fidi e Garanzie in corso'`, spinner blu Q-Task/PDF e banner `'Estrazione del testo dal PDF in corso...'`. | Riaddestrare `screen-head-patch.json` con `tools/train_screen_head.py`; verificare su un **Lotto 03 sigillato** mai visto (pratiche `controllo`, include `mutui-desktop-v1` split `controllo`): **0 %** scatti su `Note a Istruttoria`, `Gestione Documentale`, `PDF inline`, `Q-Task`, `Excel`, `OneDrive` e `loading`; azzeramento dello scambio `Nota → Gestione Fidi` (ADR 0071). |
-| **Wave 2 — Estensione vocabolario** *(Solo nuovi nomi in `identities` di `screen-head.json`, compatibile con `screen_head.py`)* | Promuovere da `pef_altra`/`estraneo` a classi distinte di **`contesto_processo`** (o `target_acquisizione` v2) le 7 superfici che da sole coprono `~71 %` del tempo operatore:<br>• `pef2_gestione_documentale_lista` e `pef2_pdf_viewer_inline` (separate dal `gestione_fidi` nonostante la sidebar arancione condivisa);<br>• `qtask_ricerca`, `qtask_pagina_incarico`, `qtask_popup_dati_aggiuntivi`, `qtask_popup_modale` (usando `foreground_box` distinto da `viewport_box` di `applicativo_sottostante`, come già modellato in `mutui-desktop-v1` / ADR 0073);<br>• `pricelab_proposta` (ricerca/dettaglio + PDF `PROPOSTA`).<br>Aggiungere il campionamento esplicito di **scroll verticale multi-banda** (`top / mid / bottom`) su `Gestione Documentale` e `PopupDatiAggiuntivi` e di **scroll orizzontale** + 2ª tabella `BStore` su `Elenco Pratiche`. | Aggiornare `PAGES`, `STEP_PAGE`, `PAGE_KEY` in `tools/screen_head_corpus.py` e i vincoli di `tests/test_shipped_screen_head.py` (separando classi `catalogo_scatto` da classi `contesto_solo_osservazione`); verificare `IoU ≥ 0,85` su `foreground_box` nei casi di popup `Q-Task` sopra `PEF 2.0 PDF`. |
-| **Wave 3 — Collaudo reale & fasi successive** *(Solo dopo evidenze live Windows 11 / VDI)* | 1. Eseguire la prova controllata su postazione Windows 11 + Chrome/Edge/VDI con pratiche di collaudo, misurando `screen_monitor.decide` su finestre affiancate a metà schermo e barra Windows in basso/di lato (per ridurre i `13/136` falsi parziali di ADR 0071).<br>2. Aggiungere eventuali classi di fase successiva (`FICS 3270`, `AS400 5250`, `Scheda Privati`, `Scheda Immobili`, `GEP`) **solo dopo** catture native dedicate delle rispettive fasi (in linea con ADR 0068 e `recordings-index-v1/README.md`). | Report per colonna (`applicativo`, `container`, `window_state`, `scale`, `aspect_ratio`) + conferma su un lotto mai visto prima del rilascio del pacchetto offline Windows (`EdgeAgent_<data>_OFFLINE.zip`). |
+| **Wave 1 — Immediata** *(Zero cambi al vocabolario a 6 classi e zero cambi al codice runtime del client)* | 1. **Espandere `pef_altra` (`OTHER_PEF`) in `tools/screen_head_corpus.py`** (oggi solo `"home"` e `"ricerca"`): aggiungere le pagine emulatore `note_a_istruttoria`, `recupero_segnalazioni`, `note_delibere_precedenti`, `gestione_documentale_lista`, `gestione_documentale_pdf_viewer`, `loading_recupero_fidi`, `modale_avvertenza_lock_pdcgpc`, `pagina_logout_errore_npe`.<br>2. **Iniettare hard negative bancari in `estraneo`** integrando le catture native di `mutui-desktop` (`Q-Task`, `Excel Checklist`, `OneDrive Listini`, `PriceLab`, `Acrobat Manuale`, `BSpace`) e aggiungendo **scene con occlusione parziale** (`Calcolatrice` flottante sopra PEF, `PopupImmobile`/`PopupPersona` sopra PEF PDF, popup `Google Translate` su `Nuova PEF 3.0`).<br>3. **Raddoppiare la densità di `note_da_richiesta`** (compatte, espanse e variante modale `Note Richiesta` / `SFI`) su monitor piccoli (`1280×1025`, `1312×738`, `1512×944`) e aggiungere **zoom browser (`90 %`, `110 %`, `125 %`)** e scale DPI (`100/125/150 %`) nel training di `screen_head_corpus.py` (oggi le scale >100 % sono solo nel Lotto 02!).<br>4. **Rafforzare `shows_nothing()` / guardie pre-scatto** sugli overlay `'Recupero Fidi e Garanzie in corso'`, spinner blu Q-Task/PDF e banner `'Estrazione del testo dal PDF in corso...'`. | Riaddestrare `screen-head-patch.json` con `tools/train_screen_head.py`; verificare su un **Lotto 03 sigillato** mai visto (pratiche `controllo`, include `mutui-desktop` split `controllo`): **0 %** scatti su `Note a Istruttoria`, `Gestione Documentale`, `PDF inline`, `Q-Task`, `Excel`, `OneDrive` e `loading`; azzeramento dello scambio `Nota → Gestione Fidi` (ADR 0071). |
+| **Wave 2 — Estensione vocabolario** *(Solo nuovi nomi in `identities` di `screen-head.json`, compatibile con `screen_head.py`)* | Promuovere da `pef_altra`/`estraneo` a classi distinte di **`contesto_processo`** (o `target_acquisizione` v2) le 7 superfici che da sole coprono `~71 %` del tempo operatore:<br>• `pef2_gestione_documentale_lista` e `pef2_pdf_viewer_inline` (separate dal `gestione_fidi` nonostante la sidebar arancione condivisa);<br>• `qtask_ricerca`, `qtask_pagina_incarico`, `qtask_popup_dati_aggiuntivi`, `qtask_popup_modale` (usando `foreground_box` distinto da `viewport_box` di `applicativo_sottostante`, come già modellato in `mutui-desktop` / ADR 0073);<br>• `pricelab_proposta` (ricerca/dettaglio + PDF `PROPOSTA`).<br>Aggiungere il campionamento esplicito di **scroll verticale multi-banda** (`top / mid / bottom`) su `Gestione Documentale` e `PopupDatiAggiuntivi` e di **scroll orizzontale** + 2ª tabella `BStore` su `Elenco Pratiche`. | Aggiornare `PAGES`, `STEP_PAGE`, `PAGE_KEY` in `tools/screen_head_corpus.py` e i vincoli di `tests/test_shipped_screen_head.py` (separando classi `catalogo_scatto` da classi `contesto_solo_osservazione`); verificare `IoU ≥ 0,85` su `foreground_box` nei casi di popup `Q-Task` sopra `PEF 2.0 PDF`. |
+| **Wave 3 — Collaudo reale & fasi successive** *(Solo dopo evidenze live Windows 11 / VDI)* | 1. Eseguire la prova controllata su postazione Windows 11 + Chrome/Edge/VDI con pratiche di collaudo, misurando `screen_monitor.decide` su finestre affiancate a metà schermo e barra Windows in basso/di lato (per ridurre i `13/136` falsi parziali di ADR 0071).<br>2. Aggiungere eventuali classi di fase successiva (`FICS 3270`, `AS400 5250`, `Scheda Privati`, `Scheda Immobili`, `GEP`) **solo dopo** catture native dedicate delle rispettive fasi (in linea con ADR 0068 e `recordings-index/README.md`). | Report per colonna (`applicativo`, `container`, `window_state`, `scale`, `aspect_ratio`) + conferma su un lotto mai visto prima del rilascio del pacchetto offline Windows (`EdgeAgent_<data>_OFFLINE.zip`). |
 
 ---
 
 ## 9. Metodologia integrata (16 fps + Audio + 1080p), riconciliazione degli intervalli e uso dei dataset
 
 Il repository conteneva già due artefatti derivati dagli stessi 11 file MP4 (`7 h 25 min 01,762 s`, `427.233` fotogrammi a ~16 fps):
-- **`data/recordings-index-v1/`**: indice automatico basato esclusivamente su **luminanza/crominanza di miniature** (`16.188` campioni) + **OCR locale italiano** (`2.727` ritagli), **0 trascrizione audio** e revisione puntuale su `149` riscontri;
-- **`data/processo-mutui-v1/`**: atlante di processo con grafo (`grafo.json`: **81 nodi**, **233 archi**, **20 etichette applicativo/servizio**), `cronologia.csv`, `riscontro-campi.csv` e indice comune su **800** desktop nativi (`data/mutui-desktop-v1`) + **200** desktop multiapplicativi di robustezza (`data/desktop-multiapp`, serie `v1` + `v2`).
+- **`data/recordings-index/`**: indice automatico basato esclusivamente su **luminanza/crominanza di miniature** (`16.188` campioni) + **OCR locale italiano** (`2.727` ritagli), **0 trascrizione audio** e revisione puntuale su `149` riscontri;
+- **`data/processo-mutui/`**: atlante di processo con grafo (`grafo.json`: **81 nodi**, **233 archi**, **20 etichette applicativo/servizio**), `cronologia.csv`, `riscontro-campi.csv` e indice comune su **800** desktop nativi (`data/mutui-desktop`) + **200** desktop multiapplicativi di robustezza (`data/desktop-multiapp`, serie `v1` + `v2`).
 
 Di seguito il confronto sistematico, file per file e secondo per secondo, con la nostra analisi multimodale (**1 fps + audio integrale trascritto + keyframe 1080p**).
 
@@ -3109,14 +3109,14 @@ Di seguito il confronto sistematico, file per file e secondo per secondo, con la
 
 ### 9.1 Tabella sinottica di confronto file-per-file
 
-| Artefatto / File | `data/recordings-index-v1/` + `data/processo-mutui-v1/` *(pixel/miniatura + OCR locale, 0 audio)* | Analisi multimodale (`V01`–`V11`, *1 fps + audio + keyframe 1080p*) | Delta chiave e guadagno informativo |
+| Artefatto / File | `data/recordings-index/` + `data/processo-mutui/` *(pixel/miniatura + OCR locale, 0 audio)* | Analisi multimodale (`V01`–`V11`, *1 fps + audio + keyframe 1080p*) | Delta chiave e guadagno informativo |
 |---|---|---|---|
 | **`video.csv`** | **12** righe (`26.879,595 s` = `7 h 27 min 59,595 s`), `430.078` frame (~16 fps), `16.402` campioni (`16.390` + `12` aperture), `2.755` letture OCR, `628,7–628,8 s` (`10 min 29 s`) da verificare su `V01`–`V11` (`0,0 s` su `V12`). | **12** dossier completi (`V01`–`V11` lavorazioni/riesami + `V12` collaudo UI/zoom PEF `02:57,8`), copertura continua 1 fps + audio integrale + keyframe 1080p. | Stesso corpus MP4 verificato per SHA-256; la copertura multimodale abbatte i vuoti non identificati da `628,8 s` a **`1,1 s`**. |
-| **`applicativi.csv`** | **93** presenze (`91` in `V01`–`V11` + `2` in `V12`), **13 applicativi unici** (`BSpace`, `PEF 3.0`, `PEF 2.0`, `Gestione documentale`, `Q-Task`, `Calcolatrice`, `Excel`, `OneDrive / SharePoint`, `DeskWorkflow / PriceLab`, `Adobe Acrobat`, `Google`, `Bing`, `Agenzia delle Entrate`). Esclude Teams, OS, Outlook e Note Windows. | **16 applicativi/superfici rilevati** a schermo (e `20` etichette nel grafo `processo-mutui-v1` includendo i nodi simulati/successivi). Aggiunge **3 superfici ausiliarie/OS reali**: **`Microsoft Outlook Web`** (`V05`, `V06`, `V07`, più tab inattivo in `V12`), **`Esplora File Windows`** (`V04`, `V06`, `V09`, `V11`) e **`Note Windows (Sticky Notes)`** (`V04`) + tracciamento sistematico di `Teams / Desktop VDI` (`V01`–`V12`, incl. `Pool01-VDI` Windows 11 e Chrome DevTools in `V12`). Conferma inoltre a 1080p che **`FICS` ha `0 s` a schermo**. | **+3 superfici distrattore reali** (`Outlook`, `Esplora File`, `Sticky Notes`) + `Chrome DevTools` (`V12`) e conferma indipendente dell'assenza totale di `FICS`/`AS400` a schermo. |
+| **`applicativi.csv`** | **93** presenze (`91` in `V01`–`V11` + `2` in `V12`), **13 applicativi unici** (`BSpace`, `PEF 3.0`, `PEF 2.0`, `Gestione documentale`, `Q-Task`, `Calcolatrice`, `Excel`, `OneDrive / SharePoint`, `DeskWorkflow / PriceLab`, `Adobe Acrobat`, `Google`, `Bing`, `Agenzia delle Entrate`). Esclude Teams, OS, Outlook e Note Windows. | **16 applicativi/superfici rilevati** a schermo (e `20` etichette nel grafo `processo-mutui` includendo i nodi simulati/successivi). Aggiunge **3 superfici ausiliarie/OS reali**: **`Microsoft Outlook Web`** (`V05`, `V06`, `V07`, più tab inattivo in `V12`), **`Esplora File Windows`** (`V04`, `V06`, `V09`, `V11`) e **`Note Windows (Sticky Notes)`** (`V04`) + tracciamento sistematico di `Teams / Desktop VDI` (`V01`–`V12`, incl. `Pool01-VDI` Windows 11 e Chrome DevTools in `V12`). Conferma inoltre a 1080p che **`FICS` ha `0 s` a schermo**. | **+3 superfici distrattore reali** (`Outlook`, `Esplora File`, `Sticky Notes`) + `Chrome DevTools` (`V12`) e conferma indipendente dell'assenza totale di `FICS`/`AS400` a schermo. |
 | **`pratiche.csv`** | **31** righe corrispondenti a **23 casi unici con Q-Task (`C01`–`C23`)**, filtrati sulla soglia rigida `≥ 3` letture OCR con stato Q-Task (`0` righe per `V12` dove `Q-Task` non è aperto); `V07` (`C19`) chiuso senza transizione finale a `Compilazione PEF`. | **23 pratiche lavorate/verificate con Q-Task** (`C01`–`C23`) + **1 pratica solo PEF** in `V12` (`P_V12`, *Sostituzione + Liquidità*) + **1 blocco aggiuntivo** in coda a `V05` (`5` incarichi Mediatori Creditizi rinviati a `V06` → `25` unità dossier); catturata inoltre a 1080p la transizione finale di **`V07`** (`00:48:50–00:49:08`). | Corrispondenza piena sulle 23 pratiche con Q-Task, censimento della pratica solo-PEF di `V12`, spiegazione della coda di `V05` e correzione a 1080p dell'esito finale di `V07`. |
 | **`stati_pef.csv`** | **35** riscontri puntuali (`34` in `V01`–`V11` + `BMB/ABB/IST` in `V12`) con **18 combinazioni `Tipo / Stato / Fase`** (principali: `BMS/ATT/IST` ×6, `BMB/LAV/VEP` ×5, `BMM/APP/-` ×3, `BMB/ABB/IST` ×3, `BMB/ATT/IST` ×2, `-/APP/-` ×2, `BMS/APP/-` ×2, `BMM/ATT/IST` ×2). | **156 rilevazioni strutturate di stato/fase** aggregate sui 12 dossier su **7 applicativi stateful** (`PEF 3.0`, `PEF 2.0`, `Q-Task`, `PriceLab`, `Gestione Documentale`, ecc.), comprensive delle cause di `ABB`, `SOS`, `DEL`, `PRO` spiegate a voce. | **4,5×** la granularità di stato, con semantica causale di transizione e distinguo tra stato `PEF`, stato `Q-Task` e stato `PriceLab` (`DELIBERATA`). |
 | **`campi.csv`** *(+ `riferimenti_campi.csv`)* | **269** voci (`45` *Catalogo 45*, `67` *Controllo o fonte*, `157` *Modulo o nota*) su 7 app (`Q-Task` 198, `PEF 2.0` 23, `Scheda Privati` 13, `PriceLab` 13, `PEF 3.0` 9, `Excel` 7, `Gestione documentale` 6) + **857** righe in `riferimenti_campi.csv` a livello di sola sezione (senza prova di copia né obbligatorietà). | **295 mappature campo-a-campo** (`13–40` per video in `V01`–`V11`) con sorgente esatta, **regola di trasformazione deterministica**, **209 campi con specifiche/cataloghi dropdown completi** e condizioni di obbligatorietà confermate dall'audio. | Passaggio da elenco di "controlli proposti per sezione" a **specifica eseguibile** di trasformazione, validazione e cataloghi chiusi. |
-| **`intervalli.csv`** *(e `cronologia.csv`)* | **4.478** intervalli automatici (`4.469` in `V01`–`V11` + `9` in `V12`, di cui `1.517` *Gestione documentale*, `1.044` *Q-Task*, **`501` *Da identificare***, `452` *PEF 2.0*, `247` *Transizione*, `244` *PEF 3.0*). | Timeline continua semanticamente etichettata su tutti i 12 video: risolve **`500 / 501` intervalli `'Da identificare'`** (`99,8 %`) e smaschera **`43,05 min`** di confusione intra-PEF + **`10,48 min`** di popup Q-Task sopra PDF. | `recordings-index-v1` eccelle nella precisione sub-secondo ai confini di frame (16 fps); l'analisi multimodale fornisce la verità semantica del contenuto. |
+| **`intervalli.csv`** *(e `cronologia.csv`)* | **4.478** intervalli automatici (`4.469` in `V01`–`V11` + `9` in `V12`, di cui `1.517` *Gestione documentale*, `1.044` *Q-Task*, **`501` *Da identificare***, `452` *PEF 2.0*, `247` *Transizione*, `244` *PEF 3.0*). | Timeline continua semanticamente etichettata su tutti i 12 video: risolve **`500 / 501` intervalli `'Da identificare'`** (`99,8 %`) e smaschera **`43,05 min`** di confusione intra-PEF + **`10,48 min`** di popup Q-Task sopra PDF. | `recordings-index` eccelle nella precisione sub-secondo ai confini di frame (16 fps); l'analisi multimodale fornisce la verità semantica del contenuto. |
 | **`passaggi.csv`** *(e `grafo.json`)* | **3.464** coppie temporali consecutive `da -> a` con durata soste (`3.456` + `8` di `V12`). In `grafo.json`: **81 nodi** (`47` operativi, `13` supporto, `14` fasi successive, `7` esterni) e **233 archi** (**230 simulati**, solo **3** con evidenza puntuale). | **273 condizioni, eccezioni, bivi operativi e casi limite** (`269` in `V01`–`V11` + `4` in `V12`) con motivazione esplicita dell'operatore (es. disabilitazione filtri `Ricerca Pratica` con `N° PRATICA`, abbandono `BMS` mediatori, sospensione vs riciclo). | Trasforma sequenze cronologiche grezze e 230 archi ipotetici in **regole decisionali causali** verificate dalla voce degli istruttori. |
 | **`riscontri.csv`** | **155** punti selezionati e verificati visivamente a mano (`149` + `6` di `V12`). | **196 profili di criticità visiva DINOv3** con occorrenze esaustive su tutta la timeline (`V01`–`V12`) + **49** tipologie di pratica + **273** condizioni/eccezioni. | Copertura integrale (non campionaria) delle anomalie di rendering, overlay, DevTools, zoom `25%–500%`, freeze e sovrapposizioni. |
 | **`marcatori_ocr.csv`** | **1.046** letture OCR di parole chiave (`1.044` + `2` di `V12`; dominate da `Dati aggiuntivi` 486, `Verifica preliminare` 124, `Ricerca incarichi` 66, `SAL · Dati aggiuntivi` 63, `Elenco soggetti` 38, `PriceLab` 36, `CONSAP · Dati aggiuntivi` 30, `Gestione fidi` 30). | Lettura 1080p con separazione sistematica tra elemento attivo in primo piano, voce inattiva di sidebar/menu e finestra di sfondo. | Elimina il bias dei marcatori grezzi che confondono voci di menu (`FICS` 19 occorrenze OCR dal campo/nota, mai da sessioni 5250) o sotto-campionano `Gestione documentale` e `Surroga`. |
@@ -3125,14 +3125,14 @@ Di seguito il confronto sistematico, file per file e secondo per secondo, con la
 
 ### 9.2 Allineamento secondo-per-secondo e analisi delle divergenze reali
 
-Il confronto secondo-per-secondo tra gli intervalli automatici di `data/recordings-index-v1/intervalli.csv` e la timeline della nostra analisi multimodale copre **`26.269` secondi comparabili** (`437,82 min`) sui `26.701,762 s` (`445,0 min`) totali degli 11 video:
+Il confronto secondo-per-secondo tra gli intervalli automatici di `data/recordings-index/intervalli.csv` e la timeline della nostra analisi multimodale copre **`26.269` secondi comparabili** (`437,82 min`) sui `26.701,762 s` (`445,0 min`) totali degli 11 video:
 
 - **Accordo esatto sul bucket applicativo (`exact_bucket_agreement_pct`):** **`83,0 %`** (~`21.803 s` concordanti, ~`4.466 s` discordanti).
 - **Accordo sulla famiglia PEF aggregata (`pef_family_agreement_pct`):** **`92,8 %`** (**+9,8 punti percentuali**). Il salto di quasi 10 punti dimostra in modo quantitativo che **oltre metà dell'intero disaccordo (`17,0 %`) è confusione interna alla famiglia PEF** (`Gestione documentale` ↔ `PEF 2.0` ↔ `Nuova PEF 3.0`), causata dalla medesima cornice visiva quando si classificano miniature a bassa risoluzione.
 
 #### Distribuzione comparata dei minuti per applicativo (`445,0 min` complessivi)
 
-| Bucket applicativo | `recordings-index-v1` (min) | Analisi multimodale (min) | Delta (Nostro − Remote) | Interpretazione tecnica del delta |
+| Bucket applicativo | `recordings-index` (min) | Analisi multimodale (min) | Delta (Nostro − Remote) | Interpretazione tecnica del delta |
 |---|---:|---:|---:|---|
 | **PEF Gestione Documentale / PDF** | 173,2 | 157,9 | **−15,3 min** | Il clustering miniature sovra-stima `Gestione documentale` assorbendovi `21,25 min` di `PEF 2.0` e `6,25 min` di popup `Q-Task` sovrapposti a PDF. |
 | **Q-Task (MOL)** | 145,1 | 154,9 | **+9,8 min** | Recuperati i popup `Q-Task` sopra `PEF PDF` (`+6,25 min`), sopra `PEF 2.0` (`+1,88 min`), sopra `Calcolatrice` (`+1,17 min`) e da `Da identificare` (`+0,95 min`). |
@@ -3141,21 +3141,21 @@ Il confronto secondo-per-secondo tra gli intervalli automatici di `data/recordin
 | **Excel** | 15,0 | 16,2 | **+1,2 min** | Recuperati `71,4 s` da `Da identificare` e brevi switch `Alt+Tab` da `Gestione documentale`. |
 | **OneDrive / SharePoint / Listini** | 13,7 | 15,2 | **+1,5 min** | Recuperati `2,48 min` di PDF listini in SharePoint classificati dal clustering come `Visualizzatore PDF` esterno + `60,1 s` da `Da identificare`. |
 | **Da identificare** | 10,5 | 0,0 | **−10,5 min** | **500 su 501** intervalli (`627,7 s` su `628,8 s`) risolti dalla lettura 1080p + audio (vedi §9.3). |
-| **Visualizzatore PDF / Manuale** | 5,5 | 8,4 | **+2,9 min** | Include `PROPOSTA_<COD>.pdf` (in `recordings-index-v1` spesso aggregato sotto `PriceLab`: `3,90 min`) e `98,2 s` recuperati da `Da identificare`. |
+| **Visualizzatore PDF / Manuale** | 5,5 | 8,4 | **+2,9 min** | Include `PROPOSTA_<COD>.pdf` (in `recordings-index` spesso aggregato sotto `PriceLab`: `3,90 min`) e `98,2 s` recuperati da `Da identificare`. |
 | **PriceLab / DeskWorkflow** | 6,7 | 3,5 | **−3,2 min** | Separazione netta tra web-app `DeskWorkflow/PriceLab` (`3,5 min`) e file PDF stampato `PROPOSTA_<COD>.pdf` aperto nel viewer browser (`3,90 min` migrati al bucket PDF). |
 | **Calcolatrice** | 5,3 | 1,8 | **−3,5 min** | In sovrapposizione flottante, la nostra timeline attribuisce spesso il focus alla finestra bancaria sottostante in lettura (`PEF 2.0` `1,73 min`, `Gestione Doc.` `1,50 min`, `Q-Task` `1,17 min`). |
 | **Transizione** | 4,4 | 0,0 | **−4,4 min** | Gli stati di transizione sono ricondotti esplicitamente all'applicativo che li genera (spinner PEF/Q-Task). |
 | **Teams / Desktop / OS** | 2,8 | 2,8 | **0,0 min** | Allineamento perfetto sul tempo full-screen di lobby/chiusura Teams e desktop VDI. |
 | **BSpace** | 0,9 | 2,0 | **+1,1 min** | Recuperati i passaggi brevi di lancio procedure (inclusi `21,8 s` da `Da identificare`). |
 | **Browser / Ricerca Web** | 0,3 | 0,7 | **+0,4 min** | Recuperati brevi lookup `Google`/`Bing` e tab transitori. |
-| **Note Windows** | 0,0 | 0,5 | **+0,5 min** | `Sticky Notes` (`V04`), non mappata in `recordings-index-v1`. |
+| **Note Windows** | 0,0 | 0,5 | **+0,5 min** | `Sticky Notes` (`V04`), non mappata in `recordings-index`. |
 | **Agenzia delle Entrate** | 0,3 | 0,3 | **0,0 min** | Allineamento esatto (`V03`). |
-| **Microsoft Outlook** | 0,0 | 0,1 | **+0,1 min** | Brevi aperture `Outlook Web` (`V05`, `V06`, `V07`), assenti in `recordings-index-v1`. |
+| **Microsoft Outlook** | 0,0 | 0,1 | **+0,1 min** | Brevi aperture `Outlook Web` (`V05`, `V06`, `V07`), assenti in `recordings-index`. |
 | **Totale (famiglia PEF aggregata)** | **445,0** *(234,5)* | **445,0** *(238,6)* | **0,0** *(+4,1)* | Convergenza quasi totale sul macro-perimetro PEF (`234,5` vs `238,6 min`). |
 
-#### Top 20 divergenze reali tra `recordings-index-v1` e Analisi Multimodale (`4.089 s` = `68,14 min`)
+#### Top 20 divergenze reali tra `recordings-index` e Analisi Multimodale (`4.089 s` = `68,14 min`)
 
-| # | Bucket `recordings-index-v1` (miniature) | Bucket Analisi Multimodale (1080p + audio) | Durata (min) | Durata (s) | Causa radice empirica |
+| # | Bucket `recordings-index` (miniature) | Bucket Analisi Multimodale (1080p + audio) | Durata (min) | Durata (s) | Causa radice empirica |
 |---:|---|---|---:|---:|---|
 | 1 | `PEF Gestione Documentale / PDF` | `PEF 2.0` | 21,25 | 1.275 | **Intra-PEF:** cornice identica (`Nuova PEF 3.0` + sidebar `PEF 2.0`) confusa dalle miniature; il corpo era `Elenco Soggetti`, `Gestione Fidi`, `Note da Richiesta` o `Note a Istruttoria`. |
 | 2 | `PEF 2.0` | `PEF Gestione Documentale / PDF` | 7,63 | 458 | **Intra-PEF (inverso):** lista `Gestione Documentale` con sidebar ancora evidenziata su `Gestione Fidi` scambiata per `PEF 2.0` core. |
@@ -3184,8 +3184,8 @@ Il confronto secondo-per-secondo tra gli intervalli automatici di `data/recordin
 
 ### 9.3 Risoluzione dei 501 intervalli `'Da identificare'` (`10 min 29 s`)
 
-In `data/recordings-index-v1/intervalli.csv`, **`501` intervalli** pari a **`628,8 s`** (**`10,48 min`** ≈ `10 min 29 s`) risultavano privi di abbinamento dal clustering su miniature (`'Da identificare'`). La nostra timeline a 1 fps si sovrappone a **`500` su `501` (`99,8 %`)**, ma occorre una **distinzione metodologica rigorosa per durata**:
-- **`291 / 501` intervalli (`58,1 %`) durano `≤ 1,0 s`** (mediana complessiva **`0,81 s`**; `417 / 501` durano `≤ 2,0 s`): a `16 fps` si tratta in larga parte di micro-transizioni, flash bianchi di caricamento o cambi finestra sub-secondo in cui `recordings-index-v1` fa bene a non forzare una classe, mentre la nostra timeline a `1 fps` vi estende per interpolazione la schermata adiacente;
+In `data/recordings-index/intervalli.csv`, **`501` intervalli** pari a **`628,8 s`** (**`10,48 min`** ≈ `10 min 29 s`) risultavano privi di abbinamento dal clustering su miniature (`'Da identificare'`). La nostra timeline a 1 fps si sovrappone a **`500` su `501` (`99,8 %`)**, ma occorre una **distinzione metodologica rigorosa per durata**:
+- **`291 / 501` intervalli (`58,1 %`) durano `≤ 1,0 s`** (mediana complessiva **`0,81 s`**; `417 / 501` durano `≤ 2,0 s`): a `16 fps` si tratta in larga parte di micro-transizioni, flash bianchi di caricamento o cambi finestra sub-secondo in cui `recordings-index` fa bene a non forzare una classe, mentre la nostra timeline a `1 fps` vi estende per interpolazione la schermata adiacente;
 - **`84 / 501` intervalli durano `> 2,0 s`** (di cui **`9 > 5,0 s`**, fino a **`16,0 s`**): questi sono **schermate stabili reali** sfuggite al matching cromatico delle miniature e verificate direttamente sui fotogrammi 1080p (es. il più lungo `V01 00:11:50–00:12:06` [`16,0 s`] = `PROPOSTA_n_<COD>.pdf` in Edge PDF Viewer; il secondo `V10 00:14:57–00:15:10` [`13,25 s`] = `Excel NOTE QTASK` foglio `Checklist`).
 
 #### Ripartizione esatta dei secondi recuperati per applicativo ed esempi puntuali
@@ -3220,7 +3220,7 @@ In `data/recordings-index-v1/intervalli.csv`, **`501` intervalli** pari a **`628
 | **V04** | 00:34:32 | **1** (`C04`) | **1** | 10 | 14 | 28 | 24 | Corrispondenza 1:1 (lavorazione + Q&A, `BMB`). |
 | **V05** | 00:59:10 | **8** (`C05`–`C12`) | **9** | 13 | 16 | 13 | 28 | **+1 voce nel nostro dossier:** `C05`–`C12` corrispondono 1:1 alle **8 pratiche verificate** (3 BStore `00:00:47–00:20:22`, 3 Comparatori `00:20:20–00:50:47`, 2 Presentatori `00:50:48–00:59:03`; nota: `C06` e `C12` hanno toccato la soglia minima di sole `3` letture OCR). La **9ª voce** (`V05 00:58:45–00:59:10`) è il **blocco di 5 incarichi Mediatori Creditizi** ricercati in `RicercaIncarichi.aspx` e rinviati alla sessione `V06` (esclusi da `pratiche.csv` perché con `< 3` letture OCR di dettaglio). |
 | **V06** | 00:48:49 | **6** (`C13`–`C18`) | **6** | 11 | 14 | 21 | 32 | **Corrispondenza esatta 6 = 6** (`C13`–`C15` `BMM` Mediatori `00:00:33–00:21:08`; `C16`–`C18` `BStore/BMB` SAL, SAL Green e Surroga `00:21:09–00:48:49`). Dimostra che metà della sessione "canale Mediatori" copre pratiche `BStore`, e che `C18` (pratica `ABB`) ha raggiunto appena `3` letture OCR in `pratiche.csv`, al limite della soglia di scarto. |
-| **V07** | 00:49:37 | **1** (`C19`) | **1** | 9 | 18 | 29 | 19 | **Scostamento di stato finale recuperato:** `pratiche.csv` registra `6` letture tutte in `Preistruttoria · Checklist` (`00:03:52–00:48:42`), portando `recordings-index-v1/README.md` a scrivere che *«V07 si chiude senza un riscontro equivalente»*. La nostra analisi prova invece che in **`V07 (00:48:45–00:49:06)`** la pratica esegue regolarmente la transizione su `Tab Workflow` verso **`Istruttoria · Compilazione PEF`** prima del logout PEF (`00:49:14–00:49:30`). |
+| **V07** | 00:49:37 | **1** (`C19`) | **1** | 9 | 18 | 29 | 19 | **Scostamento di stato finale recuperato:** `pratiche.csv` registra `6` letture tutte in `Preistruttoria · Checklist` (`00:03:52–00:48:42`), portando `recordings-index/README.md` a scrivere che *«V07 si chiude senza un riscontro equivalente»*. La nostra analisi prova invece che in **`V07 (00:48:45–00:49:06)`** la pratica esegue regolarmente la transizione su `Tab Workflow` verso **`Istruttoria · Compilazione PEF`** prima del logout PEF (`00:49:14–00:49:30`). |
 | **V08** | 00:30:53 | **1** (`C20`) | **1** | 10 | 16 | 28 | 20 | Corrispondenza 1:1 (prima casa CONSAP `BMM`, passaggio `ATT → LAV` in `IST` + 3 lock `PDCGPC0002A`). |
 | **V09** | 00:25:32 | **1** (`C21`) | **1** | 10 | 12 | 20 | 24 | Corrispondenza 1:1 (prima casa `BMS` comparatore MutuiOnline). |
 | **V10** | 00:45:48 | **1** (`C22`) | **1** | 9 | 9 | 19 | 21 | Corrispondenza 1:1 (`Surroga` `BMS`, 4 soggetti, sospensione PEF). |
@@ -3232,7 +3232,7 @@ In `data/recordings-index-v1/intervalli.csv`, **`501` intervalli** pari a **`628
 
 ### 9.5 Valore aggiunto esclusivo del parlato + 1080p
 
-L'unione della traccia audio degli operatori con i keyframe nativi 1080p ha reso accessibili **cinque classi di conoscenza** strutturalmente invisibili a qualsiasi pipeline solo-pixel/OCR su miniature come `recordings-index-v1`:
+L'unione della traccia audio degli operatori con i keyframe nativi 1080p ha reso accessibili **cinque classi di conoscenza** strutturalmente invisibili a qualsiasi pipeline solo-pixel/OCR su miniature come `recordings-index`:
 
 #### A. Regole di business e trasformazioni deterministiche *(fonte: parlato + verifica 1080p)*
 1. **Taglio del prefisso del Numero Rapporto → `Numero finanziamento 3270` (`V01 00:04:50–00:05:11; V11 00:03:02–00:03:42`):** dal codice rapporto completo in `Gestione Fidi e Garanzie` (`XXX XXXX XXXX 0xxxxxxx`) l'operatore spiega a voce di dover eliminare il prefisso banca-filiale-categoria e lo zero iniziale, trascrivendo in Q-Task **solo le ultime 7 cifre a partire dal `'5'`**. I soli fotogrammi non spiegano la regola di troncamento né il vincolo sulla cifra iniziale.
@@ -3260,14 +3260,14 @@ Nei nostri dossier risultano documentati **`209` campi con specifiche o domini c
 
 #### D. Conferma empirica definitiva sugli applicativi a valle / legacy (`aperto a schermo` vs `solo citato / menu / campo`)
 
-| Sistema / Applicativo | Stato reale in `V01`–`V11` | Tempo aperto a schermo | Evidenza puntuale e distinzione rispetto a `recordings-index-v1` / `processo-mutui-v1` |
+| Sistema / Applicativo | Stato reale in `V01`–`V11` | Tempo aperto a schermo | Evidenza puntuale e distinzione rispetto a `recordings-index` / `processo-mutui` |
 |---|---|---|---|
-| **`AS400 / 5250`** *(e `Emulatore 3270`)* | **Solo citato / link / nome campo** | **0 s** | Mai aperto in alcun video. Compare solo come stato `Emulatore 3270` in `BSpace` (`V02`), come etichetta campo Q-Task `Numero finanziamento 3270` (`V01`–`V11`) e nei dialoghi vocali. Conferma il risultato negativo di `recordings-index-v1`. |
-| **`FICS`** | **Solo voce di menu / citato in note e campi** | **0 s** | **Confermato a 1080p (`0 s` a schermo, in pieno accordo con `recordings-index-v1`):** sia le 9 schermate terminale 5250 `FICS` (`f11..f19` in `grafo.json` / `mutui-desktop-v1`, ricostruite dai [nove file storici `11–19`](../processes/bper-p1/transizioni/) e percorribili nel simulatore con `Invio`/`F12` a scopo didattico) sia eventuali webapp `FICS` non vengono mai aperte negli 11 video (a `V05 00:42:17–00:42:19` il browser mostra `Q-Task RicercaIncarichi.aspx`; una lettura preliminare a 720p aveva confuso la barra URL sfocata con `fics/filearchsearch.aspx`, corretta dall'audit 1080p). `FICS` compare solo in `BSpace`, nella sidebar/tabella `PEF 2.0` e come codice `Numero Finanziamento FICS` in `Note da Richiesta`. |
-| **`Scheda Privati`** | **Solo voce di menu / citata** | **0 s** | Mai aperta nei 11 video (`campi.csv` le attribuisce `13` campi ma `recordings-index-v1/README.md` conferma la mancanza di schermata). Presente solo nel menu `BSpace` e citata nelle note di riciclo/Simulatore (`V04 00:27:38–00:27:47`; `V06 00:23:17–00:24:40, 00:33:30–00:33:59`). |
+| **`AS400 / 5250`** *(e `Emulatore 3270`)* | **Solo citato / link / nome campo** | **0 s** | Mai aperto in alcun video. Compare solo come stato `Emulatore 3270` in `BSpace` (`V02`), come etichetta campo Q-Task `Numero finanziamento 3270` (`V01`–`V11`) e nei dialoghi vocali. Conferma il risultato negativo di `recordings-index`. |
+| **`FICS`** | **Solo voce di menu / citato in note e campi** | **0 s** | **Confermato a 1080p (`0 s` a schermo, in pieno accordo con `recordings-index`):** sia le 9 schermate terminale 5250 `FICS` (`f11..f19` in `grafo.json` / `mutui-desktop`, ricostruite dai [nove file storici `11–19`](../processes/bper-p1/transizioni/) e percorribili nel simulatore con `Invio`/`F12` a scopo didattico) sia eventuali webapp `FICS` non vengono mai aperte negli 11 video (a `V05 00:42:17–00:42:19` il browser mostra `Q-Task RicercaIncarichi.aspx`; una lettura preliminare a 720p aveva confuso la barra URL sfocata con `fics/filearchsearch.aspx`, corretta dall'audit 1080p). `FICS` compare solo in `BSpace`, nella sidebar/tabella `PEF 2.0` e come codice `Numero Finanziamento FICS` in `Note da Richiesta`. |
+| **`Scheda Privati`** | **Solo voce di menu / citata** | **0 s** | Mai aperta nei 11 video (`campi.csv` le attribuisce `13` campi ma `recordings-index/README.md` conferma la mancanza di schermata). Presente solo nel menu `BSpace` e citata nelle note di riciclo/Simulatore (`V04 00:27:38–00:27:47`; `V06 00:23:17–00:24:40, 00:33:30–00:33:59`). |
 | **`Scheda Immobili`** (`Sk Immobile`) | **Solo voce di menu / citata / codice campo** | **0 s** | Mai aperta nei 11 video. Compare solo nel menu `BSpace`, nelle note di riciclo (`V06 00:32:52–00:33:59, 00:38:24–00:38:31, 00:45:49–00:46:00`) e come etichetta del campo Q-Task `Scheda immobile 1` (`V01`, `V11`). |
 | **`GEP`** (`Gestione GEP`) | **Solo voce di menu `BSpace`** | **0 s** | Mai aperta nei 11 video. Presente solo come collegamento nel mega-menu `Le mie procedure` di `BSpace` (`V01`–`V11`) e come nodi `successivo` (`gep`, `gep_files`) in `grafo.json`. |
-| **`Microsoft Word`** | **Assente nei 11 video** | **0 s** | Mai aperto nei 11 video (`NOTE QTASK` è `Microsoft Excel`, mai Word). Presente in `grafo.json` e `mutui-desktop-v1` (`48` simulazioni) unicamente come distrattore `esterno` sintetico. |
+| **`Microsoft Word`** | **Assente nei 11 video** | **0 s** | Mai aperto nei 11 video (`NOTE QTASK` è `Microsoft Excel`, mai Word). Presente in `grafo.json` e `mutui-desktop` (`48` simulazioni) unicamente come distrattore `esterno` sintetico. |
 
 ---
 
@@ -3275,16 +3275,16 @@ Nei nostri dossier risultano documentati **`209` campi con specifiche o domini c
 
 I due artefatti non sono alternativi ma **strettamente complementari**: usarne uno solo esporrebbe il riaddestramento della head DINOv3 a errori sistematici (falsi confini senza l'indice a 16 fps, oppure etichette di classe corrotte e casi limite invisibili senza l'analisi multimodale).
 
-| Dimensione operativa | Fonte primaria consigliata | Ruolo concreto nella pipeline DINOv3 (`bper-emulator` → `mutui-desktop-v1` → `train_screen_head.py`) |
+| Dimensione operativa | Fonte primaria consigliata | Ruolo concreto nella pipeline DINOv3 (`bper-emulator` → `mutui-desktop` → `train_screen_head.py`) |
 |---|---|---|
-| **Localizzazione sub-secondo di eventi, cambi vista e transizioni visive** | **`data/recordings-index-v1/`** (`fotogrammi/`, `intervalli.csv`, `passaggi.csv`, `riscontri.csv`) | Fornisce l'indice esatto a **16 fps** (`427.233` frame con PTS e Δ luminanza) per ispezionare al singolo fotogramma l'aspetto di una finestra, di un tooltip o di un'occlusione prima di riprodurlo in `bper-emulator`. |
-| **Verità semantica di applicativo, pagina, stato, overlay e regole** | **`docs/processo-mutui.md` + `data/recordings-index-v1/catalogo-unificato.json` + `intervalli.csv`** | Sovrascrive le etichette stimate da miniature di `intervalli.csv` (correggendo i `43,05 min` di confusione intra-PEF, i `10,48 min` di popup `Q-Task` sopra `PEF PDF` e risolvendo `500/501` `'Da identificare'`), fornisce i cataloghi dropdown completi e le regole di `non-scattare`. |
-| **Generazione PNG sintetici nativi e addestramento `screen-head.json`** | **`data/processo-mutui-v1/grafo.json` + `data/mutui-desktop-v1/`** *(estesi con le evidenze della Wave 1–2)* | Unica sorgente ammessa nei pesi (`ADR 0044`, `0049`, `0073`): zero pixel clienti, catture Chromium native a dimensioni/scale reali, separazione rigorosa `applicativo_esatto` / `applicativo_sottostante` / `foreground_box` / `classe_head` / `scatto_atteso`. |
+| **Localizzazione sub-secondo di eventi, cambi vista e transizioni visive** | **`data/recordings-index/`** (`fotogrammi/`, `intervalli.csv`, `passaggi.csv`, `riscontri.csv`) | Fornisce l'indice esatto a **16 fps** (`427.233` frame con PTS e Δ luminanza) per ispezionare al singolo fotogramma l'aspetto di una finestra, di un tooltip o di un'occlusione prima di riprodurlo in `bper-emulator`. |
+| **Verità semantica di applicativo, pagina, stato, overlay e regole** | **`docs/processo-mutui.md` + `data/recordings-index/catalogo-unificato.json` + `intervalli.csv`** | Sovrascrive le etichette stimate da miniature di `intervalli.csv` (correggendo i `43,05 min` di confusione intra-PEF, i `10,48 min` di popup `Q-Task` sopra `PEF PDF` e risolvendo `500/501` `'Da identificare'`), fornisce i cataloghi dropdown completi e le regole di `non-scattare`. |
+| **Generazione PNG sintetici nativi e addestramento `screen-head.json`** | **`data/processo-mutui/grafo.json` + `data/mutui-desktop/`** *(estesi con le evidenze della Wave 1–2)* | Unica sorgente ammessa nei pesi (`ADR 0044`, `0049`, `0073`): zero pixel clienti, catture Chromium native a dimensioni/scale reali, separazione rigorosa `applicativo_esatto` / `applicativo_sottostante` / `foreground_box` / `classe_head` / `scatto_atteso`. |
 | **Stress-test di cornici VDI, Citrix, temi e altri programmi** | **`data/desktop-multiapp/`** *(serie `v1` Modalità A–D `ADR 0068` + serie `v2` Chromium multi-app `ADR 0072`, 200 PNG)* | Solo per verifica di robustezza applicativo/distrattori e riquadro finestra, mai per verità OCR/LiLT né fuso fisicamente col lotto nativo (`ADR 0073`). |
 
 #### Azioni operative immediate (sintesi di esecuzione)
-1. **Non addestrare mai sulle etichette grezze di `intervalli.csv`** (`83,0 %` di accuratezza esatta, `17 %` di rumore concentrato proprio su intra-PEF e popup sopra PDF): usare `data/recordings-index-v1/catalogo-unificato.json` come verità semantica di riferimento e `recordings-index-v1` solo come indice temporale 16 fps per ispezioni visive.
-2. **Eseguire subito la Wave 1 su `tools/screen_head_corpus.py` e `mutui-desktop-v1`:** aggiungere le viste intra-PEF (`Note a Istruttoria`, `Recupero Segnalazioni`, `Note Delibere Precedenti`, `Gestione Documentale` lista + viewer PDF, overlay `Recupero Fidi`, modali `Avvertenza/PDCGPC0002A`, `Logout/NullPointerException`) dentro `pef_altra`, aggiungere `Q-Task`, `Excel`, `OneDrive`, `PriceLab`, `Acrobat`, `BSpace` e scene con `Calcolatrice` / popup `Q-Task` sovrapposti a PEF dentro `estraneo`, e includere zoom browser e scale `100/125/150 %` in addestramento.
+1. **Non addestrare mai sulle etichette grezze di `intervalli.csv`** (`83,0 %` di accuratezza esatta, `17 %` di rumore concentrato proprio su intra-PEF e popup sopra PDF): usare `data/recordings-index/catalogo-unificato.json` come verità semantica di riferimento e `recordings-index` solo come indice temporale 16 fps per ispezioni visive.
+2. **Eseguire subito la Wave 1 su `tools/screen_head_corpus.py` e `mutui-desktop`:** aggiungere le viste intra-PEF (`Note a Istruttoria`, `Recupero Segnalazioni`, `Note Delibere Precedenti`, `Gestione Documentale` lista + viewer PDF, overlay `Recupero Fidi`, modali `Avvertenza/PDCGPC0002A`, `Logout/NullPointerException`) dentro `pef_altra`, aggiungere `Q-Task`, `Excel`, `OneDrive`, `PriceLab`, `Acrobat`, `BSpace` e scene con `Calcolatrice` / popup `Q-Task` sovrapposti a PEF dentro `estraneo`, e includere zoom browser e scale `100/125/150 %` in addestramento.
 3. **Verificare la Wave 1 su un lotto sigillato mai visto (Lotto 03)** misurando esplicitamente: `0` scatti su tutte le viste hard-negative intra-PEF e su `loading/freeze`, `0` scambi `Nota da Richiesta → Gestione Fidi` su monitor piccoli e finestre `1280 × 1025`, e comportamento di `frame_window_in_work_area` su finestre affiancate e pannelli laterali.
-4. **Pianificare la Wave 2 (`screen-head.json` multi-app a 12–13 classi)** sfruttando i metadati `foreground_box` e `applicativo_sottostante` già pronti in `data/mutui-desktop-v1/manifest.jsonl`, così da distinguere senza euristiche esterne `Gestione Documentale`, `PDF inline`, `Q-Task` (ricerca, scheda, popup dati aggiuntivi, popup modali) e `PriceLab`.
+4. **Pianificare la Wave 2 (`screen-head.json` multi-app a 12–13 classi)** sfruttando i metadati `foreground_box` e `applicativo_sottostante` già pronti in `data/mutui-desktop/manifest.jsonl`, così da distinguere senza euristiche esterne `Gestione Documentale`, `PDF inline`, `Q-Task` (ricerca, scheda, popup dati aggiuntivi, popup modali) e `PriceLab`.
 5. **Congelare l'estensione a `AS400 / 5250`, `FICS`, `Scheda Privati`, `Scheda Immobili` e `GEP`** (`0 s` aperti a schermo in tutti gli 11 video, verificati a 1080p) finché non saranno disponibili registrazioni o catture native delle fasi successive alla Checklist.

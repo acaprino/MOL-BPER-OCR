@@ -4,7 +4,7 @@ Questa pagina raccoglie in un solo posto ciò che sappiamo dell’applicativo de
 
 La guida integra la risposta della referente del data entry (**[O]**) e la registrazione del 26/11/2026 (**[V26]**). Le istruzioni per la raccolta dei dati sono nel [capitolo 7](#7-uso-con-ledge-agent).
 
-Per seguire un incarico su più applicativi usa [Dall’incarico alla matrice dati](processo-mutui.md). Contiene dodici esercizi, i passaggi tra le applicazioni e i casi in cui lo stato della pratica differisce da quello dell’incarico. L’[atlante locale](../data/processo-mutui-v1/indice.html) collega le pagine ai tempi dei video e al simulatore.
+Per seguire un incarico su più applicativi usa [Dall’incarico alla matrice dati](processo-mutui.md). Contiene dodici esercizi, i passaggi tra le applicazioni e i casi in cui lo stato della pratica differisce da quello dell’incarico. L’[atlante locale](../data/processo-mutui/indice.html) collega le pagine ai tempi dei video e al simulatore.
 
 ## Come leggere questa guida
 
@@ -14,7 +14,7 @@ Ogni affermazione porta la sua fonte. Una riga senza sigla viene dalla fonte dic
 |---|---|---|
 | **[A]** | Archivio reale `data/dataset`: 20 pratiche di addestramento e controllo, ottobre-novembre 2026. Le 13 pratiche di test non sono state lette per scrivere questa guida ([ADR 0027](adr/0027-ogni-pratica-ha-un-ruolo.md)). | Osservato, recente. |
 | **[V]** | 42 registrazioni dell’operatore, luglio-settembre 2025 (16,8 ore). | Osservato, ma di versioni precedenti. |
-| **[REG]** | [Registro dei video V01–V11](../data/recordings-index-v1/README.md), 23 pratiche identificate da chiavi ricorrenti. | Le letture puntuali sono distinte dagli intervalli stimati. Possibile sovrapposizione con [V], evitare di sommare le numerosità. |
+| **[REG]** | [Registro dei video V01–V12](../data/recordings-index/README.md), 23 pratiche identificate da chiavi ricorrenti. | Le letture puntuali sono distinte dagli intervalli stimati. Possibile sovrapposizione con [V], evitare di sommare le numerosità. |
 | **[V26]** | Registrazione del 26/11/2026 di Nuova PEF 3.0 con PEF 2.0 v1.0.1592. | Osservato su una sessione. I tempi indicano la posizione nel video. |
 | **[R]** | Pagina reale salvata il 26/11/2026. | Osservato, un solo caso. |
 | **[O]** | Risposta scritta e 31 schermate della referente del data entry, 27/11/2026 ([`data/fonti/2026-11-27-referente/`](../data/fonti/2026-11-27-referente/README.md)). | Schermata: osservato, recente. Dove la riga dice «dichiarato» è la sua parola, senza schermata. |

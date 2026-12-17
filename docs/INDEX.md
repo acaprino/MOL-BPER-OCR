@@ -4,7 +4,7 @@
 
 | Obiettivo | Documento |
 |---|---|
-| Seguire un mutuo tra applicativi, regole, campi e riprodurre le varianti | [Specifica unificata processo mutui (11 video + 12 esempi)](processo-mutui.md) · [Atlante navigabile](../data/processo-mutui-v1/indice.html) · [Registro video](../data/recordings-index-v1/README.md) · [Simulatore](../bper-emulator/README.md) |
+| Seguire un mutuo tra applicativi, regole, campi e riprodurre le varianti | [Specifica unificata processo mutui (12 video + 12 esempi)](processo-mutui.md) · [Atlante navigabile](../data/processo-mutui/indice.html) · [Registro video](../data/recordings-index/README.md) · [Simulatore](../bper-emulator/README.md) |
 | Scegliere i dati di addestramento o di verifica | [Indice dei dati](../data/README.md) · [Test DINOv3 sui 200 desktop multiapplicativi](../data/desktop-multiapp/README.md) |
 | Usare l'Edge Agent, la GUI Tkinter e la CLI con quickstart, screenshot, tutorial ed esempi | [Manuale utente](manuale-utente.md) · [Pratica sbagliata e ripresa](manuale-utente.md#47-blocco-di-sicurezza-cattura-in-pausa) |
 | Sbloccare «Nota · verifica cifre e segni» prima di esportare | [Esempi e nuova acquisizione](manuale-utente.md#doppia-lettura-della-nota) · [Doppia lettura OCR e limiti](adr/0064-doppia-lettura-nota.md) |
