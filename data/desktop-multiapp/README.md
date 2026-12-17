@@ -138,7 +138,7 @@ Le 100 immagini create con strumenti generativi restano confinate alla robustezz
 | 9 · Note | 237 | 58 | 48 | 385 | 21 |
 | Totale | 1.150 | 248 | 208 | 1.796 | 98 |
 
-Le viste 3 e 7 richiedono condizioni specifiche. Forzarle su ogni pratica produrrebbe esempi falsi. Tutte le coppie ammissibili hanno almeno una scena pulita. Le 180 note espanse pulite coincidono integralmente con i testi sintetici. Le 166 anteprime pulite sono segnalate come parziali. Lo scorrimento corretto dello step 2 evita la sovrapposizione della colonna fissa sulla data. Ogni acquisizione attesa contiene almeno un riscontro per tutti i campi richiesti dal relativo contratto.
+Le viste 3 e 7 richiedono condizioni specifiche. Forzarle su ogni pratica produrrebbe esempi falsi. Tutte le coppie ammissibili hanno almeno una scena pulita. Le 180 note espanse pulite coincidono integralmente con i testi sintetici. Le 163 anteprime pulite sono segnalate come parziali. Lo scorrimento corretto dello step 2 evita la sovrapposizione della colonna fissa sulla data. Ogni acquisizione attesa contiene almeno un riscontro per tutti i campi richiesti dal relativo contratto.
 
 | Classe della testa | Training | Validazione | Test |
 |---|---:|---:|---:|

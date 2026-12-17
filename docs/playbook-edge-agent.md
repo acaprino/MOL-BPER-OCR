@@ -4,6 +4,8 @@
 
 ## Controlli ripetibili per la beta PEF
 
+Nel [confronto delle finestre piccole](../models/pef-beta/compact/README.md#riproduzione) verificare anche la pratica `compact-pef-03` con pannello laterale. Ripetere le otto viste sul monitor intero e sulla finestra di sistema. Se la pagina proposta è corretta ma il motivo di rifiuto è `partial`, verificare la testata della pratica e i bordi. Per `compact-pef-05` confrontare Elenco prima e dopo lo scorrimento. Se la quota è sopra soglia e la classe è PEF fuori catalogo, il problema riguarda il classificatore. Separare le due cause nel verbale.
+
 Prima di sostituire i pesi eseguire il [confronto per fotogramma](adr/0078-verifica-cattura-pef.md). Ripetere sul dispositivo MOL con la sessione remota a schermo intero e con PEF in una finestra interna. Verificare che il numero della pratica sia incluso e che la finestra vicina resti fuori. In Elenco aprire una pratica sotto una prima tabella vuota. Scorrere orizzontalmente e controllare Tipo, Stato e Fase. Se una sigla non è riconosciuta, la lettura deve restare da verificare e la sigla deve essere assente dai valori esportabili.
 
 Iniziare a finestra massimizzata sulla postazione abituale. Ripetere l’intero percorso con una finestra libera lasciata sempre nella stessa posizione. Registrare schermo, dimensioni della finestra, scala e zoom iniziali. Contare separatamente pagine riconosciute, scatti effettivi e valori esportati. Le prove con finestre sovrapposte o tagliate verificano la sicurezza e vanno conteggiate a parte.

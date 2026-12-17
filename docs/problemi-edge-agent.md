@@ -106,6 +106,8 @@ Con F1 completo e una lettura parziale più sicura di F2 si poteva ottenere l’
 
 ### EA-20
 
+**Pannello laterale, verifica ancora aperta.** Nella [prova su sei pratiche inedite](../models/pef-beta/compact/README.md) entrambe le teste riconoscono le otto pagine complete di `compact-pef-03` ma, sul monitor intero, il localizzatore le giudica parziali. Sul monitor 1920 × 1200 restituisce il rettangolo (185, 157, 1920, 1164). Fornendo la finestra simulata, le otto pagine passano. Riprodurre il problema con il [protocollo del playbook](playbook-edge-agent.md#controlli-ripetibili-per-la-beta-pef) e confermare la correzione su nuove pratiche. Gli errori di classificazione di Elenco nelle finestre piccole della candidata restano separati. La testa distribuita è invariata.
+
 **Aggiornamento del 17 dicembre 2026.** Il confronto sui medesimi fotogrammi ha isolato due cause ulteriori. Una barra interna poteva vincere sui bordi del desktop e la somiglianza del colore al centro variava spostando la stima di una patch. La [decisione 0078](adr/0078-verifica-cattura-pef.md) definisce l’inquadratura e il confronto per singolo scatto. La chiusura richiede la prova sul dispositivo Windows e sulla sessione remota degli operatori.
 
 Su due schermate il rettangolo esterno della sessione certificava anche la pagina interna tagliata. La correzione `bd19662` tratta una sessione a schermo intero come il monitor. La verifica comprende il test `test_fullscreen_session_does_not_certify_an_inner_window_as_complete` e dodici fotogrammi aggiuntivi su quattro pratiche. Nel client le quattro pagine intere passano, le otto coperte o tagliate vengono fermate.

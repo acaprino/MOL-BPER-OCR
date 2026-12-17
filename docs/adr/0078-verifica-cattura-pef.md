@@ -61,6 +61,8 @@ python -m tools.capture_gate --source fresh --fresh data/pef-beta/session-probe 
 
 ## Evidenze e decisione sulla beta
 
+I risultati di questa sezione sono riferiti a `d6da08f`, con 772 monitor di validazione. Dal commit `7479575` la validazione comprende altre 60 immagini. Il [confronto sulle finestre piccole](../../models/pef-beta/compact/README.md) riporta i risultati separati per la candidata successiva.
+
 Le [misure per immagine e gruppo](../../models/pef-beta/capture-check.json) distinguono il riferimento 1912 × 1012, dimensioni effettive, tema, tipo di barra, stato della finestra e singole eccezioni. Il [riscontro LiLT](../../models/pef-beta/field-check.json) conserva i cambi di esito per chiave senza trascrivere dati personali. I dati del test provengono dal simulatore.
 
 ### Validazione usata per lo sviluppo
