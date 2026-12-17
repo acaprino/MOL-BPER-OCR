@@ -2,6 +2,15 @@
 
 **Cerca il sintomo nel [registro dei problemi](problemi-edge-agent.md#priorità-di-intervento) prima di intervenire.** Chi individua una criticità apre la scheda. Chi la corregge collega la prova di regressione. Chi collauda lo ZIP registra l’esito sulla stessa scheda.
 
+## Controlli ripetibili per la beta PEF
+
+Iniziare a finestra massimizzata sulla postazione abituale. Ripetere l’intero percorso con una finestra libera lasciata sempre nella stessa posizione. Registrare schermo, dimensioni della finestra, scala e zoom iniziali. Contare separatamente pagine riconosciute, scatti effettivi e valori esportati. Le prove con finestre sovrapposte o tagliate verificano la sicurezza e vanno conteggiate a parte.
+
+1. In `pef-016` aprire il testo del Tipo BMB e poi quello di Evidenze B. Ripetere sul Tipo BMS di `pef-002` e su BM di `pef-004`. Verificare che soltanto il primo passaggio valorizzi la descrizione BMB. In `pef-022` confrontare la filiale in Elenco con Filiale relazione nel Dettaglio. Esportare e rileggere i valori nelle colonne storiche.
+2. In `pef-175` aprire Gestione Fidi. Con entrambe le ipoteche riferite a F1 deve mancare la vista p8. Associare G2 a F2, salvare e riaprire p8. Verificare che il testo appartenga a G1. Ripetere con F2 a confidenza maggiore in una seconda immagine e con una lettura senza identificativo. Nessuna delle due può completare F1. Controllare [consolidamento](../tests/test_practice_consolidation.py), [Excel](../tests/test_excel_export.py) e [simulatore](../tests/browser/bper_operations.cjs).
+3. Eseguire i [casi geometrici](../tests/test_window_finder.py) con le cornici sfalsate in entrambi i versi, l’icona staccata dal bordo e le tabelle massimizzate. Sul pacchetto ripetere sul monitor intero e con la finestra di sistema. Una finestra coperta deve restare fuori dalla Coda. [EA-20](problemi-edge-agent.md#ea-20) riporta i risultati sui monitor sintetici.
+4. Con il browser fermo passare da Fidi a **Note a Istruttoria**, quindi a **Note da Richiesta** e alla nota espansa. La scheda centrale deve restare fuori dalla Coda anche dopo una sosta. Verificare che il numero di pratica rimanga invariato, che la cattura riparta su Note da Richiesta e che il titolo della scheda inattiva non provochi scarti. Ripetere a finestra bassa. Vedere [EA-21](problemi-edge-agent.md#ea-21).
+
 ## Quando arriva una segnalazione
 
 1. **Proteggi i dati.** Se la cattura accoda una finestra estranea o trasferisce dati tra pratiche, fermala. Se un file contiene dati errati o parziali, sospendine la consegna. Conserva l’archivio originale intatto.

@@ -23,6 +23,8 @@ Nelle [misure sul lotto 02](../riconoscimento-schermo-intero.md#misure) la testa
 4. **Ammissione.** Per programma estraneo o PEF senza pagina di catalogo, come Home e Ricerca, il worker si astiene. Dentro una finestra di sistema usa `SCARTO-fuori-processo`. Per Elenco, Soggetti, Fidi o Note, `screen_decision.decide_screen` confronta la zona con il rettangolo in pixel. Senza zona o sotto IoU 0,5 vale `SCARTO-inquadratura-discorde`. `screen_monitor.decide` conserva l’esito del modello ai cambiamenti. La precedente riga `screen_monitor.head` riguardava la fase di osservazione.
 5. **Invio.** `BPERCaptureWorker` applica [visibilità e dettagli](0001-normalizzazione-inquadratura-frame.md), [blocco pratica](0043-stato-pratica-e-blocco-cattura.md) e [stabilità](0014-acquisizione-per-visita-con-esito.md). A pixel invariati riusa la decisione. Su immagine nuova rilegge la pagina e può riusare i bordi se tengono e concordano con la nuova zona. Solo dopo lo scatto l’[OCR](0050-vista-gestione-fidi-letta-dal-testo.md) può precisare o correggere la vista.
 
+**Scheda attiva nel dettaglio PEF.** Quando la testa ha già ammesso un dettaglio PEF, il client legge l’evidenziazione della scheda rispetto alla barra NDG. Se riconosce la scheda centrale «Note a Istruttoria», scarta la vista prima di metterla in coda. La sola presenza del titolo tra le schede disponibili non basta per scartarla. Senza un’indicazione visiva conclusiva conserva la decisione iniziale. Il controllo non può promuovere una schermata esclusa dalla testa. [Prova EA-21](../problemi-edge-agent.md#ea-21).
+
 ## Errori e alternative
 
 - Il percorso che prima localizzava la finestra e poi classificava il ritaglio poteva selezionare l’intero monitor, perdere la pagina o accettare programmi estranei.

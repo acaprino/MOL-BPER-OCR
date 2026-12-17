@@ -13,6 +13,7 @@ Prima rilevazione del 13 dicembre 2026 su Windows, ramo `develop`, base `ce961d4
 | P0 · Nessuna acquisizione o mancato avviso | [EA-01 · ZIP incompleto](#ea-01) · [EA-02 · Falsa partenza](#ea-02) |
 | P0 · Dati persi o presentati come completi | [EA-11 · Nota troncata](#ea-11) · [EA-14 · Cifre e lettere errate nella nota](#ea-14) · [EA-16 · Righe perse su finestre larghe](#ea-16) · [EA-09 · Messaggio di successo](#ea-09) |
 | P0 · Vista errata o pratica bloccata | [EA-04 · Elenco e tooltip](#ea-04) · [EA-05 · Numero coperto](#ea-05) |
+| Beta PEF · Integrità e inquadratura | [EA-19 · Garanzia di un altro fido](#ea-19) · [EA-20 · Bordi di tabelle e finestre sovrapposte](#ea-20) · [EA-21 · Note a Istruttoria](#ea-21) |
 | Lettura da verificare prima del rilascio | [EA-03 · Finestra estranea](#ea-03) · [EA-10 · Tooltip senza valore](#ea-10) · [EA-12 · Campi assenti](#ea-12) |
 | Testo e riconoscimento del pannello | [EA-13 · Nota breve](#ea-13) · [EA-15 · Titolo letto male](#ea-15) |
 | Avvio e diagnostica | [EA-06 · Attesa](#ea-06) · [EA-07 · Secondo avvio](#ea-07) · [EA-08 · Sequenze lunghe](#ea-08) · [EA-17 · Chiusura del lettore su Linux](#ea-17) |
@@ -90,6 +91,61 @@ Nella [prova con archivio cifrato](https://modal.com/apps/alfio-caprino/main/ap-
 - **Prova di chiusura** — Ripetere con numero coperto e poi leggibile, una e più righe, due pratiche dello stesso cliente. Prima la vista deve restare mancante e l’export bloccato. Dopo lo scatto valido e il dettaglio, solo il fascicolo corretto deve ricevere «Creazione» e la copertura della vista 2. Controllare anche la guida e l’Excel a più dimensioni.
 
 ## Integrità dei dati e messaggi all’operatore
+
+### EA-19
+
+**Il testo esteso di F2 può finire su F1** · P0 · Riprodotto su letture sintetiche il 17 dicembre 2026, base `b5c51cd`. Corretto in `d8decf1`, collaudo Windows aperto.
+
+Con F1 completo e una lettura parziale più sicura di F2 si poteva ottenere l’importo di F1 insieme al testo dell’ipoteca di F2. L’export per NDG poteva anche cambiare il numero di fido. Il consolidamento della pratica proteggeva i sei campi della linea e sceglieva separatamente le descrizioni estese. Nel simulatore l’ordine delle garanzie poteva decidere il testo atteso.
+
+- **Correzione** — Il [consolidamento](../src/edge-agent/practice_consolidation.py) lega i tre testi al fido anche tra sessioni. A video il simulatore verifica il riferimento della garanzia. Con più codici F1/F2 rilevati il lettore omette i testi che non riesce a collegare a una riga univoca. Il caso con riferimenti illeggibili resta da controllare a video.
+- **Prova** — [Lettore](../tests/test_text_views.py), [righe tra sessioni](../tests/test_practice_consolidation.py), [file Excel](../tests/test_excel_export.py) e [associazione G2 a F2](../tests/browser/bper_operations.cjs). Nelle nove viste con una lettura aggiuntiva di F2 l’export conserva F1 e il testo di F1.
+- **Chiusura** — Ripetere sullo ZIP candidato con numero leggibile, coperto e con due descrizioni uguali. La [scelta della linea prioritaria](../data/processo-mutui/matrice-lacune.csv) resta una questione operativa se entrambi i fidi sono compatibili. Tenere il dato in verifica finché il collegamento è incerto.
+
+### EA-20
+
+**Falsi tagli sulle tabelle e due finestre riunite in un solo riquadro** · Riprodotti il 17 dicembre 2026 con il client Linux su monitor sintetici. Correzione nei sorgenti, verifica Windows aperta.
+
+Su Gestione Fidi massimizzata il bordo della tabella poteva sembrare il limite della finestra. Su desktop-004458 un tratto di un’icona separata dal bordo sembrava una copertura. Due finestre sfalsate potevano invece chiudere insieme un rettangolo apparentemente integro. La prima correzione per le tabelle da sola lasciava passare tre sovrapposizioni.
+
+Il [localizzatore](../src/edge-agent/window_finder.py) recupera l’area massimizzata soltanto se testata, barra, estensione e bordi concordano. Per una linea corta che sembra proseguire oltre l’angolo verifica anche lo spazio verso il bordo. Per due finestre sfalsate controlla i lati, la testata e il fondo della finestra davanti. Le [regressioni](../tests/test_window_finder.py) coprono entrambi i lati e il caso dell’icona contigua o separata.
+
+**Prova sullo stesso insieme di 256 immagini.** Le finestre libere restano a 123/128 (10/10 sotto 1.400 px, 58/59 da 1.400 a 1.999 px, 55/59 da 2.000 a 2.799 px). Le massimizzate passano da 108/128 a 122/128 (da 63/69 a 67/69 e da 45/59 a 55/59 nelle ultime due fasce). Totale da 231 a 245. Nessun esempio in questo insieme a 1912 × 1012 o da 2.800 px in su.
+
+**Prova sulle 320 aggiunte** a parità di pesi. Il client legge il monitor intero senza indicazioni di finestra dal sistema. Le prime due righe contano le pagine corrette sul totale atteso. Le ultime due contano i rifiuti corretti su 30 monitor di addestramento separati. Le fasce si riferiscono alla larghezza della finestra.
+
+| Finestra | 1912 × 1012 | < 1.400 | 1.400–1.999 | 2.000–2.799 | ≥ 2.800 | Totale |
+|---|---:|---:|---:|---:|---:|---:|
+| Libera | — | 13/13 | 73/75 | 68/73 | — | 154/161 |
+| Massimizzata | — | — | 85/87 | 67/72 | — | 152/159 |
+| Coperta | — | 5/5 | 3/3 | 2/2 | — | 10/10 |
+| Fuori monitor | — | 13/13 | 6/6 | 1/1 | — | 20/20 |
+
+Il client ha riconosciuto **306/320** pagine, senza assegnazioni errate. Nove riquadri discordano con la testa e cinque pagine sono classificate fuori processo. Per le 306 decisioni positive il ritaglio comprende i riquadri dei campi nominati. Nel contenitore browser risultano 111/113 pagine corrette con tema chiaro e 100/105 con tema scuro. Nella cornice applicativa sono 43/47 e 52/55. Tenere invariati i controlli sulla visibilità e sulla concordanza. Ripetere su casi indipendenti e sullo ZIP candidato.
+
+### EA-21
+
+**Note a Istruttoria ammessa come Fidi o Note da Richiesta** · Riprodotta in cinque disposizioni fisse il 17 dicembre 2026. Correzione nei sorgenti, collaudo Windows aperto.
+
+Con zoom al 100% la testa selezionava Fidi in tre casi e Note da Richiesta in due. Il lettore visivo della scheda attiva restituiva lo stesso esito per la scheda centrale e per una scheda illeggibile. La [prova del worker](../tests/test_bper_capture_framing.py) ha riprodotto quattro invii erronei in coda con la pagina errata suggerita dalla testa. A valle, OCRia e il [filtro sul testo](../src/edge-agent/offline_extraction.py) hanno respinto le cinque schermate e ammesso i tre controlli positivi. Questa prova si ferma prima di LiLT.
+
+Il [controllo della scheda](../src/edge-agent/header_signature.py) distingue ora l’evidenziazione centrale dalle due schede ammesse anche quando la barra va a capo. Il [worker](../src/edge-agent/workers/capture/bper_capture_worker.py) si astiene prima dell’invio. Una scheda illeggibile resta un caso indeterminato. Rimane il controllo OCR.
+
+**Layout operatore.** Chromium ha reso a dimensione nativa la pratica sintetica `schermo-145`, con cornice browser simulata, tema chiaro, seme 11, pannello superiore di 27 px e zoom al 100%. Per ogni layout sono state lette p1–p9 e la nota espansa. I quattro negativi sono Home, Ricerca, Note a Istruttoria e le note per ruolo di Q-Task, usate come distrattore. Il client ha valutato le immagini del monitor con il modello installato, senza rettangolo fornito dal sistema.
+
+In una seconda prova il client ha mantenuto la memoria della finestra tra le pagine di ogni layout, leggendo due volte ciascuna immagine. Anche passando da Fidi a Note a Istruttoria e poi a Note da Richiesta, le decisioni sono rimaste le stesse. I conteggi della tabella si riferiscono a un singolo giro.
+
+| Finestra | Monitor | Pagine corrette | Rifiuti corretti |
+|---|---|---:|---:|
+| 1912 × 1012 | 1920 × 1080 | 10/10 | 4/4 |
+| 1912 × 1030 sotto il pannello | 1920 × 1080 | 10/10 | 4/4 |
+| 1280 × 1025 libera | 1920 × 1080 | 10/10 | 4/4 |
+| 1920 × 1053 massimizzata | 1920 × 1080 | 10/10 | 4/4 |
+| 3840 × 2133 massimizzata | 3840 × 2160 | 10/10 | 4/4 |
+
+A zoom 90% con cornici e temi variabili risultano 10/10 in ciascuna delle quattro disposizioni Full HD e 7/10 in 4K. In 4K il client ha escluso Soggetti e Descrizione fido e ha rilevato un disaccordo sul riquadro della garanzia CONSAP. Le due prove differiscono anche per cornice e tema. Non si può attribuire la differenza al solo zoom.
+
+Sono misure di sviluppo della decisione di cattura su una singola pratica. Le immagini aggiuntive per le dimensioni fisse restano fuori dal corpus. Il collaudo deve verificare l’intera sequenza con le soste reali, il blocco pratica, la coda e l’Excel sul dispositivo Windows.
 
 ### EA-11
 
@@ -257,6 +313,8 @@ Nel giro C la vista 6 di `demo` è risultata incompleta in finestra e in F11. Il
 ### EA-12
 
 **Copertura delle 45 colonne** · Verifica parziale.
+
+Il 17 dicembre, per la beta, sono state allineate la lettura del Tipo BMB in p1 e quella di Filiale relazione in p4. Le [32 chiavi PEF](../data/processo-mutui/riscontri-pef-beta.csv) dispongono di esempi sintetici positivi. Il [test di export](../tests/test_excel_export.py) legge i valori dal file salvato. Restano da misurare OCR e LiLT sul pacchetto e su nuovi casi indipendenti.
 
 In v1 e v2 di `sim-005` mancavano 15 valori rispetto alla pratica intera. Il tooltip Tipo e i 13 campi di Scheda Privati non erano stati mostrati. Il tooltip Evidenze era stato aperto, ma la vista era rimasta in navigazione. La [Scheda Privati](../processes/README.md) appartiene a un altro applicativo e resta fuori dalle nove viste PEF del processo provato.
 

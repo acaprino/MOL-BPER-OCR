@@ -249,13 +249,17 @@ def _locate_strip(
     return None
 
 
+INSTRUCTION_TAB = "Note a Istruttoria"
+
+
 def visible_detail_page(image: Image.Image) -> str | None:
     """Read an active PEF detail tab relative to the NDG strip, in units of its height.
 
     At high zoom the right end of the bar can be outside the viewport. This is
     enough to locate a tab, never to compare practice numbers. Only a selected
     navigator entry (navy row with orange badge) or a complete highlighted tab
-    counts. The middle tab, Note a Istruttoria, is outside the catalogue.
+    counts. INSTRUCTION_TAB explicitly excludes the middle tab from capture.
+    None means that the pixels cannot settle the decision.
     """
     pixels = np.asarray(image if image.mode == "RGB" else image.convert("RGB"))
     strip = _locate_strip(pixels, allow_right_crop=True)
@@ -273,7 +277,9 @@ def visible_detail_page(image: Image.Image) -> str | None:
     subjects = (nav.shape[1] >= 4 * unit and nav.shape[0] >= unit
                 and _navy_mask(nav[:, :-unit]).mean() > 0.55
                 and orange(nav[:, -2 * unit:]).sum() > 0.1 * unit ** 2)
-    tabs = orange(pixels[bottom + round(2.8 * unit):bottom + round(4.2 * unit), left:right])
+    # In a short viewport the toolbar above the tabs wraps, shifting the
+    # highlight down. Include the last line of the label before counting ink.
+    tabs = orange(pixels[bottom + round(2.8 * unit):bottom + round(4.65 * unit), left:right])
     columns = np.flatnonzero(tabs.sum(axis=0) >= 2)
     if subjects:
         return "screen 4" if not columns.size else None
@@ -282,6 +288,8 @@ def visible_detail_page(image: Image.Image) -> str | None:
     start, end = columns[0] / unit, columns[-1] / unit
     if start < 1 and 5 < end < 8:
         return "screen 5"
+    if 6 < start < 7.5 and 10 < end < 12 and 4 < end - start < 5:
+        return INSTRUCTION_TAB
     if 10 < start < 13 and 14 < end < 18:
         return "screen 9"
     return None

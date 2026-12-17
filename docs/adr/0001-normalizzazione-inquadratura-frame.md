@@ -18,6 +18,8 @@ Un ritaglio relativo al monitor può includere un altro programma, tagliare una 
 
 ## Limiti e alternative
 
+**Finestre massimizzate e sovrapposte, beta PEF del 17 dicembre.** Per superare un falso taglio provocato dai bordi di una tabella, la stima deve coprire entrambi i lati entro 6 px e avere IoU di almeno 0,90 con l’area di lavoro. Servono un bordo inferiore sopra la barra di sistema, una linea di testata estesa e assenza di pareti verticali lunghe. Rimane il controllo ordinario di ammissione. Una finestra laterale con bordo verticale che termina sulla barra può coprire la pagina. Con due cornici sfalsate, i lati della finestra davanti, la sua testata e il fondo consentono di riconoscere una sovrapposizione anche se il perimetro complessivo sembra intero. I [test di geometria](../../tests/test_window_finder.py) includono entrambi gli orientamenti.
+
 Titolo e rettangolo della finestra da soli non distinguono schede del browser o desktop remoto. Bordi senza contrasto possono unire due finestre, barre interne simulare occlusioni e una finestra spostata di pochi pixel sembrare intera. Il manuale può usare sfondo, localizzatore o monitor intero. Resta necessario verificare affiancamento, sovrapposizione e barra Windows su immagini indipendenti.
 
 [Misure e casi limite](../riconoscimento-schermo-intero.md) · [Worker](../../src/edge-agent/workers/capture/bper_capture_worker.py) · [Geometria](../../tests/test_window_finder.py) · [Inquadratura](../../tests/test_bper_capture_framing.py) · [Normalizzazione](../../tests/test_frame_normalize.py)

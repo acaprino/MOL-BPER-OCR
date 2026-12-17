@@ -1471,6 +1471,27 @@ def test_the_visible_detail_corrects_a_conflicting_head_on_a_small_desktop(
     assert worker.ingested == [worker.registry.resolve(f"screen {actual}").name]
 
 
+@pytest.mark.parametrize(("frame_id", "predicted"), [(2052, 5), (2053, 9), (2054, 5), (2056, 9)])
+def test_active_istruttoria_tab_stops_a_conflicting_head_before_enqueue(
+    monkeypatch: Any, frame_id: int, predicted: int,
+) -> None:
+    import json
+
+    root = Path(__file__).parents[1] / "data" / "desktop-multiapp"
+    with (root / "manifest.jsonl").open(encoding="utf-8") as records:
+        row = next(r for r in map(json.loads, records) if r["id"] == f"desktop-{frame_id:06}")
+    assert row["vista"] == "instruction" and row["uso"] == "addestramento"
+    frame = Image.open(root / row["file"]).convert("RGB")
+    left, top, right, bottom = row["viewport_box"]
+    box = (left / frame.width, top / frame.height, right / frame.width, bottom / frame.height)
+    worker = _deciding_worker(monkeypatch, _DecidingRouter(page=f"screen {predicted}", box=box), frame)
+
+    _hold(worker)
+
+    assert worker.ingested == []
+    assert worker._last_route_reason == "SCARTO-fuori-processo"
+
+
 def test_a_visible_detail_cannot_promote_a_rejected_screen(monkeypatch: Any) -> None:
     frame = Image.open(Path(__file__).parent / "fixtures" / "desktop" / "detail-9.png").convert("RGB")
     worker = _deciding_worker(monkeypatch, _DecidingRouter(page=None, box=None), frame)

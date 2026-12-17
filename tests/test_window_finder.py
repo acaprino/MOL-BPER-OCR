@@ -117,6 +117,22 @@ def test_assess_visibility_marks_an_uncovered_window_as_full() -> None:
     assert vis.covered_sides == ()
 
 
+def test_a_detached_icon_aligned_with_a_corner_does_not_cover_the_page() -> None:
+    # A short line of the desktop icon lies in the overhang probe, separated by a bare gap.
+    frame = Image.new("RGB", MONITOR, DESKTOP)
+    frame.paste(_window(), (300, 200))
+    draw = ImageDraw.Draw(frame)
+    draw.rectangle((272, 200, 282, 218), fill=PAGE)
+    rect = (300, 200, 940, 620)
+    assert not assess_visibility(frame, rect).partial
+    assert not assess_visibility(frame.transpose(Image.Transpose.TRANSPOSE), (200, 300, 620, 940)).partial
+
+    # A short overhang with the same outer pixels but joined to the edge still counts.
+    draw.rectangle((283, 200, 299, 218), fill=PAGE)
+    assert assess_visibility(frame, rect).covered_sides == ("top",)
+    assert assess_visibility(frame.transpose(Image.Transpose.TRANSPOSE), (200, 300, 620, 940)).covered_sides == ("left",)
+
+
 def test_assess_visibility_treats_a_maximized_window_as_full() -> None:
     frame = _window(MONITOR)
     vis = assess_visibility(frame, (0, 0, *MONITOR))
@@ -293,6 +309,48 @@ def test_half_screen_window_keeps_its_page_above_the_taskbar() -> None:
     assert not visibility.partial
     assert rect[0] <= 2 and rect[2] >= 925
     assert rect[1] <= 86 and 1110 <= rect[3] <= 1112
+
+
+def test_internal_table_edges_do_not_cut_off_a_maximized_page_spanning_the_work_area() -> None:
+    import json
+
+    root = Path(__file__).parents[1] / "data/desktop-multiapp"
+    # Actual head boxes on synthetic training monitors, including top and side toolbars.
+    cases = {"desktop-004191": (0, 60, 1920, 1140), "desktop-004196": (0, 0, 2304, 1368),
+             "desktop-004208": (0, 0, 2304, 1368), "desktop-004216": (0, 72, 2304, 1368),
+             "desktop-004224": (0, 72, 2304, 1368)}
+    with (root / "examples.jsonl").open(encoding="utf-8") as file:
+        rows = {r["id"]:r for r in map(json.loads, file) if r["split"]=="addestramento"}
+    for key, content in cases.items():
+        frame = Image.open(root / rows[key]["content"]).convert("RGB")
+        rect, visibility = frame_window_in_work_area(frame, content)
+        assert not visibility.partial, key
+        assert rect == work_area(frame), key
+
+
+def test_an_overlapping_side_window_is_not_a_maximized_page_despite_a_wide_head_box() -> None:
+    frame = _window(MONITOR)
+    _panel(frame, 752, 800, fill=(70, 70, 80))
+    ImageDraw.Draw(frame).rectangle((940, 80, 1279, 751), fill=(42, 48, 65))
+    rect, visibility = frame_window_in_work_area(frame, (0, 40, 1280, 748))
+    assert visibility.partial or rect[2] <= 940
+
+
+def test_staggered_desktop_windows_are_not_one_complete_page() -> None:
+    import json
+
+    root = Path(__file__).parents[1] / "data/desktop-multiapp"
+    cases = {"desktop-001477": (128, 212, 1323, 765), "desktop-001932": (60, 120, 1920, 1020),
+             "desktop-001982": (100, 250, 1550, 950)}
+    with (root / "examples.jsonl").open(encoding="utf-8") as file:
+        rows = {r["id"]:r for r in map(json.loads, file) if r["split"]=="addestramento"}
+    for key, content in cases.items():
+        frame = Image.open(root / rows[key]["content"]).convert("RGB")
+        for side in ("right", "left"):
+            _, visibility = frame_window_in_work_area(frame, content)
+            assert visibility.partial, (key, side)
+            frame = frame.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            content = (frame.width-content[2], content[1], frame.width-content[0], content[3])
 
 
 def test_a_docked_window_whose_browser_border_runs_into_the_taskbar_stops_at_the_taskbar() -> None:
