@@ -29,6 +29,7 @@ from frame_normalize import (
     find_window_rect,
     normalize_frame,
     valid_crop_rect,
+    window_clipped_sides,
 )
 from header_signature import (
     HeaderSignature, header_signature, same_practice, signature_to_string,
@@ -41,7 +42,7 @@ from practice_consolidation import capture_owner_conflicts
 from stability import StabilityTracker
 from page_classifier import Classification, shows_nothing
 from text_views import TEXT_VIEW_PAGES, text_view_page
-from window_finder import edges_hold, frame_window_in_work_area
+from window_finder import contains_content, edges_hold, frame_window_in_work_area
 
 logger = logging.getLogger(__name__)
 
@@ -1133,12 +1134,18 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 if self.router is not None and callable(getattr(self.router, "locate_window", None))
                 else None
             )
+            bounds = self._window_rect(after)
             img, strategy = normalize_frame(
-                img, mon, lambda: self._window_rect(after), content_locator=locator,
+                img, mon, lambda: bounds, content_locator=locator,
                 # The head reads what the locator reads, a plain desktop too (ADR 0071).
                 skip_background=locator is not None and self._screen_head_state() is True and not self._manual_grab,
             )
             self._bind_located_candidate(img, strategy)
+            if bounds and self._screen_decision is not None:
+                clipped = window_clipped_sides(bounds, mon)
+                if clipped:
+                    self._window_partial = True
+                    self._window_clipped_sides = tuple(dict.fromkeys((*self._window_clipped_sides, *clipped)))
             self._unframed = strategy == UNCHANGED
             self._announce_framing(strategy, full_size, img.size)
             self._mark_capture_recovered()
@@ -1244,12 +1251,12 @@ class BPERCaptureWorker(BaseCaptureWorker):
         box = box_to_pixels(reading.box, frame.size)
         held = self._cached_window_rect
         if (cached is not None and held is not None and edges_hold(frame, held)
-                and iou(held, box) >= HEAD_BOX_MIN_IOU):
+                and iou(held, box) >= HEAD_BOX_MIN_IOU and contains_content(held, box)):
             rect = held  # the same window, another page in it: its borders hold where the head sees the page
             partial, sides = self._cached_window_partial, self._cached_window_clipped_sides
         else:
             # A panel or taskbar is the edge of the screen a docked or maximized window meets, not a cut.
-            rect, visibility = frame_window_in_work_area(frame, box)
+            rect, visibility = frame_window_in_work_area(frame, box, within_os_window=within_os_window)
             partial = visibility.partial
             sides = tuple(dict.fromkeys((*visibility.clipped_sides, *visibility.covered_sides)))
         self._window_partial, self._window_clipped_sides = partial, sides

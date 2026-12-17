@@ -13,7 +13,7 @@ from PIL import Image
 
 from header_signature import INSTRUCTION_TAB, visible_detail_page
 from screen_head import ScreenReading
-from window_finder import iou
+from window_finder import contains_content, iou
 
 Rect = tuple[int, int, int, int]
 
@@ -51,7 +51,8 @@ def decide_screen(reading: ScreenReading | None, size: tuple[int, int], framed: 
     if reading.identity.page is None:
         return ScreenDecision(None, share, OUTSIDE_PROCESS)
     page = framed if framed is not None else (0, 0, size[0], size[1])
-    if reading.box is None or iou(box_to_pixels(reading.box, size), page) < HEAD_BOX_MIN_IOU:
+    box = box_to_pixels(reading.box, size) if reading.box else None
+    if box is None or iou(box, page) < HEAD_BOX_MIN_IOU or not contains_content(page, box):
         return ScreenDecision(None, share, FRAMING_DISAGREES)
     return ScreenDecision(reading.identity.page, share, None)
 

@@ -71,9 +71,12 @@ def test_without_a_reading_nothing_is_acquired() -> None:
     assert decide_screen(None, SIZE, (200, 200, 800, 600)) == ScreenDecision(None, 0.0, HEAD_UNAVAILABLE)
 
 
-@pytest.mark.parametrize(("right", "acquired"), [(512, True), (488, False)])
-def test_the_framed_page_must_overlap_the_head_box_by_half(right: int, acquired: bool) -> None:
+@pytest.mark.parametrize(("right", "acquired"), [(650, True), (649, False), (512, False), (488, False)])
+def test_the_framed_page_must_contain_at_least_75_percent_of_the_head_box(right: int, acquired: bool) -> None:
     # The box is (200, 200, 800, 600); a framed page from x=200 to `right` overlaps it by (right - 200) / 600.
     decision = decide_screen(_reading("screen 1"), SIZE, (200, 200, right, 600))
 
     assert (decision.page is not None) is acquired
+
+def test_containment_cannot_replace_the_minimum_iou_for_oversized_crops() -> None:
+    assert decide_screen(_reading("screen 1"), SIZE, (0, 0, *SIZE)).reason == FRAMING_DISAGREES

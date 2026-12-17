@@ -40,7 +40,6 @@ CONTENT_WEIGHT = 0.45  # reward enclosing the backbone's content box (prevents i
 AREA_WEIGHT = 0.08     # tie-breaker: among equally closed enclosures of the content, innermost wins
 EXTEND_THRESHOLD = 0.5
 MIN_WINDOW_SIDE = 200
-INTERIOR_COLOUR_MATCH = 20
 BORDER_SNAP = 6    # max width (px) of a window's own outer frame/bezel snapped onto the closed rect
 TASKBAR_MARGIN = 64  # height margin under which a top-to-bottom window counts as full usable height
 COVER_PROBE_OFFSET = 10  # skip past the window's own bezel when testing if an edge overhangs a corner
@@ -49,7 +48,7 @@ BEZEL_AGREE = 0.75  # a border inset into the page must closely match the patch 
 WORK_AREA_MARGIN = 96  # deepest a panel or taskbar reaches from the monitor's edge: a 48 px taskbar at 200 %
 WORK_AREA_COVER = 0.97  # a panel's edge runs across the whole monitor; a window's edge seldom does
 WORK_AREA_AGREE = 0.5  # the work area's framing overrides the monitor's only when it overlaps the content this much
-MAXIMIZED_AGREE = 0.90  # a table boundary can be ignored only for a head box spanning almost the entire work area
+PATCH_COLUMNS = 32  # width of the shipped screen grid
 
 
 def _channel_step(a: np.ndarray, b: np.ndarray, threshold: int) -> np.ndarray:
@@ -246,24 +245,6 @@ def _extension(cumsum: np.ndarray, lines: np.ndarray, bounds: np.ndarray, direct
     return density
 
 
-def _is_fullscreen_interior_bar(pixels: np.ndarray, top: int, bottom: int, seed: tuple[int, int]) -> bool:
-    """True when a full-width horizontal line sits below a top strip of the same colour as the page interior."""
-    height, width, _ = pixels.shape
-    sx, sy = seed
-    y0, y1 = max(top + 10, sy - 40), min(bottom, sy + 40)
-    x0, x1 = max(0, sx - 80), min(width, sx + 80)
-    interior = np.median(pixels[y0:y1, x0:x1].reshape(-1, 3), axis=0)
-    if top > 0:
-        strip = pixels[: min(top, 32), :].reshape(-1, 3)
-        if np.abs(np.median(strip, axis=0) - interior).max() <= INTERIOR_COLOUR_MATCH:
-            return True
-    if bottom < height:
-        strip = pixels[max(bottom, height - 32) :, :].reshape(-1, 3)
-        if np.abs(np.median(strip, axis=0) - interior).max() <= INTERIOR_COLOUR_MATCH:
-            return True
-    return False
-
-
 def _strip_coverage(image: Image.Image, box: Rect, *, vertical: bool) -> float:
     """Fraction of pixels along a 1-pixel edge line inside a narrow 2-pixel crop that step by > COLOUR_STEP."""
     strip = np.asarray(image.crop(box).convert("RGB"), dtype=np.uint8)
@@ -311,7 +292,15 @@ def work_area(image: Image.Image) -> Rect:
         return np.flatnonzero((steps.mean(axis=1) >= WORK_AREA_COVER) & reach)
 
     tops = lines(pixels[: band + 1])
-    bottoms = lines(pixels[height - band - 1:])
+    # A light taskbar can have little contrast against a white page.
+    # A thin bezel may interrupt the seam at either end.
+    strip = pixels[height - band - 1:]
+    changes = _channel_step(strip[1:], strip[:-1], 1)
+    # A centered dock can hide the middle of the boundary. Require both ends.
+    span = max(1, width // 4)
+    ends = ((changes[:, :span].mean(axis=1) >= WORK_AREA_COVER) &
+            (changes[:, -span:].mean(axis=1) >= WORK_AREA_COVER))
+    bottoms = np.flatnonzero(ends)
     top = int(tops[0]) + 1 if len(tops) else 0
     bottom = height - band + int(bottoms[-1]) if len(bottoms) else height
     return (0, top, width, bottom) if bottom - top >= MIN_WINDOW_SIDE else (0, 0, width, height)
@@ -359,7 +348,21 @@ def _paired_edges(image: Image.Image, content: Rect, rect: Rect) -> Rect | None:
         if not 0 < top < bottom < height:
             continue
         for right, ends in walls.items():
-            if right - left < MIN_WINDOW_SIDE or ends != (top, bottom):
+            if right - left < MIN_WINDOW_SIDE:
+                continue
+            # A second window behind the page can continue its top edge.
+            # Both walls of the foreground window must terminate together at
+            # a strong bottom seam. Their tops may blend with the other bar.
+            upper, lower = sorted((top, ends[0]))
+            if (left == rect[0] and right <= rect[2] and ends[1] == bottom and upper > 0
+                    and lower - upper <= COVER_PROBE_LEN and lower < content[1] + WORK_AREA_MARGIN):
+                candidate = left, upper, right, bottom
+                if (iou(candidate, content) >= BEZEL_AGREE and contains_content(candidate, content)
+                        and _strip_coverage(image, (left, bottom-1, right, bottom+1), vertical=False) >= WORK_AREA_COVER
+                        and _strip_coverage(image, (left, upper-1, right, upper+1), vertical=False) >= MIN_SIDE_COV
+                        and not _staggered_cover(image, content, candidate, walls)):
+                    return candidate
+            if ends != (top, bottom):
                 continue
             encloses = left <= rect[0] and top <= rect[1] and right >= rect[2] and bottom >= rect[3]
             inset = max(abs(left - rect[0]), abs(right - rect[2])) <= 2 * BORDER_SNAP
@@ -449,18 +452,25 @@ def _staggered_cover(image: Image.Image, content: Rect, rect: Rect,
     return None
 
 
-def frame_window_in_work_area(image: Image.Image, content: Rect) -> tuple[Rect, WindowVisibility]:
+def contains_content(rect: Rect, content: Rect) -> bool:
+    left, top, right, bottom = content
+    dx = max(0, min(rect[2], right) - max(rect[0], left))
+    dy = max(0, min(rect[3], bottom) - max(rect[1], top))
+    return dx * dy >= BEZEL_AGREE * max(1, (right-left) * (bottom-top))
+
+
+def frame_window_in_work_area(image: Image.Image, content: Rect, *, within_os_window: bool = False) -> tuple[Rect, WindowVisibility]:
     """Retry a partial framing only when the thin outer borders agree on both corners.
 
     A whole framing that the head's box covers loosely can close two windows snapped side by side, whose bars and
     feet line up: the head's page is then the pane on its side of the divider.
     """
     area = work_area(image)
-    rect, visibility = _frame_with_panel(image, content, area)
-    maximized = _maximized_page(image, content, area, rect, visibility)
+    maximized = _maximized_page(image, content, area, within_os_window)
     if maximized is not None:
         return maximized
-    if visibility.partial:
+    rect, visibility = _frame_with_panel(image, content, area)
+    if visibility.partial or (rect[1] == 0 and 0 < rect[0] < rect[2] < image.width):
         recovered = _paired_edges(image, content, rect)
         if recovered is not None:
             return recovered, WindowVisibility(partial=False)
@@ -474,39 +484,86 @@ def frame_window_in_work_area(image: Image.Image, content: Rect) -> tuple[Rect, 
                 pane = _snapped_pane(image.size, content, walls, rect, merged=True)
                 if pane is not None:
                     return pane, visibility
+    # The work area's bottom also terminates a pane tiled to one side.
+    if (not visibility.partial and rect[1] == 0 and rect[3] == image.height and
+            (rect[0] == 0) != (rect[2] == image.width) and area[3] < image.height):
+        rect = (*rect[:3], area[3])
     return rect, visibility
 
 
-def _maximized_page(image: Image.Image, content: Rect, area: Rect, rect: Rect,
-                    visibility: WindowVisibility) -> tuple[Rect, WindowVisibility] | None:
-    """Distinguish a table within a maximized application from a window covering one side."""
+def _maximized_page(image: Image.Image, content: Rect, area: Rect,
+                    within_os_window: bool) -> tuple[Rect, WindowVisibility] | None:
+    """Resolve spanning pages before looking for panels inside the application.
+
+    Accept one patch of localization jitter. A container can put a toolbar on
+    one side. A narrower page within an OS window still needs pixel framing
+    (for instance a floating application inside a remote desktop).
+    """
     _, top, width, bottom = area
-    if (bottom == image.height or content[0] > BORDER_SNAP or content[2] < width - BORDER_SNAP
-            or iou(content, area) < MAXIMIZED_AGREE):
+    left, y, right, foot = content
+    patch = round(width / PATCH_COLUMNS)
+    gaps = sorted((left, width - right))
+    if (gaps[0] > patch or right - left < width // 2 or
+            y > WORK_AREA_MARGIN + 2 * patch or bottom - foot > 2 * patch):
         return None
-    # Require a full-width header line independent of the taskbar. A side toolbar
-    # can put that line deeper than the band used to detect a desktop panel.
+    if gaps[1] > width // 6:
+        # A page may be narrower than its maximized host. The open space is
+        # only part of that host if there is no wall delimiting a second pane.
+        if bottom == image.height or _walls(image, content) != {}:
+            return None
+    if within_os_window and bottom == image.height:
+        rect = (0, 0, *image.size)
+    elif bottom < image.height:
+        # A window's chrome may be indistinguishable from a top panel.
+        # Keep it when in doubt. Never start the crop at an internal row.
+        rect = (0, top, width, bottom)
+    else:
+        return None
+    if not top and bottom < image.height:
+        # An almost maximized free window also spans most of the width. Its
+        # title bar cannot, however, cross both edges of the desktop.
+        strip = np.asarray(image.crop((0, 0, width, min(bottom, 2 * WORK_AREA_MARGIN))).convert("RGB"))
+        seams = _channel_step(strip[1:], strip[:-1], 1)
+        both = seams[:, :BORDER_SNAP].any(axis=1) & seams[:, -BORDER_SNAP:].any(axis=1)
+        if not (seams[both].mean(axis=1) >= CORNER_COV).any():
+            # A sidebar can interrupt the title strip if it reaches the
+            # taskbar. Require its wall to meet the same bottom edge.
+            walls = _walls(image, content) or {}
+            for x, (start, end) in walls.items():
+                if start <= WORK_AREA_MARGIN and end == bottom and min(x, width-x) >= width // 4:
+                    side = "left" if x < width // 2 else "right"
+                    return (0, 0, width, bottom), WindowVisibility(partial=True, covered_sides=(side,))
+            if not any(start <= WORK_AREA_MARGIN and end == bottom and min(x, width-x) < width // 6
+                       for x, (start, end) in walls.items()):
+                return None
     across, down = colour_steps(image)
-    if not top and not (down[1:bottom // 5].mean(axis=1) >= WORK_AREA_COVER).any():
-        return None
-    # An interior divider meeting the taskbar and a horizontal edge reaching
-    # just one side of the screen outlines a second window. Do not join them.
-    lines = across[top:bottom].mean(axis=0)
-    for x in np.flatnonzero(lines >= CORNER_COV):
+    # Two successive full-width seams in the top band can be the window's
+    # tab strip. Preserve both when the work area ends at a bottom bar.
+    if top and bottom < image.height and (down[top+1:WORK_AREA_MARGIN].mean(axis=1) >= WORK_AREA_COVER).any():
+        rect = (0, 0, width, bottom)
+    # Some remote desktops have a one-pixel outer matte.
+    if image.height - bottom == 1 and across[:bottom, -1].mean() >= WORK_AREA_COVER:
+        rect = (0, top, width - 1, bottom)
+    dividers = np.flatnonzero(across[top:bottom].mean(axis=0) >= CORNER_COV)
+    if len(dividers):
+        side = _staggered_cover(image, content, rect, _walls(image, content) or {})
+        if side:
+            return rect, WindowVisibility(partial=True, covered_sides=(side,))
+    # A long divider meeting a header on just one side outlines a covering window.
+    for x in dividers:
         if min(x, width - x) < MIN_WINDOW_SIDE:
             continue
         start, end = _run_bounds(across[:, x], bottom - 1)
+        if end == bottom and start <= max(top, WORK_AREA_MARGIN) and min(x, width - x) >= width // 4:
+            # The box spans two independently tiled applications.
+            return rect, WindowVisibility(partial=True, covered_sides=("left" if x < width // 2 else "right",))
         if end != bottom or start <= top or bottom - start < MIN_WINDOW_SIDE:
             continue
-        left = down[start, :x].mean() >= WORK_AREA_COVER
-        right = down[start, x:].mean() >= WORK_AREA_COVER
-        if left != right and rect[0] < x < rect[2]:
-            return rect, WindowVisibility(partial=True, covered_sides=("left" if left else "right",))
-    # An exposed taskbar and no long internal wall support the outer edges.
-    # Preserve ordinary framing for snapped panes and all already whole pages.
-    if visibility.partial and not (lines >= CORNER_COV).any():
-        return area, WindowVisibility(partial=False)
-    return None
+        first = down[start, :x].mean() >= WORK_AREA_COVER
+        second = down[start, x:].mean() >= WORK_AREA_COVER
+        if first != second:
+            return rect, WindowVisibility(partial=True, covered_sides=("left" if first else "right",))
+    return rect, WindowVisibility(partial=False)
 
 
 def _frame_with_panel(image: Image.Image, content: Rect, area: Rect) -> tuple[Rect, WindowVisibility]:
@@ -531,7 +588,7 @@ def _frame_with_panel(image: Image.Image, content: Rect, area: Rect) -> tuple[Re
         min(max(content[0] - left, 0), right - left), min(max(content[1] - top, 0), bottom - top),
         min(max(content[2] - left, 0), right - left), min(max(content[3] - top, 0), bottom - top),
     )
-    found = frame_window(usable, local)
+    found = frame_window(usable, local, under_panel=True)
     inner = assess_visibility(usable, found)
     clipped = tuple(side for side in inner.clipped_sides if side != "top")
     shifted = (found[0] + left, found[1] + top, found[2] + left, found[3] + top)
@@ -644,7 +701,7 @@ def assess_visibility(image: Image.Image, rect: Rect) -> WindowVisibility:
     )
 
 
-def frame_window(image: Image.Image, content: Rect) -> Rect:
+def frame_window(image: Image.Image, content: Rect, *, under_panel: bool = False) -> Rect:
     """The window whose content a model located at `content`, framed by the lines of colour change around it.
 
     A side with no line that matches the perpendicular sides is the edge of the image: a window past the
@@ -710,22 +767,21 @@ def frame_window(image: Image.Image, content: Rect) -> Rect:
         & (heights >= min_h)
     )
 
-    # Full-width horizontal cuts (L=0, R=W): reject internal top/bottom bars whose outer strip matches the page.
-    if lefts[0] == 0 and rights[-1] == width:
-        for ti, top in enumerate(tops):
-            for bi, bot in enumerate(bottoms):
-                if valid[0, -1, ti, bi] and (top > 0 or bot < height):
-                    if _is_fullscreen_interior_bar(pixels, int(top), int(bot), seed):
-                        valid[0, -1, ti, bi] = False
-
-    if not valid.any():
-        return (0, 0, width, height)
+    # When a monitor has no side walls, two internal horizontal bars cannot
+    # establish a window. Only the work-area path may infer its outer sides.
+    if not under_panel:
+        valid &= has_l | has_r | (~has_t & ~has_b)
 
     # Reward enclosing the model's content box so internal shaded panels never beat the true window.
     ix = np.maximum(0, np.minimum(rights[None, :], cr) - np.maximum(lefts[:, None], cl))
     iy = np.maximum(0, np.minimum(bottoms[None, :], cb) - np.maximum(tops[:, None], ct))
     content_area = float(max(1, (cr - cl) * (cb - ct)))
     content_recall = (ix[:, :, None, None] * iy[None, None, :, :]).astype(np.float32) / content_area
+
+    # Retain evidence of clipping when no enclosing rectangle is visible.
+    enclosing = valid & (content_recall >= BEZEL_AGREE) & (has_l | has_r | has_t | has_b)
+    if enclosing.any():
+        valid &= enclosing
 
     # Corner-defined sides on white-on-white backgrounds earn CORNER_COV when both walls terminate there.
     # Sides that overhang a corner (covering windows or internal panel bars) pay OVERHANG_PENALTY per end.

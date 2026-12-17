@@ -88,6 +88,30 @@ def covers_monitor(rect: Rect, monitor: Dict[str, int]) -> bool:
     return min(width, height) >= _MIN_CROP_SIDE
 
 
+def window_clipped_sides(rect: Rect, monitor: Dict[str, int]) -> tuple[str, ...]:
+    """Compare visible OS bounds, before cropping, in virtual desktop coordinates."""
+    x, y = monitor.get("left", 0), monitor.get("top", 0)
+    clips = (rect[0] < x, rect[1] < y, rect[2] > x + monitor["width"], rect[3] > y + monitor["height"])
+    return tuple(side for side, cut in zip(("left", "top", "right", "bottom"), clips) if cut)
+
+
+def _visible_bounds(hwnd: int, fallback: Rect) -> Rect:
+    """Exclude invisible resize borders returned by GetWindowRect on maximized windows."""
+    import ctypes
+    from ctypes import wintypes as w
+
+    bounds = w.RECT()
+    try:
+        # DWMWA_EXTENDED_FRAME_BOUNDS, physical screen pixels like mss.
+        result = ctypes.windll.dwmapi.DwmGetWindowAttribute(
+            w.HWND(hwnd), 9, ctypes.byref(bounds), ctypes.sizeof(bounds))
+        if result == 0 and bounds.right > bounds.left and bounds.bottom > bounds.top:
+            return (bounds.left, bounds.top, bounds.right, bounds.bottom)
+    except (AttributeError, OSError):
+        pass
+    return fallback
+
+
 def capture_window(monitor: Dict[str, int]) -> CaptureWindow | None:
     """Sample the active application window on this monitor, regardless of its title."""
     if sys.platform != "win32":
@@ -119,7 +143,7 @@ def capture_window(monitor: Dict[str, int]) -> CaptureWindow | None:
         if pid.value != os.getpid():
             api.GetWindowTextW(hwnd, title, len(title))
         return CaptureWindow(
-            hwnd, pid.value, title.value, (rect.left, rect.top, rect.right, rect.bottom), class_name
+            hwnd, pid.value, title.value, _visible_bounds(hwnd, (rect.left, rect.top, rect.right, rect.bottom)), class_name
         )
     except OSError:
         return None

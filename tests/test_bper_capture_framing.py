@@ -1497,3 +1497,15 @@ def test_a_visible_detail_cannot_promote_a_rejected_screen(monkeypatch: Any) -> 
     worker = _deciding_worker(monkeypatch, _DecidingRouter(page=None, box=None), frame)
     _hold(worker)
     assert not worker.ingested
+
+
+def test_a_system_window_clipped_at_the_monitor_never_reaches_the_queue(monkeypatch) -> None:
+    from frame_normalize import CaptureWindow
+
+    worker = _deciding_worker(monkeypatch, _DecidingRouter(box=(0, 0.1, 1, 1)), _page((1200, 900)))
+    win = CaptureWindow(2, 999999, "Probe", (-40, 0, 1200, 900))
+    worker._tracks_selection = True
+    monkeypatch.setattr("workers.capture.bper_capture_worker.capture_window", lambda _mon: win)
+    _hold(worker)
+    assert worker._window_partial and worker._window_clipped_sides == ("left",)
+    assert worker.ingested == []

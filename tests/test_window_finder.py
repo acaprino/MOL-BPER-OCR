@@ -478,3 +478,60 @@ def test_a_page_snapped_on_a_third_of_the_monitor_beside_another_program_is_fram
 
     assert not visibility.partial
     assert _same_sides(rect, page)
+
+
+def test_maximized_validation_pages_keep_the_whole_viewport_under_patch_jitter():
+    from tools.capture_gate import crop_complete, patch_boxes, records, sample
+
+    root, rows = records("validation", None)
+    cases = {"001460", "003532", "003602", "003368", "003566", "003647", "003798", "003818"}
+    for row in rows:
+        key = row["id"].removeprefix("desktop-")
+        if key in cases:
+            frame, window, page, _ = sample(root, row, "monitor")
+            crops = set()
+            for box in patch_boxes(frame.size, page):
+                rect, visibility = frame_window_in_work_area(frame, box)
+                assert not visibility.partial and crop_complete(rect, page, window), (key, box, rect)
+                crops.add(rect)
+            assert len(crops) == 1
+            cases.remove(key)
+    assert not cases
+
+
+def test_system_window_holds_its_own_chrome_but_can_contain_another_desktop():
+    frame = _window()
+    rect, visibility = frame_window_in_work_area(frame, (0, 60, 640, 420), within_os_window=True)
+    assert rect == (0, 0, *frame.size) and not visibility.partial
+    nested = Image.new("RGB", MONITOR, DESKTOP)
+    nested.paste(frame, (300, 200))
+    rect, visibility = frame_window_in_work_area(nested, (310, 260, 940, 620), within_os_window=True)
+    assert rect == (300, 200, 940, 620) and not visibility.partial
+
+
+def test_nearly_full_and_tiled_pages_do_not_absorb_the_desktop_or_other_pane():
+    from tools.capture_gate import records, patch_boxes, sample
+
+    folder, rows = records("validation", None)
+    for key in ("desktop-001451", "desktop-001456"):
+        frame, window, page, _ = sample(folder, next(r for r in rows if r["id"] == key), "monitor")
+        rect, visibility = frame_window_in_work_area(frame, patch_boxes(frame.size, page)[0])
+        assert not visibility.partial and rect == tuple(window)
+
+
+def test_a_short_head_box_still_keeps_the_spanning_page_when_there_is_no_divider():
+    from tools.capture_gate import crop_complete, records, sample
+    root, rows = records("validation", None)
+    for suffix, box in (("002031", (0, 0, 1050, 950)), ("003735", (0, 64, 1664, 1024))):
+        frame, window, page, _ = sample(root, next(r for r in rows if r["id"].endswith(suffix)), "monitor")
+        rect, visibility = frame_window_in_work_area(frame, box)
+        assert not visibility.partial and crop_complete(rect, page, window)
+
+
+def test_a_background_application_does_not_extend_the_foreground_capture():
+    from tools.capture_gate import crop_complete, patch_boxes, records, sample
+    root, rows = records("validation", None)
+    for suffix in ("001452", "001455", "001458", "001722", "001807", "002028"):
+        frame, window, page, _ = sample(root, next(r for r in rows if r["id"].endswith(suffix)), "monitor")
+        rect, visibility = frame_window_in_work_area(frame, patch_boxes(frame.size, page)[0])
+        assert not visibility.partial and crop_complete(rect, page, window), (suffix, rect)

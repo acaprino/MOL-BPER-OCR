@@ -20,6 +20,7 @@ from dinov3_router import SCREEN_WIDTH, screen_geometry
 from screen_decision import box_to_pixels, decide_page
 from screen_head import ScreenReading, read_head
 from screen_identity import ScreenIdentity
+from frame_normalize import window_clipped_sides
 from window_finder import frame_window_in_work_area
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,6 +85,8 @@ def summary(rows):
                       row["expected"] or "negative", "small" if row["share"] < .45 else "large"):
             for name in ("installed", "candidate"):
                 for step in ("raw", "after", "result"):
+                    if step not in row[name]:
+                        continue
                     groups[group][name][step+"_"+row[name][step]] += 1
     lost = paired_failures(rows)
     required = [r["id"] for r in rows if r["expected"] and (r["reference"] or r["share"] < .45)
@@ -112,7 +115,13 @@ def ensure_independent(rows, previous):
 
 def records(source, fresh):
     if source == "validation":
-        return CORPUS, [r for r in corpus_rows(CORPUS) if r["split"] == "validazione"]
+        rows = [r for r in corpus_rows(CORPUS) if r["split"] == "validazione"]
+        by_id = {r["id"]: r for r in rows}
+        with (CORPUS / "manifest.jsonl").open(encoding="utf-8") as file:
+            for entry in map(json.loads, file):
+                if entry["id"] in by_id:
+                    by_id[entry["id"]]["window_original"] = entry.get("window_original")
+        return CORPUS, rows
     folder = HOLDOUT if source == "holdout" else fresh
     if not folder:
         raise ValueError("Supply the independent directory with --fresh")
@@ -134,27 +143,30 @@ def sample(folder, row, route):
     if list(image.size) != row["monitor"]:
         raise ValueError(f"{path}: size mismatch")
     window, page = row["window_box"], row["viewport_box"]
+    clipped = ()
     if route == "window" and window:
+        clipped = window_clipped_sides(row.get("window_original") or window,
+                                       dict(width=image.width, height=image.height))
         image = image.crop(window)
         page = tuple(v-window[i%2] for i,v in enumerate(page)) if page else None
         window = (0, 0, *image.size)
     size = (page[2]-page[0], page[3]-page[1]) if page else (0, 0)
-    meta = dict(id=row["id"], state=row["window_state"], theme=row["theme"], view=row["page"],
+    meta = dict(clipped=clipped, id=row["id"], state=row["window_state"], theme=row["theme"], view=row["page"],
                 monitor=row["monitor"], size=f"{size[0]}x{size[1]}", reference=size == (1912,1012),
                 expected=PAGE_KEY.get(row["label"]), share=size[0]*size[1]/float(np.prod(row["monitor"])))
     return image, window, page, meta
 
 
-def observe(image, reading, expected, viewport, window, route):
+def observe(image, reading, expected, viewport, window, route, clipped=()):
     rect, reason = None, "outside"
     raw = reading.identity.page
     page = None
     if raw and reading.box:
         box = box_to_pixels(reading.box, image.size)
-        rect, visibility = frame_window_in_work_area(image, box)
+        rect, visibility = frame_window_in_work_area(image, box, within_os_window=route == "window" and bool(window))
         decision = decide_page(image, reading, rect)
-        reason = decision.reason or ("partial" if visibility.partial else "visible")
-        page = None if visibility.partial else decision.page
+        reason = decision.reason or ("partial" if visibility.partial or clipped else "visible")
+        page = None if visibility.partial or clipped else decision.page
     after = outcome(expected, page)
     result = "invalid_crop" if after == "correct" and not crop_complete(rect, viewport, window) else after
     return dict(raw=outcome(expected, raw), head=raw, box=reading.box, share=reading.share, crop=rect,
@@ -167,7 +179,7 @@ def locate(image, window, viewport, meta, route):
     for box in patch_boxes(image.size, viewport):
         normalized = tuple(v/s for v,s in zip(box, image.size*2))
         reading = ScreenReading(ScreenIdentity(APPLICATION, page), 1., normalized)
-        observations.append(observe(image, reading, meta["expected"], viewport, window, route))
+        observations.append(observe(image, reading, meta["expected"], viewport, window, route, meta["clipped"]))
     first = observations[0]
     return dict(**meta, base=first, changed=any(o["page"] != first["page"] for o in observations),
                 crop_changed=any(o["crop"] != first["crop"] for o in observations),
@@ -188,6 +200,9 @@ def locator_summary(rows):
 
 
 def measure(folder, rows, route, lane, candidate, tokens=None):
+    if lane == "worker":
+        from tools.capture_worker_probe import measure_worker
+        return measure_worker(folder, rows, route, candidate)
     outputs = []
     if lane == "heads":
         heads = {key: read_head(path, screen_geometry()) for key,path in
@@ -209,7 +224,7 @@ def measure(folder, rows, route, lane, candidate, tokens=None):
                 if folder == CORPUS and route == "monitor":
                     patches = patches.astype(np.float16).astype(np.float32)
             for name, head in heads.items():
-                meta[name] = observe(frame, head.read(patches, grid), meta["expected"], viewport, window, route)
+                meta[name] = observe(frame, head.read(patches, grid), meta["expected"], viewport, window, route, meta["clipped"])
             outputs.append(meta)
     stats = locator_summary(outputs) if lane == "locator" else summary(outputs)
     return dict(**stats, rows=outputs)
@@ -220,13 +235,13 @@ def main():
     parser.add_argument("--source", choices=("validation","holdout","fresh"), default="validation")
     parser.add_argument("--fresh", type=Path)
     parser.add_argument("--route", choices=("monitor","window","both"), default="both")
-    parser.add_argument("--mode", choices=("locator","heads","gate"), default="gate")
+    parser.add_argument("--mode", choices=("locator","heads","worker","gate"), default="gate")
     parser.add_argument("--candidate", type=Path, default=CANDIDATE)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     folder, rows = records(args.source, args.fresh)
     routes = ("monitor", "window") if args.route == "both" else (args.route,)
-    lanes = ("locator", "heads") if args.mode == "gate" else (args.mode,)
+    lanes = ("locator", "heads", "worker") if args.mode == "gate" else (args.mode,)
     runs = {}
     for route in routes:
         for lane in lanes:

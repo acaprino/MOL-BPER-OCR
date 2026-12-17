@@ -273,3 +273,11 @@ def test_normalize_frame_leaves_a_uniform_desktop_to_the_locator_when_asked():
     assert calls == [(frame.size, False)]
     assert normalized.size == (420, 300)
     assert strategy == CONTENT_RECT
+
+
+def test_window_clip_is_in_virtual_coordinates_even_left_of_the_primary_monitor():
+    from frame_normalize import window_clipped_sides
+    monitor = dict(left=-1920, top=-100, width=1920, height=1080)
+    assert window_clipped_sides((-1920, -100, 0, 980), monitor) == ()
+    assert window_clipped_sides((-1940, 20, -40, 1000), monitor) == ("left", "bottom")
+    assert window_clipped_sides((-1600, -110, 30, 600), monitor) == ("top", "right")
