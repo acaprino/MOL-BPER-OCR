@@ -365,6 +365,7 @@ def score_run(
     *,
     fps: float = 3.0,
     min_seconds: float = 2.0,
+    lock_at: Optional[float] = None,
 ) -> Dict[str, Any]:
     """Compare what the worker adopted with what the page showed, segment by segment.
 
@@ -373,6 +374,7 @@ def score_run(
     captured (the stability time plus a confirming frame and a routing slot) without any, else ``short``. A
     transition or an off-catalogue page with an adoption is a ``false-adoption``. An adoption inside a segment
     shorter than the stability time is a fast violation: stability exists to prevent exactly that.
+    A practice lock lasting through the end of the run excludes only whole missed dwells without frames.
     """
     capturable = min_seconds + 2.0 / fps
     entries: List[Dict[str, Any]] = []
@@ -411,6 +413,9 @@ def score_run(
                 entry["latency_s"] = inside[0]["t"] - seg["start"]
             else:
                 entry["outcome"] = "missed" if duration >= capturable else "short"
+            if (entry["outcome"] == "missed" and lock_at is not None
+                    and seg["start"] >= lock_at and not seg_frames):
+                entry["outcome"] = "blocked"
             if entry["outcome"] == "missed":
                 # Recognition or timing: a label the classifier accepted, which the dwell did not let stabilise,
                 # is a timing miss; no accepted label at all is a recognition miss.
@@ -429,7 +434,7 @@ def score_run(
         row = per_page.setdefault(e["label"], {"dwells": 0, "right": 0, "wrong": 0, "missed": 0, "short": 0,
                                                "adopted_as": Counter(), "latencies": []})
         row["dwells"] += 1
-        row[e["outcome"]] += 1
+        row[e["outcome"]] = row.get(e["outcome"], 0) + 1
         row["adopted_as"].update(e["adopted"])
         if e["latency_s"] is not None:
             row["latencies"].append(e["latency_s"])
@@ -451,6 +456,8 @@ def score_run(
         "latency_p90_s": _quantile(latencies, 0.9),
         "latency_max_s": max(latencies) if latencies else None,
     }
+    if lock_at is not None:
+        summary["blocked"] = outcomes["blocked"]
     return {"segments": entries, "summary": summary, "per_page": dict(sorted(per_page.items()))}
 
 

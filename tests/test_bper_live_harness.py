@@ -735,3 +735,54 @@ def test_the_reference_screens_replay_through_the_real_worker(qapp, tmp_path, mo
     summary = report["score"]["summary"]
     assert (summary["right"], summary["wrong"], summary["fast_violations"]) == (9, 0, 0), summary
     assert set(report["frames"]["strategies"]) == {"content-rect"}
+
+
+def test_linux_scenario_excludes_switch_unless_requested() -> None:
+    import live_linux
+
+    source = lt.load_scenario(SCENARIOS / "careful-wide.json")
+    first, second = source["practices"]
+    for shape in live_linux.GEOMETRIES:
+        one = live_linux.scenario(shape)
+        both = live_linux.scenario(shape, both=True)
+        assert one["geometry"]["name"] == shape
+        assert one["practices"] == [first]
+        assert one["steps"] == source["steps"][:11]
+        assert both["practices"] == [first, second]
+        assert both["steps"] == source["steps"]
+        assert both["steps"][len(one["steps"])]["practice"] == second
+        assert all(s.get("practice", first) == first for s in one["steps"])
+        assert live_linux.scenario(shape, dwell=4000)["dwell_ms"] == 4000
+
+
+def test_linux_negatives_require_real_frames_and_count_transitions() -> None:
+    import live_linux
+
+    periods = [("desktop", 1, 3), ("mousepad", 4, 6)]
+    frames = [{"t": t, "kept": t != 2} for t in (1, 2, 3, 4)]
+    result = live_linux.negative_counts(periods, frames, [{"t": 3.5}, {"t": 4.5}])
+    assert result == {
+        "frames": 3, "adoptions": 2,
+        "scenes": {"desktop": {"frames": 1, "adoptions": 0}, "mousepad": {"frames": 1, "adoptions": 1}},
+    }
+    with pytest.raises(RuntimeError, match="mousepad"):
+        live_linux.negative_counts(periods, frames[:-1], [])
+
+
+def test_linux_active_window_uses_first_xid_when_xfce_pads_with_zero() -> None:
+    import live_linux
+
+    assert live_linux.active_window_id("_NET_ACTIVE_WINDOW(WINDOW): window id # 0x800003, 0x0") == "0x800003"
+    assert live_linux.active_window_id("_NET_ACTIVE_WINDOW(WINDOW): window id # 0x0") is None
+    assert live_linux.active_window_id("_NET_ACTIVE_WINDOW: not found") is None
+
+
+def test_report_separates_dwells_fully_blocked_by_practice_switch() -> None:
+    segments = [{"start": t, "end": t + 3, "label": "screen 4", "kind": "page"} for t in (0, 3, 6)]
+    report = lt.score_run(segments, [], [], fps=3, lock_at=4)
+    assert report["summary"]["missed"] == 2  # includes the interval that straddles the lock
+    assert report["summary"]["missed_no_label"] == 2
+    assert report["summary"]["blocked"] == 1
+    assert [row["outcome"] for row in report["segments"]] == ["missed", "missed", "blocked"]
+    assert report["per_page"]["screen 4"]["missed"] == 2
+    assert lt.score_run(segments, [], [], fps=3, lock_at=None)["summary"]["missed"] == 3
