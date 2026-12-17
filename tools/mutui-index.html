@@ -502,6 +502,7 @@ dialog img, dialog video {
       <p>Segui passo-passo il lavoro dell’operatore e le 9 viste PEF in cui l’Edge Agent scatta ed estrae i dati.</p>
     </div>
     <div id="top-links" style="font-size:13.5px">
+      <a href="../desktop-multiapp/indice.html">Atlante desktop</a> ·
       <a href="registro.html">Registro operativo</a> ·
       <a href="../../docs/processo-mutui.md">Specifica completa</a> ·
       <a href="../recordings-index/indice.html">Player 12 video</a>
@@ -509,7 +510,7 @@ dialog img, dialog video {
   </div>
   <nav class="topnav" aria-label="Modalità di navigazione">
     <button type="button" data-mode="guided" class="active">1. Percorso guidato passo-passo</button>
-    <button type="button" data-mode="archive">2. Archivio completo (grafo, video, 1.000 PNG)</button>
+    <button type="button" data-mode="archive">2. Archivio completo (grafo, video, /*COUNT*/ PNG)</button>
     <button type="button" data-mode="views9">3. Le 9 viste catturate da Edge Agent</button>
   </nav>
 </header>
@@ -701,7 +702,7 @@ function currentCase() {
 }
 
 function sampleImageFor(nodeKey, caseKey, preferFull = false) {
-  const candidates = rows.filter(r => r.step_grafo === nodeKey);
+  const candidates = rows.filter(r => r.vista === nodeKey && r.step_grafo === nodeKey);
   if (!candidates.length) return null;
   if (!preferFull) {
     const exactMax = candidates.find(r => r.pratica_emulatore === caseKey && r.window_state === "maximized");
@@ -948,7 +949,7 @@ function renderViews9() {
   `;
 }
 
-/* ==================== MODE 2: FULL ARCHIVE EXPLORER (81 NODES, 4478 EVENTS, 1000 PNGs) ==================== */
+/* ==================== MODE 2: FULL ARCHIVE EXPLORER (81 NODES, 4478 EVENTS, DESKTOPS) ==================== */
 function renderArchive() {
   const keys = Object.keys(g.nodes);
   const terms = state.q.trim().toLowerCase().split(/\s+/);
@@ -964,7 +965,7 @@ function renderArchive() {
     bodyHtml = `
       <div class="filters-bar">
         <input type="search" id="arch-q" value="${esc(state.q)}" placeholder="Filtra per applicativo, vista, pratica, container…">
-        <select id="f-split"><option value="">Tutti i lotti (${rows.length})</option>${[...new Set(rows.map(r => r.split))].sort().map(v => `<option value="${esc(v)}" ${state.fSplit === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+        <select id="f-split"><option value="">Tutti gli split (${rows.length})</option>${[...new Set(rows.map(r => r.split))].sort().map(v => `<option value="${esc(v)}" ${state.fSplit === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
         <select id="f-app"><option value="">Tutti gli applicativi</option>${[...new Set(rows.map(r => r.applicativo_esatto))].sort().map(v => `<option value="${esc(v)}" ${state.fApp === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
         <select id="f-node"><option value="">Tutti i nodi grafo</option>${keys.map(k => `<option value="${esc(k)}" ${state.archNode === k ? "selected" : ""}>${esc(node(k).app + " · " + node(k).title)}</option>`).join("")}</select>
       </div>
@@ -1067,7 +1068,7 @@ function renderArchive() {
   $("app").innerHTML = `
     <section class="panel">
       <div class="subnav" role="tablist">
-        <button type="button" data-arch-tab="screens" class="${state.archTab === "screens" ? "active" : ""}">Galleria 1.000 schermate</button>
+        <button type="button" data-arch-tab="screens" class="${state.archTab === "screens" ? "active" : ""}">Galleria /*COUNT*/ schermate</button>
         <button type="button" data-arch-tab="timeline" class="${state.archTab === "timeline" ? "active" : ""}">Cronologia ${Object.keys(g.videos).length} video (${events.length.toLocaleString("it-IT")})</button>
         <button type="button" data-arch-tab="cases" class="${state.archTab === "cases" ? "active" : ""}">23 Pratiche reali (C01–C23)</button>
         <button type="button" data-arch-tab="graph" class="${state.archTab === "graph" ? "active" : ""}">Grafo completo (81 nodi)</button>

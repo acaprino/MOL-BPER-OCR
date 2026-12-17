@@ -1,0 +1,103 @@
+diff --git a/bper-emulator/site/list.css b/bper-emulator/site/list.css
+index 52076fd..593d59b 100644
+--- a/bper-emulator/site/list.css
++++ b/bper-emulator/site/list.css
+@@ -371,3 +371,6 @@
+ .bl-prints.bl-active { background: #17909a; color: #fff; border-color: #17909a; }
+ .bl-state-note { display: inline-block; width: 11px; height: 10px; padding: 0; border: 0; margin-left: 6px; vertical-align: -1px; background: no-repeat center / contain
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 2C6 2 2 5.6 2 10c0 2.4 1.2 4.5 3.2 6L4 21l5.2-2.8c.9.2 1.8.3 2.8.3 6 0 10-3.6 10-8.5S18 2 12 2z' fill='none' stroke='%23707274' stroke-width='1.8'/%3E%3C/svg%3E"); }
++
++/* Fallback fonts on Linux can wrap the export glyph and the last word below the button. */
++#frame[data-scale="native"] :is(.bl-export,.bl-prints) { white-space:nowrap; padding-inline:4px; font-size:12px; }
+diff --git a/bper-emulator/site/list.js b/bper-emulator/site/list.js
+index d2e53c3..ec9680f 100644
+--- a/bper-emulator/site/list.js
++++ b/bper-emulator/site/list.js
+@@ -948,7 +948,7 @@
+     showCurrent = (step) => {
+       currentState = step;
+       // The end of the scroll is known once the table is measured (a panel rendered hidden waits for it).
+-      offset = step === 3 ? Infinity : step === 2 ? extendedOffset : start;
++      offset = step === 3 ? Infinity : step === 2 ? (capture ? extendedOffset : 292) : start;
+       upper.set(offset);
+       queue.set(0);
+       tooltip.hidden = step !== 3 || !rows[0]?.hasTooltip;
+diff --git a/bper-emulator/site/loading.js b/bper-emulator/site/loading.js
+index 9711812..db0f9cc 100644
+--- a/bper-emulator/site/loading.js
++++ b/bper-emulator/site/loading.js
+@@ -53,9 +53,9 @@
+     host.querySelectorAll(":scope .ld-wait, :scope > .ld-spinner").forEach(node => node.remove());
+   }
+ 
+-  function run(host, ms, answer) {
++  function run(host, ms, answer, hold = false) {
+     stop(host);
+-    if (!enabled) {
++    if (!enabled && !hold) {
+       answer();
+       return () => {};
+     }
+@@ -67,7 +67,7 @@
+     const ring = host.lastElementChild;
+     ring.style.left = frame.offsetLeft + frame.clientWidth / 2 + "px";
+     ring.style.top = frame.offsetTop + frame.clientHeight / 2 + "px";
+-    pending.set(host, setTimeout(() => { stop(host); answer(); }, ms));
++    if (!hold) pending.set(host, setTimeout(() => { stop(host); answer(); }, ms));
+     return () => stop(host);
+   }
+ 
+diff --git a/bper-emulator/site/mutui-pages.js b/bper-emulator/site/mutui-pages.js
+index ff5de5e..cc56059 100644
+--- a/bper-emulator/site/mutui-pages.js
++++ b/bper-emulator/site/mutui-pages.js
+@@ -169,6 +169,8 @@
+         .map(([k,t])=>btn(k,"♥　 "+t)).join("")}</div></section>`;
+     if (key==="offers" || key==="price") {
+       const offer=key==="offers";
++      // Reserve a separate range for historical offers displayed for this applicant.
++      const proposalAt=j=>f.portfolio && j ? 7600000+10*f.serial+j : +f.proposal-j;
+       return `<div class="mu-desk"><h2>DeskWorkflow <span>PriceLab</span></h2>
+         <div>Operatore　${e(p.operatorName)}　 ${p.branch} - BPER　　　　${p.created}</div><h3>${offer?"Ricerca Proposte":"Raccoglitore "+f.proposal+" - Proposta "+(f.viewProposal || f.proposal)+" - Rev. 1.0　　　1 Proposta　 2 Cliente　 3 Rapporto　 4 Note"}</h3>
+         <main><aside>${offer?"Ricerca":"Sintesi proposta"}<section>${offer?
+@@ -177,7 +179,7 @@
+           ${offer?`Chiavi di ricerca <input id="mut-price" value="${e(f.priceQuery??f.proposal)}"><button data-filter>Salva - Cerca</button><button data-unfilter>Reset</button>`:
+           `Gruppi condizioni proposta<br>${["ISTRUTTORIA E INCASSO","RATA","TASSO FISSO"].map((x,j)=>`<button data-price="${j}" aria-pressed="${j===0}">■　${x}</button>`).join("")}`}</aside>
+         <article>${offer?`<h4>Risultati</h4> Proposte in elenco　　Ordinamento　　　　　　Numero proposta ↓
+-        ${Array.from({length:6},(_,j)=>`<button ${f.priceQuery && !String(+f.proposal-j).includes(f.priceQuery)?"hidden":""} data-proposal="${+f.proposal-j}" data-go="price"><div>Proposta ${+f.proposal-j} - Rev. 1.0<br>DESCRIZIONE　${e(p.scenario)}<br>MODELLO　MUTUI CASA<br>Data immissione　${p.created}<br>Stato　${j?"DELIBERATA":"IN VALUTAZIONE"}</div><div>NDG ${p.ndg}<br>${name}<br>Codice cliente　${p.ndg}<br>GRUPPO CONDIZIONI<br>ISTRUTTORIA E INCASSO</div><div>Inserita da ${e(p.operatorName)}<br>Unità　${p.branchName}<br>In carico a BPI MUTUI<br>Tipo proposta　Mutuo<br>Importo　${amount},00</div></button>`).join("")}`:
++        ${Array.from({length:6},(_,j)=>`<button ${f.priceQuery && !String(proposalAt(j)).includes(f.priceQuery)?"hidden":""} data-proposal="${proposalAt(j)}" data-go="price"><div>Proposta ${proposalAt(j)} - Rev. 1.0<br>DESCRIZIONE　${e(p.scenario)}<br>MODELLO　MUTUI CASA<br>Data immissione　${p.created}<br>Stato　${j?"DELIBERATA":"IN VALUTAZIONE"}</div><div>NDG ${p.ndg}<br>${name}<br>Codice cliente　${p.ndg}<br>GRUPPO CONDIZIONI<br>ISTRUTTORIA E INCASSO</div><div>Inserita da ${e(p.operatorName)}<br>Unità　${p.branchName}<br>In carico a BPI MUTUI<br>Tipo proposta　Mutuo<br>Importo　${amount},00</div></button>`).join("")}`:
+         `<h4 id="mut-price-title">ISTRUTTORIA E INCASSO</h4><div class="mu-offer">${["Dati contratto in essere","Dati contratto in proposta"].map((s,j)=>
+           `<article>${s}<br>Data decorrenza　${p.created}<br><h3>SPESE ISTRUTTORIA　MASSIMO</h3>IMPORTO　　 <b>${j?750+10*i:"1.800"},00</b><h3>SPESE INCASSO RATA</h3><b>${j?"2,75":"3,00"}</b></article>`).join("")}</div>`}</article></main>
+         <footer>${offer?"":btn("print","Stampa")}　　 ${btn(offer?"portal":"offers","Chiudi")}</footer></div>`;
+@@ -276,6 +278,11 @@
+     if (n.app==="Excel") {
+       const rows=Array.from({length:35},(_,j)=>external?[j+1,"Reparto "+(3+j%5),["Mattina","Pomeriggio","Riposo"][j%3],(i+j)%28+1+"/09","Sede "+i,"","",""]:
+         [j+1,j?p.ndg.slice(0,6)+String(10+j):p.ndg,e(p.scenario),f.broker?"Mediatori":"Filiale",200+i+j,(j%3+1)+",00 %",amount,town,""]);
++      // For a portfolio use actual, split-local synthetic cases, never arithmetic neighbours of the NDG.
++      if (key==="sheet" && f.portfolio) {
++        rows.splice(0,rows.length,...f.portfolio.map((r,j)=>[j+1,r.ndg,e(r.scenario),
++          r.broker?"Mediatori":"Filiale",200+r.serial,(j%3+1)+",00 %",r.amount,e(r.town),""]));
++      }
+       if (key==="checklist") {
+         rows.splice(0,rows.length,...["Documenti di identità","Domanda di mutuo","Redditi","Stato di famiglia",
+           "Visura catastale","Preventivo notarile","ISEE","Domanda Fondo prima casa","Atto di surroga","Atto di accollo","SAL"].map((text,j)=>
+@@ -284,7 +291,7 @@
+       rows.unshift(key==="checklist"?["","CHECK LIST Documenti Obbligatori","Verificato","","","","","",""]:external?["","Ufficio","Turno","Data","Presidio","","",""]:["","NDG","Tipologia prodotto","Canale","Cod. provvigione","Spese %","Importo","Comune","Provincia"]);
+       return `<div class="mu-sheet"><nav>▩　Salvataggio automatico 　 ●　  💾　　↶　　↷　　　 ${e(n.title)}.xlsx - Excel</nav><div>File　　 <b>Home</b>　　 Inserisci　　 Layout di pagina　　 Formule　　 Dati　　 Revisione　　 Visualizza　　 Automazione　　 Guida</div>
+         <section>📋 Incolla　✂　　　 Calibri　　　11　　　 <b>G</b>　<i>C</i>　<u>S</u>　　　 ▤　　　Testo a capo　　　　 Generale　　 %　　 €　　　　 Formattazione condizionale　　　Stili cella　　 Σ　　Ordina e filtra</section>
+-        <div> B${i+1}　　　　 ×　 ✓　 ƒx　 │ ${external?"Turni del personale":e(p.scenario)}</div>
++        <div> B${f.portfolio ? 2 : i+1}　　　　 ×　 ✓　 ƒx　 │ ${external?"Turni del personale":e(p.scenario)}</div>
+         ${grid("|A|B|C|D|E|F|G|H",rows)}<footer> ◂　▸　　　 ${e(n.title)}　　　 ${external?"":btn(key==="checklist"?"sheet":"checklist",key==="checklist"?"NOTE QTASK":"Checklist")}　　　 +　　　　　　　　　　 ${btn(external?"otherfiles":"files","Chiudi")}</footer></div>`;
+     }
+     if (n.app==="OneDrive / SharePoint") {
+diff --git a/bper-emulator/site/mutui.js b/bper-emulator/site/mutui.js
+index a4e80e0..f0cf08f 100644
+--- a/bper-emulator/site/mutui.js
++++ b/bper-emulator/site/mutui.js
+@@ -464,5 +464,5 @@
+     guideVisible(params.get("guida")==="1");
+     await document.fonts.ready;
+   }
+-  window.BperMutui={start, snapshot:()=>structuredClone({node,p,values,trail})};
++  window.BperMutui={start, view:()=>structuredClone(graph.nodes[node]), snapshot:()=>structuredClone({node,p,values,trail})};
+ })();

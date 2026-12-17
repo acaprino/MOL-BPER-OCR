@@ -1,5 +1,7 @@
 # Simulatore di Nuova PEF
 
+Il generatore di [desktop multiapplicativi](../data/desktop-multiapp/README.md) comprende un [piano ripetibile](desktop/plan.py), un [acquisitore Chromium](desktop/capture.py), [azioni](desktop/actions.js) e [annotazioni di visibilità](desktop/evidence.js). Espone un insieme di casi in memoria separato dal catalogo SQLite e dalla modalità di riferimento.
+
 Per i dataset dei modelli, acquisire le schermate dell'emulatore in PNG alla risoluzione nativa
 HD. I fotogrammi estratti dalle registrazioni restano fonti per ricostruire e verificare il
 comportamento dell'emulatore. Ogni pratica sintetica appartiene a un solo split.
@@ -23,7 +25,7 @@ Avvia `python bper-emulator/serve_bper_simulator.py` dalla radice del progetto. 
 - Per riprodurre [PEF 2.0 autonoma](http://127.0.0.1:8765/?percorso=note_open&diretta=1) usa `diretta=1`. Per una cattura stabile combina `fermo=1` e `loading=off`.
 - Nel [terminale FICS](http://127.0.0.1:8765/?percorso=f11&caso=mutui-012) usa **Invio** per proseguire, **F12** per tornare e **F3** per il menu iniziale. Alla seconda comparsa del menu la scelta della prestipula è **30**. **F4** apre la guida. Il percorso ricostruisce le nove viste di riferimento. Le altre funzioni elencate dal terminale non sono operazioni simulate singolarmente.
 
-La [guida ai dodici esempi](../docs/processo-mutui.md) distingue riscontri, alternative e ipotesi. La ricostruzione riguarda il percorso della pratica. I documenti e le finestre di supporto sono facsimili. Le voci fuori da questo percorso, le autorizzazioni, i servizi esterni e i vincoli del sistema bancario non sono certificati. Word è un controllo negativo. Per acquisire i desktop vedi [mutui-desktop](../data/mutui-desktop/README.md).
+La [guida ai dodici esempi](../docs/processo-mutui.md) distingue riscontri, alternative e ipotesi. La ricostruzione riguarda il percorso della pratica. I documenti e le finestre di supporto sono facsimili. Le voci fuori da questo percorso, le autorizzazioni, i servizi esterni e i vincoli del sistema bancario non sono certificati. La guida usa Word come controllo negativo. Il piano include anche una simulazione di Word nel processo, marcata come estensione. Per acquisire i desktop vedi [desktop-multiapp](../data/desktop-multiapp/README.md).
 
 ## Catalogo PEF originario
 

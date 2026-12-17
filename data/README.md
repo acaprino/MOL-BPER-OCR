@@ -2,13 +2,12 @@
 
 Per seguire una pratica apri la [guida operativa](../docs/processo-operativo-data-entry.md) e il [registro locale](processo-mutui/registro.html). Le schede **Passi**, **Archi** e **Campi** collegano le azioni dell’operatore alle fonti. Per distinguere stati PEF e Q-Task, selezioni ed esiti confronta le [22 riletture](recordings-index/riletture.csv) con il [player](recordings-index/indice.html).
 
-Per verificare DINOv3 dopo l'addestramento apri la raccolta unificata di [200 desktop multiapplicativi (v1 + v2)](desktop-multiapp/README.md).
-Per addestrare la testa del router e scegliere le soglie usa [`mutui-desktop/examples.jsonl`](mutui-desktop/README.md) e i [corpus nativi su Modal](#corpus-nativi-su-modal).
+Per la testa DINOv3 usa [desktop-multiapp](desktop-multiapp/README.md). L’[atlante](desktop-multiapp/indice.html) mostra tutte le 3.949 schermate. Il [rapporto](desktop-multiapp/rapporto.md) descrive quali entrano nel trainer e perché.
 Per il processo mutui completo (12 video, 23 pratiche con Q-Task + 1 solo PEF, 16 applicativi, 269 chiavi e 295 descrizioni di trasferimenti, 74 regole) leggi [`docs/processo-mutui.md`](../docs/processo-mutui.md).
 
 ---
 
-## Mappa delle 8 raccolte in `data/` per dominio di governance
+## Mappa delle raccolte in `data/` per dominio di governance
 
 Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 0032](../docs/adr/0032-data-in-una-sola-radice.md), [ADR 0044](../docs/adr/0044-corpus-emulatore-hd.md), [ADR 0068](../docs/adr/0068-corpus-genai-multi-applicativo.md), [ADR 0073](../docs/adr/0073-grafo-mutui-e-desktop.md)):
 
@@ -25,27 +24,27 @@ Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 003
 | Cartella | Peso / File | Contenuto | Ruolo nel progetto | Origine vs file derivati |
 |---|---:|---|---|---|
 | [`recordings-index/`](recordings-index/README.md) | 38 file | Indice unificato (16 fps + audio + 1080p) di `V01`–`V12`: [`catalogo-unificato.json`](recordings-index/catalogo-unificato.json), [`intervalli.csv`](recordings-index/intervalli.csv) (`4.478` righe a 19 colonne: confini 16 fps + verifica multimodale), `video.csv`, `pratiche.csv` (`C01`–`C23`), `stati_pef.csv`, `riletture.csv`, `riscontri.csv`, `campi.csv`, `riferimenti_campi.csv`, `passaggi.csv`, `marcatori_ocr.csv`, `fotogrammi/V01..V12.csv.gz`, `schede/V01..V12.md` e player `indice.html` | Tempi, pratiche, campi e interpretazioni degli intervalli | Tabelle e catalogo di origine. Il player viene generato da `tools/index_mutui.py` |
-| [`processo-mutui/`](processo-mutui/README.md) | 11 file | [Grafo](processo-mutui/grafo.json) operativo a 104 nodi e 857 archi. Il [catalogo](../docs/catalogo-mutui.md) ha 366 esercizi. Il simulatore aggiunge 4 varianti separate. | [Registro](processo-mutui/registro.html) per l’operatore e [atlante](processo-mutui/indice.html) di 1.000 immagini con 81 nodi, 233 archi e le prime 48 chiavi di pratica | `python -m tools.index_mutui` legge il grafo e il catalogo. Rigenera gli indici, la cronologia, il registro e i riscontri dei campi. |
+| [`processo-mutui/`](processo-mutui/README.md) | 10 file | [Grafo](processo-mutui/grafo.json) operativo a 104 nodi e 857 archi. Il [catalogo](../docs/catalogo-mutui.md) ha 366 esercizi. Il simulatore aggiunge 4 varianti separate. | [Registro](processo-mutui/registro.html) per l’operatore e [atlante](processo-mutui/indice.html) di 3.949 immagini con 81 nodi, 233 archi e le prime 48 chiavi di pratica | `python -m tools.index_mutui` legge il grafo e il catalogo. Rigenera gli indici, la cronologia, il registro e i riscontri dei campi. |
 
-### 3. Corpus sintetici desktop per DINOv3 (Zero-PII, fisicamente separati per ruolo)
+### 3. Desktop sintetici per DINOv3
 
-| Cartella | Peso / File | Contenuto | Ruolo nel progetto | Regola di separazione |
-|---|---:|---|---|---|
-| [`mutui-desktop/`](mutui-desktop/README.md) | `242,9 MB` · 800 `.png` + 2 `.jsonl` | 800 monitor nativi Chromium del simulatore su 48 pratiche sintetiche (`mutui-001`–`048`: `399` addestramento, `201` validazione, `200` controllo), incluso Word esterno | **Addestramento, validazione e controllo** della patch-head DINOv3 (`examples.jsonl` rigenerato da `tools/index_mutui.py`) | Split rigoroso per pratica sintetica; zero pixel reali; il DOM non certifica OCR/LiLT |
-| [`desktop-multiapp/`](desktop-multiapp/README.md) | `112,2 MB` · 200 `.png` + `manifest.jsonl` + `indice.html` | **Raccolta unificata di robustezza multiapplicativa (`v1` + `v2`)**: 100 PNG serie `v1` (Lotto 01 GenAI / Modalità A–D: browser, Citrix, RDP, 5250, Office) + 100 PNG serie `v2` (Lotto 02 Chromium: 16 PEF catalogo, 4 PEF Home/Ricerca, 18 Word, 18 terminali 5250, 44 Excel/Outlook/PDF/Teams/OS) con `rapporto-v1.md` e `decisioni-v2.csv` | Verifica di fine ciclo su contenitori, inquadratura e falsi positivi (`tools.train_screen_head measure --lot data/desktop-multiapp [--lotto v1\|v2]`) | Pratiche PEF note al training: **mai** fondere con `examples.jsonl` né usare per fit/soglie/OCR ([ADR 0069](../docs/adr/0069-test-robustezza-desktop.md), [0072](../docs/adr/0072-bordi-e-dettagli-pef.md), [0073](../docs/adr/0073-grafo-mutui-e-desktop.md)) |
+[`desktop-multiapp/`](desktop-multiapp/README.md) raccoglie 3.949 PNG in `immagini/`. Da [manifest.jsonl](desktop-multiapp/manifest.jsonl) si ricavano 2.949 [esempi](desktop-multiapp/examples.jsonl) su 96 pratiche, 1.405 per il fit, 772 per la validazione e 772 per il test. Le 600 schermate di consultazione, le 200 di controllo congelato e le 200 di robustezza sono escluse dagli esempi. La [decisione 0077](../docs/adr/0077-desktop-multiapp.md) definisce l’assegnazione e i controlli.
 
-### Flusso di dipendenza e rigenerazione automatica
+### Flusso di dipendenza e rigenerazione
 
 ```mermaid
 flowchart LR
-    REC["recordings/*.mp4 (12 video LFS)"] -.->|"estrazione 16 fps + audio + 1080p (Zero-PII)"| RIDX["recordings-index/ (intervalli.csv, campi.csv, catalogo-unificato.json)"]
-    GRAF["processo-mutui/grafo.json + bper-emulator/mutui.py"] --> IDX["python -m tools.index_mutui"]
+    REC["recordings/*.mp4"] -.->|"riferimenti temporali"| RIDX["recordings-index/"]
+    GRAF["processo-mutui/grafo.json"] --> IDX["tools.index_mutui"]
     RIDX --> IDX
-    MDESK["mutui-desktop/manifest.jsonl (800 PNG)"] --> IDX
-    GDESK["desktop-multiapp/manifest.jsonl (200 PNG: v1 + v2)"] --> IDX
-    IDX -->|"genera"| EX["mutui-desktop/examples.jsonl (solo 800 nativi per training)"]
-    IDX -->|"genera"| PLAYER["recordings-index/indice.html"]
-    IDX -->|"genera"| OUT["processo-mutui/ (indice.html, registro.html, cronologia.csv, riscontro-campi.csv, schermate.csv, manifest.jsonl)"]
+    GRAF --> CAP["bper-emulator/desktop/capture.py"]
+    CAP --> PUB["tools.desktop_multiapp"]
+    PNG["desktop-multiapp/immagini/"] --> PUB
+    PUB --> M["desktop-multiapp/manifest.jsonl"]
+    M --> IDX
+    M --> EX["desktop-multiapp/examples.jsonl"]
+    M --> GAL["desktop-multiapp/indice.html"]
+    IDX --> OUT["processo-mutui/indice.html e CSV"]
 ```
 
 ---
@@ -62,7 +61,7 @@ I PNG nativi sono catture dell'emulatore alla dimensione richiesta. La cartella 
 | `emulator-shapes-train-v1/` | Pagine native a dimensioni diverse. Addestramento della testa del router per pratica |
 | `emulator-shapes-v2/` | Pannelli distinti di controllo e test. Per confrontare i candidati si apre solo il controllo, partendo da 1912 × 1012 |
 | `labels-7-8-v1/` | Etichette corrette delle viste di Gestione Fidi per i corpus precedenti alla correzione dei tooltip |
-| `genai-desktop-v1/` | Replica sul volume Modal dei 100 PNG della serie `v1` (Lotto 01) di [`data/desktop-multiapp/`](desktop-multiapp/README.md) |
+| `genai-desktop-v1/` | Replica remota delle prime 100 schermate di robustezza di [`data/desktop-multiapp/`](desktop-multiapp/README.md) |
 
 Le radici `emulator-*` restano invariate. Per le misure su finestre casuali e i lotti
 sigillati consulta la [guida al training](../src/training/README.md).

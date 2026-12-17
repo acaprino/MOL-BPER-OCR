@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlante dei desktop · Mutui / DINOv3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172f39;background:#f4f6f7;font:14px/1.5 system-ui,sans-serif}
+header{background:#102e38;color:white;padding:25px 4% 28px}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.04em}
+header p,.eyebrow{font-size:12px;letter-spacing:.11em;font-weight:650;color:#9be0ca;text-transform:uppercase}
+a{color:#026d64;text-underline-offset:3px}header a{color:white;font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+main{width:92%;margin:24px auto}button,select,input{font:inherit;border:1px solid #c6d3d8;border-radius:6px;color:inherit;background:white;padding:8px 11px;max-width:100%}
+button,select,summary{cursor:pointer}button:hover,select:hover{border-color:#047466}button:disabled{opacity:.42;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #cb8528}
+strong{font-variant-numeric:tabular-nums}nav,.pager{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav{margin:0 0 17px}nav button.active,.solid{background:#066a60;color:white;border-color:#066a60}
+#filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 12px}
+label{font-size:12px;font-weight:600;display:grid;gap:3px}select,input{font-size:14px;width:100%;font-weight:400;text-overflow:ellipsis}
+#search{grid-column:span 2}.toolbar{margin:19px 0 14px}.pager span{font-size:13px}.pager button{padding:5px 13px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(345px,100%),1fr));gap:17px}
+.card{display:block;text-align:left;padding:0;overflow:hidden;border-radius:10px;border-color:#d4dde0;background:white;box-shadow:0 2px 6px #18352e06}
+.card img{width:100%;aspect-ratio:16/10;display:block;object-fit:contain;background:#e1e7e9}
+.caption{padding:13px 15px}.subtitle{font-size:12px;color:#4f6471}.name{font-size:15px;line-height:1.35;margin:5px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{border-radius:4px;padding:2px 6px;font-size:11px;font-weight:650;color:#4d6270;background:#eff2f4}.yes{color:#016557;background:#ddf5eb}
+.flag{color:#924807;background:#fff0d6}code{font:12px ui-monospace,monospace}
+#panel{margin-bottom:20px;background:white;border-radius:10px;padding:20px;border:1px solid #d5dee0}
+summary{font-weight:650;font-size:16px}#panel p{max-width:100ch;margin:12px 0}
+.tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(405px,100%),1fr));gap:22px}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{padding:6px 5px;text-align:right;border-bottom:1px solid #e1e8ec}td:first-child,th:first-child{text-align:left}th{color:#46606e}
+h3{font-size:15px;margin-bottom:8px}#bottom{justify-content:center;margin:25px}
+dialog{background:#102831;color:#f2f7fa;border:0;width:98vw;height:96vh;max-width:none;max-height:none;padding:0;border-radius:10px}
+dialog::backdrop{background:#00131bd9}body:has(dialog[open]){overflow:hidden}
+dialog .row{padding:12px 17px;background:#193c47}dialog button{background:#224853;border-color:#4b6a73}dialog a{color:#9fe0d3}
+#viewer{height:calc(100% - 66px);display:grid;grid-template-columns:minmax(0,1fr) 325px}
+#canvasArea{overflow:auto;display:flex;background:#0b1c22;align-items:safe center;justify-content:safe center}
+#scene{position:relative;flex-shrink:0}#picture{display:block;width:100%}svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+aside{padding:16px 18px;overflow:auto;overflow-wrap:anywhere}#meta{font-size:13px}#meta p{padding:6px 0;border-bottom:1px solid #30515c}#meta b{display:block;color:#9ccecd;font-size:11px;letter-spacing:.05em;text-transform:uppercase}aside details{margin:14px 0}
+aside summary{font-size:13px}aside pre{white-space:pre-wrap;font-size:12px}aside li{font-size:12px;margin:6px 0}aside ul{padding-left:19px}
+@media(max-width:850px){#viewer{grid-template-columns:1fr;grid-template-rows:55% 45%;height:calc(100% - 108px)}dialog .row{gap:4px}dialog button{padding:5px 9px}#search{grid-column:1/-1}}
+</style></head>
+<body>
+<header><div class="row"><div><p>DINOv3　/　desktop-multiapp</p><h1>Atlante dei desktop mutui</h1></div>
+<nav style="margin:0;gap:20px"><a href="matrice.csv">Matrice CSV</a><a href="copertura.csv">Copertura</a><a href="tracciabilita.csv">Tracciabilità</a><a href="rapporto.json">Dati del rapporto</a><a href="../processo-mutui/indice.html">Grafo</a></nav></div></header>
+<main>
+<details id="panel"><summary id="reportTitle">Rapporto prima e dopo</summary><div id="report"></div></details>
+<nav id="presets" aria-label="Selezioni rapide"></nav>
+<section id="filters" aria-label="Filtri"><label id="search">Ricerca<input id="query" type="search" placeholder="ID, pratica, pagina, motivo…" autocomplete="off"></label></section>
+<div class="row toolbar"><div><strong id="num" aria-live="polite"></strong>　<button id="clear">Azzera filtri</button></div><div class="pager"></div></div>
+<section id="grid" aria-label="Schermate"></section><div class="pager" id="bottom"></div>
+</main>
+<dialog id="modal" aria-labelledby="heading">
+<div class="row"><strong id="heading"></strong><nav style="margin:0"><button id="prev" aria-label="Precedente">←</button><button id="next" aria-label="Successiva">→</button><button id="scale">Pixel 1:1</button><button id="boxes">Riquadri</button><button id="dismiss">Chiudi ×</button></nav></div>
+<div id="viewer"><div id="canvasArea"><div id="scene"><img id="picture" alt="Desktop selezionato"><svg id="overlay"></svg></div></div><aside><div id="meta"></div></aside></div>
+</dialog>
+<script>
+"use strict";
+const entries=/*INDEX*/,report=/*REPORT*/,details=/*DETAILS*/;
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??"—").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const num=x=>Number(x).toLocaleString("it-IT");
+const splits=["addestramento","validazione","controllo"], summaries=splits.map(k=>report.ripartizione[k]);
+function table(title, cols, rows){
+ return '<section><h3>'+esc(title)+'</h3><table><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table></section>';
+}
+$("reportTitle").textContent="Prima e dopo　 ·　"+num(report.inventario.n)+" schermate　 /　"+num(report.dopo.n)+" per la testa　 /　"+report.viste+" viste nel piano";
+$("report").innerHTML='<p>Un solo archivio contiene tutte le schermate. Il trainer usa solo gli esempi con annotazioni complete. Le altre 1.000 immagini conservano la loro assegnazione originale per tracciabilità. Di queste, 600 sono consultabili e 400 sono riservate ai test congelati.</p><div class="tables">'+
+table("Immagini e destinazione",["Misura","Prima","Ora"],[["Inventario",num(report.prima.n),num(report.inventario.n)],...splits.map((k,i)=>[["Addestramento","Validazione","Test interno"][i],num(report.storico.split[k]),num(report.dopo.split[k])]),["Pratiche del piano",report.storico.pratiche,report.dopo.pratiche],["Viste del piano",81,report.viste]])+
+table("Esempi per difficoltà",["Per difficoltà","Train","Val.","Test"],["pulita","operativa","limite"].map(k=>[k,...summaries.map(r=>r.difficolta[k])]).concat([["Pulite con scatto",...summaries.map(r=>r.pulite_positive)],["Totale",...summaries.map(r=>r.n)]]))+
+table("PEF · scatti puliti / scatti totali / rifiuti",["Step","Train","Val.","Test"],Array.from({length:9},(_,i)=>[i+1,...summaries.map(r=>{const s=r.per_step[i+1];return [s.pulite,s.positive,s.negative].join(" / ")})]))+
+table("Classi della testa",["Classe","Train","Val.","Test"],Object.keys(report.dopo.classi).map(k=>[k,...summaries.map(r=>r.classi[k])]))+
+'</div><p>I conteggi delle tre colonne riguardano il solo ingresso del trainer. Le estensioni sono distinte dai riscontri video. L’audit comprende anche quattro immagini di regressione esterne al dataset. La somiglianza visiva è un invito al confronto fra immagini, anche quando i campi o i tooltip differiscono.</p>';
+const fields={uso:"Utilizzo",trainer:"Ingresso trainer",app:"Applicativo",vista:"Vista",step:"Step PEF",tipo:"Tipologia",split:"Split",livello:"Difficoltà",modo:"Finestra",ris:"Risoluzione",zoom:"Zoom %",esito:"Acquisizione",motivo:"Motivo del no",classe:"Classe head",ambito:"Ruolo",estensione:"Estensione",fonti:"Fonte",flag:"Segnale di audit"};
+const controls={};
+for(const [field,title] of Object.entries(fields)){
+ const label=document.createElement("label"),select=document.createElement("select");
+ label.textContent=title;label.append(select);$("filters").append(label);controls[field]=select;
+ select.add(new Option("Tutti",""));
+ for(const v of [...new Set(entries.flatMap(r=>r[field]??[]).map(String))].sort((a,b)=>a.localeCompare(b,"it",{numeric:true})))select.add(new Option(field==="estensione"?(v==="true"?"Sì":"No"):v,v));
+ select.onchange=()=>{highlight(-1);filter()};
+}
+let result=[],page=0,current=0,zoom=false,layers=0,data=null;const perPage=18;
+const presets=[["Tutte",{}],["Addestramento",{uso:"addestramento"}],["Pulite",{livello:"pulita"}],["PEF pulite",{livello:"pulita",esito:"Sì"}],["Operative",{livello:"operativa"}],["Situazioni limite",{livello:"limite"}],["Fuori processo",{ambito:"esterno"}],["PEF senza scatto",{classe:"pef_altra"}],["Estensioni",{estensione:"true"}],["Robustezza",{uso:"test_robustezza"}],["Controlli congelati",{uso:"controllo_congelato"}]];
+function highlight(n){[...$("presets").children].forEach((el,i)=>el.classList.toggle("active",i===n))}
+function reset(i){
+ const areas=presets[i][1];
+ $("query").value="";for(const [k,v] of Object.entries(controls))v.value=areas[k]??"";
+ highlight(i);filter();
+}
+presets.forEach(([name],i)=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>reset(i);$("presets").append(b)});
+$("query").oninput=filter;$("clear").onclick=()=>reset(0);
+function filter(){
+ const q=$("query").value.toLocaleLowerCase().trim(),terms=Object.entries(controls).filter(([k,v])=>v.value);
+ result=[];entries.forEach((r,i)=>{
+  if(terms.some(([k,v])=>k==="flag"?!r.flag.includes(v.value):String(r[k])!==v.value))return;
+  if(q&&!Object.values(r).join(" ").toLocaleLowerCase().includes(q))return;result.push(i)
+ });page=0;paint();
+}
+function paint(){
+ const max=Math.max(1,Math.ceil(result.length/perPage));
+ $("num").textContent=num(result.length)+" schermate";
+ for(const el of document.querySelectorAll(".pager")){
+  el.innerHTML='<button aria-label="Pagina precedente">←</button><span>Pagina '+(page+1)+' di '+max+'</span><button aria-label="Pagina successiva">→</button>';
+  el.firstChild.disabled=page===0;el.lastChild.disabled=page+1>=max;
+  el.firstChild.onclick=()=>{page--;paint();$("num").scrollIntoView()};
+  el.lastChild.onclick=()=>{page++;paint();$("num").scrollIntoView()};
+ }
+ $("grid").replaceChildren();
+ if(!result.length)$("grid").textContent="Nessuna schermata con questi filtri.";
+ result.slice(page*perPage,(page+1)*perPage).forEach((n,j)=>{
+  const r=entries[n],b=document.createElement("button");b.className="card";
+  b.innerHTML='<img loading="lazy" decoding="async" alt="'+esc(r.id)+'" src="'+esc(r.file)+'"><div class="caption"><div class="row"><code>'+esc(r.id)+'</code><span class="tag '+(r.esito==="Sì"?"yes":"")+'">Scatto '+esc(r.esito)+'</span></div><div class="name"><b>'+esc(r.app)+'</b> · '+esc(r.step?"Step "+r.step+" / "+r.vista:r.pagina||r.vista||r.uso)+'</div><div class="row subtitle"><span>'+esc([r.split,r.livello||r.uso,r.ris].join(" · "))+'</span>'+(r.flag.length?'<span class="tag flag">Audit '+r.flag.length+'</span>':"")+'</div></div>';
+  b.onclick=()=>openAt(page*perPage+j);$("grid").append(b)
+ });
+}
+function size(){
+ const r=entries[result[current]];if(!r)return;
+ const [w,h]=r.ris.split("×").map(Number),area=$("canvasArea");
+ $("scene").style.width=(zoom?w:Math.min(area.clientWidth,area.clientHeight*w/h))+"px";
+ $("scale").textContent=zoom?"Adatta":"Pixel 1:1";
+}
+function draw(){
+ const svg=$("overlay");svg.replaceChildren();
+ $("boxes").textContent=["Riquadri","Mostra campi","Nascondi riquadri"][layers];
+ if(!layers||!data)return;
+ const box=(b,c,fill="none",stroke=3)=>{if(!b)return;const rect=document.createElementNS("http://www.w3.org/2000/svg","rect");
+ for(const [k,v] of Object.entries({x:b[0],y:b[1],width:b[2]-b[0],height:b[3]-b[1],stroke:c,"stroke-width":stroke,fill}))rect.setAttribute(k,v);
+ svg.append(rect)};
+ svg.setAttribute("viewBox","0 0 "+data.dimensione.join(" "));
+ for(const e of [data,...(data.altre_finestre||[])]){
+  box(e.window_box,"#289bf7");box(e.viewport_box,"#00ac86");(e.occlusioni||[]).forEach(b=>box(b,"#e75033","#e7503333"));
+  if(layers===2)(e.campi_leggibili||[]).forEach(f=>box(f.box,"#da7b00","none",1.3));
+ }
+}
+async function openAt(index){
+ if(index<0||index>=result.length)return;
+ current=index;const n=result[index],r=entries[n];data=null;
+ if(!$("modal").open)$("modal").showModal();
+ $("heading").textContent=r.id+"　·　"+(index+1)+" / "+result.length;
+ $("prev").disabled=index===0;$("next").disabled=index===result.length-1;
+ $("picture").src=r.file;$("meta").textContent="Apertura…";size();draw();
+ const desc=(k,v)=>'<p><b>'+esc(k)+'</b>'+esc(v)+'</p>';
+ try{
+ const bytes=Uint8Array.from(atob(details[n]),s=>s.charCodeAt(0));
+ const detail=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+ if(current!==index)return;data=detail;
+ const d=detail,meta=detail.qualita;
+ let html='<h2>'+esc(r.app)+'</h2>'+esc(r.pagina)+'<p><a target="_blank" rel="noopener" href="'+esc(r.file)+'">Apri PNG originale ↗</a></p>'+
+ desc("Utilizzo / split",[...new Set([r.uso,r.split])].join(" · "))+desc("Vista e nodo",[...new Set([r.vista,detail.step_grafo])].filter(Boolean).join(" / "))+desc("Acquisizione",[r.esito,r.motivo,r.classe].filter(Boolean).join(" · "))+
+ desc("Ingresso trainer",r.trainer)+desc("Pratica",[r.pratica,r.tipo,d.stato,d.stato_qtask].filter(Boolean).join(" · ")||"Nessuna pratica attiva")+
+ desc("Monitor",[r.ris,r.zoom?r.zoom+"%":"",r.modo,r.livello].filter(Boolean).join(" · "))+
+ desc("Riscontro",[r.fonti,r.estensione?"Estensione":""].filter(Boolean).join(" · ")||"Storico")+
+ (d.riferimenti?.length?'<details><summary>Riferimenti ('+d.riferimenti.length+')</summary>'+esc(d.riferimenti.join(" · "))+'</details>':"")+
+ desc("Audit",[...r.flag,detail.azione].filter(Boolean).join(" · ")||"Nessun segnale");
+ if(detail.limiti)html+=desc("Limiti",detail.limiti);
+ if(detail.nota_integrale!=null)html+=desc("Nota integrale",detail.nota_integrale?"Sì":"No");
+ if(detail.visibilita!=null)html+=desc("Contenuto visibile",Math.round(detail.visibilita*1000)/10+"%");
+ if(detail.analogo)html+='<p><button id="sibling">Vedi analogo '+esc(detail.analogo)+'</button></p>';
+ html+=desc("Vicino visivo",meta.vicino+" · RMS "+meta.rms);
+ for(const ent of [d,...(detail.altre_finestre||[])])if(ent.campi_leggibili)html+='<details><summary>'+esc(ent.applicativo_esatto)+' · '+ent.campi_leggibili.length+' campi e testi</summary><ul>'+ent.campi_leggibili.map(f=>'<li><b>'+esc(f.campo)+'</b> '+esc(f.valore)+'</li>').join("")+'</ul></details>';
+ $("meta").innerHTML=html+'<details><summary>JSON della schermata</summary><pre>'+esc(JSON.stringify(detail,null,2))+'</pre></details><small>Blu · finestra<br>Verde · contenuto<br>Rosso · copertura<br>Arancio · testo</small>';
+ if($("sibling"))$("sibling").onclick=()=>{reset(0);$("query").value=detail.analogo;filter();openAt(0)};
+ $("meta").parentElement.scrollTop=0;draw();
+ }catch(e){$("meta").innerHTML=desc("Schermata",r.app+" · "+r.ris)+'<p>Per i dettagli usare un browser aggiornato oppure il manifest JSONL.</p>'}
+}
+$("prev").onclick=()=>openAt(current-1);$("next").onclick=()=>openAt(current+1);
+$("scale").onclick=()=>{zoom=!zoom;size()};$("boxes").onclick=()=>{layers=(layers+1)%3;draw()};
+$("dismiss").onclick=()=>$("modal").close();window.onresize=size;
+$("modal").onkeydown=e=>{if(e.key==="ArrowLeft")openAt(current-1);if(e.key==="ArrowRight")openAt(current+1)};
+reset(0);
+</script></body></html>

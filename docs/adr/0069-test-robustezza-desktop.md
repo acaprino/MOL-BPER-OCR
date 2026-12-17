@@ -4,6 +4,8 @@
 - **Data della decisione:** 2026-12-16
 - **Integra:** [0044](0044-corpus-emulatore-hd.md), [0049](0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) e [0068](0068-corpus-genai-multi-applicativo.md)
 
+La [0077](0077-desktop-multiapp.md) aggiorna la collocazione fisica e gli identificativi. I campioni descritti qui restano riservati alla robustezza.
+
 ## Contesto
 
 Il proprietario richiede che le 100 schermate accettate del lotto 01 siano

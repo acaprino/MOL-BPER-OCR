@@ -8,7 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bper-emulator"))
 from mutui import workflow
-from tools.index_mutui import INDEX, LOT, records, target
+from tools.index_mutui import INDEX, LOT, records
 from tools.screen_head_corpus import captures_of, read_rows, render, scene_of
 
 
@@ -44,27 +44,25 @@ def test_state_changes_are_not_new_dossiers() -> None:
     assert all(not n["screen"] for n in g["nodes"].values() if n["app"] in ["FICS","Q-Task"])
 
 
-def test_lot_and_trainer_agree_and_never_ingest_the_robustness_lot() -> None:
+def test_process_index_and_trainer_share_a_single_manifest() -> None:
     g = workflow(capture_only=True)
     assert len(g["cases"]) == 48
-    cases = {p["key"]:p for p in g["cases"]}
     for key in ["key","ndg","number"]:
-        assert len({p[key] for p in cases.values()}) == len(cases)
-    new = records(LOT)
-    index = records(INDEX)
-    assert len(new) >= 200
-    assert len(index) == len(new) + 200
-    assert len({r["sha256"] for r in index}) == len(index)
-    assert {r["step_grafo"] for r in new} == set(g["nodes"])
-    assert all(r["role"] == "sintetica" for r in cases.values())
+        assert len({p[key] for p in g["cases"]}) == len(g["cases"])
+    rows = records(LOT)
+    assert not (INDEX/"manifest.jsonl").exists()
+    with (INDEX/"schermate.csv").open(encoding="utf-8-sig") as file:
+        assert {r["id"] for r in csv.DictReader(file)} == {r["id"] for r in rows}
+    assert set(g["nodes"]) <= {r["step_grafo"] for r in rows if r["ammesso_trainer"]}
+    assert all(r["role"] == "sintetica" for r in g["cases"])
     examples = read_rows(LOT/"examples.jsonl")
-    assert examples == [target(r,g,cases) for r in new]
+    assert {r["id"] for r in examples} == {r["id"] for r in rows if r["ammesso_trainer"]}
     assert all(r["split"] != "robustezza" for r in examples)
     assert not captures_of(examples)
-    assert {r["group"] for r in examples} == set(cases)
-    assert all(len({r["split"] for r in examples if r["group"] == key}) == 1 for key in cases)
-    with pytest.raises(ValueError):
-        target(dict(new[0],split="robustezza"),g,cases)
+    groups = {r["group"] for r in examples}
+    assert len(groups) == 96
+    assert groups.isdisjoint(p["key"] for p in workflow()["cases"])
+    assert all(len({r["split"] for r in examples if r["group"] == key}) == 1 for key in groups)
 
 
 def test_native_desktop_boxes_are_targets_only(tmp_path: Path) -> None:

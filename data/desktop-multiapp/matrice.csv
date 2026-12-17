@@ -1,0 +1,388 @@
+﻿vista,app,step,split,previste,ottenute,casi_puliti,massimizzate,libere,pulite,operative,limite,risoluzioni,scatti
+qsearch,Q-Task,,addestramento,8,8,3,1,2,3,3,2,7,0
+qsearch,Q-Task,,validazione,5,5,2,1,1,2,2,1,5,0
+qsearch,Q-Task,,controllo,5,5,2,1,1,2,2,1,4,0
+qlist,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+qlist,Q-Task,,validazione,4,4,2,1,1,2,1,1,2,0
+qlist,Q-Task,,controllo,4,4,2,1,1,2,1,1,3,0
+qcase,Q-Task,,addestramento,8,8,3,1,2,3,3,2,6,0
+qcase,Q-Task,,validazione,5,5,2,1,1,2,2,1,4,0
+qcase,Q-Task,,controllo,5,5,2,1,1,2,2,1,4,0
+people,Q-Task,,addestramento,8,8,3,1,2,3,3,2,5,0
+people,Q-Task,,validazione,5,5,2,1,1,2,2,1,5,0
+people,Q-Task,,controllo,5,5,2,1,1,2,2,1,4,0
+person,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+person,Q-Task,,validazione,4,4,2,1,1,2,1,1,4,0
+person,Q-Task,,controllo,4,4,2,1,1,2,1,1,3,0
+contacts,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+contacts,Q-Task,,validazione,4,4,2,1,1,2,1,1,4,0
+contacts,Q-Task,,controllo,4,4,2,1,1,2,1,1,3,0
+property,Q-Task,,addestramento,8,8,3,1,2,3,3,2,6,0
+property,Q-Task,,validazione,5,5,2,1,1,2,2,1,5,0
+property,Q-Task,,controllo,5,5,2,1,1,2,2,1,4,0
+data,Q-Task,,addestramento,8,8,3,1,2,3,3,2,6,0
+data,Q-Task,,validazione,5,5,2,1,1,2,2,1,5,0
+data,Q-Task,,controllo,5,5,2,1,1,2,2,1,4,0
+loan,Q-Task,,addestramento,8,8,3,1,2,3,3,2,6,0
+loan,Q-Task,,validazione,5,5,2,1,1,2,2,1,5,0
+loan,Q-Task,,controllo,5,5,2,1,1,2,2,1,5,0
+fund,Q-Task,,addestramento,7,7,3,1,2,3,2,2,3,0
+fund,Q-Task,,validazione,4,4,2,1,1,2,1,1,4,0
+fund,Q-Task,,controllo,4,4,2,1,1,2,1,1,3,0
+sal,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+sal,Q-Task,,validazione,4,4,2,1,1,2,1,1,4,0
+sal,Q-Task,,controllo,4,4,2,1,1,2,1,1,4,0
+transfer,Q-Task,,addestramento,7,7,2,1,2,3,2,2,4,0
+transfer,Q-Task,,validazione,4,4,2,1,1,2,1,1,3,0
+transfer,Q-Task,,controllo,4,4,2,1,1,2,1,1,4,0
+insurance,Q-Task,,addestramento,8,8,3,1,2,3,3,2,5,0
+insurance,Q-Task,,validazione,5,5,2,1,1,2,2,1,5,0
+insurance,Q-Task,,controllo,5,5,2,1,1,2,2,1,4,0
+notes,Q-Task,,addestramento,8,8,3,1,2,3,3,2,6,0
+notes,Q-Task,,validazione,5,5,2,1,1,2,2,1,5,0
+notes,Q-Task,,controllo,5,5,2,1,1,2,2,1,4,0
+reports,Q-Task,,addestramento,8,8,3,1,2,3,3,2,4,0
+reports,Q-Task,,validazione,5,5,2,1,1,2,2,1,4,0
+reports,Q-Task,,controllo,5,5,2,1,1,2,2,1,4,0
+matrix,Q-Task,,addestramento,7,7,3,1,2,3,2,2,4,0
+matrix,Q-Task,,validazione,4,4,2,1,1,2,1,1,4,0
+matrix,Q-Task,,controllo,4,4,2,1,1,2,1,1,4,0
+check,Q-Task,,addestramento,8,8,3,1,2,3,3,2,4,0
+check,Q-Task,,validazione,5,5,2,1,1,2,2,1,4,0
+check,Q-Task,,controllo,5,5,2,1,1,2,2,1,5,0
+compile,Q-Task,,addestramento,7,7,2,1,2,3,2,2,6,0
+compile,Q-Task,,validazione,4,4,2,1,1,2,1,1,4,0
+compile,Q-Task,,controllo,4,4,2,1,1,2,1,1,2,0
+wait,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+wait,Q-Task,,validazione,4,4,2,1,1,2,1,1,3,0
+wait,Q-Task,,controllo,4,4,2,1,1,2,1,1,3,0
+archive,Q-Task,,addestramento,7,7,2,1,2,3,2,2,3,0
+archive,Q-Task,,validazione,4,4,2,1,1,2,1,1,4,0
+archive,Q-Task,,controllo,4,4,2,1,1,2,1,1,3,0
+portal,BSpace,,addestramento,8,8,3,1,2,3,3,2,5,0
+portal,BSpace,,validazione,5,5,2,1,1,2,2,1,5,0
+portal,BSpace,,controllo,5,5,2,1,1,2,2,1,4,0
+home,PEF 3.0,,addestramento,8,8,3,1,2,3,3,2,6,0
+home,PEF 3.0,,validazione,5,5,2,1,1,2,2,1,5,0
+home,PEF 3.0,,controllo,5,5,2,1,1,2,2,1,5,0
+search,PEF 3.0,,addestramento,8,8,3,1,2,3,3,2,8,0
+search,PEF 3.0,,validazione,5,5,2,1,1,2,2,1,5,0
+search,PEF 3.0,,controllo,5,5,2,1,1,2,2,1,4,0
+empty,PEF 3.0,,addestramento,8,8,0,1,2,0,0,8,7,0
+empty,PEF 3.0,,validazione,5,5,0,1,1,0,0,5,5,0
+empty,PEF 3.0,,controllo,5,5,0,1,1,0,0,5,5,0
+loading,PEF 3.0,,addestramento,8,8,0,1,2,0,0,8,7,0
+loading,PEF 3.0,,validazione,5,5,0,1,1,0,0,5,5,0
+loading,PEF 3.0,,controllo,5,5,0,1,1,0,0,5,4,0
+p1,PEF 3.0,1,addestramento,60,60,48,21,26,48,9,3,8,57
+p1,PEF 3.0,1,validazione,30,30,24,12,11,24,4,2,7,28
+p1,PEF 3.0,1,controllo,30,30,24,10,13,24,4,2,9,28
+p2,PEF 3.0,2,addestramento,60,60,48,23,25,48,9,3,7,57
+p2,PEF 3.0,2,validazione,30,30,24,12,12,24,4,2,7,28
+p2,PEF 3.0,2,controllo,30,30,24,9,15,24,4,2,7,28
+p3,PEF 3.0,3,addestramento,31,31,16,8,11,19,9,3,8,28
+p3,PEF 3.0,3,validazione,15,15,8,5,4,9,4,2,7,13
+p3,PEF 3.0,3,controllo,15,15,8,5,4,9,4,2,9,13
+reason,PEF 3.0,,addestramento,8,8,3,1,2,3,3,2,6,0
+reason,PEF 3.0,,validazione,5,5,2,1,1,2,2,1,4,0
+reason,PEF 3.0,,controllo,5,5,2,1,1,2,2,1,4,0
+menu,PEF 3.0,,addestramento,8,8,3,1,2,3,3,2,5,0
+menu,PEF 3.0,,validazione,5,5,2,1,1,2,2,1,5,0
+menu,PEF 3.0,,controllo,5,5,2,1,1,2,2,1,4,0
+monitor,PEF 3.0,,addestramento,7,7,3,1,2,3,2,2,6,0
+monitor,PEF 3.0,,validazione,4,4,2,1,1,2,1,1,3,0
+monitor,PEF 3.0,,controllo,4,4,2,1,1,2,1,1,3,0
+assign,PEF 3.0,,addestramento,8,8,3,1,2,3,3,2,4,0
+assign,PEF 3.0,,validazione,5,5,2,1,1,2,2,1,5,0
+assign,PEF 3.0,,controllo,5,5,2,1,1,2,2,1,4,0
+suspend,PEF 3.0,,addestramento,7,7,3,1,2,3,2,2,5,0
+suspend,PEF 3.0,,validazione,4,4,2,1,1,2,1,1,3,0
+suspend,PEF 3.0,,controllo,4,4,2,1,1,2,1,1,2,0
+abandon,PEF 3.0,,addestramento,7,7,3,1,2,3,2,2,5,0
+abandon,PEF 3.0,,validazione,4,4,2,1,1,2,1,1,4,0
+abandon,PEF 3.0,,controllo,4,4,2,1,1,2,1,1,4,0
+p4,PEF 2.0,4,addestramento,63,63,48,19,28,48,12,3,9,60
+p4,PEF 2.0,4,validazione,31,31,24,9,14,24,5,2,7,29
+p4,PEF 2.0,4,controllo,31,31,24,9,14,24,5,2,8,29
+alerts,PEF 2.0,,addestramento,7,7,3,1,2,3,2,2,4,0
+alerts,PEF 2.0,,validazione,4,4,2,1,1,2,1,1,2,0
+alerts,PEF 2.0,,controllo,4,4,2,1,1,2,1,1,4,0
+resolutions,PEF 2.0,,addestramento,7,7,3,1,2,3,2,2,5,0
+resolutions,PEF 2.0,,validazione,4,4,2,1,1,2,1,1,3,0
+resolutions,PEF 2.0,,controllo,4,4,2,1,1,2,1,1,3,0
+p5,PEF 2.0,5,addestramento,60,60,48,21,26,48,9,3,8,57
+p5,PEF 2.0,5,validazione,30,30,24,14,9,24,4,2,8,28
+p5,PEF 2.0,5,controllo,30,30,24,8,15,24,4,2,8,28
+p6,PEF 2.0,6,addestramento,60,60,48,20,28,48,9,3,9,57
+p6,PEF 2.0,6,validazione,30,30,24,15,9,24,4,2,8,28
+p6,PEF 2.0,6,controllo,30,30,24,14,10,24,4,2,7,28
+p7,PEF 2.0,7,addestramento,29,29,8,7,10,17,9,3,9,26
+p7,PEF 2.0,7,validazione,13,13,4,4,3,7,4,2,5,11
+p7,PEF 2.0,7,controllo,13,13,4,2,5,7,4,2,8,11
+p8,PEF 2.0,8,addestramento,60,60,48,23,25,48,9,3,8,57
+p8,PEF 2.0,8,validazione,30,30,24,11,13,24,4,2,8,28
+p8,PEF 2.0,8,controllo,30,30,24,16,8,24,4,2,7,28
+p9,PEF 2.0,9,addestramento,63,63,48,20,27,48,12,3,9,60
+p9,PEF 2.0,9,validazione,31,31,24,8,15,24,5,2,7,29
+p9,PEF 2.0,9,controllo,31,31,24,10,13,24,5,2,8,29
+instruction,PEF 2.0,,addestramento,7,7,3,1,2,3,2,2,5,0
+instruction,PEF 2.0,,validazione,4,4,2,1,1,2,1,1,3,0
+instruction,PEF 2.0,,controllo,4,4,2,1,1,2,1,1,4,0
+save,PEF 2.0,,addestramento,7,7,3,1,2,3,2,2,5,0
+save,PEF 2.0,,validazione,4,4,2,1,1,2,1,1,4,0
+save,PEF 2.0,,controllo,4,4,2,1,1,2,1,1,3,0
+documents,Gestione documentale,,addestramento,8,8,3,1,2,3,3,2,4,0
+documents,Gestione documentale,,validazione,5,5,2,1,1,2,2,1,4,0
+documents,Gestione documentale,,controllo,5,5,2,1,1,2,2,1,3,0
+viewer,Gestione documentale,,addestramento,7,7,3,1,2,3,2,2,5,0
+viewer,Gestione documentale,,validazione,4,4,2,1,1,2,1,1,4,0
+viewer,Gestione documentale,,controllo,4,4,2,1,1,2,1,1,3,0
+offers,DeskWorkflow,,addestramento,8,8,3,1,2,3,3,2,6,0
+offers,DeskWorkflow,,validazione,5,5,2,1,1,2,2,1,5,0
+offers,DeskWorkflow,,controllo,5,5,2,1,1,2,2,1,5,0
+price,PriceLab,,addestramento,8,8,3,1,2,3,3,2,4,0
+price,PriceLab,,validazione,5,5,2,1,1,2,2,1,5,0
+price,PriceLab,,controllo,5,5,2,1,1,2,2,1,4,0
+print,PriceLab,,addestramento,7,7,3,1,2,3,2,2,5,0
+print,PriceLab,,validazione,4,4,2,1,1,2,1,1,3,0
+print,PriceLab,,controllo,4,4,2,1,1,2,1,1,3,0
+files,OneDrive / SharePoint,,addestramento,8,8,3,1,2,3,3,2,6,0
+files,OneDrive / SharePoint,,validazione,5,5,2,1,1,2,2,1,5,0
+files,OneDrive / SharePoint,,controllo,5,5,2,1,1,2,2,1,4,0
+sheet,Excel,,addestramento,7,7,3,1,2,3,2,2,6,0
+sheet,Excel,,validazione,4,4,2,1,1,2,1,1,2,0
+sheet,Excel,,controllo,4,4,2,1,1,2,1,1,4,0
+pdf,Adobe Acrobat,,addestramento,7,7,3,1,2,3,2,2,5,0
+pdf,Adobe Acrobat,,validazione,4,4,2,1,1,2,1,1,3,0
+pdf,Adobe Acrobat,,controllo,4,4,2,1,1,2,1,1,4,0
+calc,Calcolatrice,,addestramento,7,7,3,1,2,3,2,2,6,0
+calc,Calcolatrice,,validazione,4,4,2,1,1,2,1,1,3,0
+calc,Calcolatrice,,controllo,4,4,2,1,1,2,1,1,2,0
+iva,Agenzia delle Entrate,,addestramento,8,8,3,1,2,3,3,2,5,0
+iva,Agenzia delle Entrate,,validazione,5,5,2,1,1,2,2,1,4,0
+iva,Agenzia delle Entrate,,controllo,5,5,2,1,1,2,2,1,5,0
+result,Agenzia delle Entrate,,addestramento,7,7,3,1,2,3,2,2,3,0
+result,Agenzia delle Entrate,,validazione,4,4,2,1,1,2,1,1,4,0
+result,Agenzia delle Entrate,,controllo,4,4,2,1,1,2,1,1,4,0
+bing,Bing,,addestramento,8,8,3,1,2,3,3,2,5,0
+bing,Bing,,validazione,5,5,2,1,1,2,2,1,5,0
+bing,Bing,,controllo,5,5,2,1,1,2,2,1,4,0
+google,Google,,addestramento,8,8,3,1,2,3,3,2,5,0
+google,Google,,validazione,5,5,2,1,1,2,2,1,3,0
+google,Google,,controllo,5,5,2,1,1,2,2,1,5,0
+f11,FICS,,addestramento,7,7,3,1,2,3,2,2,5,0
+f11,FICS,,validazione,4,4,2,1,1,2,1,1,4,0
+f11,FICS,,controllo,4,4,2,1,1,2,1,1,2,0
+f12,FICS,,addestramento,7,7,3,1,2,3,2,2,5,0
+f12,FICS,,validazione,4,4,2,1,1,2,1,1,3,0
+f12,FICS,,controllo,4,4,2,1,1,2,1,1,3,0
+f13,FICS,,addestramento,7,7,3,1,2,3,2,2,4,0
+f13,FICS,,validazione,4,4,2,1,1,2,1,1,4,0
+f13,FICS,,controllo,4,4,2,1,1,2,1,1,3,0
+f14,FICS,,addestramento,7,7,3,1,2,3,2,2,4,0
+f14,FICS,,validazione,4,4,2,1,1,2,1,1,3,0
+f14,FICS,,controllo,4,4,2,1,1,2,1,1,4,0
+f15,FICS,,addestramento,7,7,3,1,2,3,2,2,5,0
+f15,FICS,,validazione,4,4,2,1,1,2,1,1,2,0
+f15,FICS,,controllo,4,4,2,1,1,2,1,1,4,0
+f16,FICS,,addestramento,7,7,3,1,2,3,2,2,4,0
+f16,FICS,,validazione,4,4,2,1,1,2,1,1,2,0
+f16,FICS,,controllo,4,4,2,1,1,2,1,1,3,0
+f17,FICS,,addestramento,7,7,3,1,2,3,2,2,3,0
+f17,FICS,,validazione,4,4,2,1,1,2,1,1,4,0
+f17,FICS,,controllo,4,4,2,1,1,2,1,1,3,0
+f18,FICS,,addestramento,7,7,3,1,2,3,2,2,4,0
+f18,FICS,,validazione,4,4,2,1,1,2,1,1,4,0
+f18,FICS,,controllo,4,4,2,1,1,2,1,1,3,0
+f19,FICS,,addestramento,7,7,3,1,2,3,2,2,5,0
+f19,FICS,,validazione,4,4,2,1,1,2,1,1,2,0
+f19,FICS,,controllo,4,4,2,1,1,2,1,1,3,0
+private,Scheda Privati,,addestramento,7,7,3,1,2,3,2,2,4,0
+private,Scheda Privati,,validazione,4,4,2,1,1,2,1,1,3,0
+private,Scheda Privati,,controllo,4,4,2,1,1,2,1,1,2,0
+estate,Scheda Immobile,,addestramento,8,8,3,1,2,3,3,2,6,0
+estate,Scheda Immobile,,validazione,5,5,2,1,1,2,2,1,5,0
+estate,Scheda Immobile,,controllo,5,5,2,1,1,2,2,1,5,0
+gep,Gestione GEP,,addestramento,8,8,3,1,2,3,3,2,6,0
+gep,Gestione GEP,,validazione,5,5,2,1,1,2,2,1,4,0
+gep,Gestione GEP,,controllo,5,5,2,1,1,2,2,1,4,0
+office,Excel,,addestramento,7,7,3,1,2,3,2,2,6,0
+office,Excel,,validazione,4,4,2,1,1,2,1,1,3,0
+office,Excel,,controllo,4,4,2,1,1,2,1,1,3,0
+othercalc,Calcolatrice,,addestramento,7,7,3,1,2,3,2,2,4,0
+othercalc,Calcolatrice,,validazione,4,4,2,1,1,2,1,1,4,0
+othercalc,Calcolatrice,,controllo,4,4,2,1,1,2,1,1,3,0
+manual,Adobe Acrobat,,addestramento,7,7,3,1,2,3,2,2,5,0
+manual,Adobe Acrobat,,validazione,4,4,2,1,1,2,1,1,4,0
+manual,Adobe Acrobat,,controllo,4,4,2,1,1,2,1,1,3,0
+otherfiles,OneDrive / SharePoint,,addestramento,7,7,3,1,2,3,2,2,3,0
+otherfiles,OneDrive / SharePoint,,validazione,4,4,2,1,1,2,1,1,3,0
+otherfiles,OneDrive / SharePoint,,controllo,4,4,2,1,1,2,1,1,4,0
+othersearch,Google,,addestramento,8,8,3,1,2,3,3,2,5,0
+othersearch,Google,,validazione,5,5,2,1,1,2,2,1,4,0
+othersearch,Google,,controllo,5,5,2,1,1,2,2,1,5,0
+otherbing,Bing,,addestramento,7,7,3,1,2,3,2,2,5,0
+otherbing,Bing,,validazione,4,4,2,1,1,2,1,1,2,0
+otherbing,Bing,,controllo,4,4,2,1,1,2,1,1,4,0
+note_open,PEF 2.0,9,addestramento,60,60,48,19,29,48,9,3,10,57
+note_open,PEF 2.0,9,validazione,30,30,24,12,12,24,4,2,8,28
+note_open,PEF 2.0,9,controllo,30,30,24,13,11,24,4,2,9,28
+estate_detail,Scheda Immobile,,addestramento,7,7,3,1,2,3,2,2,5,0
+estate_detail,Scheda Immobile,,validazione,4,4,2,1,1,2,1,1,3,0
+estate_detail,Scheda Immobile,,controllo,4,4,2,1,1,2,1,1,4,0
+gep_files,Gestione GEP,,addestramento,7,7,3,1,2,3,2,2,4,0
+gep_files,Gestione GEP,,validazione,4,4,2,1,1,2,1,1,3,0
+gep_files,Gestione GEP,,controllo,4,4,2,1,1,2,1,1,4,0
+word,Word,,addestramento,7,7,3,1,2,3,2,2,5,0
+word,Word,,validazione,4,4,2,1,1,2,1,1,4,0
+word,Word,,controllo,4,4,2,1,1,2,1,1,3,0
+handbook,Manuale operativo,,addestramento,7,7,3,1,2,3,2,2,5,0
+handbook,Manuale operativo,,validazione,4,4,2,1,1,2,1,1,4,0
+handbook,Manuale operativo,,controllo,4,4,2,1,1,2,1,1,3,0
+tariffs,Listini,,addestramento,7,7,3,1,2,3,2,2,5,0
+tariffs,Listini,,validazione,4,4,2,1,1,2,1,1,3,0
+tariffs,Listini,,controllo,4,4,2,1,1,2,1,1,4,0
+qnotes,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+qnotes,Q-Task,,validazione,4,4,2,1,1,2,1,1,3,0
+qnotes,Q-Task,,controllo,4,4,2,1,1,2,1,1,3,0
+noteform,Q-Task,,addestramento,7,7,3,1,2,3,2,2,4,0
+noteform,Q-Task,,validazione,4,4,2,1,1,2,1,1,2,0
+noteform,Q-Task,,controllo,4,4,2,1,1,2,1,1,4,0
+qdocs,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+qdocs,Q-Task,,validazione,4,4,2,1,1,2,1,1,2,0
+qdocs,Q-Task,,controllo,4,4,2,1,1,2,1,1,3,0
+upload,Q-Task,,addestramento,7,7,3,1,2,3,2,2,4,0
+upload,Q-Task,,validazione,4,4,2,1,1,2,1,1,4,0
+upload,Q-Task,,controllo,4,4,2,1,1,2,1,1,4,0
+producer,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+producer,Q-Task,,validazione,4,4,2,1,1,2,1,1,2,0
+producer,Q-Task,,controllo,4,4,2,1,1,2,1,1,4,0
+comms,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+comms,Q-Task,,validazione,4,4,2,1,1,2,1,1,4,0
+comms,Q-Task,,controllo,4,4,2,1,1,2,1,1,3,0
+tasks,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+tasks,Q-Task,,validazione,4,4,2,1,1,2,1,1,2,0
+tasks,Q-Task,,controllo,4,4,2,1,1,2,1,1,3,0
+editall,Q-Task,,addestramento,7,7,3,1,2,3,2,2,4,0
+editall,Q-Task,,validazione,4,4,2,1,1,2,1,1,4,0
+editall,Q-Task,,controllo,4,4,2,1,1,2,1,1,3,0
+access_error,PEF 2.0,,addestramento,7,7,0,1,2,0,0,7,5,0
+access_error,PEF 2.0,,validazione,4,4,0,1,1,0,0,4,3,0
+access_error,PEF 2.0,,controllo,4,4,0,1,1,0,0,4,3,0
+private_search,Scheda Privati,,addestramento,7,7,3,1,2,3,2,2,5,0
+private_search,Scheda Privati,,validazione,4,4,2,1,1,2,1,1,4,0
+private_search,Scheda Privati,,controllo,4,4,2,1,1,2,1,1,3,0
+outlook,Outlook,,addestramento,7,7,3,1,2,3,2,2,6,0
+outlook,Outlook,,validazione,4,4,2,1,1,2,1,1,4,0
+outlook,Outlook,,controllo,4,4,2,1,1,2,1,1,3,0
+explorer,Esplora File,,addestramento,7,7,3,1,2,3,2,2,4,0
+explorer,Esplora File,,validazione,4,4,2,1,1,2,1,1,3,0
+explorer,Esplora File,,controllo,4,4,2,1,1,2,1,1,4,0
+sticky,Note Windows,,addestramento,7,7,3,1,2,3,2,2,5,0
+sticky,Note Windows,,validazione,4,4,2,1,1,2,1,1,4,0
+sticky,Note Windows,,controllo,4,4,2,1,1,2,1,1,3,0
+checklist,Excel,,addestramento,7,7,3,1,2,3,2,2,4,0
+checklist,Excel,,validazione,4,4,2,1,1,2,1,1,2,0
+checklist,Excel,,controllo,4,4,2,1,1,2,1,1,4,0
+legend,PEF 3.0,,addestramento,7,7,3,1,2,3,2,2,6,0
+legend,PEF 3.0,,validazione,4,4,2,1,1,2,1,1,2,0
+legend,PEF 3.0,,controllo,4,4,2,1,1,2,1,1,3,0
+filters,PEF 3.0,,addestramento,7,7,3,1,2,3,2,2,5,0
+filters,PEF 3.0,,validazione,4,4,2,1,1,2,1,1,3,0
+filters,PEF 3.0,,controllo,4,4,2,1,1,2,1,1,2,0
+work_modal,PEF 2.0,,addestramento,7,7,0,1,2,0,0,7,4,0
+work_modal,PEF 2.0,,validazione,4,4,0,1,1,0,0,4,2,0
+work_modal,PEF 2.0,,controllo,4,4,0,1,1,0,0,4,3,0
+warning,PEF 2.0,,addestramento,7,7,0,1,2,0,0,7,4,0
+warning,PEF 2.0,,validazione,4,4,0,1,1,0,0,4,3,0
+warning,PEF 2.0,,controllo,4,4,0,1,1,0,0,4,3,0
+logout,PEF 2.0,,addestramento,7,7,0,1,2,0,0,7,4,0
+logout,PEF 2.0,,validazione,4,4,0,1,1,0,0,4,4,0
+logout,PEF 2.0,,controllo,4,4,0,1,1,0,0,4,3,0
+transition,PEF 3.0,,addestramento,7,7,0,1,2,0,0,7,5,0
+transition,PEF 3.0,,validazione,4,4,0,1,1,0,0,4,3,0
+transition,PEF 3.0,,controllo,4,4,0,1,1,0,0,4,4,0
+many,PEF 3.0,,addestramento,7,7,3,1,2,3,2,2,5,0
+many,PEF 3.0,,validazione,4,4,2,1,1,2,1,1,3,0
+many,PEF 3.0,,controllo,4,4,2,1,1,2,1,1,4,0
+nextpdf,PriceLab,,addestramento,7,7,3,1,2,3,2,2,6,0
+nextpdf,PriceLab,,validazione,4,4,2,1,1,2,1,1,4,0
+nextpdf,PriceLab,,controllo,4,4,2,1,1,2,1,1,3,0
+private_bottom,Scheda Privati,,addestramento,7,7,3,1,2,3,2,2,3,0
+private_bottom,Scheda Privati,,validazione,4,4,2,1,1,2,1,1,4,0
+private_bottom,Scheda Privati,,controllo,4,4,2,1,1,2,1,1,4,0
+word_case,Word,,addestramento,7,7,3,1,2,3,2,2,5,0
+word_case,Word,,validazione,4,4,2,1,1,2,1,1,4,0
+word_case,Word,,controllo,4,4,2,1,1,2,1,1,2,0
+otherhost,AS/400,,addestramento,7,7,3,1,2,3,2,2,6,0
+otherhost,AS/400,,validazione,4,4,2,1,1,2,1,1,3,0
+otherhost,AS/400,,controllo,4,4,2,1,1,2,1,1,3,0
+finance,Excel,,addestramento,7,7,3,1,2,3,2,2,4,0
+finance,Excel,,validazione,4,4,2,1,1,2,1,1,4,0
+finance,Excel,,controllo,4,4,2,1,1,2,1,1,3,0
+bank,Tesoreria,,addestramento,7,7,3,1,2,3,2,2,5,0
+bank,Tesoreria,,validazione,4,4,2,1,1,2,1,1,2,0
+bank,Tesoreria,,controllo,4,4,2,1,1,2,1,1,4,0
+portal_hr,Intranet,,addestramento,7,7,3,1,2,3,2,2,6,0
+portal_hr,Intranet,,validazione,4,4,2,1,1,2,1,1,4,0
+portal_hr,Intranet,,controllo,4,4,2,1,1,2,1,1,3,0
+shell,Terminale,,addestramento,7,7,3,1,2,3,2,2,4,0
+shell,Terminale,,validazione,4,4,2,1,1,2,1,1,4,0
+shell,Terminale,,controllo,4,4,2,1,1,2,1,1,4,0
+desktop,Desktop,,addestramento,5,5,5,0,0,5,0,0,4,0
+desktop,Desktop,,validazione,2,2,2,0,0,2,0,0,2,0
+desktop,Desktop,,controllo,2,2,2,0,0,2,0,0,2,0
+rate,PriceLab,,addestramento,7,7,3,1,2,3,2,2,6,0
+rate,PriceLab,,validazione,4,4,2,1,1,2,1,1,4,0
+rate,PriceLab,,controllo,4,4,2,1,1,2,1,1,3,0
+instalments,PriceLab,,addestramento,7,7,3,1,2,3,2,2,5,0
+instalments,PriceLab,,validazione,4,4,2,1,1,2,1,1,3,0
+instalments,PriceLab,,controllo,4,4,2,1,1,2,1,1,3,0
+filtered,DeskWorkflow,,addestramento,7,7,3,1,2,3,2,2,6,0
+filtered,DeskWorkflow,,validazione,4,4,2,1,1,2,1,1,3,0
+filtered,DeskWorkflow,,controllo,4,4,2,1,1,2,1,1,4,0
+check_error,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+check_error,Q-Task,,validazione,4,4,2,1,1,2,1,1,2,0
+check_error,Q-Task,,controllo,4,4,2,1,1,2,1,1,4,0
+note_saved,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+note_saved,Q-Task,,validazione,4,4,2,1,1,2,1,1,2,0
+note_saved,Q-Task,,controllo,4,4,2,1,1,2,1,1,3,0
+uploaded,Q-Task,,addestramento,7,7,3,1,2,3,2,2,5,0
+uploaded,Q-Task,,validazione,4,4,2,1,1,2,1,1,3,0
+uploaded,Q-Task,,controllo,4,4,2,1,1,2,1,1,4,0
+handoff,Q-Task,,addestramento,7,7,3,1,2,3,2,2,3,0
+handoff,Q-Task,,validazione,4,4,2,1,1,2,1,1,3,0
+handoff,Q-Task,,controllo,4,4,2,1,1,2,1,1,4,0
+docs_missing,Q-Task,,addestramento,7,7,3,1,2,3,2,2,4,0
+docs_missing,Q-Task,,validazione,4,4,2,1,1,2,1,1,3,0
+docs_missing,Q-Task,,controllo,4,4,2,1,1,2,1,1,4,0
+teams,Teams,,addestramento,7,7,3,1,2,3,2,2,6,0
+teams,Teams,,validazione,4,4,2,1,1,2,1,1,4,0
+teams,Teams,,controllo,4,4,2,1,1,2,1,1,3,0
+calendar,Calendario,,addestramento,7,7,3,1,2,3,2,2,4,0
+calendar,Calendario,,validazione,4,4,2,1,1,2,1,1,4,0
+calendar,Calendario,,controllo,4,4,2,1,1,2,1,1,2,0
+slides,PowerPoint,,addestramento,7,7,3,1,2,3,2,2,4,0
+slides,PowerPoint,,validazione,4,4,2,1,1,2,1,1,4,0
+slides,PowerPoint,,controllo,4,4,2,1,1,2,1,1,4,0
+office_mail,Outlook,,addestramento,7,7,3,1,2,3,2,2,5,0
+office_mail,Outlook,,validazione,4,4,2,1,1,2,1,1,4,0
+office_mail,Outlook,,controllo,4,4,2,1,1,2,1,1,4,0
+credit_wait,PEF 2.0,,addestramento,7,7,0,1,2,0,0,7,5,0
+credit_wait,PEF 2.0,,validazione,4,4,0,1,1,0,0,4,3,0
+credit_wait,PEF 2.0,,controllo,4,4,0,1,1,0,0,4,3,0
+price_wait,PriceLab,,addestramento,7,7,0,1,2,0,0,7,5,0
+price_wait,PriceLab,,validazione,4,4,0,1,1,0,0,4,4,0
+price_wait,PriceLab,,controllo,4,4,0,1,1,0,0,4,4,0
+q_wait,Q-Task,,addestramento,7,7,0,1,2,0,0,7,4,0
+q_wait,Q-Task,,validazione,4,4,0,1,1,0,0,4,3,0
+q_wait,Q-Task,,controllo,4,4,0,1,1,0,0,4,3,0
+management,PEF 3.0,,addestramento,7,7,3,1,2,3,2,2,5,0
+management,PEF 3.0,,validazione,4,4,2,1,1,2,1,1,4,0
+management,PEF 3.0,,controllo,4,4,2,1,1,2,1,1,3,0
+file_open,Esplora File,,addestramento,7,7,3,1,2,3,2,2,5,0
+file_open,Esplora File,,validazione,4,4,2,1,1,2,1,1,2,0
+file_open,Esplora File,,controllo,4,4,2,1,1,2,1,1,3,0
+file_save,Esplora File,,addestramento,7,7,3,1,2,3,2,2,5,0
+file_save,Esplora File,,validazione,4,4,2,1,1,2,1,1,3,0
+file_save,Esplora File,,controllo,4,4,2,1,1,2,1,1,3,0

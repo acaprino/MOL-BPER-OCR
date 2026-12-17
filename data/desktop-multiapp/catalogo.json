@@ -1,0 +1,2292 @@
+{
+  "grafo": "mutui-v1",
+  "viste": {
+    "qsearch": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Ricerca incarichi",
+      "step": null,
+      "step_grafo": "qsearch",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:00:29.312"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "qlist": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Risultati incarichi",
+      "step": null,
+      "step_grafo": "qlist",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:00:29.312",
+        "V01@00:00:59.312"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "qcase": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Incarico e immobili",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:00:59.312",
+        "V05@00:03:24.000",
+        "V05@00:57:24.000",
+        "V06@00:24:24.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "people": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Persone",
+      "step": null,
+      "step_grafo": "people",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:57:24.000",
+        "V01@00:15:54.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "person": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Inserimento persona",
+      "step": null,
+      "step_grafo": "person",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:15:54.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "contacts": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Documenti, indirizzi e contatti",
+      "step": null,
+      "step_grafo": "contacts",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:57:24.000",
+        "V03@00:09:54.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "property": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Inserimento immobile",
+      "step": null,
+      "step_grafo": "property",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:29:24.000",
+        "V07@00:31:00.000",
+        "V07@00:31:06.000",
+        "V07@00:32:06.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "data": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Dati aggiuntivi",
+      "step": null,
+      "step_grafo": "data",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V04@00:32:48.000",
+        "V05@00:03:24.000",
+        "V05@00:27:36.000",
+        "V05@00:57:24.000",
+        "V06@00:13:06.000",
+        "V06@00:32:54.000",
+        "V07@00:45:12.000",
+        "V07@00:47:30.000",
+        "V08@00:29:24.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "loan": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Finanziamento e condizioni",
+      "step": null,
+      "step_grafo": "loan",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V02@00:05:36.000",
+        "V05@00:03:24.000",
+        "V07@00:45:12.000",
+        "V07@00:47:30.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "fund": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Fondo di garanzia",
+      "step": null,
+      "step_grafo": "fund",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:57:24.000",
+        "V08@00:29:24.000",
+        "V11@00:28:18.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "sal": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Valori immobile e SAL",
+      "step": null,
+      "step_grafo": "sal",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:27:36.000",
+        "V06@00:13:06.000",
+        "V06@00:32:54.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "transfer": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Surroga e cessione",
+      "step": null,
+      "step_grafo": "transfer",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V10@00:44:18.000",
+        "V11@00:28:18.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "insurance": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Coperture e redditi",
+      "step": null,
+      "step_grafo": "insurance",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:27:36.000",
+        "V06@00:41:42.000",
+        "V07@00:45:12.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "notes": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Note per ruolo",
+      "step": null,
+      "step_grafo": "notes",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:08:00.000",
+        "V03@00:38:48.000",
+        "V04@00:28:30.000",
+        "V06@00:23:24.000",
+        "V06@00:30:24.000",
+        "V10@00:44:18.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "reports": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Report Server",
+      "step": null,
+      "step_grafo": "reports",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:42:42.000",
+        "V03@00:37:18.000",
+        "V10@00:44:54.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "matrix": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Matrice dati checklist",
+      "step": null,
+      "step_grafo": "matrix",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V09@00:24:00.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "check": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Preistruttoria · Checklist",
+      "step": null,
+      "step_grafo": "check",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:39:18.000",
+        "V01@00:39:42.000",
+        "V01@00:43:41.250",
+        "V02@00:33:37.562",
+        "V03@00:37:38.812",
+        "V04@00:33:56.062",
+        "V07@00:48:42.938",
+        "V08@00:30:13.562",
+        "V09@00:24:52.312",
+        "V10@00:45:18.500",
+        "V11@00:32:27.625"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "compile": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Istruttoria · Compilazione PEF",
+      "step": null,
+      "step_grafo": "compile",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:43:47.125",
+        "V02@00:33:43.688",
+        "V03@00:37:46.500",
+        "V03@00:38:48.000",
+        "V04@00:34:08.625",
+        "V06@00:23:24.000",
+        "V06@00:24:24.000",
+        "V06@00:30:24.000",
+        "V08@00:30:21.812",
+        "V09@00:25:03.562",
+        "V10@00:45:28.625",
+        "V11@00:32:39.125"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "wait": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Istruttoria · Attesa delibera",
+      "step": null,
+      "step_grafo": "wait",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:03:24.000",
+        "V05@00:27:36.000",
+        "V05@00:57:24.000",
+        "V06@00:13:06.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "archive": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Archiviata · Abbandonata",
+      "step": null,
+      "step_grafo": "archive",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:06:06.438"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "portal": {
+      "applicativo_esatto": "BSpace",
+      "pagina": "Profilo e procedure",
+      "step": null,
+      "step_grafo": "portal",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:09:12.000",
+        "V02@00:00:24.000",
+        "V07@00:01:42.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "home": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Gestione pratiche",
+      "step": null,
+      "step_grafo": "home",
+      "ruolo": "operativo",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "search": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Ricerca pratica",
+      "step": null,
+      "step_grafo": "search",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:01:13.125",
+        "V03@00:00:25.188",
+        "V12@00:01:57.500"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "empty": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Nessun risultato",
+      "step": null,
+      "step_grafo": "empty",
+      "ruolo": "operativo",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "loading": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Attesa elenco o dettaglio",
+      "step": null,
+      "step_grafo": "loading",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:01:19.312",
+        "V05@00:01:08.312",
+        "V07@00:03:24.000",
+        "V08@00:13:12.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "p1": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Elenco pratiche",
+      "step": 1,
+      "step_grafo": "p1",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:01:22.750",
+        "V01@00:01:24.062",
+        "V01@00:01:46.188",
+        "V02@00:00:34.250",
+        "V02@00:01:11.438",
+        "V03@00:00:33.688",
+        "V04@00:00:36.500",
+        "V05@00:01:02.375",
+        "V05@00:12:55.375",
+        "V05@00:20:38.938",
+        "V05@00:37:43.938",
+        "V05@00:46:46.875",
+        "V05@00:51:15.938",
+        "V05@00:51:31.000",
+        "V05@00:55:11.938",
+        "V06@00:01:02.562",
+        "V06@00:01:25.812",
+        "V06@00:11:24.312",
+        "V06@00:15:54.312",
+        "V06@00:21:37.938",
+        "V06@00:30:00.625",
+        "V06@00:38:05.125",
+        "V06@00:38:31.750",
+        "V07@00:02:07.750",
+        "V08@00:00:46.625",
+        "V08@00:01:00.562",
+        "V08@00:16:58.312",
+        "V09@00:01:03.250",
+        "V10@00:00:51.000",
+        "V10@00:00:57.438",
+        "V11@00:01:02.562",
+        "V11@00:01:07.812",
+        "V11@00:01:12.438",
+        "V12@00:01:08.812"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "p2": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Colonne estese",
+      "step": 2,
+      "step_grafo": "p2",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:01:25.438",
+        "V01@00:01:28.625",
+        "V04@00:00:40.125",
+        "V04@00:00:47.875",
+        "V05@00:37:47.875",
+        "V09@00:00:52.625",
+        "V10@00:01:03.625",
+        "V12@00:01:05.500"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "p3": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Tooltip evidenza B",
+      "step": 3,
+      "step_grafo": "p3",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:01:36.875",
+        "V04@00:00:56.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "reason": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Messaggio di stato",
+      "step": null,
+      "step_grafo": "reason",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:06:23.375",
+        "V05@00:46:46.875",
+        "V06@00:11:24.312",
+        "V06@00:21:37.938",
+        "V06@00:30:00.625",
+        "V06@00:38:05.125"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "menu": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Menu della riga",
+      "step": null,
+      "step_grafo": "menu",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:01:08.312",
+        "V07@00:03:24.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "monitor": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Monitoraggio pratica",
+      "step": null,
+      "step_grafo": "monitor",
+      "ruolo": "operativo",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "assign": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Assegna pratica",
+      "step": null,
+      "step_grafo": "assign",
+      "ruolo": "operativo",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "suspend": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Sospendi pratica",
+      "step": null,
+      "step_grafo": "suspend",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:46:46.875"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "abandon": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Abbandona pratica",
+      "step": null,
+      "step_grafo": "abandon",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:06:23.375",
+        "V06@00:11:24.312"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "p4": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Elenco soggetti",
+      "step": 4,
+      "step_grafo": "p4",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:02:06.000",
+        "V04@00:01:24.000",
+        "V11@00:02:24.000",
+        "V11@00:03:06.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "alerts": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Recupero segnalazioni",
+      "step": null,
+      "step_grafo": "alerts",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:03:12.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "resolutions": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Note delibere precedenti",
+      "step": null,
+      "step_grafo": "resolutions",
+      "ruolo": "operativo",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "p5": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Gestione fidi e garanzie",
+      "step": 5,
+      "step_grafo": "p5",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:04:12.000",
+        "V03@00:01:24.000",
+        "V05@00:06:54.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "p6": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Descrizione fido",
+      "step": 6,
+      "step_grafo": "p6",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:04:12.000",
+        "V03@00:01:24.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "p7": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Descrizione CONSAP DR BIS",
+      "step": 7,
+      "step_grafo": "p7",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:04:12.000",
+        "V03@00:01:24.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "p8": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Descrizione ipoteca",
+      "step": 8,
+      "step_grafo": "p8",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:04:12.000",
+        "V05@00:06:54.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "p9": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Note da Richiesta",
+      "step": 9,
+      "step_grafo": "p9",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:06:24.000",
+        "V01@00:08:48.000",
+        "V05@00:21:12.000",
+        "V07@00:07:12.000",
+        "V11@00:03:06.000",
+        "V12@00:00:05.000",
+        "V12@00:00:14.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "instruction": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Note a Istruttoria",
+      "step": null,
+      "step_grafo": "instruction",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:21:05"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "save": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Conferma salvataggio",
+      "step": null,
+      "step_grafo": "save",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V04@00:01:36.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "documents": {
+      "applicativo_esatto": "Gestione documentale",
+      "pagina": "Lista documenti",
+      "step": null,
+      "step_grafo": "documents",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:16:42.000",
+        "V03@00:28:06.000",
+        "V05@00:38:00.000",
+        "V06@00:02:06.375",
+        "V10@00:29:06.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "viewer": {
+      "applicativo_esatto": "Gestione documentale",
+      "pagina": "Anteprima documento",
+      "step": null,
+      "step_grafo": "viewer",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V03@00:28:54.000",
+        "V06@00:36:00.000",
+        "V07@00:10:00.000",
+        "V07@00:17:12.000",
+        "V08@00:16:12.000",
+        "V09@00:12:54.000",
+        "V11@00:11:24.000",
+        "V11@00:18:18.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": "PDF",
+      "ammesso_trainer": true
+    },
+    "offers": {
+      "applicativo_esatto": "DeskWorkflow",
+      "pagina": "Ricerca proposte",
+      "step": null,
+      "step_grafo": "offers",
+      "ruolo": "supporto",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:09:36.000",
+        "V01@00:09:48.000",
+        "V05@00:01:48.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "price": {
+      "applicativo_esatto": "PriceLab",
+      "pagina": "Condizioni proposta",
+      "step": null,
+      "step_grafo": "price",
+      "ruolo": "supporto",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:12:48.000",
+        "V05@00:23:54.000",
+        "V11@00:06:48.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "print": {
+      "applicativo_esatto": "PriceLab",
+      "pagina": "Stampa proposta",
+      "step": null,
+      "step_grafo": "print",
+      "ruolo": "supporto",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:10:06.000",
+        "V05@00:02:42.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": "PDF",
+      "ammesso_trainer": true
+    },
+    "files": {
+      "applicativo_esatto": "OneDrive / SharePoint",
+      "pagina": "Raccolta e listini",
+      "step": null,
+      "step_grafo": "files",
+      "ruolo": "supporto",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V02@00:28:36.000",
+        "V06@00:07:12.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "sheet": {
+      "applicativo_esatto": "Excel",
+      "pagina": "NOTE QTASK",
+      "step": null,
+      "step_grafo": "sheet",
+      "ruolo": "supporto",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V08@00:07:42.000",
+        "V09@00:05:48.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "pdf": {
+      "applicativo_esatto": "Adobe Acrobat",
+      "pagina": "Perizia immobiliare",
+      "step": null,
+      "step_grafo": "pdf",
+      "ruolo": "supporto",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V06@00:27:18.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": "PDF",
+      "ammesso_trainer": true
+    },
+    "calc": {
+      "applicativo_esatto": "Calcolatrice",
+      "pagina": "Calcolo di controllo",
+      "step": null,
+      "step_grafo": "calc",
+      "ruolo": "supporto",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:20:36.000",
+        "V07@00:45:12.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "iva": {
+      "applicativo_esatto": "Agenzia delle Entrate",
+      "pagina": "Verifica partita IVA",
+      "step": null,
+      "step_grafo": "iva",
+      "ruolo": "supporto",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V03@00:21:30.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "result": {
+      "applicativo_esatto": "Agenzia delle Entrate",
+      "pagina": "Esito IVA",
+      "step": null,
+      "step_grafo": "result",
+      "ruolo": "supporto",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V03@00:21:36.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "bing": {
+      "applicativo_esatto": "Bing",
+      "pagina": "Ricerca esterna",
+      "step": null,
+      "step_grafo": "bing",
+      "ruolo": "supporto",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V02@00:31:24.375"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "google": {
+      "applicativo_esatto": "Google",
+      "pagina": "Ricerca esterna",
+      "step": null,
+      "step_grafo": "google",
+      "ruolo": "supporto",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V09@00:13:59.938",
+        "V10@00:43:45.500"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "f11": {
+      "applicativo_esatto": "FICS",
+      "pagina": "Gestione finanziamento",
+      "step": null,
+      "step_grafo": "f11",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/11_FICS.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": "AS/400",
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "f12": {
+      "applicativo_esatto": "FICS",
+      "pagina": "Dati del finanziamento",
+      "step": null,
+      "step_grafo": "f12",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/12_FICS.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": "AS/400",
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "f13": {
+      "applicativo_esatto": "FICS",
+      "pagina": "Scelta funzione 30",
+      "step": null,
+      "step_grafo": "f13",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/13_FICS.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": "AS/400",
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "f14": {
+      "applicativo_esatto": "FICS",
+      "pagina": "Prestipula",
+      "step": null,
+      "step_grafo": "f14",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/14_FICS.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": "AS/400",
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "f15": {
+      "applicativo_esatto": "FICS",
+      "pagina": "Perizia e tassi",
+      "step": null,
+      "step_grafo": "f15",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/15_FICS.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": "AS/400",
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "f16": {
+      "applicativo_esatto": "FICS",
+      "pagina": "TEG e oneri",
+      "step": null,
+      "step_grafo": "f16",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/16_FICS.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": "AS/400",
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "f17": {
+      "applicativo_esatto": "FICS",
+      "pagina": "Spese e commissioni",
+      "step": null,
+      "step_grafo": "f17",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/17_FICS.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": "AS/400",
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "f18": {
+      "applicativo_esatto": "FICS",
+      "pagina": "Riepilogo condizioni",
+      "step": null,
+      "step_grafo": "f18",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/18_FICS.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": "AS/400",
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "f19": {
+      "applicativo_esatto": "FICS",
+      "pagina": "Imposta sostitutiva",
+      "step": null,
+      "step_grafo": "f19",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/19_FICS.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": "AS/400",
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "private": {
+      "applicativo_esatto": "Scheda Privati",
+      "pagina": "Scheda Privati",
+      "step": null,
+      "step_grafo": "private",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/02_PEF - Scheda Privati.png",
+        "processes/bper-p1/transizioni/03_PEF - Scheda Privati.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "estate": {
+      "applicativo_esatto": "Scheda Immobile",
+      "pagina": "Scheda Immobili · Ricerca",
+      "step": null,
+      "step_grafo": "estate",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/06_PEF - Scheda Immobile.png",
+        "processes/bper-p1/transizioni/07_PEF - Scheda Immobile.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "gep": {
+      "applicativo_esatto": "Gestione GEP",
+      "pagina": "Cruscotto perizie",
+      "step": null,
+      "step_grafo": "gep",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/10.1.1_PEF - Gestione GEP.png",
+        "processes/bper-p1/transizioni/10.1.2_PEF - Gestione GEP.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "office": {
+      "applicativo_esatto": "Excel",
+      "pagina": "Piano turni",
+      "step": null,
+      "step_grafo": "office",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "othercalc": {
+      "applicativo_esatto": "Calcolatrice",
+      "pagina": "Calcolo generico",
+      "step": null,
+      "step_grafo": "othercalc",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "manual": {
+      "applicativo_esatto": "Adobe Acrobat",
+      "pagina": "Manuale di manutenzione",
+      "step": null,
+      "step_grafo": "manual",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": "PDF",
+      "ammesso_trainer": true
+    },
+    "otherfiles": {
+      "applicativo_esatto": "OneDrive / SharePoint",
+      "pagina": "Materiale ufficio",
+      "step": null,
+      "step_grafo": "otherfiles",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "othersearch": {
+      "applicativo_esatto": "Google",
+      "pagina": "Ricerca orari",
+      "step": null,
+      "step_grafo": "othersearch",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "otherbing": {
+      "applicativo_esatto": "Bing",
+      "pagina": "Ricerca viaggi",
+      "step": null,
+      "step_grafo": "otherbing",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "note_open": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Nota della richiesta espansa",
+      "step": 9,
+      "step_grafo": "note_open",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:06:24.000",
+        "V01@00:08:48.000",
+        "V05@00:21:12.000",
+        "V07@00:07:12.000",
+        "V11@00:03:06.000",
+        "V12@00:00:05.000",
+        "V12@00:00:14.000",
+        "V12@00:00:44.500"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "estate_detail": {
+      "applicativo_esatto": "Scheda Immobile",
+      "pagina": "Dati catastali, certificazioni e rischio",
+      "step": null,
+      "step_grafo": "estate_detail",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/09.2_PEF - Scheda Immobile.png",
+        "processes/bper-p1/transizioni/09.4_PEF - Scheda Immobile.png",
+        "processes/bper-p1/transizioni/09.5_PEF - Scheda Immobile.png",
+        "processes/bper-p1/transizioni/09.8_PEF - Scheda Immobile.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "gep_files": {
+      "applicativo_esatto": "Gestione GEP",
+      "pagina": "Perizia · Allegati",
+      "step": null,
+      "step_grafo": "gep_files",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/10.2.1_PEF - Gestione GEP.png",
+        "processes/bper-p1/transizioni/10.2.2_PEF - Gestione GEP.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "word": {
+      "applicativo_esatto": "Word",
+      "pagina": "Documento di ufficio",
+      "step": null,
+      "step_grafo": "word",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "handbook": {
+      "applicativo_esatto": "Manuale operativo",
+      "pagina": "Manuale di processo",
+      "step": null,
+      "step_grafo": "handbook",
+      "ruolo": "supporto",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V02@00:05:48.000",
+        "V02@00:06:00.000",
+        "V11@00:28:18.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": "PDF",
+      "ammesso_trainer": true
+    },
+    "tariffs": {
+      "applicativo_esatto": "Listini",
+      "pagina": "Tabella delle condizioni",
+      "step": null,
+      "step_grafo": "tariffs",
+      "ruolo": "supporto",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:26:54.000",
+        "V05@00:50:06.000",
+        "V06@00:07:12.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": "PDF",
+      "ammesso_trainer": true
+    },
+    "qnotes": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Note incarico",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:42:19"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "noteform": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Inserisci nota",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:42:11",
+        "V08@00:03:18"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "qdocs": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Documenti incarico",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:43:02"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "upload": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Imbarco documento",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V07@00:48:12",
+        "V02@00:33:11"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "producer": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Associa produttore",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V02@00:06:49"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "comms": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Comunicazioni",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V09@00:24:47"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "tasks": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Attività",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V09@00:24:46"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "editall": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Modifica dati aggiuntivi",
+      "step": null,
+      "step_grafo": "data",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V10@00:41:08"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "access_error": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Errore accesso applicazione",
+      "step": null,
+      "step_grafo": "p4",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V06@00:38:39"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "private_search": {
+      "applicativo_esatto": "Scheda Privati",
+      "pagina": "Ricerca per NDG o ragione sociale",
+      "step": null,
+      "step_grafo": "private",
+      "ruolo": "successivo",
+      "riscontro": "documentazione",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/02_PEF - Scheda Privati.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "outlook": {
+      "applicativo_esatto": "Outlook",
+      "pagina": "Posta in arrivo",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V05@00:46:24",
+        "V07@00:43:14"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "explorer": {
+      "applicativo_esatto": "Esplora File",
+      "pagina": "Allegati estratti",
+      "step": null,
+      "step_grafo": "files",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V04@00:08:27"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "sticky": {
+      "applicativo_esatto": "Note Windows",
+      "pagina": "Appunti operatore",
+      "step": null,
+      "step_grafo": "files",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V04@00:08:32"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "checklist": {
+      "applicativo_esatto": "Excel",
+      "pagina": "CHECK LIST Documenti Obbligatori",
+      "step": null,
+      "step_grafo": "sheet",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V11@00:28:18"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "legend": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Legenda icone",
+      "step": null,
+      "step_grafo": "p1",
+      "ruolo": "operativo",
+      "riscontro": "documentazione",
+      "estensione": false,
+      "riferimenti": [
+        "data/fonti/2026-11-27-referente"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "filters": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Filtro per stato",
+      "step": null,
+      "step_grafo": "p1",
+      "ruolo": "operativo",
+      "riscontro": "documentazione",
+      "estensione": false,
+      "riferimenti": [
+        "data/fonti/2026-11-27-referente"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "work_modal": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Pratica già in lavorazione",
+      "step": null,
+      "step_grafo": "p4",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V08@00:13:11"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "warning": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Avvertenza",
+      "step": null,
+      "step_grafo": "p4",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V06@00:08:22"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "logout": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Logout PEF",
+      "step": null,
+      "step_grafo": "p4",
+      "ruolo": "operativo",
+      "riscontro": "pagina_video",
+      "estensione": false,
+      "riferimenti": [
+        "V06@00:08:22"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "transition": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Apertura pratica",
+      "step": null,
+      "step_grafo": "loading",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:01:19.312",
+        "V05@00:01:08.312",
+        "V07@00:03:24.000",
+        "V08@00:13:12.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "many": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Elenco con più pratiche",
+      "step": null,
+      "step_grafo": "p1",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:01:22.750",
+        "V01@00:01:24.062",
+        "V01@00:01:46.188",
+        "V02@00:00:34.250",
+        "V02@00:01:11.438",
+        "V03@00:00:33.688",
+        "V04@00:00:36.500",
+        "V05@00:01:02.375",
+        "V05@00:12:55.375",
+        "V05@00:20:38.938",
+        "V05@00:37:43.938",
+        "V05@00:46:46.875",
+        "V05@00:51:15.938",
+        "V05@00:51:31.000",
+        "V05@00:55:11.938",
+        "V06@00:01:02.562",
+        "V06@00:01:25.812",
+        "V06@00:11:24.312",
+        "V06@00:15:54.312",
+        "V06@00:21:37.938",
+        "V06@00:30:00.625",
+        "V06@00:38:05.125",
+        "V06@00:38:31.750",
+        "V07@00:02:07.750",
+        "V08@00:00:46.625",
+        "V08@00:01:00.562",
+        "V08@00:16:58.312",
+        "V09@00:01:03.250",
+        "V10@00:00:51.000",
+        "V10@00:00:57.438",
+        "V11@00:01:02.562",
+        "V11@00:01:07.812",
+        "V11@00:01:12.438",
+        "V12@00:01:08.812"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "nextpdf": {
+      "applicativo_esatto": "PriceLab",
+      "pagina": "Proposta · condizioni",
+      "step": null,
+      "step_grafo": "print",
+      "ruolo": "supporto",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:10:06.000",
+        "V05@00:02:42.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": "PDF",
+      "ammesso_trainer": true
+    },
+    "private_bottom": {
+      "applicativo_esatto": "Scheda Privati",
+      "pagina": "Scheda Privati · situazione economica",
+      "step": null,
+      "step_grafo": "private",
+      "ruolo": "successivo",
+      "riscontro": "contesto",
+      "estensione": true,
+      "riferimenti": [
+        "processes/bper-p1/transizioni/02_PEF - Scheda Privati.png",
+        "processes/bper-p1/transizioni/03_PEF - Scheda Privati.png"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "word_case": {
+      "applicativo_esatto": "Word",
+      "pagina": "Richiesta di integrazione documentale",
+      "step": null,
+      "step_grafo": "estensione.word_case",
+      "ruolo": "supporto",
+      "riscontro": "simulazione",
+      "estensione": true,
+      "riferimenti": [],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "otherhost": {
+      "applicativo_esatto": "AS/400",
+      "pagina": "Interrogazione magazzino",
+      "step": null,
+      "step_grafo": "esterno.otherhost",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": "AS/400",
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "finance": {
+      "applicativo_esatto": "Excel",
+      "pagina": "Rendiconto dei centri di costo",
+      "step": null,
+      "step_grafo": "esterno.finance",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "bank": {
+      "applicativo_esatto": "Tesoreria",
+      "pagina": "Portafoglio effetti e insoluti",
+      "step": null,
+      "step_grafo": "esterno.bank",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "portal_hr": {
+      "applicativo_esatto": "Intranet",
+      "pagina": "Presenze e ferie",
+      "step": null,
+      "step_grafo": "esterno.portal_hr",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "shell": {
+      "applicativo_esatto": "Terminale",
+      "pagina": "Inventario delle postazioni",
+      "step": null,
+      "step_grafo": "esterno.shell",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "desktop": {
+      "applicativo_esatto": "Desktop",
+      "pagina": "Scrivania senza applicativi",
+      "step": null,
+      "step_grafo": "esterno.desktop",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "rate": {
+      "applicativo_esatto": "PriceLab",
+      "pagina": "Condizioni · tasso fisso",
+      "step": null,
+      "step_grafo": "price",
+      "ruolo": "supporto",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:12:48.000",
+        "V05@00:23:54.000",
+        "V11@00:06:48.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "instalments": {
+      "applicativo_esatto": "PriceLab",
+      "pagina": "Condizioni · rata",
+      "step": null,
+      "step_grafo": "price",
+      "ruolo": "supporto",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:12:48.000",
+        "V05@00:23:54.000",
+        "V11@00:06:48.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "filtered": {
+      "applicativo_esatto": "DeskWorkflow",
+      "pagina": "Proposta filtrata",
+      "step": null,
+      "step_grafo": "offers",
+      "ruolo": "supporto",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:09:36.000",
+        "V01@00:09:48.000",
+        "V05@00:01:48.000"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "check_error": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Checklist · requisiti mancanti",
+      "step": null,
+      "step_grafo": "check",
+      "ruolo": "operativo",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "note_saved": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Note incarico · nota registrata",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:42:19"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "uploaded": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Documenti · matrice allegata",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:43:02",
+        "V07@00:48:12"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "handoff": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Transizione a Compilazione PEF",
+      "step": null,
+      "step_grafo": "compile",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:43:41.250",
+        "V01@00:43:47.125"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "docs_missing": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Imbarco senza file",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "teams": {
+      "applicativo_esatto": "Teams",
+      "pagina": "Conversazione di reparto",
+      "step": null,
+      "step_grafo": "esterno.teams",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "calendar": {
+      "applicativo_esatto": "Calendario",
+      "pagina": "Agenda di reparto",
+      "step": null,
+      "step_grafo": "esterno.calendar",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "slides": {
+      "applicativo_esatto": "PowerPoint",
+      "pagina": "Andamento delle sedi",
+      "step": null,
+      "step_grafo": "esterno.slides",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "office_mail": {
+      "applicativo_esatto": "Outlook",
+      "pagina": "Comunicazioni di servizio",
+      "step": null,
+      "step_grafo": "esterno.office_mail",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "credit_wait": {
+      "applicativo_esatto": "PEF 2.0",
+      "pagina": "Recupero Fidi e Garanzie in corso",
+      "step": null,
+      "step_grafo": "p4",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:01:53"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "price_wait": {
+      "applicativo_esatto": "PriceLab",
+      "pagina": "Caricamento della proposta",
+      "step": null,
+      "step_grafo": "price",
+      "ruolo": "supporto",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:09:17"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "q_wait": {
+      "applicativo_esatto": "Q-Task",
+      "pagina": "Caricamento incarico",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:00:51"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "management": {
+      "applicativo_esatto": "PEF 3.0",
+      "pagina": "Document management · checklist documentale",
+      "step": null,
+      "step_grafo": "p1",
+      "ruolo": "operativo",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V07@00:46:03"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "file_open": {
+      "applicativo_esatto": "Esplora File",
+      "pagina": "Apri · allegato checklist",
+      "step": null,
+      "step_grafo": "qcase",
+      "ruolo": "supporto",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:43:13"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "file_save": {
+      "applicativo_esatto": "Esplora File",
+      "pagina": "Salva con nome · proposta",
+      "step": null,
+      "step_grafo": "print",
+      "ruolo": "supporto",
+      "riscontro": "contesto",
+      "estensione": false,
+      "riferimenti": [
+        "V01@00:09:54"
+      ],
+      "nel_processo": true,
+      "piattaforma": null,
+      "formato": null,
+      "ammesso_trainer": true
+    },
+    "pdf_viewer": {
+      "applicativo_esatto": "Lettore PDF",
+      "step": null,
+      "step_grafo": "esterno.pdf_viewer",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": "PDF",
+      "pagine": [
+        "cedolino",
+        "contratto",
+        "controllo_dei_requisiti",
+        "dichiarazione_sostitutiva",
+        "gestione_fidi_e_garanzie",
+        "nota_della_richiesta",
+        "perizia_immobiliare",
+        "relazione_istruttoria",
+        "visura"
+      ],
+      "ammesso_trainer": false
+    },
+    "esplora_file": {
+      "applicativo_esatto": "Esplora File",
+      "step": null,
+      "step_grafo": "esterno.esplora_file",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "pagine": [
+        "documenti",
+        "esplora_file"
+      ],
+      "ammesso_trainer": false
+    },
+    "sito_esterno": {
+      "applicativo_esatto": "Browser",
+      "step": null,
+      "step_grafo": "esterno.sito_esterno",
+      "ruolo": "esterno",
+      "riscontro": "simulazione",
+      "estensione": false,
+      "riferimenti": [],
+      "nel_processo": false,
+      "piattaforma": null,
+      "formato": null,
+      "pagine": [
+        "catasto",
+        "mappe",
+        "notizie"
+      ],
+      "ammesso_trainer": false
+    }
+  }
+}

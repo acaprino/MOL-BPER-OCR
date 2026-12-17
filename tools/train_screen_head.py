@@ -9,13 +9,13 @@ class token and one token per patch. Three ways to read them are compared with t
     patch    a two-layer head on every patch: the screen shows the PEF when enough of its patches do, the page
              is the one most of them name, and the patches also say where the page is
 
-A threshold comes from the validation split, the choice among the three from the control split by `choose`, and a
-robustness lot (ADR 0069) is read only afterwards by `measure`, which never sees its labels or boxes.
+For desktop-multiapp the validation split determines both thresholds and candidate.
+Only check reads the sealed test tokens. Measure isolates robustness examples for final evaluation.
 
 Usage:
     python -m tools.train_screen_head embed --corpus DIR --extraneous DIR --out DIR
     python -m tools.train_screen_head fit --corpus DIR --embeddings DIR --out DIR [--control]
-    python -m tools.train_screen_head measure --head FILE --lot data/desktop-multiapp [--lotto v1|v2] --out FILE
+    python -m tools.train_screen_head measure --head FILE --lot data/desktop-multiapp --out FILE
     python -m tools.train_screen_head check --head FILE [--head FILE] --corpus DIR --embeddings DIR --split NAME \
         --out FILE
 """
@@ -277,12 +277,21 @@ class Embedder:
         return class_token, patches, (picture.height // classifier.patch_size, picture.width // classifier.patch_size)
 
 
+def example_labels(row: Row, size: tuple[int, int], box: tuple[int, int, int, int] | None,
+                   width: int) -> np.ndarray:
+    """An opaque foreground application is never part of the underlying PEF region."""
+    labels = patch_labels(size, box, CLASSES.index(row["label"]), width)
+    for cover in row.get("occlusions", ()):
+        labels[patch_labels(size, tuple(cover), 1, width) != 0] = 0
+    return labels
+
+
 def _prepare(job: tuple[Row, str, str]) -> tuple[np.ndarray, np.ndarray]:
     """In a worker: an example's picture as the backbone takes it, and the class of each of its patches."""
     row, captures, extraneous = job
     image, box = render(row, Path(captures), Path(extraneous))
     picture = screen_picture(image)
-    return np.asarray(picture), patch_labels(image.size, box, CLASSES.index(row["label"]), picture.width)
+    return np.asarray(picture), example_labels(row, image.size, box, picture.width)
 
 
 def embed(rows: Sequence[Row], captures: Path, extraneous: Path, out: Path, workers: int) -> None:
@@ -377,6 +386,15 @@ def fit_classifier(
         (linear.weight.detach().numpy().copy(), linear.bias.detach().numpy().copy()) for linear in linears))
 
 
+def balanced_indices(labels: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """The desktop corpus samples at most twice the rarest class, without replacement, before class weighting."""
+    groups = [np.flatnonzero(labels == label) for label in range(len(CLASSES))]
+    cap = 2 * min(map(len, groups))
+    if not cap:
+        raise ValueError("Il training desktop richiede tutte le classi")
+    return np.sort(np.concatenate([g if len(g) <= cap else rng.choice(g, cap, replace=False) for g in groups]))
+
+
 def training_patches(tokens: Tokens, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
     """Patches of every screen: of one that shows a page half on the page, of an extraneous one more of them."""
     rng = np.random.default_rng(seed)
@@ -390,6 +408,8 @@ def training_patches(tokens: Tokens, seed: int = 0) -> tuple[np.ndarray, np.ndar
         picked.append(rng.choice(off_page, min(rest, len(off_page)), replace=False))
         chosen.append(np.concatenate(picked) + tokens.offsets[index])
     indices = np.sort(np.concatenate(chosen))
+    if all(row.get("corpus") == "desktop-multiapp" for row in tokens.rows):
+        indices = indices[balanced_indices(tokens.labels[indices], rng)]
     return tokens.patches[indices].astype(np.float32), tokens.labels[indices].astype(np.int64)
 
 
@@ -452,12 +472,43 @@ def _truth_box(row: Mapping[str, Any]) -> tuple[float, float, float, float]:
     return left / width, top / height, right / width, bottom / height
 
 
+def corpus_rows(corpus: Path) -> list[Row]:
+    """Fail closed on stale projections or mixed sources in the desktop corpus."""
+    path = corpus / "examples.jsonl"
+    rows = read_rows(path)
+    if corpus.name == "desktop-multiapp" or any(r.get("corpus") == "desktop-multiapp" for r in rows):
+        hashes = json.loads((corpus / "rapporto.json").read_text(encoding="utf-8"))["hash_archivi"]
+        for file in (path, corpus / "manifest.jsonl"):
+            if hashlib.sha256(file.read_bytes()).hexdigest() != hashes["data/desktop-multiapp/" + file.name]:
+                raise ValueError(f"{file}: impronta diversa dal rapporto")
+        if not rows or any(r.get("corpus") != "desktop-multiapp" or r["split"] not in SPLITS for r in rows):
+            raise ValueError("Origine o split non ammesso")
+    return rows
+
+
+def robustness_entries(lot: Path):
+    with (lot / "manifest.jsonl").open(encoding="utf-8") as file:
+        for line in file:
+            entry = json.loads(line)
+            if lot.name == "desktop-multiapp" or "ammesso_trainer" in entry:
+                if entry.get("uso") != "test_robustezza" or entry.get("split") != "robustezza" or entry.get("ammesso_trainer") is not False:
+                    continue
+            yield entry
+
+
 def fit(corpus: Path, embeddings: Path, out: Path, control: bool) -> None:
     """Fit on train, tune on validation, report validation or (with `control`) the control split and the choice."""
     from dinov3_router import screen_geometry
 
-    rows = read_rows(corpus / "examples.jsonl")
+    rows = corpus_rows(corpus)
+    desktop = any(r.get("corpus") == "desktop-multiapp" for r in rows)
+    if desktop and control:
+        raise ValueError("Il controllo desktop è sigillato. Usare check solo sul candidato fissato.")
     train, validation = (read_tokens(embeddings / f"{split}.npz", rows) for split in SPLITS[:2])
+    if desktop:
+        for split, tokens in zip(SPLITS[:2], (train, validation)):
+            if [r["id"] for r in tokens.rows] != [r["id"] for r in rows if r["split"] == split]:
+                raise ValueError(f"{split}: token non allineati allo split desktop")
     target = read_tokens(embeddings / f"{SPLITS[2]}.npz", rows) if control else validation
     answers, heads = candidates_answers(train, validation, target, screen_geometry())
     result: dict[str, Any] = {
@@ -467,7 +518,7 @@ def fit(corpus: Path, embeddings: Path, out: Path, control: bool) -> None:
         "distribuito": report(target, {"esempi": shipped_answers(target)})["esempi"],
     }
     out.mkdir(parents=True, exist_ok=True)
-    if control:
+    if control or desktop:
         result["scelto"] = choose(result["candidati"])
         digest = hashlib.sha256((corpus / "examples.jsonl").read_bytes()).hexdigest()
         for name, head in heads.items():
@@ -482,7 +533,11 @@ def check(head_paths: Sequence[Path], corpus: Path, embeddings: Path, split: str
     """Answer one embedded set with saved heads and with the shipped examples; nothing is fitted or tuned."""
     from dinov3_router import screen_geometry
 
-    tokens = read_tokens(embeddings / f"{split}.npz", read_rows(corpus / "examples.jsonl"))
+    rows = corpus_rows(corpus)
+    tokens = read_tokens(embeddings / f"{split}.npz", rows)
+    if rows and rows[0].get("corpus") == "desktop-multiapp":
+        if tokens.rows != [r for r in rows if r["split"] == split] or not tokens.rows:
+            raise ValueError(f"{split}: token non allineati allo split richiesto")
     answers: dict[str, list[ScreenAnswer]] = {}
     for path in head_paths:
         head = load_head(path, screen_geometry())
@@ -500,19 +555,15 @@ def check(head_paths: Sequence[Path], corpus: Path, embeddings: Path, split: str
 # A lot read as the desktop would
 # ============================================================
 
-def measure(head_path: Path, lot: Path, out: Path, lotto: str | None = None) -> None:
+def measure(head_path: Path, lot: Path, out: Path) -> None:
     """Answer every picture of a lot from its pixels alone, then set the answers beside the lot's labels."""
     embedder = Embedder()
     head = load_head(head_path, embedder.geometry)
     answers: list[Identity] = []
     truths: list[Identity] = []
     states: list[str] = []
-    lots: list[str] = []
     with out.open("w", encoding="utf-8") as stream:
-        for line in (lot / "manifest.jsonl").read_text(encoding="utf-8").splitlines():
-            entry = json.loads(line)
-            if lotto and entry.get("lotto") != lotto:
-                continue
+        for entry in robustness_entries(lot):
             with Image.open(lot / entry["file"]) as picture:
                 started = time.perf_counter()
                 token, patches, grid = embedder.tokens(screen_picture(picture))
@@ -521,17 +572,13 @@ def measure(head_path: Path, lot: Path, out: Path, lotto: str | None = None) -> 
             answers.append(answer.identity)
             truths.append(identity_of(entry["pagina"]) if entry["applicativo"] == LOT_PEF else (None, None))
             states.append(entry["window_state"])
-            lots.append(entry.get("lotto") or "")
             stream.write(json.dumps({
                 "file": entry["file"], "application": answer.identity[0], "page": answer.identity[1],
                 "score": round(answer.score, 4), "box": answer.box, "seconds": round(seconds, 3),
-                "label": {key: entry.get(key) for key in ("lotto", "modalita", "applicativo", "pagina", "container",
+                "label": {key: entry.get(key) for key in ("id", "modalita", "applicativo", "pagina", "container",
                                                           "window_state", "viewport_box", "dimensione")},
             }) + "\n")
     summary: dict[str, Any] = {"tutti": score(answers, truths)}
-    for lot_name in sorted({x for x in lots if x}):
-        chosen = [index for index, value in enumerate(lots) if value == lot_name]
-        summary[f"lotto_{lot_name}"] = score([answers[index] for index in chosen], [truths[index] for index in chosen])
     for state in sorted(set(states)):
         chosen = [index for index, value in enumerate(states) if value == state]
         summary[state] = score([answers[index] for index in chosen], [truths[index] for index in chosen])
@@ -544,6 +591,7 @@ def main() -> None:
     embedding = commands.add_parser("embed")
     embedding.add_argument("--corpus", type=Path, required=True, help="examples.jsonl and captures/")
     embedding.add_argument("--extraneous", type=Path, required=True)
+    embedding.add_argument("--include-test", action="store_true", help="also embed the sealed desktop control for final check")
     embedding.add_argument("--out", type=Path, required=True)
     embedding.add_argument("--workers", type=int, default=3)
     fitting = commands.add_parser("fit")
@@ -554,7 +602,6 @@ def main() -> None:
     measuring = commands.add_parser("measure")
     measuring.add_argument("--head", type=Path, required=True)
     measuring.add_argument("--lot", type=Path, required=True)
-    measuring.add_argument("--lotto", choices=("v1", "v2"), default=None, help="optional sub-lot filter (v1 or v2)")
     measuring.add_argument("--out", type=Path, required=True)
     checking = commands.add_parser("check")
     checking.add_argument("--head", type=Path, action="append", required=True)
@@ -566,12 +613,14 @@ def main() -> None:
     if args.command == "check":
         check(args.head, args.corpus, args.embeddings, args.split, args.out)
     elif args.command == "embed":
-        embed(read_rows(args.corpus / "examples.jsonl"), args.corpus / "captures", args.extraneous, args.out,
-              args.workers)
+        rows = corpus_rows(args.corpus)
+        if not args.include_test:
+            rows = [r for r in rows if r.get("corpus") != "desktop-multiapp" or r["split"] != SPLITS[2]]
+        embed(rows, args.corpus / "captures", args.extraneous, args.out, args.workers)
     elif args.command == "fit":
         fit(args.corpus, args.embeddings, args.out, args.control)
     else:
-        measure(args.head, args.lot, args.out, args.lotto)
+        measure(args.head, args.lot, args.out)
 
 
 if __name__ == "__main__":

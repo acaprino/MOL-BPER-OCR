@@ -7,7 +7,7 @@
 | Lavorare una pratica, controllare le fonti e gestire le anomalie | [Guida operativa](processo-operativo-data-entry.md) · [Registro filtrabile](../data/processo-mutui/registro.html) · [366 esercizi e varianti](catalogo-mutui.md) |
 | Confrontare schermate, tempi e chiusura del data entry | [Riscontri e simulazione](fedelta-data-entry.md) |
 | Seguire un mutuo tra applicativi, regole, campi e riprodurre le varianti | [Specifica unificata processo mutui (12 video + 12 esempi)](processo-mutui.md) · [Atlante navigabile](../data/processo-mutui/indice.html) · [Registro video](../data/recordings-index/README.md) · [Simulatore](../bper-emulator/README.md) |
-| Scegliere i dati di addestramento o di verifica | [Indice dei dati](../data/README.md) · [Test DINOv3 sui 200 desktop multiapplicativi](../data/desktop-multiapp/README.md) |
+| Scegliere i dati di addestramento o di verifica | [Indice dei dati](../data/README.md) · [Dataset desktop-multiapp per DINOv3](../data/desktop-multiapp/README.md) |
 | Usare l'Edge Agent, la GUI Tkinter e la CLI con quickstart, screenshot, tutorial ed esempi | [Manuale utente](manuale-utente.md) · [Pratica sbagliata e ripresa](manuale-utente.md#47-blocco-di-sicurezza-cattura-in-pausa) |
 | Sbloccare «Nota · verifica cifre e segni» prima di esportare | [Esempi e nuova acquisizione](manuale-utente.md#doppia-lettura-della-nota) · [Doppia lettura OCR e limiti](adr/0064-doppia-lettura-nota.md) |
 | Capire PEF 3.0 e PEF 2.0, i tipi di pratica e le varianti, e raccogliere i 45 campi | [Guida a PEF: realtà di interesse e uso](guida-pef.md) · [Confronto con la registrazione del 26/11/2026](registrazione-pef-2026-11-26.md) |
@@ -15,7 +15,7 @@
 | Riprendere una sessione, una bozza o una copia di sicurezza | [Recupero dopo un arresto](recupero-sessioni.md) |
 | Aggiornare e confrontare i due percorsi OCR con LiLT | [Modelli e ciclo di aggiornamento](ocr-lilt.md) · [Comandi](../src/training/README.md) |
 | Preparare training, validazione e test a partire da screenshot HD | [Corpus dell'emulatore](../src/training/README.md) · [Benchmark del router](adr/0044-corpus-emulatore-hd.md) · [Qualsiasi risoluzione e finestra](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) |
-| Generare schermate sintetiche multi-applicativo (cornici, AS/400, distrattori) | [Prompt per Nano Banana v1.1](prompt-nano-banana-desktop.md) · [Corpus separato genai](adr/0068-corpus-genai-multi-applicativo.md) |
+| Generare schermate sintetiche multi-applicativo (cornici, AS/400, distrattori) | [Cattura nativa](../data/desktop-multiapp/README.md#riproduzione) · [Contratto](adr/0077-desktop-multiapp.md) |
 | Capire come il desktop riconosce lo schermo intero (esempi e testa per patch), riaddestrare la testa | [Guida tecnica](riconoscimento-schermo-intero.md) · [ADR 0067](adr/0067-schermo-intero-riconosciuto-per-esempi.md) · [ADR 0070](adr/0070-schermo-intero-letto-per-patch.md) · [ADR 0071](adr/0071-la-testa-decide-lo-scatto.md) |
 | Addestrare e verificare DINOv3 su Modal | [Prompt per il router e il riconoscimento a schermo intero](avvio-dinov3-desktop.md) |
 | Aggiungere una vista, uno step o un applicativo al flusso | [Procedura](../src/training/README.md#aggiungere-una-vista-uno-step-o-un-applicativo) · [Catalogo dei processi](../processes/README.md) |

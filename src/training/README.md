@@ -1,36 +1,23 @@
 # Dataset e modelli su screenshot HD dell'emulatore
 
-I dataset nativi nascono dal browser che esegue l'emulatore BPER a scala nativa.
-Il corpus `emulator-hd-v1` contiene PNG da **1912 × 1012** per il PEF e da
-**1920 × 945** per la Scheda Privati, con etichette derivate dallo stato e dal DOM
-dell'emulatore. Ogni pratica sintetica appartiene a un solo gruppo. Le registrazioni
-sono fonti per lo sviluppo e la verifica di fedeltà dell'emulatore.
+## Testa dello schermo su desktop-multiapp
 
-## Testa dello schermo su mutui-desktop
+[Contratto](../../data/desktop-multiapp/README.md) · [Decisione](../../docs/adr/0077-desktop-multiapp.md) · [Rapporto](../../data/desktop-multiapp/rapporto.md) · [Grafo](../../data/processo-mutui/README.md)
 
-[Contratto dei dati](../../data/mutui-desktop/README.md) · [Grafo e indici](../../data/processo-mutui/README.md) · [ADR 0073](../../docs/adr/0073-grafo-mutui-e-desktop.md)
-
-Gli 800 desktop nativi hanno 48 chiavi sintetiche. Le 399 immagini di addestramento, 201 di validazione e 200 di controllo coprono tutte le classi della testa. Il trainer legge `examples.jsonl` nella radice di `mutui-desktop`. Non passargli il manifest aggregato da 1.000 schermate. Il modulo `tools.screen_head_corpus` verifica le impronte e apre l’intero monitor. `--extraneous` rimane obbligatorio per l’interfaccia comune, ma gli esempi `native_desktop` contengono già i negativi.
-
-Nell’ambiente di training con il backbone disponibile, dalla radice del progetto si possono usare i comandi seguenti.
+La radice unica è `data/desktop-multiapp`. Il trainer legge `examples.jsonl` e verifica le impronte del manifest e degli esempi rispetto a `rapporto.json`. Le 2.949 schermate ammesse hanno 96 chiavi sintetiche. Il modulo `tools.screen_head_corpus` apre l’intero monitor. Gli esempi `native_desktop` contengono già i negativi. Usare la stessa radice per `--corpus` e `--extraneous` e una directory di token vuota.
 
 ```bash
-python -m tools.train_screen_head embed --corpus data/mutui-desktop --extraneous data/mutui-desktop --out outputs/mutui-token-v1 --workers 3
-python -m tools.train_screen_head fit --corpus data/mutui-desktop --embeddings outputs/mutui-token-v1 --out outputs/mutui-head-v1
+python -m tools.train_screen_head embed --corpus data/desktop-multiapp --extraneous data/desktop-multiapp --out outputs/desktop-token --workers 3
+python -m tools.train_screen_head fit --corpus data/desktop-multiapp --embeddings outputs/desktop-token --out outputs/desktop-head
 ```
 
-Il primo comando estrae i token dei tre gruppi. Il secondo esegue il fit sul gruppo di addestramento e misura la validazione. Usare `--control` solo una volta fissati i candidati e le soglie. Consultare prima la colonna di riferimento 1912 × 1012 e poi forma e larghezza. Questo lotto è tutto a scala 100%. Per la verifica a scale diverse conservare i corpus dedicati.
+`embed` elabora 1.405 esempi di addestramento e 772 di validazione. Il fit esclude le sovrapposizioni dai bersagli e limita lo sbilanciamento delle patch. La validazione determina candidato e soglie. `fit --control` è disabilitato su questo dataset. A candidato fissato completare i token con `--include-test` e usare `check --split controllo` per i 772 esempi di test interno. `measure --lot data/desktop-multiapp` riserva ai 200 esempi di robustezza una valutazione separata. Il controllo precedente e le schermate di sola consultazione sono esclusi da questi comandi.
 
 La definizione di positivo dipende dall’obiettivo. Per la testa attuale usare `classe_head` e `scatto_atteso`. Per un esperimento di riconoscimento del processo esteso usare `nel_processo`, `ruolo`, `applicativo_esatto` e `step_grafo` del manifest nativo. Una schermata di Q-Task può essere un passo del processo e restare fuori dal catalogo PEF. Per un modello di stato usare solo stati verificabili a schermo. L’incarico corrente può essere noto al simulatore e assente dai pixel.
 
-## Test DINOv3 su desktop sintetici
+## Esperimenti precedenti sullo schermo intero
 
-Dopo aver fissato il candidato sul controllo nativo, usa il [lotto 01 (serie v1)](../../data/desktop-multiapp/README.md)
-da `/recvol/genai-desktop-v1/` sul volume `ocria-nano-train`. Misura separatamente
-le 46 pagine PEF in cornici diverse e i 54 esempi esterni al processo. Le pratiche
-PEF sono note al training. Questo test di robustezza rimane separato dal test cieco
-e non alimenta il fit, la calibrazione o gli esempi di riferimento.
-[Indice dei dati](../../data/README.md) · [Procedura DINOv3](../../docs/avvio-dinov3-desktop.md) · [ADR 0069](../../docs/adr/0069-test-robustezza-desktop.md)
+Le procedure seguenti documentano gli esperimenti storici su altri corpus. I risultati si riferiscono agli esempi misurati allora.
 
 ### Testa dello schermo intero
 
@@ -53,7 +40,7 @@ cambia quello che il desktop acquisisce, quindi si sostituisce solo dopo una nuo
   è quella che ne nomina di più, e le patch dicono anche dove sta la pagina).
 - **Regola.** Le soglie vengono dalla validazione. Il controllo si legge una volta con `--control` e `choose`
   tiene il candidato con meno schermi estranei accettati, poi con più schermate PEF giuste. Il
-  [lotto 01 (serie v1)](../../data/desktop-multiapp/README.md) si misura solo dopo, con `measure`, che non riceve etichette
+  [test di robustezza](../../data/desktop-multiapp/README.md) si misura solo dopo, con `measure`, che non riceve etichette
   né riquadri.
 
 ```bash
@@ -63,7 +50,7 @@ node bper-emulator/capture_scene_pages.cjs --url http://127.0.0.1:8765 --plan <c
 python -m tools.train_screen_head embed --corpus <corpus> --extraneous <cartella> --out <token>
 python -m tools.train_screen_head fit --corpus <corpus> --embeddings <token> --out <esito>            # validazione
 python -m tools.train_screen_head fit --corpus <corpus> --embeddings <token> --out <esito> --control  # una volta
-python -m tools.train_screen_head measure --head <esito>/screen-head-patch.json --lot data/desktop-multiapp --lotto v1 --out <file>
+python -m tools.train_screen_head measure --head <esito>/screen-head-patch.json --lot data/desktop-multiapp --out <file>
 ```
 
 Prima misura (16 dicembre 2026, 46 pratiche sintetiche di ruolo `addestramento`, 4.269 schermi estranei da
