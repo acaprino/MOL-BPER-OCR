@@ -243,7 +243,7 @@ class BPERCaptureWorker(BaseCaptureWorker):
                 "[BPER-ML] classifier init: "
                 f"disabled={info.get('disabled')} "
                 f"model={info.get('model', 'ML')} "
-                f"num_prototypes={info.get('num_prototypes')} "
+                f"reference_grids={info.get('reference_grids')} "
                 f"templates_dir={templates_dir}"
             )
         except Exception as exc:  # noqa: BLE001
@@ -1119,12 +1119,8 @@ class BPERCaptureWorker(BaseCaptureWorker):
             if self._tracks_selection and not self._check_capture_source(idx, mon, before, after):
                 return None
             img = Image.frombytes('RGB', shot.size, shot.rgb)
-            # Riporta l'inquadratura sulla finestra applicativa: i prototipi del
-            # router, la ROI del classificatore e le bande RETRY_AREAS della
-            # pipeline sono tarati su screenshot di finestra, e su un frame a
-            # schermo intero le stesse coordinate relative cadono su contenuto
-            # diverso. (CONTENT_CROP invece non si applica piu' al percorso
-            # live: ADR 0004.)
+            # Keep the original pixels for framing and routing. The screen head and
+            # visible borders must agree before the worker can acquire a page.
             full_size = img.size
             self._window_partial = False
             self._window_clipped_sides = ()

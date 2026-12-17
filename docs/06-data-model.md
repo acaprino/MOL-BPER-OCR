@@ -345,7 +345,7 @@ La [guida](navigazione-edge.md) ricostruisce la copertura nella sessione per num
 
 - **`ScreenDecision`** contiene pagina, punteggio e motivo di scarto. È distinta dai campi estratti successivamente.
 - **`AgentConfig`** legge le impostazioni INI e forza il router locale `ml` anche con file storici.
-- **Asset di riconoscimento** — `dinov3-router.json` descrive il classificatore su ritaglio e la geometria. `screen-head.json` stima classe e zona per l’automatico. `screen-references.json` contiene esempi per osservazione. Il file dei prototipi DINOv2 rimane un riferimento storico. [Contratto](adr/0071-la-testa-decide-lo-scatto.md)
+- **Asset di riconoscimento** — `dinov3-router.json` descrive il classificatore su ritaglio e la geometria. `screen-head.json` stima classe e zona per l’automatico. `screen-references.json` contiene vettori DINOv3 etichettati per il confronto nel log. [Contratto](adr/0071-la-testa-decide-lo-scatto.md)
 
 <!-- Source: src/edge-agent/screen_decision.py, src/edge-agent/config.py, src/edge-agent/dinov3_router.py -->
 

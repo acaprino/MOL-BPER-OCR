@@ -72,7 +72,7 @@ Se sei nuovo del progetto, leggi prima la [Sintesi per tutti](00-executive-summa
 | **cancello di stabilità** | Il requisito di "stare fermi" 2 secondi prima che una pagina riconosciuta venga catturata -- evita di estrarre a metà scroll. |
 | **Router locale** | `MLPageRouter` usa DINOv3. I nomi delle strategie remote sopravvivono nelle configurazioni storiche. |
 | **Testa dello schermo** | Classificatore sulle patch che indica presenza di PEF, famiglia di pagina e posizione. L’ammissione automatica richiede accordo con i bordi visibili. |
-| **Esempi di schermo** | I cinque vicini del vettore globale alimentano il log. I prototipi a coseno centrato appartengono al precedente DINOv2. |
+| **Classificatore per esempi** | Confronta la schermata con i riferimenti DINOv3. Registra nel log il voto dei cinque più simili. La scelta dello scatto resta alla testa sulle patch e ai controlli del worker. |
 | **inquadratura normalizzata** | Il ritaglio applicato in `_grab_raw()` per riportare una cattura a schermo intero sulla finestra applicativa. Serve perché ogni ritaglio del sistema è espresso in coordinate relative tarate su screenshot di finestra. |
 | **embedding** | Un'impronta numerica di un'immagine che rende misurabile la somiglianza visiva. |
 | **similarità del coseno** | La matematica usata per misurare quanto due embedding sono simili. |

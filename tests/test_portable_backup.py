@@ -160,13 +160,12 @@ def test_release_zip_stores_trained_model_weights_uncompressed_and_deflates_conf
     (dist / "models" / "lilt").mkdir(parents=True)
     (dist / "models" / "ocria-nano-rec").mkdir(parents=True)
     (dist / "models" / "det").mkdir(parents=True)
-    (dist / "torch-cache" / "hub" / "checkpoints").mkdir(parents=True)
 
     (dist / "models" / "lilt" / "model.safetensors").write_bytes(b"\x01" * 2048)
     (dist / "models" / "lilt" / "config.json").write_text('{"model_type": "lilt"}', encoding="utf-8")
     (dist / "models" / "ocria-nano-rec" / "rec_latin.onnx").write_bytes(b"onnx-rec")
     (dist / "models" / "det" / "PP-OCRv6_det_small.onnx").write_bytes(b"onnx-det")
-    (dist / "torch-cache" / "hub" / "checkpoints" / "dinov2.pth").write_bytes(b"pth-weights")
+    (dist / "models" / "auxiliary.pth").write_bytes(b"pth-weights")
     (dist / "config.ini").write_text("[agent]\nrouter = ml\n", encoding="utf-8")
 
     package = tmp_path / "EdgeAgent_OFFLINE.zip"
@@ -175,7 +174,7 @@ def test_release_zip_stores_trained_model_weights_uncompressed_and_deflates_conf
         assert archive.getinfo("EdgeAgent/models/lilt/model.safetensors").compress_type == ZIP_STORED
         assert archive.getinfo("EdgeAgent/models/ocria-nano-rec/rec_latin.onnx").compress_type == ZIP_STORED
         assert archive.getinfo("EdgeAgent/models/det/PP-OCRv6_det_small.onnx").compress_type == ZIP_STORED
-        assert archive.getinfo("EdgeAgent/torch-cache/hub/checkpoints/dinov2.pth").compress_type == ZIP_STORED
+        assert archive.getinfo("EdgeAgent/models/auxiliary.pth").compress_type == ZIP_STORED
         assert archive.getinfo("EdgeAgent/models/lilt/config.json").compress_type == ZIP_DEFLATED
         assert archive.getinfo("EdgeAgent/config.ini").compress_type == ZIP_DEFLATED
         assert archive.getinfo("EdgeAgent/backup/").is_dir()

@@ -149,7 +149,7 @@ The batch defaults are in `src/extraction/config.py`. The desktop job limit is r
 A pytest suite lives in `tests/` (`python -m pytest tests`) covering the page registry,
 the capture stability tracker, the daemon thread pool, the async local-extraction client, the prompt
 catalog, frame normalization (`test_frame_normalize.py`), the worker's capture framing
-(`test_bper_capture_framing.py`), page recognition from live-shaped frames
+(`test_bper_capture_framing.py`), viewport framing and rejection
 (`test_page_classifier.py`), retry-area selection (`test_pipeline_retry.py`) and the content-crop
 family gate with off-calibration anchor/table behavior (`test_content_crop.py`), the legacy key
 helper (`test_env_key.py`), the offline boundary (`test_offline_only_mode.py`), default prices
@@ -167,12 +167,10 @@ dedicated regressions in `test_pipeline_retry_subjects.py`, `test_page_metadata.
 
 `test_dinov3_router.py` runs the desktop router on held-out native HD emulator screenshots from the
 `ocria-nano-train` volume on Modal. Prepare `models/dinov3` once using `tools/bundle_dinov3.py` so the
-runner can upload the weights. `test_page_classifier.py` retains the DINOv2 benchmark on CPU against
-the previous prototypes. It skips via `pytest.importorskip` where torch is absent. It rebuilds the
-app-window-inside-a-monitor framing from the nine reference screenshots (`data/dataset/pratiche/51350695`,
-via `tools/reference_screens.py`) rather than feeding the classifier its own prototypes back, so it
-fails if the ROI, the resize or the scoring rule regress. Do not "simplify" it into classifying the
-screenshots directly: that variant passes even with the geometry that recognized 1 page out of 9 in the field.
+runner can upload the weights. `test_page_classifier.py` covers the shipped asset set, spatial framing,
+the reject margin and the table guard. `test_screen_monitor.py` and `test_bper_live_harness.py` use
+known model answers with actual frames to exercise the worker. Measure recognition accuracy separately
+with the real router and held-out native images.
 
 The edge-agent UI has offscreen Qt tests (one shared `QApplication`, created in `tests/conftest.py`):
 `test_theme.py` (WCAG contrast of both palettes), `test_icons.py`, `test_main_window.py` (navigation,
@@ -516,8 +514,8 @@ Flat package, no sub-packages, one module per concern. Grouped by role:
 Flat modules plus two sub-packages: `ui/` (one module per PyQt6 tab, plus `main_window.py` and the
 `overlay.py` capture border) and `workers/capture/` (`BaseCaptureWorker` with one subclass per
 capture mode). `assets/templates/bper/` holds the page catalog, `dinov3-router.json`,
-`screen-head.json` and optional observational `screen-references.json`. The DINOv2 prototypes
-remain historical comparison data. Rebuilding them does not update the DINOv3 router.
+`screen-head.json` and optional observational `screen-references.json`. The desktop and offline
+localization tools use only the pinned DINOv3 backbone.
 
 `BPERCaptureWorker` frames the OS window or monitor using the patch head and visible edges.
 Stability and practice state gate automatic capture before OCR preprocessing. The client persists
@@ -544,8 +542,8 @@ Called out individually, because the filename alone does not tell you:
   imported (Constraint 3).
 - `frame_normalize.py` -- reframes a full-monitor grab onto the app window (Constraint 13).
 - `header_signature.py` -- OCR-free fingerprint of the practice identity strip, computed on the raw normalized frame: "same" keeps a capture context, "different" only refuses an attachment (ADR 0043).
-- `page_classifier.py` provides shared spatial routines and the legacy DINOv2 classifier.
-  `dinov3_router.py` loads the local model. `screen_decision.py` checks the patch head against the frame.
+- `page_classifier.py` holds verdicts, reference grid encoding and frame checks. `dinov3_router.py`
+  loads the local model and frames windows. `screen_decision.py` checks the patch head against the frame.
   `screen_monitor.shows` is diagnostic. `screen_monitor.detail` records visible detail corrections.
 - `config.py` -- `AgentConfig` reads `config.ini`, **not** env vars; enforces `router_mode = "ml"`
   and `resolve_llm_settings()` always returns `("", "", "")` (ADR 0041).

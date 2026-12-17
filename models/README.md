@@ -117,15 +117,11 @@ generati dal simulatore con `--include-archive --include-test` (`arch-*`, 159 sc
 
 Le misure seguenti appartengono alle versioni indicate. Cambiano l’unità osservata, il vocabolario e talvolta le regole del testo. Per la decisione automatica attuale vedere [la lettura dello schermo](../docs/riconoscimento-schermo-intero.md).
 
-### DINOv2 e prototipi, agosto–novembre 2026
+### Errore di riconoscimento delle Note
 
-Il riferimento ViT-S/14 usava nove pagine e tre tipi di scarto, vettori a 384 componenti e descrittori spaziali. La geometria comprendeva ROI verticale 20–98%, ridimensionamento diretto a 224 e coseno dopo centratura sulla media dei prototipi, salvo classe singola. Soglia 0,35 e margine 0,10 rispetto allo scarto migliore. Un margine sulla seconda pagina avrebbe perso viste valide separate da appena 0,009.
+In una prova di agosto–novembre 2026 tre barre scure allineate comparivano su 64/64 Soggetti e Fidi di addestramento e 7/7 di controllo. Mancavano nelle cinque Schede Privati. Il veto sulle barre riduceva le false Note da 39/69 a zero, mantenendo 16/17 positive. Nel controllo le false Note passavano da 7/7 a zero e restavano 2/2 positive.
 
-- Nove immagini di riferimento, accuratezza e margine minimo nelle prove progressive di geometria e centratura — 5/9 e 0,0023, 9/9 e 0,0036, 9/9 e 0,1165. Due negativi sintetici davano 0,096 e 0,200, le risposte corrette almeno 0,664. Le prove con geometria incoerente e quelle dal vivo davano rispettivamente 1/9 e 10/15.
-- Il registro dei ritagli di scarto è cambiato dal 18 al 21 agosto. Una rigenerazione ripescava solo 16 dei 75 ritagli originari, con coseni 0,986–0,999. Per riprodurre le misure conservare il file originale. `tools/build_prototypes.py` e `tools/bundle_dinov2.py` appartengono a questo percorso storico.
-- Il veto su tre barre scure delle tabelle riduceva le false Note da 39/69 a zero, mantenendo 16/17 positive. Nel controllo passava da 7/7 false a zero e manteneva 2/2 positive. Questa regola era specifica del classificatore DINOv2.
-- Tre barre comparivano su 64/64 Soggetti e Fidi di addestramento e 7/7 di controllo. Mancavano nelle cinque Schede Privati. La barra del menu passava dall’85% della larghezza al 47% a 1915 px. Ritagliare su quella base introduceva tooltip inesistenti. Il margine da solo respingeva la Nota compressa `base-9a-chiuso.png`.
-- Il bundle ViT-S/14 aggiungeva circa 89 MB (4 MB di sorgenti e 85 di pesi). `tools/bundle_dinov2.py` fissava `DINOV2_HUB_REPO` e verificava `DINOV2_WEIGHTS_SHA256` nella `torch-cache`. Il caricamento riusciva anche con proxy su porta chiusa. [Prove del bundle storico](../tests/test_bundle_dinov2.py).
+Oggi `_shows_pef_table_sections` protegge la classificazione DINOv3 del ritaglio e l’allineamento parziale. Le misure precedenti riguardano il riconoscitore ritirato e non stimano la precisione della [testa di schermo](../docs/adr/0071-la-testa-decide-lo-scatto.md). Il dettaglio delle prove di geometria, centratura, scarto e confezionamento è in `a0551f0:models/README.md`.
 
 ### Viewport nativo e HD del 3 dicembre
 
@@ -133,7 +129,6 @@ La prima versione, `emulator-hd-v1`, contiene 2.050 screenshot di 150 pratiche s
 
 | Router | Viste corrette | Tooltip corretti | Fuori processo accettate |
 |---|---:|---:|---:|
-| DINOv2 distribuito | 41/134 | 0/44 | 7/15 |
 | DINOv3 prototipi, 224 px | 114/134 | 37/44 | 0/15 |
 | DINOv3 testa lineare, 224 px | 131/134 | 43/44 | 0/15 |
 | DINOv3 prototipi, 448 px | 121/134 | 35/44 | 0/15 |

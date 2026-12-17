@@ -16,13 +16,10 @@ import argparse
 import importlib.util
 import json
 import statistics
-import sys
 import time
 from pathlib import Path
 from typing import Any, Dict
 
-import torch
-import torch.nn.functional as F
 from PIL import Image
 
 FRAMES_DIR = Path("tests/fixtures/frames")
@@ -67,21 +64,13 @@ def main() -> None:
         frames = frames[:args.limit]
     print(f"da calcolare: {len(frames)}", flush=True)
 
-    model = lf.load_model()
-    means = []
-    templates = sorted(Path(args.templates).glob("*.png"))
-    for tpl in templates:
-        grid = lf.patch_grid(model, Image.open(tpl), 224, 224)
-        means.append(grid.reshape(-1, grid.shape[-1]).mean(0))
-    detector = F.normalize(torch.stack(means).mean(0), dim=0)
-    reference = Image.open(templates[0])
-    aspect = reference.width / reference.height
-    print("modello e prototipi pronti, inizio", flush=True)
+    model = lf.load_model(Path(args.templates))
+    print("Localizzatore DINOv3 pronto", flush=True)
 
     start = time.time()
     for i, entry in enumerate(frames, 1):
         img = Image.open(FRAMES_DIR / entry["frame"]).convert("RGB")
-        score, rect = lf.localize(model, detector, img, aspect)
+        score, rect = lf.localize(model, img)
         done[entry["frame"]] = {"rect": list(rect), "score": round(score, 4)}
         if i % 25 == 0 or i == len(frames):
             out_path.write_text(json.dumps(done, indent=1), encoding="utf-8")

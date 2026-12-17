@@ -120,7 +120,7 @@ La colonna `Ruolo` di `pratiche.csv` distingue **18 pratiche di addestramento**,
 ### Registro delle letture storiche sul test prima della misura finale
 
 Nessuna delle voci seguenti ha scelto un parametro di un modello:
-- **2026-11-22, confronto del classificatore di pagine (DINOv2 e DINOv3):** calcolati gli embedding delle 240 schermate (nessuna immagine guardata; risultato scartato e rifatto sulle sole 20 pratiche di addestramento e controllo) e prova di `frame_normalize` sulle 240 schermate.
+- **2026-11-22, confronto dei classificatori di pagine** — calcolati gli embedding delle 240 schermate senza ispezione visiva. Risultato scartato e confronto ripetuto sulle sole 20 pratiche di addestramento e controllo. Provato `frame_normalize` sulle 240 schermate. Il dettaglio dei modelli confrontati è nel registro di `a0551f0`.
 - **2026-11-22, prova di OXR-1.0 e LightOnOCR-3** (ADR 0022): lettura di `51027430`.
 
 `tools/build_dataset_archive.py` ha costruito `data/dataset/` verificando gli SHA-256 rispetto al vecchio albero rimosso il 2026-11-22 ([ADR 0027](../docs/adr/0027-ogni-pratica-ha-un-ruolo.md), commit storico `b2d4b80`).

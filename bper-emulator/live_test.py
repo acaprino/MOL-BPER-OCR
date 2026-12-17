@@ -1,7 +1,6 @@
 """Live test of the edge agent against the BPER emulator: the real capture path and a scripted operator.
 
-The real BPERCaptureWorker (frame_normalize, preprocess_for_ocr, pHash dedup, StabilityTracker), the real DINOv2
-page classifier (router ``ml``, no LLM) and the real page registry run inside a QCoreApplication. Frames come
+The real BPERCaptureWorker, the offline DINOv3 router and the page registry run inside a QCoreApplication. Frames come
 through the worker's own ``_grab_raw()``, fed one of two ways:
 
 * ``live``: the real mss grab of the monitor while ``live_driver.cjs`` drives a headed Chrome window;
@@ -385,7 +384,7 @@ def score_run(
         entry: Dict[str, Any] = {k: v for k, v in seg.items() if k != "signature"}
         routes = [f["routed"] for f in seg_frames if f.get("routed")]
         entry.update(
-            # What the classifier saw in this segment, accepted or not: the best prototype and its centred score.
+            # Keep reports from previous recorder versions readable when rescoring a saved run.
             answers=dict(Counter(str(r.get("best") or r.get("label")) for r in routes)),
             best_score_max=max((r.get("best_score") or r.get("score") or 0.0 for r in routes), default=None),
             duration_s=duration,
@@ -770,28 +769,6 @@ def make_harness_worker(
     from workers.capture import bper_capture_worker as bcw
 
     class HarnessWorker(bcw.BPERCaptureWorker):
-        def _init_router(self) -> None:
-            super()._init_router()
-            classifier = self.classifier
-            if classifier is not None and hasattr(classifier, "classify_detailed"):
-                embed = classifier._compute_embedding
-
-                def compute_embedding(image: Any) -> Any:
-                    emb = embed(image)
-                    recorder.current["best"] = _best_prototype(classifier, emb)
-                    return emb
-
-                def classify(image: Any) -> Tuple[Optional[str], float]:
-                    result = classifier.classify_detailed(image)
-                    recorder.current.update(margin=result.margin, runner_up=result.runner_up,
-                                            rejected_by=result.rejected_by, raw_score=result.score)
-                    return result.label, result.score
-
-                # One inference, plus what the plain API drops: margin, runner-up, and the best prototype even
-                # when it stays under the acceptance threshold.
-                classifier._compute_embedding = compute_embedding
-                classifier.classify = classify
-
         def _capture_window(self, monitor: dict[str, int]) -> bcw.CaptureWindow | None:
             return super()._capture_window(monitor) if live else None
 
@@ -837,11 +814,11 @@ def make_harness_worker(
         def _detect_page(self, img: Any) -> Tuple[Optional[str], float, dict]:
             t0 = time.perf_counter()
             label, score, fields = super()._detect_page(img)
-            current = recorder.current
-            best = current.get("best") or (None, None)
-            routed = {"label": label, "score": current.get("raw_score", score), "margin": current.get("margin"),
-                      "runner_up": current.get("runner_up"), "rejected_by": current.get("rejected_by"),
-                      "best": best[0], "best_score": best[1], "ms": round((time.perf_counter() - t0) * 1000)}
+            result = self._last_route_result
+            routed = {"label": label, "score": result.confidence if result else score,
+                      "margin": result.margin if result else None, "runner_up": result.runner_up if result else None,
+                      "rejected_by": result.reason if result else None,
+                      "ms": round((time.perf_counter() - t0) * 1000)}
             recorder.current["routed"] = routed
             recorder.last_route = routed
             return label, score, fields
@@ -869,21 +846,6 @@ def make_harness_worker(
     worker = HarnessWorker(config, job_id_getter, api_client)
     worker.tick.connect(recorder.tick, QtCore.Qt.ConnectionType.DirectConnection)
     return worker
-
-
-def _best_prototype(classifier: Any, emb: Any) -> Tuple[Optional[str], Optional[float]]:
-    """The winning prototype and its centred score, as classify_detailed computes them (diagnostics only)."""
-    try:
-        torch = classifier._torch
-        centered = classifier._proto_matrix_centered
-        if emb is None or centered is None:
-            return None, None
-        query = torch.nn.functional.normalize(emb - classifier._proto_mean, p=2, dim=0)
-        sims = torch.mv(centered, query)
-        index = int(torch.argmax(sims).item())
-        return classifier._proto_labels[index], round(float(sims[index].item()), 4)
-    except Exception:  # noqa: BLE001 - a diagnostic must not stop the capture
-        return None, None
 
 
 def harness_config(run_dir: Path, *, fps: int = 3) -> Any:
@@ -1281,7 +1243,7 @@ def markdown_report(report: Dict[str, Any]) -> str:
     for label, row in report["score"]["per_page"].items():
         lines.append(f"| {label} | {row['dwells']} | {row['right']} | {row['wrong']} | {row['missed']} | {row['short']} "
                      f"| {row['adopted_as'] or '-'} | {_fmt(row['median_latency_s'])} |")
-    lines += ["", "| Start | Dur (s) | Window | Truth | Kind | Outcome | Adopted | Visits | Routed | Best prototype "
+    lines += ["", "| Start | Dur (s) | Window | Truth | Kind | Outcome | Adopted | Visits | Routed | Router answer "
               "(count) | Best score |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     t0 = report.get("t0") or 0.0
     for e in report["score"]["segments"]:
@@ -1800,7 +1762,7 @@ def run_live(scenario_path: Path, run_dir: Path, *, db: Path, port: int = 0, ext
         worker = make_harness_worker(config, lambda: job, client, recorder=recorder, rect_provider=find_window_rect,
                                      own_rect=own_rect, exposure=exposed, guard=guard, live=True, keep_frame=saver,
                                      scrub=scrub)
-        print("Loading the page classifier (DINOv2)...", flush=True)
+        print("Loading the page classifier (DINOv3)...", flush=True)
         worker._init_router()
         worker._load_registry()
         worker._router_ready = True

@@ -26,7 +26,7 @@ Lo stato formale si riferisce alla decisione originaria. Le estensioni proposte 
 
 | ADR | Stato formale | Implementazione e confine |
 |---|---|---|
-| [0041 · Confini offline e pacchetto Windows](0041-edge-agent-solo-offline.md) | Accettata | Modelli locali, preflight e ricetta PyInstaller. DINOv2 storico. |
+| [0041 · Confini offline e pacchetto Windows](0041-edge-agent-solo-offline.md) | Accettata | DINOv3 unico modello visivo del router. Lettura locale, preflight e ricetta PyInstaller. |
 | [0040 · Sessione operatore, tray e resilienza](0040-daemon-system-tray-e-notifiche.md) | Accettata | Sessione utente, tema Qt, notifiche e riavvio controllato. |
 | [0071 · Chi decide lo scatto](0071-la-testa-decide-lo-scatto.md) | Proposta, uso scelto dal proprietario | Testa attiva, esempi in osservazione, classificatore 448 px di compatibilità. |
 | [0001 · Inquadratura, visibilità e dettagli](0001-normalizzazione-inquadratura-frame.md) | Accettata con estensione proposta | Monitor o finestra, occlusioni, accordo fra bordi e stima, verifica PEF. |
@@ -82,7 +82,7 @@ Classificazione dei 65 record presenti in `0097149`, incluso l’ID mantenuto in
 
 | Oggi | ID di origine e valutazione | Cosa resta |
 |---|---|---|
-| 0041 | 0041 P · 0002 S · 0003 S · 0030 S · 0031 S · 0038 S | Confine offline, asset precalcolati e compatibilità di geometria. [Prove DINOv2](../../models/README.md#confronti-storici-dei-router). |
+| 0041 | 0041 P · 0002 S · 0003 S · 0030 S · 0031 S · 0038 S | Confine offline, asset precalcolati e compatibilità di geometria. Ritirato il classificatore a prototipi. |
 | 0040 | 0040 A · 0045 A · 0062 N | Sessione utente, avvio Qt e separazione fra configurazione e comandi. |
 | 0001 | 0001 P · 0042 P · 0072 V | Inquadratura e controlli, incluse correzioni dei bordi già nel codice. |
 | 0014 | 0014 A · 0015 A | Un solo ciclo per manuale ed esiti. |

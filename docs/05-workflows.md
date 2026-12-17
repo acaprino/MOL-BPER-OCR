@@ -227,7 +227,7 @@ I compromessi riguardano [pubblicazione ordinata](adr/0046-processo-locale-di-es
 Il client impone `ml`. `MLPageRouter` usa la testa sulle patch di DINOv3 per proporre pagina e zona. Il manuale può usare il localizzatore mantenendo la scelta dell’operatore. Il classificatore a 448 px rimane per compatibilità con router privi della capacità di leggere lo schermo. Il [testo di Elenco e Fidi](adr/0050-vista-gestione-fidi-letta-dal-testo.md) precisa la vista automatica. `PageRegistry` collega varianti e template. La scelta di `screen 9` attiva le due immagini della nota anche in manuale. Le cinque pagine sorgenti e i quattro gruppi di export restano distinti ([ADR 0058](adr/0058-nessun-export-parziale.md)).
 <!-- Source: src/edge-agent/llm_router.py:29; src/edge-agent/page_registry.py:69; src/extraction/field_definitions.py:1; src/extraction/page_definitions.py:5 -->
 
-La [decisione visiva](adr/0071-la-testa-decide-lo-scatto.md) precede l’OCR. In assenza di una testa valida l’automatico si ferma. Il percorso storico DINOv2 e le modalità remote rimangono documentati per interpretare prove e vecchi INI. [Confronti storici](../models/README.md#confronti-storici-dei-router) · [Distribuzione offline](adr/0041-edge-agent-solo-offline.md)
+La [decisione visiva](adr/0071-la-testa-decide-lo-scatto.md) precede l’OCR. In assenza di una testa valida l’automatico si ferma anche quando gli esempi suggeriscono una pagina. [Misure del router](../models/README.md#confronti-storici-dei-router) · [Distribuzione offline](adr/0041-edge-agent-solo-offline.md)
 
 ## Processi in background
 

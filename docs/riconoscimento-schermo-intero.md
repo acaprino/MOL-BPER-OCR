@@ -192,7 +192,7 @@ Aggiungere esempi consente di osservare una nuova classe in `screen_monitor.show
 
 ## Cambiare modello
 
-La testa legge i vettori di DINOv3 ViT-S/16 e solo quelli: `geometry` e la lunghezza dei vettori lo impongono. Per provarla su un altro modello a immagini che dia un vettore per patch (per esempio DINOv2):
+La testa richiede i vettori di DINOv3 ViT-S/16. Il router verifica `geometry` e la lunghezza dei vettori. Per valutare in futuro un modello diverso che produca un vettore per patch, seguire questa procedura.
 
 1. Fai calcolare i vettori al nuovo modello nel desktop (`dinov3_router.py`, `screen_geometry()`) e nello strumento (`Embedder` in `tools/train_screen_head.py`).
 2. Rifai i passi 5-9 di [«Rifare o aggiornare la testa»](#rifare-o-aggiornare-la-testa) sugli stessi esempi: il piano e le catture non cambiano.

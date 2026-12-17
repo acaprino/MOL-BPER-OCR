@@ -251,7 +251,7 @@ def test_offline_router_errors_never_emit_remote_auth_alerts_and_log_without_spa
     rw.worker._capture_once()
     rw.clock.now += 2.0
     rw.router.page = None
-    rw.router.reason = "Modello DINOv2 non disponibile"
+    rw.router.reason = "Modello DINOv3 non disponibile"
     rw.cameras[0].image.paste((10, 20, 30), (10, 10, 100, 100))
     rw.worker._capture_once()
     assert len([t for t in ticks if "Errore riconoscimento:" in t]) == 2

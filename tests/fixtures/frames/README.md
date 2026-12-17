@@ -180,25 +180,24 @@ Con queste, ogni pagina del processo ha esempi reali.
 
 ## Screenshot mirati, secondo giro (2026-08-21)
 
-`no-tooltip/` contiene 21 catture dirette delle **pagine base senza
-tooltip**, richieste per costruire un set di prototipi interamente dentro la
-popolazione live. Mescolare popolazioni nella stessa classe peggiorava i
-[prototipi storici](../../../models/README.md#confronti-storici-dei-router). Stessa operatrice, stessa forma dei 17 scatti
-precedenti: finestra intera ~1890x1015.
+`no-tooltip/` contiene 21 catture dirette delle **pagine base senza tooltip**.
+Stessa operatrice e stessa forma dei 17 scatti precedenti, finestra intera di
+circa 1890 × 1015 px. Questi scatti documentano la popolazione osservata dal vivo.
+Per i candidati di schermo vale il [contratto desktop-multiapp](../../../docs/adr/0077-desktop-multiapp.md).
 
 Verificate immagine per immagine; due avvertenze dal verbale
 (`no-tooltip/manifest.json`):
 
 - le coppie consegnate come "Note da richiesta 1b/1c" sono in realta' sulla tab
   **Note a Istruttoria**, che non e' tra le 9 classi: etichettate `altro-bper` e
-  usate come negativi di processo nella misura dei prototipi;
+  usate come negativi di processo nella misura storica.
 - in alcune schermate lo zoom del browser e' ridotto per far entrare l'intera
   pagina (segnalato dall'operatrice): la finestra resta ~1890px ma il contenuto
   e' reso piu' piccolo. E' variabilita' reale della popolazione live.
 
-La coppia chiuso/aperto di "Note da Richiesta" documenta che la pagina si
-presenta con la sezione nota compressa: l'operatore clicca per espanderla, e le
-due viste sono abbastanza diverse da servire entrambe al prototipo di classe 9.
+La coppia chiuso/aperto di «Note da Richiesta» documenta la sezione nota
+compressa all’apertura. L’operatore la espande con un clic. Le due viste
+appartengono entrambe alla classe 9.
 
 Copertura per pagina dopo i due giri (scatti diretti + registrazioni):
 

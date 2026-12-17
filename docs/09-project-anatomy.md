@@ -23,7 +23,7 @@ poc-data-extraction/
   build_exe.bat                # Build e ZIP portable dell’edge-agent
   edge_agent.spec              # Specifica PyInstaller (punta a src/edge-agent/ e src/)
   tests/                       # Suite automatica della logica locale (estrazione, edge-agent, training)
-  tools/                       # Script di verifica (check.py) e calibrazione prototipi/frame
+  tools/                       # Verifica, preparazione dei modelli e misure sui frame
   processes/                   # Definizioni JSON del processo BPER (bper-p1.json)
   prompts/                     # Catalogo prompt LLM: un JSON per prompt, letto e validato una volta all'avvio
   .env.example                 # Template delle env var (commenti in italiano); da copiare in .env
@@ -78,7 +78,7 @@ poc-data-extraction/
       dinov3_router.py         # Backbone e riferimenti DINOv3
       screen_head.py           # Lettura delle patch
       screen_decision.py       # Pagina ammessa o motivo di scarto
-      page_classifier.py       # Geometria condivisa e confronto storico DINOv2
+      page_classifier.py       # Esiti, griglie spaziali e controlli visivi
       image_ops.py             # preprocess_for_ocr() (scala/unsharp/autocontrast), encoder png8/webp
       frame_normalize.py       # normalize_frame(): dal monitor intero alla finestra applicativa
       theme.py                 # Token di colore, stylesheet, chiaro/scuro come Windows (top-level: non importa ui né extraction)
@@ -123,7 +123,7 @@ poc-data-extraction/
 
 - **`src/edge-agent/assets/templates/bper/prompts.json`** è il catalogo locale delle pagine. `PageRegistry.load()` valida nomi, ordine e template per worker e selettore della UI. I prompt di estrazione VLM risiedono separatamente in `prompts/*.json`.
 
-- Gli [asset del desktop](adr/0041-edge-agent-solo-offline.md) includono anche materiale storico. `bper_page_prototypes.json` non governa lo scatto automatico.
+- Gli [asset del desktop](adr/0041-edge-agent-solo-offline.md) comprendono `dinov3-router.json` per i ritagli, `screen-head.json` per lo scatto e `screen-references.json` per la diagnosi.
 
 ### Build / tooling
 
@@ -190,7 +190,7 @@ Principali punti di ingresso per estrazione, cattura e distribuzione.
 
 - `py -3.13 -m venv .venv` + `pip install -r requirements.txt` -- setup manuale dell'ambiente (il batch automatizza esattamente questo). torch rende lenta la prima installazione.
 - `build_exe.bat` costruisce la directory portable con `edge_agent.spec`. `tools/package_portable.py` assembla `dist/EdgeAgent_<data>_OFFLINE.zip` con modelli locali e modello di ambiente. Distribuire l’intero pacchetto senza `.env` personale né chiavi.
-- `pip install -r requirements-dev.txt` e `python -m pytest tests` -- installazione ed esecuzione della suite completa. `python tools/check.py` seleziona `not slow`, mantenendo i controlli puri della cache ed escludendo le inferenze DINOv2.
+- `pip install -r requirements-dev.txt` e `python -m pytest tests` installano le dipendenze di sviluppo ed eseguono la suite completa nell’ambiente di test. `python tools/check.py` seleziona `not slow`.
 
 ### Utility
 
@@ -222,7 +222,7 @@ Non esistono comandi di lint o migrazione database; il progetto non avvia un ser
 
 ### Dipendenze di servizio all'avvio
 
-Il desktop usa pesi locali e SQLite. OpenAI e Google Gemini via HTTPS riguardano CLI e Tkinter. Le dipendenze del classificatore DINOv2 servono per i confronti storici.
+Il desktop usa pesi locali e SQLite. OpenAI e Google Gemini via HTTPS riguardano CLI e Tkinter.
 
 ## Porte, URL ed endpoint dei servizi
 

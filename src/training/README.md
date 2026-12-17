@@ -221,9 +221,7 @@ usa le viste PEF etichettate per il router. [Risultati](../../models/README.md#c
 
 ## Addestrare e misurare
 
-- **Router.** Il runner DINOv3 usa il gruppo di controllo per le soglie. Il confronto
-  con DINOv2 usa il gruppo di test. `--sides` indica la dimensione dell'ingresso
-  del modello, applicata dopo la lettura del PNG nativo.
+- **Router.** Il runner confronta la testa lineare e le medie di classe sugli stessi vettori DINOv3. Calibra le soglie sul gruppo di controllo e riporta separatamente i risultati del test. `--sides` indica il lato dell’ingresso del modello dopo la lettura del PNG nativo.
 
   ```powershell
   .\.venv\Scripts\python.exe -m modal run --detach tools/modal_train_dino_router.py --sides 224,448

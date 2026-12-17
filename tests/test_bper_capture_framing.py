@@ -610,10 +610,10 @@ def test_partial_window_is_recognized_without_acquiring_until_uncovered(monkeypa
 
 # ------------------------------------ reuse of locate_window verdict and digest
 
-class _CountingPrototypeClassifier:
-    """Real locate_window() from BPERPagePrototypeClassifier over deterministic verdicts."""
+class _CountingPageClassifier:
+    """Real DINOv3 window localization over deterministic verdicts."""
 
-    from page_classifier import BPERPagePrototypeClassifier as _Base
+    from dinov3_router import DINOv3PageClassifier as _Base
 
     locate_window = _Base.locate_window
 
@@ -662,7 +662,7 @@ def test_capture_once_reuses_direct_os_window_verdict_without_reclassifying(monk
     verdict = Classification(
         label="screen 4", score=0.88, margin=0.31, runner_up="screen 5", rejected_by=None, reject_margin=0.42
     )
-    clf = _CountingPrototypeClassifier({(1000, 800): verdict}, sweep_box=None)
+    clf = _CountingPageClassifier({(1000, 800): verdict}, sweep_box=None)
     worker = _tracking_worker(_maximized_app(), window_filter="")
     worker._load_registry()
     worker.router = MLPageRouter(Path("unused"), classifier=clf)
@@ -704,7 +704,7 @@ def test_capture_once_reuses_localized_rejection_reason_without_reclassifying(mo
         WINDOW_AT[0] + WINDOW_SIZE[0] - 30,
         WINDOW_AT[1] + WINDOW_SIZE[1] - 30,
     )
-    clf = _CountingPrototypeClassifier(
+    clf = _CountingPageClassifier(
         {(MONITOR["width"], MONITOR["height"]): outer_uncertain, WINDOW_SIZE: inner_rejected},
         sweep_box=sweep_box,
     )
@@ -947,7 +947,7 @@ def test_capture_once_reclassifies_clipped_rejected_nested_window(monkeypatch) -
     aligned_rejected = Classification(None, 0.42, 0.12, "screen 1", "SCARTO-fuori-processo", -0.15)
     unaligned_rejected = Classification(None, 0.41, 0.10, "screen 1", "SCARTO-fuori-processo", -0.12)
 
-    clf = _CountingPrototypeClassifier(
+    clf = _CountingPageClassifier(
         {(MONITOR["width"], MONITOR["height"]): outer_uncertain, clipped_size: unaligned_rejected},
         sweep_box=sweep_box,
         aligned_verdict=aligned_rejected,

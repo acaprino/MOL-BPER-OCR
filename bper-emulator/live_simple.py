@@ -134,7 +134,7 @@ def browse_and_grab(url: str, scenario: Dict[str, Any], run: Path) -> List[Dict[
                                     rect_provider=find_window_rect, own_rect=own, guard=lt.PrivacyGuard(), live=True,
                                     exposure=lambda: bool(own()) and lt.window_exposed(box["pid"], own()),
                                     scrub=lambda img: lt.blank_outside_window(img, mask()))
-    worker._init_router()  # DINOv2, for the informational label only
+    worker._init_router()  # DINOv3, for the informational label only
     for left in range(10, 0, -1):
         print(f"HEADED RUN in {left} s: a Chrome window takes over the primary monitor; do not cover it.", flush=True)
         time.sleep(1)

@@ -1,7 +1,7 @@
 """Screen monitor: a BPER window is named and framed wherever it sits on the monitor.
 
-The legacy DINOv2 baseline runs over frames composed from the nine reference screenshots.
-The DINOv3 runtime uses the native emulator corpus in test_dinov3_router.py. The
+The worker sees known screen-head readings at the model boundary. Real DINOv3 inference
+uses the native emulator corpus in test_dinov3_router.py. The
 compositions only move, cover or nest the window: a window of another size is not built by
 scaling a screenshot, because a real browser reflows its content (the simulator measures that).
 """
@@ -175,22 +175,36 @@ def _sight(router: Any, screen: str, scene: Scene) -> Sighting:
     )
 
 
+class _SceneHead:
+    """Supply the model's reading in the coordinate system of its input, leaving pixel framing to the worker."""
+
+    def __init__(self, screen: str, scene: Scene) -> None:
+        from text_views import text_view_page
+
+        self.page = text_view_page(screen) or screen
+        self.scene = scene
+
+    def reads_screen_head(self) -> bool:
+        return True
+
+    def observe_screen(self, frame: Image.Image) -> tuple[None, Any]:
+        from screen_head import ScreenReading
+        from screen_identity import ScreenIdentity
+
+        left, top, right, bottom = self.scene.visible
+        if self.scene.foreground and frame.size != self.scene.frame.size:
+            x, y = self.scene.foreground.rect[:2]
+            left, top, right, bottom = left - x, top - y, right - x, bottom - y
+        box = (left / frame.width, top / frame.height, right / frame.width, bottom / frame.height)
+        return None, ScreenReading(ScreenIdentity("bper-pef", self.page), 0.75, box)
+
+
 @pytest.fixture(scope="module")
 def sightings() -> Callable[[Callable[[Image.Image], Scene]], dict[str, Sighting]]:
-    """Every reference page shown in one kind of scene, routed once per scene by the real model."""
-    pytest.importorskip("torch", reason="the local page router needs torch")
+    """Every reference window, with a known reading, once per desktop composition."""
     import app_paths
     from llm_router import MLPageRouter
-    from page_classifier import (
-        BPERPagePrototypeClassifier, DEFAULT_CROP_ROI, DEFAULT_REJECT_MARGIN, DEFAULT_SIMILARITY_THRESHOLD,
-    )
 
-    templates = app_paths.templates_dir()
-    classifier = BPERPagePrototypeClassifier(
-        templates, crop_roi=DEFAULT_CROP_ROI, similarity_threshold=DEFAULT_SIMILARITY_THRESHOLD,
-        min_reject_margin=DEFAULT_REJECT_MARGIN,
-    )
-    router = MLPageRouter(templates, classifier=classifier)
     seen: dict[str, dict[str, Sighting]] = {}
 
     def of(scene: Callable[[Image.Image], Scene]) -> dict[str, Sighting]:
@@ -198,7 +212,9 @@ def sightings() -> Callable[[Callable[[Image.Image], Scene]], dict[str, Sighting
             seen[scene.__name__] = {}
             for screen in SCREENS:
                 with Image.open(_reference(screen)) as window:
-                    seen[scene.__name__][screen] = _sight(router, screen, scene(window.convert("RGB")))
+                    desktop = scene(window.convert("RGB"))
+                    router = MLPageRouter(app_paths.templates_dir(), classifier=_SceneHead(screen, desktop))
+                    seen[scene.__name__][screen] = _sight(router, screen, desktop)
         return seen[scene.__name__]
 
     return of

@@ -123,13 +123,13 @@ Su una registrazione ricomposta da due pratiche sintetiche nella finestra 1912 �
 | Vista Fidi o Garanzie classificata come Note | 4 | 0 |
 | Vista rimasta da riconoscere | 4 | 8 |
 
-La correzione evita di segnare Note come acquisita sulla base di una tabella finanziaria. Il riconoscimento automatico di Soggetti, Fidi e delle singole varianti di elenco su finestra larga richiede ancora lavoro. Sulle nove immagini di dettaglio delle due pratiche reali di controllo, la correzione ha tenuto entrambe le vere Note e ha portato da sette a zero le altre pagine classificate come Note. [Confronto storico DINOv2](../models/README.md#confronti-storici-dei-router)
+Nel controllo su due pratiche reali la correzione ha mantenuto entrambe le vere Note e ha portato da sette a zero le altre pagine classificate come Note. La prova riguarda il riconoscitore di novembre. Il [veto sulle tabelle](../models/README.md#errore-di-riconoscimento-delle-note) opera ancora nel percorso su ritaglio.
 
 In una prova separata con finestra Qt, worker e classificatore reali, la sorgente video riproduceva le viste di riferimento e l'estrattore forniva due NDG sintetici. La sequenza **Note A → Fidi A → Soggetti B → Note A** ha ripristinato le due viste della pratica A e ha prodotto due righe nell'Excel esportato. Questa prova verifica l'identità e la navigazione della GUI. La lettura dei valori bancari ha un proprio [protocollo di valutazione](ocr-lilt.md).
 
 Una prova aggiuntiva sul formato largo ha usato un ritaglio guidato dalle intestazioni. Ha recuperato tre soste sintetiche su Soggetti, ma nessuna delle due schermate Soggetti reali di controllo ha raggiunto il margine di accettazione di 0,10. Per la stessa vista Fidi senza popup, due ritagli hanno indicato due tooltip diversi.
 
-Con la localizzazione dal contenuto e il ripiego sul ritaglio sinistro per finestre larghe, le finestre ridimensionate fino a `1600 × 900` (zoom nativo) sono localizzate e riconosciute automaticamente senza scatto manuale (nel corpus del simulatore: 38/38 gruppi pagina a `842 × 617`, `1024 × 700`, `1280 × 897` e `1600 × 900`). **Acquisisci ora** resta necessario come ripiego sul formato largo VDI ridotto al 90% (`1912 × 1012`) e quando una variante di tooltip non raggiunge il margine di accettazione.
+Nelle prove di novembre il ritaglio sinistro sulle finestre larghe aveva raggiunto 38/38 gruppi pagina nel simulatore a `842 × 617`, `1024 × 700`, `1280 × 897` e `1600 × 900`. A `1912 × 1012` con zoom 90% in VDI era servito **Acquisisci ora**. Per la copertura della versione attuale consultare le [misure sullo schermo intero](riconoscimento-schermo-intero.md).
 
 ## Affidabilità della firma di testata
 

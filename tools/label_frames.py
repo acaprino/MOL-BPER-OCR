@@ -34,17 +34,14 @@ import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 
 sys.path.insert(0, "src/edge-agent")
 
-import torch
-import torch.nn.functional as F
 from PIL import Image
-from torchvision import transforms as T
 
-NORM = T.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-PATCH, SWEEP_W, SWEEP_H = 14, 1120, 700
+from dinov3_router import DINOv3PageClassifier
+
 MARGIN = 0.04  # widen the found rectangle: overshooting is harmless, amputating is not
 
 # A candidate window must cover at least this fraction of the frame. Without it the
@@ -103,51 +100,22 @@ def save_atomic(path: Path, payload: Any) -> None:
     tmp.replace(path)
 
 
-def load_model() -> Any:
-    from page_classifier import DINOV2_HUB_REPO, DINOV2_MODEL_NAME
-
-    model = torch.hub.load(DINOV2_HUB_REPO, DINOV2_MODEL_NAME)
-    model.eval()
+def load_model(templates: Path) -> DINOv3PageClassifier:
+    """Load the desktop detector and its verified local weights."""
+    model = DINOv3PageClassifier(templates)
+    info = model.info()
+    if info["disabled"]:
+        raise RuntimeError(info["import_error"])
     return model
 
 
-def patch_grid(model: Any, img: Image.Image, w: int, h: int) -> torch.Tensor:
-    x = NORM(T.ToTensor()(img.convert("RGB").resize((w, h), Image.Resampling.BICUBIC))).unsqueeze(0)
-    with torch.no_grad():
-        tokens = model.forward_features(x)["x_norm_patchtokens"][0]
-    return F.normalize(tokens, dim=-1).reshape(h // PATCH, w // PATCH, -1)
-
-
-def localize(model: Any, detector: torch.Tensor, frame: Image.Image,
-             aspect: float) -> Tuple[float, Tuple[int, int, int, int]]:
-    """Best-matching window over an integral image of patch tokens."""
+def localize(model: DINOv3PageClassifier, frame: Image.Image) -> Tuple[float, Tuple[int, int, int, int]]:
+    """Find a whole application window, including on frames outside the page catalogue."""
+    candidate = model._sweep_content_box(frame, min_area_fraction=MIN_AREA_FRACTION)
+    if candidate is None:
+        raise ValueError(f"No candidate window for frame of size {frame.size}")
+    score, (x1, y1, x2, y2) = candidate
     W, H = frame.size
-    grid = patch_grid(model, frame, SWEEP_W, SWEEP_H)
-    gh, gw, dim = grid.shape
-    integral = torch.zeros(gh + 1, gw + 1, dim)
-    integral[1:, 1:] = grid.cumsum(0).cumsum(1)
-    grid_aspect = aspect * (SWEEP_W / W) * (H / SWEEP_H)
-
-    best: Optional[Tuple[float, int, int, int, int]] = None
-    cells = gh * gw
-    for win_w in range(10, gw + 1, 2):
-        win_h = int(round(win_w / grid_aspect))
-        if win_h < 4 or win_h > gh:
-            continue
-        if (win_w * win_h) / cells < MIN_AREA_FRACTION:
-            continue
-        sums = (integral[win_h:, win_w:] - integral[win_h:, :-win_w]
-                - integral[:-win_h, win_w:] + integral[:-win_h, :-win_w])
-        scores = F.normalize(sums, dim=-1) @ detector
-        peak = float(scores.max())
-        if best is None or peak > best[0]:
-            idx = int(scores.argmax())
-            top, left = divmod(idx, scores.shape[1])
-            best = (peak, left, top, win_w, win_h)
-
-    score, l, t, ww, hh = best  # type: ignore[misc]
-    x1, y1 = l * PATCH / SWEEP_W * W, t * PATCH / SWEEP_H * H
-    x2, y2 = (l + ww) * PATCH / SWEEP_W * W, (t + hh) * PATCH / SWEEP_H * H
     mx, my = (x2 - x1) * MARGIN, (y2 - y1) * MARGIN
     return score, (max(0, int(x1 - mx)), max(0, int(y1 - my)),
                    min(W, int(x2 + mx)), min(H, int(y2 + my)))
@@ -177,15 +145,7 @@ def main() -> None:
     (out / "crops").mkdir(parents=True, exist_ok=True)
     (out / "prompt.txt").write_text(prompt, encoding="utf-8")
 
-    model = load_model()
-    templates = sorted(Path(args.templates).glob("*.png"))
-    means = []
-    for tpl in templates:
-        grid = patch_grid(model, Image.open(tpl), 224, 224)
-        means.append(grid.reshape(-1, grid.shape[-1]).mean(0))
-    detector = F.normalize(torch.stack(means).mean(0), dim=0)
-    reference = Image.open(templates[0])
-    aspect = reference.width / reference.height
+    model = load_model(Path(args.templates))
 
     from dotenv import load_dotenv
 
@@ -254,7 +214,7 @@ def main() -> None:
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             for path in batch:
                 frame = Image.open(path).convert("RGB")
-                score, rect = localize(model, detector, frame, aspect)
+                score, rect = localize(model, frame)
                 crop = frame.crop(rect)
                 crop.save(out / "crops" / f"{path.stem}.jpg", "JPEG", quality=88, optimize=True)
                 pool.submit(classify, {"file": f"{path.stem}.jpg", "source": path.name,

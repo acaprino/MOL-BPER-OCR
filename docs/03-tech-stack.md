@@ -54,7 +54,7 @@ Raggruppate per scopo. Tutto vive nell'unico **`requirements.txt`** alla radice;
 
 ## Infrastruttura
 
-L’Edge Agent usa SQLite locale cifrato, una replica e una coda per il processo di lettura. Il pacchetto prepara i modelli prima della consegna. L’avvio non richiede download né credenziali API. La cache Torch Hub di DINOv2 riguarda il confronto storico.
+L’Edge Agent usa SQLite locale cifrato, una replica e una coda per il processo di lettura. Il pacchetto prepara i modelli prima della consegna. L’avvio non richiede download né credenziali API.
 
 Solo i percorsi VLM da file utilizzano OpenAI o Gemini via HTTPS. La configurazione desktop impone `ml` anche con INI precedenti. Il caricamento remoto dei frame è disabilitato. [Provider](adr/0016-adapter-per-famiglia-di-modelli.md) · [Recupero](adr/0039-recupero-sessioni.md)
 

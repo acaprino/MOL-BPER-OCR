@@ -13,7 +13,7 @@ import app_paths
 from process_priority import apply_process_priority
 
 # Da bundle windowed (console=False) sys.stdout/stderr sono None: qualunque
-# print (torch.hub, tqdm, warning) manderebbe in crash chi scrive. Redirigiamo
+# print (tqdm, warning) manderebbe in crash chi scrive. Redirigiamo
 # su un file di log accanto all'exe, utile anche per la diagnostica remota.
 # Append con tetto di dimensione: "w" cancellerebbe il log del run precedente,
 # che è l'unico artefatto diagnostico recuperabile da un utente remoto.
@@ -161,7 +161,7 @@ def main() -> int:
         import theme
         theme.apply_theme(app)
 
-        # Pre-flight solo offline: file locali, modelli OCRia-nano + LiLT e cache DINOv2.
+        # Pre-flight solo offline: file locali, modelli OCRia-nano + LiLT e DINOv3.
         import bootstrap
         config = bootstrap.run_preflight(None)
         if config is None:

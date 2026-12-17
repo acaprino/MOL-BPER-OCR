@@ -205,6 +205,6 @@ def test_validation_age_counts_days_then_weeks_then_months() -> None:
 - Modify: `bper-emulator/README.md` (riga 5: «(dipendenti e pensionati; lo schema accetta anche gli autonomi)» non è più vero; paragrafo della Scheda Privati e «Limiti noti»: righe delle Uscite, autonomi, suffisso, schema versione 8 al posto del vecchio «ora 4», `outgoings` obbligatoria nei file di profili)
 
 - [ ] **Step 1:** aggiorna il testo, senza nomi né dati di pratiche reali.
-- [ ] **Step 2: Verifica finale** — `.venv/Scripts/python.exe -m pytest tests -m "not slow" -q -p no:cacheprovider`; il risultato si riporta così com'è, confrontato con il Task 0. I casi esclusi da `-m "not slow"` sono quelli del classificatore DINOv2, che questo piano non tocca. I test browser, `audit_truth.cjs` e l'export offline restano dichiarati non verificati.
+- [ ] **Step 2 · Verifica finale** — Confrontare con il Task 0 il risultato della suite rapida (`-m "not slow"`). Le prove lente di riconoscimento restano fuori dal piano. I test browser, `audit_truth.cjs` e l’export offline restano dichiarati non verificati.
 - [ ] **Step 3: Resoconto** — dice che `demo` ha ora due righe (stati 02+ a 842, senza campi del datore) e che rigenerare i dati già ricavati dall'emulatore (Review Focus 7) è consigliato prima del prossimo addestramento.
 - [ ] **Step 4: Punto di commit** — `bper-emulator/README.md` (solo le parti di questo piano, `git add -p`); «Document the Scheda outgoing rows, the self-employed values and the validation age».

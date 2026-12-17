@@ -1,18 +1,10 @@
-"""Riporta un frame catturato a schermo intero sull'area della finestra applicativa.
+"""Frame the application inside a monitor capture (ADR 0001, 0071).
 
-Il classificatore pagina confronta il frame con prototipi costruiti da screenshot
-di *finestra* (le 9 schermate di data/dataset/pratiche/51350695). La cattura invece prende il
-monitor intero, e le ROI del classificatore sono relative: sullo schermo pieno
-la stessa ROI cade su contenuto diverso e la similarita' coseno crolla su un
-prototipo arbitrario. Normalizzare l'inquadratura prima del routing e' quello
-che rimette query e prototipi nella stessa distribuzione.
-
-Due strategie, in ordine di affidabilita':
-  1. il rettangolo della finestra dal sistema operativo (esatto);
-  2. il rettangolo dedotto dal contenuto, quando il desktop attorno alla
-     finestra e' uniforme (approssimato, ma non richiede API di sistema).
-Se nessuna delle due conclude, il frame passa invariato: peggiorare
-l'inquadratura e' peggio che lasciarla come e'.
+The OS window bounds narrow the search when available. Automatic capture
+lets the DINOv3 screen head inspect that window or the entire monitor.
+Manual captures and routers without a screen head can also use a uniform
+desktop background to recover the application bounds. An unchanged frame
+tells the worker that no window could be framed.
 """
 
 from __future__ import annotations

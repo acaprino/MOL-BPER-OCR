@@ -2,8 +2,8 @@
 
 The pure parts (scenario, truth timeline, scoring, the field comparator, the cost, role and desktop-privacy
 guards) are tested on hand-built data. The worker seam is tested with the real BPERCaptureWorker on a fake
-monitor grab, and one slow case replays the nine reference screens through the real worker and the real
-DINOv2 classifier on a virtual clock.
+monitor grab. The replay supplies known page labels at the model boundary and exercises the real worker,
+framing, virtual clock and registry across all nine reference screens.
 """
 
 from __future__ import annotations
@@ -705,8 +705,7 @@ def _reference_recording(tmp_path: Path) -> Path:
             frames.append({"t": t, "image": str(screens[label]), "window": [536, 200, 848, 679], "kind": "window"})
             probes.append({"t": t, "state": {"label": label, "kind": "page", "ndg": "ref"}})
             t += hold
-    # Framed from the uniform desktop, as test_page_classifier frames them: an exact window-rect crop moves the
-    # framing by 1-3 px, which flips Gestione Fidi variants whose margins are below 0.01 (reported, not tested here).
+    # Exercise the background-based framing path independently of learned screen recognition.
     recording = {"canvas": [1920, 1080], "desktop": [32, 34, 38], "framing": "content-rect", "frames": frames,
                  "probes": probes, "end": t}
     (tmp_path / "recording.json").write_text(json.dumps(recording), encoding="utf-8")
@@ -715,22 +714,35 @@ def _reference_recording(tmp_path: Path) -> Path:
 
 @pytest.mark.slow
 def test_the_reference_screens_replay_through_the_real_worker(qapp, tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
-    pytest.importorskip("torch", reason="DINOv2 page classifier needs torch")
-    import app_paths
+    from hashlib import blake2b
+
+    from frame_normalize import normalize_frame
     from llm_router import MLPageRouter
-    from page_classifier import (
-        BPERPagePrototypeClassifier, DEFAULT_CROP_ROI, DEFAULT_REJECT_MARGIN, DEFAULT_SIMILARITY_THRESHOLD,
-    )
     from workers.capture import bper_capture_worker
 
-    templates = app_paths.templates_dir()
-    classifier = BPERPagePrototypeClassifier(
-        templates, crop_roi=DEFAULT_CROP_ROI, similarity_threshold=DEFAULT_SIMILARITY_THRESHOLD,
-        min_reject_margin=DEFAULT_REJECT_MARGIN,
-    )
+    folder = _reference_recording(tmp_path)
+    replay = lt.Replay(folder)
+    labels = {}
+    for frame, probe in zip(replay.frames, replay.probes, strict=True):
+        desktop = replay.desktop_at(frame["t"])
+        monitor = {"left": 0, "top": 0, "width": desktop.width, "height": desktop.height}
+        crop, strategy = normalize_frame(desktop, monitor, lambda: None)
+        assert strategy == "content-rect"
+        labels[blake2b(crop.tobytes()).digest()] = probe["state"]["label"]
+
+    class RecordedPages:
+        """Only the exact framed pixels in this recording have a known model answer."""
+
+        def info(self) -> dict:
+            return {"disabled": False, "model": "recorded"}
+
+        def classify(self, image: Image.Image) -> tuple[str | None, float]:
+            label = labels[blake2b(image.tobytes()).digest()]
+            return label, 1.0 if label else 0.0
+
     monkeypatch.setattr(bper_capture_worker, "MLPageRouter",
-                        lambda templates_dir, **_kwargs: MLPageRouter(templates_dir, classifier=classifier))
-    report = lt.run_virtual_replay(_reference_recording(tmp_path), truth={})
+                        lambda templates_dir, **_kwargs: MLPageRouter(templates_dir, classifier=RecordedPages()))
+    report = lt.run_virtual_replay(folder, truth={})
 
     summary = report["score"]["summary"]
     assert (summary["right"], summary["wrong"], summary["fast_violations"]) == (9, 0, 0), summary

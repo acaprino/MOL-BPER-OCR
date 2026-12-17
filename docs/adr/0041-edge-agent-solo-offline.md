@@ -1,7 +1,7 @@
 # 0041 — Edge Agent offline e contenuto del pacchetto Windows
 
 **Accettata il 2026-12-02 · Aggiornata il 2026-12-17**  
-Assorbe le regole di distribuzione di 0003, 0030 e 0031. Sostituisce per il desktop le scelte DINOv2 di 0002 e 0038. La politica di scatto ha stato autonomo in [0071](0071-la-testa-decide-lo-scatto.md).
+Assorbe le regole di distribuzione di 0003, 0030 e 0031. Sostituisce le scelte di 0002 e 0038. La politica di scatto ha stato autonomo in [0071](0071-la-testa-decide-lo-scatto.md).
 
 ## Problema e confine
 
@@ -23,7 +23,9 @@ Le schermate bancarie devono restare sulla postazione anche in caso di guasto. I
 
 ## Alternative, conseguenze e limiti
 
-DINOv2 usava prototipi precalcolati con identica geometria fra immagini e riferimenti. Restano validi riproducibilità, controllo di compatibilità e codice spaziale condiviso in `page_classifier.py`. La ROI fissa, le soglie del coseno, il veto tabellare su Note e la cache Torch Hub appartengono al confronto storico. Copiare l’intera directory `assets` può includere ancora `bper_page_prototypes.json`. Il router attivo non lo richiede né lo rigenera. Un modello remoto di emergenza violerebbe il confine dei dati.
+**Decisione del proprietario del 17 dicembre 2026.** DINOv3 è l’unico modello visivo del router. Il precedente classificatore a prototipi è eliminato anche dagli strumenti di confronto. Mantenerlo avrebbe richiesto una seconda catena di pesi, codice e riferimenti fuori dal percorso di cattura. Le vecchie misure restano recuperabili in Git (`a0551f0`). Un modello remoto di emergenza violerebbe il confine dei dati.
+
+**Implementazione.** `dinov3_router.py` carica i pesi locali, individua le finestre e allinea le viste parziali. `page_classifier.py` conserva le griglie spaziali e i controlli visivi. I riferimenti di schermo usati per diagnosi sono vettori DINOv3 facoltativi. Il pacchetto contiene il catalogo e i tre JSON di riconoscimento descritti sopra.
 
 **Stato effettivo.** Catena presente in `develop`. La ricetta di build e i test sugli asset non identificano i file installati presso MOL. Per ogni consegna confrontare versione, contenuto e funzionamento con il [collaudo Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows). Restano aperti la verifica sul dispositivo e i diritti sulle immagini di terzi usate in ricerca.
 

@@ -1,4 +1,4 @@
-"""Train a linear head on frozen DINOv3 ViT-S/16 and benchmark it against the two prototype baselines.
+"""Compare a linear head and class means on the same frozen DINOv3 ViT-S/16 features.
 
     modal run tools/modal_train_dino_router.py --sides 224,448
 
@@ -41,10 +41,7 @@ image = (
 )
 
 if modal.is_local():
-    for module in ("page_classifier.py", "page_registry.py", "image_ops.py"):
-        image = image.add_local_file(ROOT / "src" / "edge-agent" / module, f"{EDGE}/{module}")
-    image = image.add_local_dir(ROOT / "src" / "edge-agent" / "assets" / "templates" / "bper",
-                                f"{EDGE}/assets/templates/bper", ignore=["*.png", "*.pt"])
+    image = image.add_local_file(ROOT / "src" / "edge-agent" / "page_classifier.py", f"{EDGE}/page_classifier.py")
 
 
 def load_backbone() -> Any:
@@ -162,35 +159,6 @@ def train_and_benchmark(side: int) -> tuple[dict[str, Any], dict[str, Any]]:
     }, checkpoint
 
 
-@app.function(image=image, cpu=(THREADS, THREADS), memory=8192, timeout=3600, volumes={"/recvol": archive_volume})
-def benchmark_production() -> dict[str, Any]:
-    import torch
-
-    sys.path.insert(0, EDGE)
-    from image_ops import preprocess_for_ocr
-    from page_classifier import BPERPagePrototypeClassifier, DEFAULT_CROP_ROI, DEFAULT_REJECT_MARGIN, DEFAULT_SIMILARITY_THRESHOLD
-
-    torch.set_num_threads(THREADS)
-    classifier = BPERPagePrototypeClassifier(
-        Path(EDGE) / "assets/templates/bper", crop_roi=DEFAULT_CROP_ROI, min_reject_margin=DEFAULT_REJECT_MARGIN,
-        similarity_threshold=DEFAULT_SIMILARITY_THRESHOLD, device="cpu",
-    )
-    evaluation = [row for row in routing_examples(read_hd_corpus(ARCHIVE)) if row.split == "test"]
-    for _ in range(3):
-        classifier.classify(preprocess_for_ocr(open_screen(evaluation[0])))
-    info = classifier.info()
-    if info["disabled"] or info["num_prototypes"] == 0:
-        raise RuntimeError(f"DINOv2 production baseline unavailable: {info}")
-    predictions, durations = [], []
-    for row in evaluation:
-        started = time.perf_counter()
-        label, _ = classifier.classify(preprocess_for_ocr(open_screen(row)))
-        durations.append(1000 * (time.perf_counter() - started))
-        predictions.append(label.split()[-1] if label else None)
-    return {"decode_route_ms_p50": statistics.median(durations), "cpu_threads": THREADS, "dataset": HD_MARKER,
-            "panels": score_panels(evaluation, predictions)}
-
-
 @app.function(image=image, cpu=(THREADS, THREADS), memory=8192, timeout=900, volumes={"/recvol": archive_volume})
 def build_spatial_references() -> dict[str, Any]:
     """Build window and clipped-page references only from native HD training practices."""
@@ -247,10 +215,8 @@ def main(sides: str = "224,448") -> None:
     if not all(side in (224, 448) for side in requested):
         raise ValueError("Choose one or both measured resolutions: 224,448")
     OUT.mkdir(parents=True, exist_ok=True)
-    print(f"Modal will load pretrained timm/{BACKBONE} from Hugging Face and the pinned DINOv2 baseline.", flush=True)
-    baseline = benchmark_production.spawn()
+    print(f"Modal will load pretrained timm/{BACKBONE} from Hugging Face.", flush=True)
     candidates = {side: train_and_benchmark.spawn(side) for side in requested}
-    print(f"DINOv2 call: {baseline.object_id}", flush=True)
     for side, call in candidates.items():
         print(f"DINOv3 {side}px call: {call.object_id}", flush=True)
     failures = []
@@ -262,10 +228,6 @@ def main(sides: str = "224,448") -> None:
             continue
         (OUT / f"dinov3-{side}-head.json").write_text(json.dumps(checkpoint, indent=2), encoding="utf-8")
         (OUT / f"dinov3-{side}-metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    try:
-        (OUT / "dinov2-production-metrics.json").write_text(json.dumps(baseline.get(), indent=2), encoding="utf-8")
-    except Exception as failure:
-        failures.append(f"DINOv2: {failure}")
     if failures:
         raise SystemExit("\n".join(failures))
     print(f"Reports and trained heads: {OUT}")

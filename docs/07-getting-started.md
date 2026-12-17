@@ -187,15 +187,15 @@ i valori restituiti e gli errori delle API principali sono nel
 python -m pytest tests
 ```
 
-Per una verifica senza i casi che eseguono DINOv2:
+Il comando rapido esclude i casi contrassegnati con `slow`.
 
 ```powershell
 python tools/check.py
 # equivalente: python -m pytest tests -m "not slow"
 ```
 
-Il marker `slow`, registrato in `pyproject.toml`, riguarda i 18 casi di inferenza
-del classificatore. I due controlli puri della cache restano nella verifica rapida.
+Il marker `slow`, registrato in `pyproject.toml`, comprende le prove di inferenza
+con pesi reali e i replay completi. Il controllo degli asset resta nella suite rapida.
 `tools/check.py` usa l'interprete attivo e accetta altri argomenti pytest, per
 esempio `python tools/check.py -q`. Il comando completo non applica filtri
 predefiniti; la durata di entrambi dipende anche dagli import e dall'ambiente.
@@ -207,9 +207,9 @@ NDG condivisa fra valutazione e consolidamento, pool, client asincrono, ciclo di
 cattura ed Excel. Comprende anche ammissione dei soggetti da retry, separazione
 pagina di origine/gruppo di export e avvio Tkinter dalla configurazione. Le prove
 del client usano una pipeline finta sul confine con il provider; non misurano
-l'accuratezza di lettura del modello. `test_page_classifier.py` usa DINOv2 su CPU,
-può ricostruire la cache e viene saltato se torch non è disponibile; al primo uso
-dei pesi può essere necessaria la rete.
+l’accuratezza di lettura del modello. `test_page_classifier.py` verifica geometria,
+asset e scarti. Per l’inferenza reale `test_dinov3_router.py` richiede i pesi locali
+preparati con `tools/bundle_dinov3.py` e, per le misure di accuratezza, il corpus nativo.
 <!-- Source: tests/test_domain_vocabulary.py:11; tests/test_pipeline_postprocessing.py:60; tests/test_normalization.py:22; tests/test_local_extraction_client.py:18; tests/test_page_classifier.py:1; tests/test_excel_export.py:22; tests/test_bper_capture_lifecycle.py:105 -->
 
 Per una modifica al comportamento, esegui prima la regressione mirata e poi la

@@ -73,7 +73,7 @@ poc-data-extraction/
       extraction_service.py     # Processo locale e timeout
       offline_extraction.py     # Rilevamento righe, OCRia-nano e LiLT
       llm_router.py             # Interfaccia PageRouter e router ML locale
-      page_classifier.py        # Geometria condivisa e classificatore storico DINOv2
+      page_classifier.py        # Esiti, griglie spaziali e controlli visivi
       dinov3_router.py          # Backbone locale e classificazione di compatibilità
       screen_head.py            # Classi per patch e riquadro
       screen_decision.py        # Ammissione della pagina automatica
@@ -89,7 +89,7 @@ poc-data-extraction/
       workers/capture/          # Loop QThread BPER
       assets/templates/bper/    # Catalogo pagine, router, testa ed esempi
   tests/                        # Test di comportamento
-  tools/                        # Script di verifica (check.py) e calibrazione prototipi
+  tools/                        # Verifiche, addestramento e preparazione dei modelli locali
   data/
     dataset/                    # pratiche/, pratiche.csv, schermate.csv e valori.csv
   models/                       # Riferimenti ai checkpoint e lettore Nano derivato

@@ -5,8 +5,8 @@ with the website area of the original screenshot:
   - pixel difference (raw and after a light blur, which ignores anti-aliasing);
   - per-band drift: the shift (dx, dy) that best aligns each horizontal band, so a layout that is
     off by a pixel or two shows up as a number instead of a vague diff image;
-  - optionally (--classify) whether the real page classifier still recognises the page when the
-    emulator content sits inside the original window frame.
+  - optionally (--classify) the DINOv3 viewport classifier's exact label on each native emulator render.
+    The composed windows are saved for visual review. This does not measure automatic capture.
 
     python bper-emulator/measure_fidelity.py --out <dir> [--steps 5,6,7] [--classify]
 """
@@ -24,7 +24,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 REPO = Path(__file__).resolve().parents[1]
-for _p in (REPO, REPO / "src", REPO / "src" / "edge-agent", REPO / "bper-emulator", REPO / "tests"):
+for _p in (REPO, REPO / "src", REPO / "src" / "edge-agent", REPO / "bper-emulator"):
     sys.path.insert(0, str(_p))
 
 from bper_simulator_data import SITE_ORIGINS, site_reference_png  # noqa: E402
@@ -122,16 +122,17 @@ def main() -> None:
 
     if not args.classify:
         return
-    import pytest
-
-    pytest.importorskip("torch")
-    import test_page_classifier as tpc
-    from page_classifier import BPERPagePrototypeClassifier, DEFAULT_CROP_ROI, DEFAULT_SIMILARITY_THRESHOLD
+    import app_paths
+    from config import AgentConfig
+    from dinov3_router import DINOv3PageClassifier
     from tools.reference_screens import reference_screens
 
-    classifier = BPERPagePrototypeClassifier(
-        templates_dir=tpc.TEMPLATES, crop_roi=DEFAULT_CROP_ROI,
-        similarity_threshold=DEFAULT_SIMILARITY_THRESHOLD, device="cpu")
+    classifier = DINOv3PageClassifier(
+        app_paths.templates_dir(), min_reject_margin=AgentConfig(app_paths.config_ini()).local_margin_min,
+    )
+    info = classifier.info()
+    if info["disabled"]:
+        raise RuntimeError(info["import_error"])
     shots = reference_screens()
     recognised = 0
     for n in steps:
@@ -139,7 +140,7 @@ def main() -> None:
         composed.paste(renders[n], SITE_ORIGINS[n])
         path = args.out / f"composed_{n}.png"
         composed.save(path)
-        label, score = classifier.classify(tpc._as_worker_sees_it(tpc._live_frame(path)))
+        label, score = classifier.classify(renders[n])
         recognised += label == f"screen {n}"
         print(f"screen {n}: emulator -> {label} ({score:.3f}) {'OK' if label == f'screen {n}' else 'MISS'}")
     print(f"recognised: {recognised}/{len(steps)}")

@@ -367,17 +367,13 @@ Controlla il messaggio del preflight e il log dell’agent. Il pacchetto richied
 
 ### Edge-agent: la pagina viene riconosciuta sempre con lo stesso nome sbagliato
 
-**Sintomo:** il router riconosce una pagina a ogni frame, con punteggio plausibile ma sempre lo stesso nome, indipendentemente da cosa c'è a schermo. Il log può ripetere un riconoscimento sbagliato:
+Quando il nome indicato nella guida resta lo stesso al cambio di pagina, confronta i messaggi relativi al medesimo fotogramma.
 
-```
-[Router] Riconosciuta: «Note da Richiesta» (score=0.848)
-```
+- `screen_monitor.decide` riporta la classe della testa e la zona individuata. Verifica che il riquadro coincida con la finestra PEF.
+- `screen_monitor.detail` registra un’eventuale correzione basata sui dettagli visibili. Il testo letto dopo lo scatto può distinguere le varianti di Elenco e Fidi.
+- `screen_monitor.shows` registra il confronto con gli esempi. Un disaccordo è utile per indagare. Da solo non dimostra un errore di acquisizione.
 
-e la schermata indicata è proprio quella che l'operatore ha davanti. Un nome pagina errato può confondere la guida e i metadati del frame.
-
-**Causa:** disallineamento di inquadratura fra i prototipi e il frame. I prototipi sono screenshot di **finestra**; se il frame che arriva al classificatore è un monitor intero, le ROI relative cadono su contenuto diverso e la scelta fra le 9 pagine diventa arbitraria. Una nuova visita può acquisire di nuovo la stessa pagina. La normalizzazione resta necessaria per classificare correttamente.
-
-**Come confermarlo:** confronta i valori estratti con le schermate della pratica di riferimento in `data/dataset/pratiche/51350695`. Se corrispondono a una pagina **diversa** da quella nel log, l'estrazione sta funzionando e il problema è il routing.
+Per distinguere un errore di inquadratura da una vista riconosciuta male, segui la [guida ai log](riconoscimento-schermo-intero.md#leggere-le-righe-del-log).
 
 Controlla il monitor scelto, porta in primo piano la finestra PEF e rendila interamente visibile. Se hai configurato un filtro titolo, verifica che corrisponda alla finestra. [Selezione della finestra](adr/0001-normalizzazione-inquadratura-frame.md)
 
