@@ -129,6 +129,41 @@
     return [back, close];
   }
 
+  // Excel SpreadsheetML keeps identifiers (including leading zeroes) as literal text.
+  function exportRows(profiles) {
+    const rows=[["ABI","NDG","Denominazione","N° Pratica","Tipo","Importo EUR","Stato","Fase","Creazione",
+      "Assegnazione","Assegnatario","Filiale","Evidenze"], ...profiles.map(p=>[p.abi,p.ndg,p.name,p.number,
+        p.typeCode,p.creditTotal,p.state,p.phase,p.created,p.assigned,p.assignee,p.branch,p.evidence])];
+    const encode = value => String(value ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+    const xml = `<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>
+      <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+      <Worksheet ss:Name="Elenco pratiche"><Table>${rows.map(row=>`<Row>${row.map(v=>
+        `<Cell><Data ss:Type="String">${encode(v)}</Data></Cell>`).join("")}</Row>`).join("")}</Table></Worksheet></Workbook>`;
+    const link=document.createElement("a");
+    link.href=URL.createObjectURL(new Blob([xml],{type:"application/vnd.ms-excel"}));
+    link.download="Elenco-pratiche.xml";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  }
+
+  // Local queue only. Neither printing nor information about dossiers leaves this page.
+  const printQueue=[];
+  function printDialog(profiles=[]) {
+    const dialog=document.createElement("dialog");
+    dialog.className="pef-notice";
+    const requests=profiles.length?profiles.map(p=>p.number):printQueue;
+    dialog.innerHTML=`<h3>${profiles.length?"Richiedi stampe":"Riepilogo richiesta stampe"}</h3>
+      <p></p><form method="dialog"><footer><button value="close">Chiudi</button>
+      ${profiles.length?'<button value="ok">Conferma</button>':""}</footer></form>`;
+    dialog.querySelector("p").textContent=requests.length?"Coda locale · "+requests.join(", "):"Nessuna richiesta nella sessione.";
+    dialog.onclose=()=>{
+      if (dialog.returnValue==="ok") printQueue.push(...requests);
+      dialog.remove();
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
   function legendTable() {
     const table = document.createElement("table");
     table.className = "bl-legend-table";
@@ -461,7 +496,7 @@
   // One row per practice. Without results the list holds the practice of a direct link alone, as the
   // reference screenshots show it; with them it holds what Ricerca Pratica found, and filters are the
   // [label, value] criteria listed under "Filtri Attivi".
-  function render(root, practice, { openPractice, onState, results: found = null, filters = [] }) {
+  function render(root, practice, { openPractice, onState, onExercise, results: found = null, filters = [] }) {
     stopResizing();
     const listed = found ?? [practice];
     root.innerHTML = `
@@ -480,8 +515,8 @@
         <div class="bl-menu" role="menu" aria-label="Azioni pratica" hidden>${menuItems
           .map((item) => `<button type="button" role="menuitem" tabindex="-1">${item}</button>`).join("")}</div>
         <div class="bl-actions"><span class="bl-page" aria-current="page">1</span>
-          <span class="bl-export">ESPORTA IN EXCEL <span aria-hidden="true">⤓</span></span>
-          <span class="bl-prints">RICHIEDI STAMPE</span>
+          <button type="button" class="bl-export">ESPORTA IN EXCEL <span aria-hidden="true">⤓</span></button>
+          <button type="button" class="bl-prints" disabled>RICHIEDI STAMPE</button>
         </div>
         <div class="bl-queue-title">Pratiche in attesa lavorazione in BStore</div>
         <div class="bl-empty-count">0 risultati</div>
@@ -532,6 +567,15 @@
     let menuFor = null;
     const rows = listed.map(addRow);
     const legend = rows.find((row) => row.hasTooltip);
+    const visible = () => rows.filter(r=>!r.row.hidden);
+    const checked = () => visible().filter(r=>r.row.querySelector(".bl-select:checked"));
+    const updatePrints = () => {
+      const active=checked().length>0;
+      get(".bl-prints").disabled=!active;
+      get(".bl-prints").classList.toggle("bl-active",active);
+    };
+    get(".bl-prints").onclick=()=>printDialog(checked().map(r=>r.practice));
+    get(".bl-export").onclick=()=>exportRows(visible().map(r=>r.practice));
     // Every calibration screen with a row shows the link, with or without an evidence code.
     get(".bl-legend").hidden = !rows.length;
     const counter = get(".bl-result-count");
@@ -544,6 +588,7 @@
           picked.size && !FILTERS[column][2](p).some(value => picked.has(value)));
         shown += !row.hidden;
       });
+      updatePrints();
       counter.textContent = shown + " risultati";
     }
     function openDialog(body, title) {
@@ -595,11 +640,12 @@
       const date = p.date;
       const code = p.evidence ?? "";
       const description = p.evidenceTooltip ?? "";
-      const hasTooltip = Boolean(code.split(/\s+/).includes("B") && description);
+      const hasTooltip = Boolean(description && (code.split(/\s+/).includes("B") ||
+        (p.flow?.exercise && code==="BM")));
       const tipOf = (mark) => (mark === "B" ? description : codeTooltips[mark] ?? "");
       const values = [
         "", p.abi, p.ndg, p.name, p.number, p.typeCode ?? p.type,
-        synthetic ? p.creditTotal : "", p.state, p.phase, date, p.assigned ?? date,
+        synthetic && p.flow?.source!=="V12" ? p.creditTotal : "", p.state, p.phase, date, p.assigned ?? date,
         p.assignee, "", "", p.region ?? (synthetic ? "" : "LI-DREG"),
         p.area ?? (synthetic ? "" : "SZ-AREA"), p.branch, "", ""
       ];
@@ -627,8 +673,7 @@
         box.className = "bl-select";
         box.setAttribute("aria-label", "Seleziona pratica " + p.number);
         // A ticked row makes RICHIEDI STAMPE a filled button (the lead's screen of 27/11/2026).
-        box.addEventListener("change", () => get(".bl-prints").classList.toggle("bl-active",
-          Boolean(table.querySelector(".bl-select:checked"))));
+        box.addEventListener("change", () => updatePrints());
         cells[0].append(box);
       }
       const stateCode = document.createElement("span");
@@ -904,7 +949,9 @@
     function showMenu(kebab, p) {
       menuFor = { kebab, practice: p };
       // The abandoned row in the 26 November recording (08:27) only offers viewing and monitoring.
-      for (const item of items) item.hidden = p.state === "ABB" && !abandonedMenuItems.has(item.textContent);
+      const limited = p.state === "ABB" || (p.flow?.exercise &&
+        (["APP","SOS"].includes(p.state) || p.flow.flags.includes("blocked")));
+      for (const item of items) item.hidden = limited && !abandonedMenuItems.has(item.textContent);
       const dots = kebab.getBoundingClientRect();
       const [x, y] = local(dots.left + dots.width / 2, dots.top + dots.height / 2);
       menu.style.left = x - 117 + "px";
@@ -920,6 +967,7 @@
       if (opens) ghost();
       closeMenu();
       // The item decides the mode: Avvia Lavorazione works the practice, Visualizza Pratica only shows it.
+      if (onExercise && menuFor.practice.flow?.exercise) return onExercise(menuFor.practice, item.textContent);
       if (opens) openPractice(menuFor.practice, item.textContent === "Visualizza Pratica" ? "visualizzazione" : "lavorazione");
     });
     menu.addEventListener("keydown", (event) => {
@@ -954,9 +1002,10 @@
       resting = null;
       tooltip.style.left = tooltip.style.top = "";
       if (!tooltip.hidden) {
-        // State 3 is the B code's tooltip, whatever another code's hover left in the box.
+        // A broker tooltip is visible, but is never the B code's extraction field.
         tooltip.textContent = rows[0].description;
-        tooltip.dataset.field = "tooltip_evidenze_b";
+        if (rows[0].code.split(/\s+/).includes("B")) tooltip.dataset.field = "tooltip_evidenze_b";
+        else delete tooltip.dataset.field;
         rest(rows[0].anchor);
       }
       clearHints();
@@ -976,6 +1025,6 @@
 
   // nameLimit, settled, selectable, markRule, maxMarks and startingOffset are read by measure_list_font.cjs for the truth
   // (bper_simulator_truth.py).
-  window.BperList = { render, directory, show: (step) => showCurrent(step), dismissHints: () => dismissCurrentHints(), nameLimit, settled,
+  window.BperList = { render, directory, printDialog, show: (step) => showCurrent(step), dismissHints: () => dismissCurrentHints(), nameLimit, settled,
     selectable: selectableRule, markRule, maxMarks, startingOffset };
 })();

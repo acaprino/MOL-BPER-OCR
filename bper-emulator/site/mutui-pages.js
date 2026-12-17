@@ -5,7 +5,7 @@
   const percent = v => v.slice(0,1)+","+v.slice(1);
   function initial(p) {
     const f=p.flow, i=f.serial;
-    return {
+    const fields = {
       pr_06:String(99000000000+i), pr_10:`12/09/${1978+i%22}`,pr_12:"ITALIANA",pr_13:"ITALIA",
       co_01:"Carta di identità", co_02:p.created,co_03:"Residenza",co_04:"Via del Parco "+i,
       co_06:"", co_10:`cliente.${i}@example.invalid`,
@@ -25,11 +25,29 @@
       no_06:p.notes,no_07:f.fics,no_09:p.creditTotal,no_10:f.term,no_11:f.sal?6:0,no_12:f.term-(f.sal?6:0),
       no_13:f.property,no_14:euro(f.value),no_15:euro(f.value),no_16:euro(f.works)
     };
+    if (f.exercise) {
+      const flags=f.flags;
+      const person=f.people[0];
+      Object.assign(fields,{
+        da_04:f.amount,da_07:f.pre||"",da_12:f.network || fields.da_12,da_13:f.agreement,
+        da_15:f.broker?f.productName:"",da_18:f.purpose,da_19:flags.includes("wrongFund")?"94":"",
+        da_20:f.creditCode,ta_02:f.rateType,ta_03:f.rateCode,ta_05:flags.includes("cap")?"6,50%":"",
+        ta_09:flags.includes("nonLand")?"No":"Sì",ca_02:f.fundShare?f.fundShare+"%":"",
+        ca_10:f.mortgage===180?"Sì":"No",sa_02:f.assets[1]?.code||"",sa_03:f.purchase?euro(f.value-4000):"",
+        sa_08:f.voucher?"":fields.sa_08,su_03:f.surroga?f.amount:"",su_05:flags.includes("assigned")?"Sì":fields.su_05,
+        su_15:flags.includes("assigned")?"06/08/2021":"",su_16:flags.includes("assigned")?"01/09/2021":"",
+        as_05:flags.includes("cpi")?"1.950":"",as_08:flags.includes("donation")?"520":"",
+        rd_01:person.ndg,rd_07:person.income,rd_05:f.people.filter(r=>r.role==="Richiedente").length,
+        no_01:"",no_09:f.amount,no_11:f.pre,no_12:f.term-f.pre,no_17:flags.includes("green")?"A2":"",
+      });
+      if(f.voucher)for(const id in fields)if(/^(im|ca|as|sa)_/.test(id))fields[id]="";
+    }
+    return fields;
   }
   function render(ctx) {
     const {n,key,p,values:v,graph:g,btn,esc:e,statusNames,subject}=ctx;
     const f=p.flow, i=f.serial;
-    const [macro,state]=statusNames[f.status].split(" · ");
+    const [macro,state]=(statusNames[f.status]||"PEF · Consultazione").split(" · ");
     const name=e(p.name), town=e(f.town);
     const bar = title=>`<div class="mu-bar">▾　${e(title)}</div>`;
     const grid=(titles,rows)=>`<table><thead><tr>${titles.split("|").map(h=>`<th>${e(h)}</th>`).join("")}</tr></thead>
@@ -40,7 +58,8 @@
       !(f.sal && g.nodes.sal.sections.includes(s) || f.consap && g.nodes.fund.sections.includes(s)));
     const form=(section,edit=true)=>g.fields[section].map(([id,label])=>{
       if (id.startsWith("sa_") && !f.sal && !["sa_01","sa_02","sa_03","sa_06","sa_08"].includes(id)) return "";
-      if (id==="sa_03" && (f.surroga || ["Ristrutturazione","Liquidità ipotecaria"].includes(p.scenario))) return "";
+      if (f.voucher && /^(ca|sa|as)_/.test(id)) return "";
+      if (id==="sa_03" && (f.purchase===false || f.surroga || ["Ristrutturazione","Liquidità ipotecaria"].includes(p.scenario))) return "";
       if (id.startsWith("ca_") && !f.consap && ["ca_02","ca_03","ca_04","ca_05"].includes(id)) return "";
       const value=e(v[id]);
       const input=/^no_0[1236]$/.test(id) ? `<textarea data-bind="${id}" rows="5">${value}</textarea>` :
@@ -84,13 +103,14 @@
       ["check","Workflow"],["notes","Note"],["documents","Documenti"],["contacts","Comunicazioni"],["qlist","Attività"]];
     const heading=`<strong class="mu-title">INCARICO ${f.task} - PRATICA MUTUO BPER (${p.number})</strong>
       <div class="mu-meta">Area:　Mutui BPER　　　 Macrostato:　${macro}　　　　 Stato:　${state}　　　
-      ${f.consap?"Attributo:　CONSAP　　　 ":""}Pre-delibera - Checklist:　${e(p.operatorName)}<br>
-      ${f.broker?`Produttore:　　 Codice:　${e(v.da_14)}　　　 Ragione sociale:　${e(v.da_12)}`:""}</div>
+      ${f.voucher?"Attributo: VOUCHER　　　 ":f.consap?"Attributo:　CONSAP　　　 ":""}Pre-delibera - Checklist:　${e(p.operatorName)}<br>
+      ${f.broker || f.network?`Produttore:　　 Codice:　${e(v.da_14)}　　　 Ragione sociale:　${e(v.da_12)}`:""}</div>
       <div class="mu-tools">${btn("qsearch","🔎 Ricerca operatore")}　　 ${btn("portal","🔑 Chiave cliente")}　　 ${btn("search","▣ Produttore")}　　 ${btn("qlist","▤ Archivio incarichi collegati")} <span>↻ Ricarica</span></div>
       <div class="mu-tabs">${tabs.map(([k,label])=>`<button data-go="${k}" aria-current="${k===key}">${label}</button>`).join("")}</div>`;
+    if (key==="qcase" && f.voucher) return heading+bar("VOUCHER · Immobile da individuare");
     if (key==="qcase") return heading+bar("Immobili")+item("property","⊕ Aggiungi","asset",f.properties.length)+
       grid("Prog.|Indirizzo|Cod. catast.|Tipo catasto|Foglio|Particella|Subalterno|Sezione cens.|Graffature|Tipo immobile|Destinazione d’uso|Valore stimato",
-        f.properties.map((r,j)=>[item("property",r.im_01,"asset",j),r.im_05,"",r.im_06,r.im_08,r.im_09,r.im_10,r.im_07,r.im_11,r.im_12,r.im_13,r.im_14].map((s,k)=>k?e(s):s)));
+        f.properties.map((r,j)=>[item("property",r.im_01,"asset",j),r.im_05,r.category||"",r.im_06,r.im_08,r.im_09,r.im_10,r.im_07,r.im_11,r.im_12,r.im_13,r.im_14].map((s,k)=>k?e(s):s)));
     if (key==="people") return heading+item("person","⊕ Aggiungi","person",f.people.length)+item("contacts","Associa","person",subject)+
       f.people.map((s,j)=>bar((j+1)+"　"+s.role)+`<div class="mu-meta">Chiave cliente:　${item("person",s.ndg,"person",j)}　　　　　　 Nominativo:　${e(s.name)}　　　
         ${item("contacts","Modifica contatti","person",j)}　　 ${btn("iva","Verifica partita IVA")}</div>`+
@@ -114,13 +134,14 @@
         sectionsFor(key).map(s=>bar(s)+`<div class="mu-edit">${form(s)}</div>`).join(""),"data","qcase",key==="notes"?"mu-full":"mu-wide");
     }
     if (key==="matrix" || key==="reports") {
+      const first=f.properties[0] || {};
       const report=[f.task,p.number,p.branch,p.ndg,v.da_12,p.created,v.da_14,v.no_07,v.da_13,v.da_20,v.da_23,
         v.da_18,v.da_05,v.ta_04,v.no_11,v.da_04,v.ta_08,v.ta_07,f.people[0].name,f.people[0].role,v.rd_03,v.rd_07,
-        f.properties[0].im_05,v.no_13,[f.properties[0].im_08,f.properties[0].im_09,f.properties[0].im_10].join(" / "),v.sa_04,v.sa_03,f.properties[0].im_14,""];
+        first.im_05,v.no_13,[first.im_08,first.im_09,first.im_10].filter(Boolean).join(" / "),v.sa_04,v.sa_03,first.im_14,""];
       const fields=g.fields[n.sections[0]], start=[0,11,18,22,29];
       return heading+`<div class="mu-tools">IdIncarico　<input id="mut-report" value="${f.task}"><span>${btn("matrix","View Report")}</span></div>
         <div class="mu-tools">◀　　 <input size="1" value="1">　of 2　　▶　　 ⟳　　　　100%　　⌕ Find | Next　　 <button data-download>💾 Esporta CSV</button></div>`+
-        (key==="reports"?"":`<div class="mu-matrix">${["DATI PRATICA","DETTAGLIO OPERAZIONE","1° RICHIEDENTE","IMMOBILE OGGETTO DI PERIZIA"].map((title,j)=>
+        (key==="reports"?"":`<div class="mu-matrix">${["DATI PRATICA","DETTAGLIO OPERAZIONE","1° RICHIEDENTE",f.voucher?"VOUCHER · Nessun immobile individuato":"IMMOBILE OGGETTO DI PERIZIA"].map((title,j)=>
           `<strong>${title}</strong>${fields.slice(start[j],start[j+1]).map(([id,label],k)=>`<div data-key="${id}">${e(label)}<span>${e(report[start[j]+k])}</span></div>`).join("")}`).join("")}
           ${f.people.slice(1).map(s=>`<strong>${e(s.role)}　${e(s.name)}　${e(s.ndg)}</strong>`).join("")}
           ${f.properties.slice(1).map(r=>`<strong>${e(r.im_01)}　${e(r.im_05)}　${e(r.im_14)}</strong>`).join("")}</div>`);
@@ -134,13 +155,13 @@
         key==="monitor"?`${p.state}　 ${p.phase}　 ${p.assignee}　 ${p.assigned}`:
         key==="save"?"PROCEDENDO, verranno registrate le modifiche apportate. Confermare?":'<label>Motivazione <input id="mut-reason" required></label>';
       return `<div class="mu-veil"><section><div>${e(n.title)}</div><p>${p.number}　${name}　　 ${content}</p>
-        ${g.edges.filter(s=>s.src===key).map(s=>btn(s.dst,s.action)).join("")}</section></div>`;
+        ${key==="monitor" && f.exercise?btn("p4","Visualizza dettaglio"):""}${g.edges.filter(s=>s.src===key).map(s=>btn(s.dst,s.action)).join("")}</section></div>`;
     }
     return support(ctx,grid,bar,form);
   }
 
   function support({key,p,n,values:v,btn,esc:e,graph:g},grid,bar,form) {
-    const f=p.flow, i=f.serial, amount=p.creditTotal, name=e(p.name), town=e(f.town);
+    const f=p.flow, i=f.serial, amount=f.amount || p.creditTotal, name=e(p.name), town=e(f.town);
     const external=n.role==="esterno";
     if (key==="portal") return `<nav><b>BSpace</b> Clienti e Mercato　　 Servizi per il personale　　　 Brand e Comunicazione　　　 Progetti e iniziative　　　 Altre voci　　 ●　　♙　　Aₐ</nav>
       <aside>〈<br><br> Assistenza <br><br> Mail</aside><article>Azienda　　　 BPER　　　　　　　　Filiale　　 ${p.branch} - ${p.branchName}</article>
@@ -156,7 +177,7 @@
           ["Stato","Modello condizioni","Ente","Prodotto","Gruppo","Inserita da","In carico a","Deliberante"].map(x=>`<details><summary>■　${x}</summary><input aria-label="${x}"></details>`).join("") :
           `Proposta　${f.viewProposal || f.proposal}<br>Modello　MUTUI CASA<br>Banca　BPER<br>Data　${p.created}<hr>Cliente<br>${name}<br>NDG ${p.ndg}<hr>Per delibera<br>${p.branchName}`}</section>
           ${offer?`Chiavi di ricerca <input id="mut-price" value="${f.proposal}"><button data-filter>Salva - Cerca</button>`:
-          `Gruppi condizioni proposta<br>${["ISTRUTTORIA E INCASSO","RATA","TASSO FISSO"].map((x,j)=>`<button data-price="${j}">■　${x}</button>`).join("")}`}</aside>
+          `Gruppi condizioni proposta<br>${["ISTRUTTORIA E INCASSO","RATA",f.rateType || "TASSO FISSO"].map((x,j)=>`<button data-price="${j}">■　${x}</button>`).join("")}`}</aside>
         <article>${offer?`<h4>Risultati</h4> Proposte in elenco　　Ordinamento　　　　　　Numero proposta ↓
         ${Array.from({length:6},(_,j)=>`<button data-proposal="${+f.proposal-j}" data-go="price"><div>Proposta ${+f.proposal-j} - Rev. 1.0<br>DESCRIZIONE　${e(p.scenario)}<br>MODELLO　MUTUI CASA<br>Data immissione　${p.created}<br>Stato　${j?"DELIBERATA":"IN VALUTAZIONE"}</div><div>NDG ${p.ndg}<br>${name}<br>Codice cliente　${p.ndg}<br>GRUPPO CONDIZIONI<br>ISTRUTTORIA E INCASSO</div><div>Inserita da ${e(p.operatorName)}<br>Unità　${p.branchName}<br>In carico a BPI MUTUI<br>Tipo proposta　Mutuo<br>Importo　${amount},00</div></button>`).join("")}`:
         `<h4 id="mut-price-title">ISTRUTTORIA E INCASSO</h4><div class="mu-offer">${["Dati contratto in essere","Dati contratto in proposta"].map((s,j)=>
@@ -171,7 +192,7 @@
           <h3>${external?"Scheda di intervento":"Dati identificativi"}</h3><p>${external?"Sede di "+town+" · edificio "+i:name+"　　NDG "+p.ndg+"　　"+e(p.scenario)}</p>
           <h3>${external?"Scadenze programmate":"Dati di dettaglio"}</h3>
           ${grid("Voce|Descrizione|Riferimento",external?["Filtri","Quadri","Ascensori","Rilevatori","Uscite"].map((k,j)=>[k,"Controllo periodico","A-"+(i+j)]):
-            key==="print"?[["Prodotto",e(p.scenario),p.number],["Importo",amount,"€"],["Tasso fisso",percent(f.rate),"%"],["Istruttoria",750+10*i,"€"],["Incasso","2,75","€"]]:
+            key==="print"?[["Prodotto",e(p.scenario),p.number],["Importo",amount,"€"],[f.rateType || "Tasso fisso",percent(f.rate),"%"],["Istruttoria",750+10*i,"€"],["Incasso","2,75","€"]]:
             [["Comune",town,"Via delle Vigne "+i],["Catasto fabbricati",12+i,"Foglio"],["Particella",350+i,"Sub. "+(i%7+1)],["Superficie",75+i,"mq"],["Valore attuale",euro(f.value),"€"],["Valore a lavori ultimati",f.works?euro(f.value+f.works):"—","€"]])}
           <p>Il presente prospetto riepiloga gli elementi disponibili alla data indicata, secondo la documentazione acquisita. Eventuali rettifiche sono riportate nella scheda allegata.</p>
           <hr><p>${town}, ${p.created}　　　　　　　　　　　　　　　　　　Firma del responsabile</p></article></div>`;
@@ -294,12 +315,17 @@
   }
   function sheet(p) {
     const f=p.flow;
+    const primary=f.people[0];
+    const freelance=["socio","autonomo","agricolo","forfettario"].includes(primary.profile);
+    const pension=primary.profile==="pensione";
+    const months=freelance?12:13;
     const office={user:p.operatorId+" "+p.operatorName,branch:p.branch+" "+p.branchName,bank:"05387 BPER Banca"};
     return {ndg:p.ndg,name:p.name,schedaId:"00"+p.number,operator:{code:p.operatorId+" - "+p.officeCode,name:p.operatorName},
       lastChange:{...office,when:p.created},lastValidation:office,
-      fields:{professione_principale:"IMPIEGATO IMPRESE PRIVATE",dal:"MARZO 2021",numero_mensilita:"13",
-        retribuzione_annua_netta:euro(13*(1880+13*f.serial)),tipo_contratto:"TEMPO INDETERMINATO",
-        datore_di_lavoro_anagrafica:"Officine "+f.town+" Srl",rating_ufficiale:"N/D",score_cgs:"N/D",
+      fields:{professione_principale:primary.profession?.toUpperCase() || "IMPIEGATO IMPRESE PRIVATE",dal:"MARZO 2021",numero_mensilita:String(months),
+        retribuzione_annua_netta:euro(months*(primary.income || 1880+13*f.serial)),
+        tipo_contratto:freelance?"AUTONOMO":pension?"PENSIONE":"TEMPO INDETERMINATO",
+        datore_di_lavoro_anagrafica:freelance?"":pension?"INPS":primary.profile==="pubblico"?"Comune di "+f.town:"Officine "+f.town+" Srl",rating_ufficiale:"N/D",score_cgs:"N/D",
         nr_altri_componenti_nucleo:String(f.people.length-1),di_cui_percepiscono_reddito:"0",
         importo_totale_annuo_nucleo:"0",note_scheda_privati:p.scenario+" – "+p.creditTotal+" EUR, "+f.term+" mesi.",
         ultima_validazione_scheda:p.created},
@@ -332,7 +358,7 @@
         const k=Number(t.dataset.price);
         root.querySelector("#mut-price-title").textContent=t.textContent;
         root.querySelector(".mu-offer").innerHTML=["Dati contratto in essere","Dati contratto in proposta"].map((title,j)=>
-          `<article>${title}<h3>${["SPESE ISTRUTTORIA E INCASSO","PERIODICITÀ","TASSO FISSO"][k]}</h3>
+          `<article>${title}<h3>${["SPESE ISTRUTTORIA E INCASSO","PERIODICITÀ",p.flow.rateType || "TASSO FISSO"][k]}</h3>
           ${[j?(750+10*p.flow.serial)+",00 / 2,75":"1.800,00 / 3,00","MENSILE　"+p.flow.term+" mesi",percent(p.flow.rate)+" %"][k]}</article>`).join("");
       }
       if (t.hasAttribute("data-download")) {

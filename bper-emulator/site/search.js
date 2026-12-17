@@ -1,7 +1,6 @@
 /* Ricerca Pratica of Nuova PEF (frame 01m39s and the 1 fps samples 01:38-01:42, 18:07-18:09): the form, its
    grey state while the search runs, and the match against the practices of the catalogue. The video shows the
-   form closed and submitted with Enter; dropdown contents, the submit button below the fold and the
-   "Unità Organizzativa" and "RICERCA ANAGRAFICA" panels were never seen. */
+   form closed and submitted with Enter. The unit and registry panels are simulated from catalogue fields. */
 (() => {
   "use strict";
 
@@ -30,11 +29,23 @@
   const identifier = value => String(value ?? "").trim().replace(/^0+(?=.)/, "");
   const matricola = value => identifier(String(value ?? "").trim().replace(/^u/i, ""));
 
+  const origin = p => ({B:"BStore",BM:"BStore Mediatore"})[p.evidence] ||
+    ({BMM:"Mediatore", BMS:"Sportello"})[p.typeCode] || "";
+  const isoDate = (p, key="created") => (p[key] || "").split("/").reverse().join("-");
   function match(practices, criteria) {
     return practices.filter(p =>
       String(p.abi ?? "").padStart(5, "0") === criteria.abi &&
       (!criteria.ndg || identifier(p.ndg) === identifier(criteria.ndg)) &&
       (!criteria.number || identifier(p.number) === identifier(criteria.number)) &&
+      (!criteria.origin || origin(p) === criteria.origin) &&
+      (!criteria.branch || identifier(p.branch) === identifier(criteria.branch)) &&
+      (!criteria.unit || identifier(p.officeCode) === identifier(criteria.unit)) &&
+      (!criteria.client || searchText(p.name).includes(searchText(criteria.client))) &&
+      (!criteria.vat || identifier(p.vat) === identifier(criteria.vat)) &&
+      (!criteria.decisionFrom || isoDate(p,"decision") >= criteria.decisionFrom) &&
+      (!criteria.decisionTo || (p.decision && isoDate(p,"decision") <= criteria.decisionTo)) &&
+      (!criteria.from || isoDate(p) >= criteria.from) &&
+      (!criteria.to || (isoDate(p) && isoDate(p) <= criteria.to)) &&
       (!criteria.matricola || matricola(p.operatorId) === matricola(criteria.matricola)) &&
       (!criteria.nome || searchText(p.operatorName).includes(searchText(criteria.nome))) &&
       (!criteria.states.length || criteria.states.includes(p.state)) &&
@@ -58,6 +69,7 @@
   function render(root, practices, { onSubmit }) {
     const evidences = options(practices, p => [p.evidence, p.evidence + (p.evidenceTooltip ? " - " + p.evidenceTooltip : "")]);
     const types = options(practices, p => [p.typeCode ?? p.type, p.typeName ?? p.type ?? p.typeCode]);
+    const origins = options(practices, p => [origin(p),origin(p)]);
     const phases = options(practices, p => [p.phase, p.phase]);
     root.innerHTML = `
       <form class="rp-form" novalidate>
@@ -89,9 +101,11 @@
         <label class="rp-label" for="rp-type" style="top:496.5px">TIPO PRATICA</label>
         <select id="rp-type" class="rp-control rp-select" style="top:513.2px"><option value="">Tutte</option>${optionTags(types)}</select>
         <label class="rp-label rp-col2" for="rp-origin" style="top:496.5px">PROVENIENZA</label>
-        <select id="rp-origin" class="rp-control rp-select rp-col2" style="top:513.2px"><option value="">Tutte</option></select>
+        <select id="rp-origin" class="rp-control rp-select rp-col2" style="top:513.2px"><option value="">Tutte</option>${optionTags(origins)}</select>
         <label class="rp-label rp-col3" for="rp-phase" style="top:496.5px">FASE</label>
         <select id="rp-phase" class="rp-control rp-select rp-col3" style="top:513.2px"><option value="">Tutte</option>${optionTags(phases)}</select>
+        <button type="button" class="rp-more" aria-expanded="false">Ricerca Avanzata</button>
+        <button type="reset" class="rp-clean">PULISCI</button>
         <button type="submit" class="rp-submit">RICERCA</button>
       </form>`;
     const form = root.querySelector("form");
@@ -105,6 +119,61 @@
     const submit = root.querySelector(".rp-submit");
     let busy = false;
 
+    const number = get("number");
+    const more = form.querySelector(".rp-more");
+    const registry = form.querySelector(".rp-registry");
+    const tabs = [...form.querySelectorAll(".rp-tabs button")];
+    const main = [get("ndg"),number,registry,...form.querySelectorAll('[for="rp-ndg"],[for="rp-number"]')];
+    const field = (id,label,top,col="",type="text") => `<label class="rp-label ${col}" for="rp-${id}" style="top:${top}px">${label}</label>
+      <input id="rp-${id}" class="rp-control ${col}" type="${type}" style="top:${top+17.4}px">`;
+    function sync() {
+      const byNumber = !number.hidden && Boolean(number.value.trim());
+      for (const control of [...greyed,registry,more,...form.querySelectorAll(".rp-advanced")]) control.disabled = busy || byNumber;
+      if (byNumber) toggle(false);
+    }
+    function advanced(open) {
+      more.setAttribute("aria-expanded",String(open));
+      more.textContent=open?"Chiudi Ricerca Avanzata":"Ricerca Avanzata";
+      form.classList.toggle("rp-expanded",open);
+      form.querySelectorAll(".rp-advanced").forEach(el => el.remove());
+      if (!open) return;
+      const before = form.children.length;
+      form.insertAdjacentHTML("beforeend",field("client","DENOMINAZIONE",170.2,"rp-col2")+
+        field("vat","CF / PARTITA IVA",170.2,"rp-col3")+
+        field("from","DATA CREAZIONE DA",556,"","date")+field("to","DATA CREAZIONE A",556,"rp-col2","date")+
+        field("decision-from","DATA ABBANDONO / DELIBERA DA",610,"","date")+
+        field("decision-to","DATA ABBANDONO / DELIBERA A",610,"rp-col2","date")+
+        '<label for="rp-archive" class="rp-label rp-col3" style="top:556px">RICERCA SU - ARCHIVIO</label>'+
+        '<select id="rp-archive" class="rp-control rp-col3" style="top:573px"><option>Archivio Corrente (Ultimi 36 mesi)</option></select>');
+      if (number.hidden) for (const id of ["client","vat"]) {
+        get(id).hidden=true;
+        get(id).labels[0].hidden=true;
+      }
+      [...form.children].slice(before).forEach(el=>el.classList.add("rp-advanced"));
+      sync();
+    }
+    function unitTab(on) {
+      tabs.forEach((tab,i)=>{
+        tab.setAttribute("aria-selected",String(Boolean(i) === on));
+        tab.tabIndex=0;
+      });
+      main.forEach(el=>el.hidden=on);
+      if (get("client")) advanced(true);
+      if (on && !get("branch")) form.insertAdjacentHTML("beforeend",field("branch","CODICE FILIALE",170.2)+field("unit","UNITÀ ORGANIZZATIVA",170.2,"rp-col2"));
+      if (!on) form.querySelectorAll('#rp-unit,#rp-branch,[for="rp-unit"],[for="rp-branch"]').forEach(el=>el.remove());
+      sync();
+    }
+    tabs.forEach((tab,i)=>{tab.tabIndex=0;tab.onclick=()=>unitTab(Boolean(i));});
+    registry.onclick=()=>{if (get("ndg").value.trim()) form.requestSubmit(); else get("ndg").focus();};
+    more.onclick=()=>advanced(!get("client"));
+    number.oninput=sync;
+    form.onreset=()=>{
+      if (busy) return;
+      advanced(false);
+      unitTab(false);
+      toggle(false);
+      queueMicrotask(()=>{showStates();placeholder();sync();});
+    };
     const chosen = () => boxes.filter(box => box.checked);
     const showStates = () => { stateValue.textContent = chosen().map(box => box.parentElement.textContent.trim()).join("; "); };
     function toggle(open) {
@@ -114,14 +183,14 @@
     showStates();
     state.addEventListener("click", () => toggle(panel.hidden));
     panel.addEventListener("change", showStates);
-    root.addEventListener("keydown", event => {
+    form.addEventListener("keydown", event => {
       if (event.key === "Escape" && !panel.hidden) {
         event.preventDefault();
         toggle(false);
         state.focus();
       }
     });
-    root.addEventListener("pointerdown", event => {
+    form.addEventListener("pointerdown", event => {
       if (!panel.hidden && !panel.contains(event.target) && event.target !== state) toggle(false);
     });
     const placeholder = () => get("evidence").classList.toggle("rp-placeholder", !get("evidence").value);
@@ -137,27 +206,42 @@
       event.preventDefault();
       if (busy) return;
       toggle(false);
-      const text = id => get(id).value.trim();
-      const states = chosen();
+      const byNumber = !number.hidden && Boolean(number.value.trim());
+      const text = id => (byNumber && id!=="number") || get(id)?.hidden ? "" : get(id)?.value.trim() || "";
+      const states = byNumber ? boxes : chosen();
+      for (const prefix of ["","decision-"]) {
+        const to=get(prefix+"to");
+        if (!to) continue;
+        to.setCustomValidity("");
+        if (text(prefix+"from") && text(prefix+"to") && text(prefix+"from")>text(prefix+"to")) {
+          to.setCustomValidity("La data finale precede quella iniziale");
+          to.reportValidity();
+          return;
+        }
+      }
       // Every state chosen is no state criterion: a practice without a state (two of the archive) is found too.
       const criteria = {
         abi: get("abi").value, ndg: text("ndg"), number: text("number"), matricola: text("matricola"),
         nome: text("nome"), states: states.length < boxes.length ? states.map(box => box.value) : [],
-        evidence: get("evidence").value,
-        type: get("type").value, phase: get("phase").value,
+        evidence: text("evidence"), origin: text("origin"), type: text("type"), phase: text("phase"),
+        vat: text("vat"), decisionFrom:text("decision-from"), decisionTo:text("decision-to"),
+        client: text("client"), branch: text("branch"), unit: text("unit"), from: text("from"), to: text("to"),
       };
       // "Filtri Attivi" of the list: what the operator set, in the order of the form. Its real content was never
       // seen expanded; the one line the references carry is "NDG <ndg>".
       const filters = [["NDG", criteria.ndg], ["N° Pratica", criteria.number], ["Matricola", criteria.matricola],
-        ["Nome", criteria.nome],
+        ["Nome", criteria.nome], ["Filiale",criteria.branch], ["Unità",criteria.unit],
+        ["Denominazione",criteria.client], ["CF / Partita IVA",criteria.vat],
+        ["Abbandono / delibera dal",criteria.decisionFrom], ["Al",criteria.decisionTo], ["Dal",criteria.from], ["Al",criteria.to], ["Provenienza",criteria.origin],
         ["Stato", states.length < boxes.length ? stateValue.textContent : ""],
         ["Evidenze", criteria.evidence && selected("evidence")[1]], ["Tipo Pratica", criteria.type && selected("type")[1]],
         ["Fase", criteria.phase && selected("phase")[1]]].filter(([, value]) => value);
       busy = true;
-      for (const control of [...greyed, submit]) control.disabled = true;
+      submit.disabled = true;
+      sync();
       const answer = () => {
         busy = false;
-        for (const control of [...greyed, submit]) control.disabled = false;
+        for (const control of [...greyed, submit, registry, more,...form.querySelectorAll(".rp-advanced")]) control.disabled = false;
         onSubmit(match(practices, criteria), filters);
       };
       // ?capture=1 and ?loading=off answer at once (loading.js).

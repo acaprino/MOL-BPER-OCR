@@ -491,6 +491,15 @@ dialog img, dialog video {
   .nav-actions button { width: 100%; text-align: center; }
   .pill-choice { white-space: normal; text-align: left; }
 }
+.practice-library { padding:14px 18px }
+.practice-library summary { color:var(--primary); font-weight:700; cursor:pointer }
+.practice-library .table-wrap { max-height:430px; overflow:auto; margin-top:12px }
+.practice-library th { position:sticky; top:0; z-index:1; background:#edf6f6 }
+.practice-library td { vertical-align:top; min-width:125px }
+.practice-library td:nth-child(2) { min-width:205px }
+.practice-library td:nth-child(4) { min-width:260px }
+.practice-library input { width:min(440px,100%); margin-right:12px; padding:8px; border:1px solid #a4babc; border-radius:5px }
+.practice-library p { font-size:14px; line-height:1.55 }
 </style>
 </head>
 <body>
@@ -725,6 +734,28 @@ function emulatorLink(r) {
   return r?.percorso ? `<a href="http://127.0.0.1:8765${esc(r.percorso)}&amp;guida=1" target="_blank" rel="noopener">Apri nel simulatore locale ↗</a>` : "";
 }
 
+function practiceLibrary() {
+  const cases=g.exercises;
+  const observed=cases.filter(c=>c.flow.source).length;
+  return `<details class="panel practice-library">
+    <summary>Pratiche PEF per esercitarsi · ${observed} dai video e ${cases.length-observed} varianti di catalogo</summary>
+    <p>Apri una pratica nel simulatore locale oppure seleziona il minuto di riferimento per confrontare il video.
+    Gli importi e le anagrafiche sono sintetici. Queste pratiche sono separate dalle schermate del percorso illustrato.</p>
+    <input type="search" id="exercise-filter" aria-label="Filtra le pratiche PEF" placeholder="Numero, stato, video, prodotto, anomalia…">
+    <output id="exercise-count">${cases.length} pratiche</output>
+    <div class="table-wrap"><table>
+    <thead><tr><th>Numero e origine</th><th>Operazione</th><th>PEF / Q-Task</th><th>Controllo</th><th>Simulatore</th></tr></thead>
+    <tbody>${cases.map(c=>{
+      const f=c.flow;
+      const link=f.source==="V12"?"note_open&standalone=1":"p1";
+      return `<tr><td><b>${esc(c.number)}</b><br>${f.source?videoChip(f.source+"@"+f.start)+" – "+esc(f.end):"Solo catalogo"}</td>
+        <td>${esc(c.scenario)}<br><small>${esc(f.creditCode)} · ${esc(f.rateCode)} · ${f.term} mesi</small></td>
+        <td>${esc([c.typeCode,c.evidence,c.state,c.phase].filter(Boolean).join(" / "))}<br>${esc(node(f.status)?.title || "Solo PEF")}</td>
+        <td>${esc(f.check)}${f.outcome?`<br><small>${esc(f.outcome)}</small>`:""}</td><td>${emulatorLink({percorso:"/?percorso="+link+"&caso="+c.key})}</td></tr>`;
+    }).join("")}</tbody></table></div>
+  </details>`;
+}
+
 /* ==================== MODE 1: GUIDED STEP-BY-STEP NAVIGATOR ==================== */
 function renderGuided() {
   const c = currentCase();
@@ -804,6 +835,7 @@ function renderGuided() {
       </div>
     </section>
 
+    ${practiceLibrary()}
     <section class="panel" aria-label="Avanzamento nel processo">
       <div class="progress-head">
         <div class="progress-meta">Passo ${state.stepIdx + 1} di ${spine.length} · ${esc(step.phase)}</div>
@@ -1175,6 +1207,17 @@ document.addEventListener("change", ev => {
 });
 
 document.addEventListener("input", ev => {
+  if (ev.target.id === "exercise-filter") {
+    const words=ev.target.value.toLocaleLowerCase("it").trim().split(/\s+/);
+    let count=0;
+    for (const row of document.querySelectorAll(".practice-library tbody tr")) {
+      const text=row.textContent.toLocaleLowerCase("it");
+      row.hidden=!words.every(word=>text.includes(word));
+      if (!row.hidden) count++;
+    }
+    $("exercise-count").textContent=count===1?"1 pratica":count+" pratiche";
+    return;
+  }
   if (ev.target.id === "arch-q") {
     state.q = ev.target.value;
     state.page = 0;

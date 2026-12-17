@@ -181,3 +181,34 @@
 .mut-tariffs .mu-reader .mu-conditions { width:1000px }
 .mut-tariffs .mu-conditions td { text-align:right; padding:14px }
 .mut-tariffs .mu-conditions tr:nth-child(even) { background:#e0eae8 }
+
+/* Practice drawer and bare PEF 2.0 window (V12). */
+#application.pef-standalone > .pef-header, #application.pef-standalone > .pef-nav { display:none }
+#application.pef-standalone #detail-view { height:100%; width:100%; left:0; top:0 }
+#mut-filter { display:block; font:inherit; width:100%; box-sizing:border-box; border:1px solid #aac2ca; padding:7px; margin:4px 0 12px }
+.pef-card { margin:8px 0; border-left:3px solid #006965; padding:10px 12px; background:#edf6f5 }
+.pef-card p { margin:8px 0; color:#344756 }
+.pef-card button { margin-top:10px }
+.pef-notice { padding:0; min-width:330px; max-width:540px; background:#f7f6f5; border:1px solid #073775; font:13px Arial,sans-serif; color:#23272d; box-shadow:1px 5px 16px #132a4760 }
+.pef-notice::backdrop { background:#1430563d }
+.pef-notice h3 { margin:0; padding:7px 12px; font-size:13px; color:white; background:linear-gradient(#074e96,#002665) }
+.pef-notice p { margin:22px 18px }
+.pef-notice footer { text-align:right; margin:14px }
+.pef-notice button { color:white; padding:4px 12px; margin-left:6px; border:1px solid #305680; border-radius:4px; background:linear-gradient(#0756a1,#003477); font-weight:bold; cursor:pointer }
+#detail-view .pd-bluebtn:disabled { background:#e7e7e7; color:#888; cursor:default; border-color:#ccc }
+.pd-bpi { padding:8px; margin-top:12px; border:1px solid var(--pd-line) }
+.pd-bpi table { width:100%; margin-top:10px }
+.pd-bpi td { white-space:normal; padding:4px; text-align:left }
+
+
+#pef-instruction { width:100%; min-height:128px; display:block; font:inherit; resize:vertical; white-space:pre-wrap }
+#application.pef-standalone:has([data-page="logout"]) > .pef-nav { display:flex }
+
+.pd-bar[aria-expanded] { cursor:pointer }
+.pd-bar[aria-expanded=false]::before { transform:rotate(-90deg) }
+.pd-strategy:has([aria-expanded=false]) { min-height:0 }
+.gd-caren { padding:8px; background:white }
+.gd-caren b { color:#1e7136 }
+.gd-caren .pd-table { width:100%; margin:8px 0 }
+.gd-caren .pd-table td { text-align:left; height:15px; padding:2px 6px }
+.gd-caren .gd-indietro { position:static; float:none }

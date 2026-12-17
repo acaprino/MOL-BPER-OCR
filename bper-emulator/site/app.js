@@ -317,17 +317,38 @@
     syncUrl();
   }
 
+  function quickSearch(states) {
+    const form=byId("search-view").querySelector("form");
+    form.reset();
+    showSearch();
+    queueMicrotask(()=>{
+      for (const box of form.querySelectorAll(".rp-options input")) box.checked=states.includes(box.value);
+      form.querySelector(".rp-options").dispatchEvent(new Event("change"));
+      form.requestSubmit();
+    });
+  }
+
   function showSearch() {
     opened.add("search");
     showView("search");
     syncUrl();
   }
 
+  function launchExercise(p, action = "") {
+    const url = new URL(location.href);
+    url.hash = "";
+    url.searchParams.delete("practice");
+    url.searchParams.set("percorso", action ? "menu" : "p1");
+    url.searchParams.set("caso", p.key);
+    if (action) url.searchParams.set("azione", action);
+    location.assign(url.href);
+  }
+
   function showResults(found, filters) {
     results = found;
     opened.add("list");
     window.BperList.render(list, null, {
-      results: found, filters, openPractice: (p, mode) => openFromMenu(() => openFromResults(p, mode)), onState: () => {},
+      results: found, filters, onExercise: launchExercise, openPractice: (p, mode) => openFromMenu(() => openFromResults(p, mode)), onState: () => {},
     });
     showList();
   }
@@ -352,21 +373,30 @@
   }
 
   // The workbench owns the route. Reuse the production-size PEF DOM, never a bitmap.
-  function showNative(p, page, screen, navigate, viewOnly) {
-    practices = [p];
-    window.BperHome.render(home, { onSearch: () => navigate("search") });
-    window.BperSearch.render(search, practices, { onSubmit: found => navigate(found.length ? "p1" : "empty") });
+  function showNative(p, page, screen, navigate, viewOnly, exercises, choose) {
+    practices = p.flow.exercise ? exercises.map(c => c.key === p.key ? p : c) : [p];
+    window.BperHome.render(home, { onSearch: () => navigate("search"),
+      onQuick:p.flow.exercise ? states=>{navigate("search");quickSearch(states);} : null });
+    window.BperSearch.render(search, practices, { onSubmit: (found, filters) => {
+      if (!found.length) return navigate("empty");
+      if (found.length > 1) return showResults(found,filters);
+      if (found[0].key !== p.key) choose(found[0].key);
+      navigate("p1");
+    } });
     tabs.home.onclick = () => navigate("home");
     tabs.search.onclick = () => navigate("search");
     tabs.list.onclick = () => navigate("p1");
     tabs.detail.onclick = e => navigate(e.target.closest("i") ? "p1" : "p4");
     if (page === "home" || page === "search") {
       startSession(page);
-      if (page === "search") byId("rp-ndg").value = p.ndg;
+      if (page === "search" && !p.flow.exercise) byId("rp-ndg").value = p.ndg;
       return;
     }
     openPractice(p, screen);
     if (page === "empty") showResults([], [["NDG", "00000000"]]);
+    if (askOnOpen && screen >= 4) {
+      for (const button of veil.querySelectorAll("button")) button.onclick=closeDialog;
+    }
     if (viewOnly && screen >= 4) {
       renderDetail(p, "visualizzazione");
       showStep(screen);
@@ -400,9 +430,12 @@
     const catalog = offline || await jsonAt("/api/practices.json");
     practices = catalog.practices;
     if (!practices?.length) throw new Error("Nessuna pratica nel database.");
-    const profiles = new Map(practices.map(p => [p.key, p]));
+    // Keep the frozen capture catalogue intact. Normal search includes the additional PEF exercises.
+    const exercises = capture ? [] : (offline?.workflow || await jsonAt("/api/mutui.json")).exercises;
+    const searchable = [...practices, ...exercises];
+    const profiles = new Map(searchable.map(p => [p.key, p]));
     // Real practices carry their archive role, so test material is never taken for synthetic data.
-    for (const p of practices) {
+    for (const p of searchable) {
       const role = p.role && p.role !== "sintetica" ? " [" + p.role + "]" : "";
       practiceSelect.add(new Option(p.name + " · " + p.number + role, p.key));
     }
@@ -417,10 +450,13 @@
     }
     const key = initial.searchParams.get("practice") || (mode === "reference" ? "reference" : "");
     if (key && !profiles.has(key)) throw new Error("La pratica richiesta non è presente in questo catalogo.");
-    window.BperHome.render(home, { onSearch: showSearch });
-    window.BperSearch.render(search, reference ? [...practices, reference] : practices, { onSubmit: showResults });
+    if (profiles.get(key)?.flow?.exercise) return launchExercise(profiles.get(key));
+    window.BperHome.render(home, { onSearch: showSearch, onQuick:quickSearch });
+    window.BperSearch.render(search, reference ? [...searchable, reference] : searchable, { onSubmit: showResults });
     // A developer convenience, not part of the application: find a practice of the catalogue by NDG, name or number.
-    if (consoleVisible) window.BperList.directory(byId("catalogue"), practices, { openPractice: p => openPractice(p) });
+    if (consoleVisible) window.BperList.directory(byId("catalogue"), searchable, {
+      openPractice: p => p.flow?.exercise ? launchExercise(p) : openPractice(p),
+    });
     const requested = readStep();
     const profile = profiles.get(key) || (requested > 1 ? practices[0] : null);
     if (profile) openPractice(profile, requested);
@@ -447,7 +483,11 @@
       // What Annulla does in the real application was not seen: both buttons let the page show.
       button.onclick = closeDialog;
     }
-    practiceSelect.onchange = () => openPractice(profiles.get(practiceSelect.value), practiceSelect.value ? step : 1);
+    practiceSelect.onchange = () => {
+      const selected = profiles.get(practiceSelect.value);
+      if (selected?.flow?.exercise) return launchExercise(selected);
+      openPractice(selected, practiceSelect.value ? step : 1);
+    };
     modeSelect.onchange = () => { mode = modeSelect.value; showStep(step); };
     byId("open-capture").onclick = () => {
       const url = buildUrl();

@@ -369,3 +369,8 @@
 .bl-prints.bl-active { background: #17909a; color: #fff; border-color: #17909a; }
 .bl-state-note { display: inline-block; width: 11px; height: 10px; padding: 0; border: 0; margin-left: 6px; vertical-align: -1px; background: no-repeat center / contain
   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'%3E%3Cpath d='M12 2C6 2 2 5.6 2 10c0 2.4 1.2 4.5 3.2 6L4 21l5.2-2.8c.9.2 1.8.3 2.8.3 6 0 10-3.6 10-8.5S18 2 12 2z' fill='none' stroke='%23707274' stroke-width='1.8'/%3E%3C/svg%3E"); }
+
+.bl-actions button { font-family:inherit; border-radius:0 }
+.bl-actions button:enabled { cursor:pointer }
+.hm-chips button:enabled { cursor:pointer; color:#087a81 }
+.hm-chips button:enabled:hover { background:#e2f5f5 }

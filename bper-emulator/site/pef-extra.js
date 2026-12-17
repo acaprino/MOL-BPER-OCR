@@ -133,7 +133,7 @@
   }
 
   function headerOf(practice, viewOnly) {
-    const legalForm = viewOnly && String(practice.name).includes(",") ? JOINT : "";
+    const legalForm = (viewOnly || practice.flow?.exercise) && String(practice.name).includes(",") ? JOINT : "";
     const box = boxOf(practice);
     // shortcut: a real practice shows no names nor segment, valori.csv has none and the profile format no field for
     // them; add them to both once the archive records them.
@@ -146,7 +146,7 @@
     return {
       instructor: past ? (numbered ? id : instructor) : "",
       proposer: past || (practice.phase === "IST" && proposed) ? proposer : "",
-      legalForm, segment, ...box,
+      legalForm, segment:practice.flow?.source==="V12" ? "FAIMP FAMILY A VALORE FOCUS IMPIEGHI" : segment, ...box,
     };
   }
 

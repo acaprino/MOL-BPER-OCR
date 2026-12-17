@@ -301,6 +301,26 @@ La tabella seguente raccoglie la prima serie di **12 pratiche sintetiche** imple
 
 ---
 
+### 2.8 Esercitazioni PEF basate sui video e varianti di catalogo
+
+Il [catalogo aggiuntivo](../data/processo-mutui/pratiche-pef.csv) abbina le righe `001`–`023` agli episodi della sezione 3.5 in ordine di visione. La riga `024` riproduce la sola consultazione di V12. Sono 9 lavorazioni, 14 riesami e una prova tecnica. Il gruppo di cinque incarichi cercati in blocco a fine V05 resta nel registro perché non si osserva la lavorazione dei singoli fascicoli. Ogni intervallo identifica una pratica nel filmato. Il tempo di un singolo clic va cercato nella cronologia. Per V11 l’intervallo parte da `00:00:13`, in linea con la tabella della stessa sezione.
+
+Le righe `025`–`048` combinano prodotti, modalità e condizioni del repertorio del capitolo 3. La presenza di un prodotto nel catalogo consente di costruire un esercizio. Non prova che si sia visto l’intero percorso, che la combinazione sia commercialmente disponibile o che le condizioni siano ancora in vigore.
+
+Apri [Ricerca Pratica](http://127.0.0.1:8765/#ricerca) e inserisci il numero, oppure usa **F3**. La guida distingue i dati di partenza dall’esito documentato. Nomi, importi, codici cliente, numeri di pratica e documenti dell’esercizio sono sintetici. I codici di prodotto, i riferimenti di rete e gli accordi osservati servono a confrontare i dati fra i sistemi.
+
+| Esercizio | Percorso e controllo |
+|---|---|
+| `89000001` · V01 | In **Elenco Soggetti** avvia lo step successivo. In **Recupero Segnalazioni** registra la presa visione di ogni riga. Verifica il passaggio da VEP a IST. Confronta la linea 457 con F1 e il Fondo. La checklist Q-Task resta indipendente. |
+| `89000003` · V03 | Verifica due richiedenti e un garante, poi la richiesta lavori. In **Gestione Documentale** controlla il SAL da integrare. In Q-Task confronta durata, preammortamento e valore dopo i lavori. |
+| `89000006` e `89000014` · V05/V06 | Cerca entrambe per numero. A parità di stato ABB, la prima ha una garanzia 456 difforme e un incarico archiviato. La seconda ha una rinuncia e un incarico in attesa di delibera. |
+| `89000019` · V07 | Conferma l’avvio della lavorazione. Consulta il report CaReN e il quadro RG. Confronta il fido PEF 477 con il codice prodotto 340170. L’esito osservato è PEF OK. |
+| `89000022` · V10 | In **Gestione Fidi e Garanzie** distingui il rapporto in estinzione dal nuovo fido e il terzo datore dai richiedenti. Sospendi con una motivazione, chiudi la pagina di logout con la X e verifica il fumetto SOS. |
+| `89000024` · V12 | Confronta le note in PEF 2.0 autonoma e nella cornice PEF 3.0. Il modello BStore mantiene le etichette relative alla prima casa visibili nel filmato anche per la sostituzione con liquidità. Non è stato osservato un incarico Q-Task. |
+| `89000029` e `89000040` · catalogo | Confronta la matrice di un voucher privo di immobile con un acquisto con lavori, due unità, due fidi e garanzie distinte. Controlla la somma delle linee e l’associazione fra fido e ipoteca. |
+
+Il [simulatore](../bper-emulator/README.md) riproduce le interazioni principali. Pannelli di dettaglio, controlli avanzati, report e conferme ricostruiti hanno contenuto dimostrativo. La matrice dei nodi e le etichette DINOv3 dell’atlante restano quelle del lotto acquisito.
+
 <a id="1-identificare-la-tipologia-su-più-assi"></a>
 ## 3. Tassonomia completa delle tipologie di pratiche
 

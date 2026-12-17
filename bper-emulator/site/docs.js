@@ -122,7 +122,7 @@
     // A profile without its Elenco Soggetti (some archive practices) still has its holder.
     const subjects = practice.subjects.length ? practice.subjects
       : [{ ndg: practice.ndg, name: practice.name, role: "Richiedente" }];
-    return subjects.map(subject => {
+    return subjects.filter(s=>!["joint","fund"].includes(s.profile)).map(subject => {
       const groups = [];
       if (/garant|pegno/i.test(subject.role)) groups.push({ title: "Documenti GARANTE", rows: rows(GUARANTOR) });
       else if (!/richiedente/i.test(subject.role) || !subject.name.includes(",")) {
@@ -132,8 +132,26 @@
       if (/richiedente/i.test(subject.role)) {
         for (const credit of practice.fidi) {
           const product = String(credit.tooltip || credit.description).replace(/^\s*\d+\s*-\s*/, "");
-          groups.push({ title: `Documenti relativi al Fido ${credit.id} ${product}`,
-            rows: rows(/^M/i.test(credit.description) ? MORTGAGE : LOAN) });
+          const flow=practice.flow;
+          const documents=rows(flow?.exercise || /^M/i.test(credit.description) ? MORTGAGE : LOAN);
+          if (flow?.exercise) {
+            if (flow.voucher) continue;
+            const add=(type,missing=false)=>documents.push({category:PRODUCT,type,code:"O",group:"",tip:"",
+              note:missing?"Da integrare":"",acquired:!missing,date:missing?"":practice.created});
+            if (flow.flags.includes("caren")) {
+              add("Report BPER CaReN");
+              documents.at(-1).caren=true;
+            }
+            if (flow.sal) add("Stato avanzamento lavori",flow.flags.includes("missing"));
+            if (flow.surroga) add("Conteggio estintivo",flow.flags.includes("missing"));
+            if (flow.consap) add("Richiesta Fondo Prima Casa "+flow.fundShare+"%");
+            if (flow.flags.includes("green")) add("Certificazione energetica APE");
+            if (flow.flags.includes("unsigned")) {
+              const row=documents.find(r=>r.type.includes("Richiesta di perizia"));
+              Object.assign(row,{note:"Firma mancante",acquired:true,date:practice.created,unsigned:true});
+            }
+          }
+          groups.push({ title: `Documenti relativi al Fido ${credit.id} ${product}`,rows:documents });
         }
         groups.push({ title: "Documenti ALTRO", rows: rows(OTHER) });
       }
@@ -368,7 +386,7 @@
       ["pv-item", "4)&ensp;ogni variazione dei dati sarà comunicata tempestivamente", 34.4],
       ["pv-item", `5)&ensp;la dichiarazione è resa per la pratica n. <u>${escapeText(ctx.practice.number)}</u>`, 22.7],
       ["pv-sign", `Luogo e data <u>${town.replace(/ \(.*/, "")}, ${date}</u><span>Firma del dichiarante</span>`, 45.3],
-      ["pv-sign", invented ? `<span class="pv-signature">${holder}</span>` : "", 30],
+      ["pv-sign", invented && !row.unsigned ? `<span class="pv-signature">${holder}</span>` : "", 30],
     ];
     // Every line box is 13.6 px tall (two for the justified paragraph); the margin makes up the rest of the distance
     // from the previous centre, or from the top of the page for the first line.
@@ -381,7 +399,28 @@
     }).join("")}</article>`;
   }
 
+  // V07: an HTML report inside the dossier. All figures come from the simulated subject.
+  function showCaren(subject) {
+    const {section,practice}=ctx;
+    const person=practice.subjects.find(s=>s.ndg===subject.ndg);
+    const annual=person.income*12;
+    const codes="RA RB RC RD RE RF RG RH RI RL RM RN RO RP RQ RR RS RT RU".split(" ");
+    section.dataset.phase="caren";
+    section.innerHTML=`<section class="gd-caren">
+      <h3 class="pd-bar">Report BPER CaReN · Redditi PF</h3>
+      <p>${escapeText(person.name)}　 NDG ${escapeText(person.ndg)}　 ${escapeText(person.profession)}</p>
+      <table class="pd-table"><thead><tr><th>Quadro</th><th>Descrizione</th><th>Importo (€)</th></tr></thead>
+      <tbody>${codes.map(code=>`<tr><td>Quadro ${code}</td>${code==="RG"?
+        `<td>Impresa in regime di contabilità semplificata</td><td>${annual.toLocaleString("it-IT")}</td>`:"<td>—</td><td>—</td>"}</tr>`).join("")}</tbody></table>
+      <h3 class="pd-bar">TESI DI VERIFICA INDIPENDENTI</h3>
+      <p>Verifica redditi e debiti　<b>OK</b>　　 Coerenza dichiarazione　<b>OK</b></p>
+      <h3 class="pd-bar">TAB.1 A · Supporto Scheda Privati</h3>
+      <p>Reddito mensile netto　${person.income.toLocaleString("it-IT")} €</p>
+      <button type="button" class="gd-indietro pd-bluebtn">Indietro</button></section>`;
+  }
+
   function showViewer(row, subject) {
+    if (row.caren) return showCaren(subject);
     const { section, practice } = ctx;
     const file = `${practice.number} - ${row.type}`;
     hideTip();

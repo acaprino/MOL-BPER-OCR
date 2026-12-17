@@ -4,6 +4,26 @@
 2. [Apri Ricerca Pratica](http://127.0.0.1:8765/#ricerca).
 3. Incolla il numero in **N° PRATICA** e premi **Invio**. Puoi usare anche il campo **NDG RICHIEDENTE**.
 
+## Esercitazioni aggiuntive
+
+La ricerca predefinita comprende anche i numeri `89000001`–`89000048`. L’[atlante](../data/processo-mutui/indice.html) permette di cercare il caso, scegliere il filmato al minuto indicato e aprire il simulatore. Il [catalogo delle esercitazioni](../data/processo-mutui/pratiche-pef.csv) riporta i codici di prodotto e i controlli per ogni variante.
+
+| Pratica | Situazione da verificare |
+|---|---|
+| `89000003` | Ristrutturazione della seconda casa, due richiedenti e un garante. Manca il piano SAL. |
+| `89000006` | La garanzia 456 differisce dalla 457 attesa per questo caso. La pratica risulta abbandonata. |
+| `89000014` | PEF abbandonata per rinuncia con incarico Q-Task ancora aperto. |
+| `89000016` e `89000017` | Due pratiche bloccate con Fidi e Note indisponibili. La seconda ha un’ipoteca di secondo grado. |
+| `89000021` | Domanda di perizia presente, ma senza firma. |
+| `89000023` | Il comando **Refresh** aggiorna i dati anagrafici e sblocca l’avanzamento. |
+| `89000025`–`89000028` | Surroga CONSAP all’80% e tre configurazioni di garanzia al 50%, 85% e 90%. |
+| `89000029` | Voucher senza immobile individuato. Il prezzo di acquisto resta vuoto. |
+| `89000031` | Consolidamento di due rapporti preesistenti. |
+| `89000032` e `89000033` | Costruzione della prima e della seconda casa con durate e preammortamenti diversi. |
+| `89000038` | Surroga di surroga con cessione del credito. |
+| `89000042`–`89000044` | Immobili da donazione, successione e asta. |
+| `89000045` e `89000046` | Variabile BCE e variabile con CAP. |
+
 ## Cinque pratiche da provare
 
 | N° pratica | Caso |

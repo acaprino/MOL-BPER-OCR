@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from bper_simulator_truth import available_steps
+from pef_exercises import exercises
 from bper_synthetic_db import BROKER, BRANCHES, bstore_template, product_for
 
 GRAPH = Path(__file__).resolve().parents[1] / "data" / "processo-mutui" / "grafo.json"
@@ -101,4 +102,4 @@ def case(index: int) -> dict[str, Any]:
 
 def workflow() -> dict[str, Any]:
     graph = json.loads(GRAPH.read_text(encoding="utf-8"))
-    return dict(graph, cases=[case(i) for i in range(len(FAMILIES)*4)])
+    return dict(graph, exercises=exercises(), cases=[case(i) for i in range(len(FAMILIES)*4)])

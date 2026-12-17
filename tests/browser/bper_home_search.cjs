@@ -20,8 +20,13 @@ async function open(t, path = '/') {
     return page;
 }
 
-async function catalogue(page) {
-    return page.evaluate(async () => (await (await fetch('/api/practices.json')).json()).practices);
+async function catalogue(page, includeExercises = true) {
+    return page.evaluate(async extended => {
+        const {practices} = await (await fetch('/api/practices.json')).json();
+        if (!extended) return practices;
+        const {exercises} = await (await fetch('/api/mutui.json')).json();
+        return practices.concat(exercises);
+    }, includeExercises);
 }
 
 const tab = (page, name) => page.getByRole('button', { name, exact: true });
@@ -57,7 +62,7 @@ async function chooseStates(page, keep) {
     await page.getByRole('button', { name: 'STATO' }).click();
     const states = await page.evaluate(() => [...document.querySelectorAll('#search-view .rp-options label')].map(label => label.textContent.trim()));
     for (const state of states) {
-        const box = page.getByRole('checkbox', { name: state });
+        const box = page.getByRole('checkbox', { name: state, exact: true });
         if (await box.evaluate(input => input.checked) !== keep.includes(state)) await box.click();
     }
     await page.keyboard.press('Escape');
@@ -212,7 +217,7 @@ test('a state outside the recorded ones can be searched alone', async t => {
     const page = await searchWithOtherStates(t);
     const label = (await stateOptions(page)).find(([code]) => code === 'APP')[1];
     // With the approved practices of the catalogue, if it has some (generated-set-02, the archive).
-    const approved = (await catalogue(page)).filter(p => p.state === 'APP' && String(p.abi).padStart(5, '0') === '05387');
+    const approved = (await catalogue(page, false)).filter(p => p.state === 'APP' && String(p.abi).padStart(5, '0') === '05387');
     await chooseStates(page, [label]);
     await page.getByRole('region', { name: 'Ricerca Pratica' }).getByRole('button', { name: 'RICERCA', exact: true }).click();
     assert.deepEqual((await page.evaluate(() => window.__found)).sort(), ['99000901', ...approved.map(p => p.number)].sort());

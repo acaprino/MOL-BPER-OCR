@@ -67,7 +67,8 @@
   // The navigator a screen key or a direct link shows: the callout on the reference screen's page, the practice's
   // step on it too, or on its phase in visualizzazione; the groups of both open.
   function canonical(step) {
-    const callout = step === 4 ? "VEP.soggetti" : "IST.fidi";
+    const group = practice.flow?.exercise && practice.phase==="IST" ? "IST" : "VEP";
+    const callout = step === 4 ? group+".soggetti" : "IST.fidi";
     const phase = nav.shape.phase;
     const progress = phase ? `${phase}.${phase === "IST" ? "fidi" : itemsOf(phase)[0][0]}` : callout;
     return { shape: nav.shape, progress, callout, expanded: new Set([callout, progress].map(id => id.split(".")[0])) };
@@ -118,7 +119,7 @@
     const focused = keepFocus && sidebar.contains(document.activeElement) ? document.activeElement.dataset : {};
     const tools = TOOLS.map((label, i) => {
       const disabled = viewOnly ? i < 4 : i === 0 && nav.progress === "VEP.soggetti";
-      return `<i role="button" tabindex="0" aria-label="${label}" aria-disabled="${disabled}"${i === 4 ? ' data-action="exit"' : ""}></i>`;
+      return `<i role="button" tabindex="0" aria-label="${label}" aria-disabled="${disabled}"${i === 4 ? ' data-action="exit"' : practice.flow?.exercise ? ` data-tool="${i}"` : ""}></i>`;
     }).join("");
     const html = `<div class="pd-navbox"><strong class="pd-navtitle">Navigatore</strong>
       ${nav.shape.groups.map(group => groupHtml(group)
@@ -161,6 +162,8 @@
       "Verifica Preliminare",
       i === 0 ? dot : "", "", ...(istruttoria ? [/^cointestat/i.test(s.role) ? "" : "SI", dot] : []), dot, ""
     ]);
+    const needsRefresh = Boolean(p.flow?.flags?.includes("refresh"));
+    if (needsRefresh) rows.forEach(row=>row[3]=p.flow.refreshed?"✓ Dati Anagr.":"🔴 Dati Anagr.");
     const headers = ["NDG", "Denominazione", "Ruolo", "Fase di recupero/Inserimento", "Privacy", "Titolare effettivo",
       ...(istruttoria ? ["CR Obbligatoria", "CR Presente"] : []), "Q.A.V.", "Azioni"];
     return `<section class="pd-subjects" data-panel="subjects" data-under="${istruttoria ? "IST" : "VEP"}">
@@ -168,7 +171,7 @@
       <h2 class="pd-bar">Elenco Soggetti</h2>
       ${table("Elenco Soggetti", istruttoria ? [54,116,91,109,33,36,62,36,28,27] : [62,143,102,122,33,41,51,38],
         headers, rows, "pd-subject-table")}
-      <div class="pd-actions"><button type="button" class="pd-bluebtn" data-action="next" aria-disabled="${viewOnly}">Avvia Step Succ. &gt;</button></div>
+      <div class="pd-actions"><button type="button" class="pd-bluebtn" data-action="next" aria-disabled="${viewOnly || (needsRefresh && !p.flow.refreshed)}">Avvia Step Succ. &gt;</button></div>
     </section>`;
   }
 
@@ -207,11 +210,12 @@
     return `<section class="pd-credit" data-panel="credit"><div class="pd-credit-main">
       <div class="pd-finances">
       <div class="pd-fin-actions">${refresh("Refresh Rapporti")} ${refresh("Refresh Immobili")}${request ? ` ${refresh("Ripristina situazione in essere")}` : ""}</div>
-      ${totals([["Totale accordato proposto", escapeText(p.creditTotal)], ["Totale accordato in essere", 0], ["Totale fidi sostituiti", 0], ["di cui di altri NDG", 0]])}
+      ${totals([["Totale accordato proposto", escapeText(p.creditTotal)], ["Totale accordato in essere", p.existingTotal || 0], ["Totale fidi sostituiti", 0], ["di cui di altri NDG", 0]])}
       <h2 class="pd-bar">FIDI</h2>
       <div class="pd-double">
       ${table("Fidi proposti", [42,68,59,39,52,48], creditHeads, creditRows, "pd-credit-table")}
-      ${table("Fidi in essere", [39,36,48,50,49,48], ["N° Fido", "NDG", "Rapporto", "Descrizione", "Scadenza", "Importo(€)"], [])}
+      ${table("Fidi in essere", [39,36,48,50,49,48], ["N° Fido", "NDG", "Rapporto", "Descrizione", "Scadenza", "Importo(€)"],
+        (p.existingCredits || []).map(c=>[c.id,c.ndg,c.account,c.product,c.due,c.amount].map(escapeText)))} 
       </div>${request ? `<div class="pd-add">${refresh("Aggiungi Fido")}<label class="pd-revoke">Revisione dei Fidi a Revoca<input type="checkbox"${viewOnly ? " disabled" : ""}></label></div>` : ""}
       ${totals([["Totale garanzie proposte", escapeText(p.guaranteeTotal)], ["Totale garanzie in essere", 0], ["Totale garanzie estinte/liberate", 0]])}
       <h2 class="pd-bar">GARANZIE</h2>
@@ -263,7 +267,9 @@
       <div class="pd-note-card ni-current"><h2 class="pd-bar ni-open">Nota all'istruttoria</h2>
       <div class="ni-byline">${escapeText(p.operatorName)}　del ${escapeText(p.assigned ?? p.created)}</div>
       <div class="ni-label ni-blue">Note al quadro fidi e garanzie</div>
-      <div class="pd-note-body ni-body">${escapeText(istruttoriaNote(p))}</div>
+      ${p.flow?.exercise && !viewOnly ?
+        `<textarea class="pd-note-body ni-body" aria-label="Note al quadro fidi e garanzie" id="pef-instruction">${escapeText(p.flow.instruction ?? istruttoriaNote(p))}</textarea>` :
+        `<div class="pd-note-body ni-body">${escapeText(p.flow?.instruction ?? istruttoriaNote(p))}</div>`}
       ${heirs.slice(1).map(label => `<div class="ni-label ni-blue">${label} <i aria-hidden="true">?</i></div><div class="ni-box ni-tall"></div>`).join("")}</div>
       <div class="pd-actions"><span class="pd-bluebtn" role="button" aria-disabled="${viewOnly}">Procedi</span></div>
       <div class="pd-actions"><span class="pd-bluebtn" role="button" aria-disabled="${viewOnly}">Avvia Step Succ. &gt;</span></div>
@@ -308,7 +314,17 @@
       <div class="pd-identity-details${head.legalForm || head.segment ? " pd-grown" : ""}"><div>Natura Giuridica: <b>${escapeText(head.legalForm || "PF PERSONA FISICA")}</b><br>Segmento Comportamentale:${head.segment ? ` <b>${escapeText(head.segment)}</b>` : ""}<br>Referente: <b> Non Disponibile</b><br>Cross Selling ABI: <b>${escapeText(head.crossSelling)}</b></div><div>Gruppo:<br><b>${escapeText(head.group)}</b></div><div>Classificazione: <b>VERDE - BONIS</b></div><div>Banca leader: <b>BPER</b><br>Filiale relazione: <b data-field="filiale_relazione">${branch}</b>${head.stopwatch
         ? '<br><span class="pd-evidence-line">Evidenze: <i class="pd-stopwatch" aria-label="cronometro"></i></span>' : ""}</div></div>
       ${subjectsPanel(p)}
-      <div class="pd-worktabs" data-panel="tabs">${tab("Gestione Fidi e Garanzie", 5)}<button type="button" data-page="istruttoria">Note a Istruttoria</button>${tab("Note da Richiesta", 9)}<span>Dettaglio BPI</span></div>
+      <div class="pd-worktabs" data-panel="tabs">${tab("Gestione Fidi e Garanzie", 5)}<button type="button" data-page="istruttoria">Note a Istruttoria</button>${tab("Note da Richiesta", 9)}<button type="button" data-page="bpi">Dettaglio BPI</button></div>
+      <section data-panel="bpi" class="pd-bpi" hidden><h2 class="pd-bar">Dettaglio BPI</h2>
+      ${table("Dati della richiesta",[155,365],["Campo","Valore"],[
+        ["Numero pratica",p.number],["Tipo pratica",p.type],["Finalità",p.flow?.productName || p.scenario],["Rete esterna",p.flow?.network],["Accordo",p.flow?.agreement],
+        ["Stato / fase",[p.state,p.phase].filter(Boolean).join(" / ")],["Filiale",branch],
+        ["Importo richiesto (€)",p.flow?.amount || p.creditTotal],["Finanziamento FICS",p.flow?.fics],
+        ["Proposta DESK",p.flow?.proposal],["Durata (mesi)",p.flow?.term],["Tasso",p.flow?.rateType],
+        ["Garanzia pubblica",p.flow?.fundShare ? p.flow.fundShare+"%" : ""],
+        ["Immobile",p.flow?.assets?.map(a=>a.code+" · "+a.category+" sub. "+a.sub).join(" / ")],
+        ["Ipoteca",p.flow?.mortgage ? p.flow.mortgage+"%" : ""]
+      ].filter(([,v])=>v).map(r=>r.map(escapeText)))}</section>
       ${financesPanel(p)}${notesPanel(p)}${istruttoriaPanel(p)}
       <section class="gd-page" data-panel="docs" aria-label="Gestione Documentale" hidden></section>
       <section class="rs-page" data-panel="segnalazioni" aria-label="Recupero Segnalazioni" hidden></section>
@@ -335,6 +351,10 @@
       const data = target?.dataset ?? {};
       // An inner tab is a PEF 2.0 request (loading.js); a description's tooltip opens at once.
       if (data.step) request(window.BperLoading?.TIMES.innerTab, () => navigate(Number(data.step)));
+      if (data.page === "bpi") {
+        showExtra("bpi");
+        root.querySelectorAll(".pd-worktabs > *").forEach(el=>el.classList.toggle("pd-selected-tab",el===target));
+      }
       if (data.page === "istruttoria") request(window.BperLoading?.TIMES.innerTab, showIstruttoria);
       if (data.tooltipStep) navigate(Number(data.tooltipStep), target, event.detail ? event : null);
       if (data.group) toggleGroup(data.group);
@@ -357,7 +377,11 @@
       });
       if (data.nd === "next") request(extra().TIMES.credit, toCredit, true);
       if (data.alert === "cancel") closeAlert();
-      if (data.alert === "confirm") request(extra().TIMES.exit, () => { closeAlert(); showExtra("logout"); });
+      if (data.alert === "confirm") request(extra().TIMES.exit, () => {
+        closeAlert();
+        if (practice.flow?.exercise) practice.flow.loggedOut=true;
+        showExtra("logout");
+      });
       if (event.target.closest("[data-docs-link]")) {
         event.preventDefault();
         openDocuments();
@@ -395,6 +419,29 @@
         navigate(5);
       }
     };
+    if (p.flow?.exercise) {
+      const selectors=".pd-identity,.pd-strategy .pd-fold,.pd-decalage .pd-fold,.pd-policy-notes .pd-fold";
+      for (const header of root.querySelectorAll(selectors)) {
+        const panel=header.classList.contains("pd-identity") ? [header.nextElementSibling] :
+          [...header.parentElement.children].filter(child=>child!==header);
+        header.setAttribute("role","button");
+        header.setAttribute("aria-expanded","true");
+        header.tabIndex=0;
+        header.onclick=event=>{
+          if (event.target.closest("button")) return;
+          const open=header.getAttribute("aria-expanded")==="true";
+          header.setAttribute("aria-expanded",String(!open));
+          for (const child of panel) child.hidden=open;
+          fitPage();
+          fitScrollbars();
+        };
+      }
+      const note=root.querySelector(".pd-policy-notes textarea");
+      if (note) {
+        note.value=p.flow.policyNote ?? "";
+        note.oninput=()=>{const save=root.querySelector(".pd-save");if(save)save.textContent="Salva";};
+      }
+    }
     window.BperDocs?.render(root.querySelector('[data-panel="docs"]'), p, root);
     activeStep = null;
     show(4);
@@ -461,7 +508,7 @@
       request(page === "segnalazioni" ? extra().TIMES.alerts : extra().TIMES.page, () => {
         nav.callout = id;
         renderSidebar(true);
-        if (page === "segnalazioni") subjectIndex = 0;
+        if (page === "segnalazioni") subjectIndex = practice.flow?.currentSubject || 0;
         (page === "segnalazioni" ? showAlerts : showResolutions)();
       });
     }
@@ -493,7 +540,24 @@
   }
 
   function showAlerts() {
-    root.querySelector('[data-panel="segnalazioni"]').innerHTML = extra().alertsPage(practice, subjectIndex);
+    const panel = root.querySelector('[data-panel="segnalazioni"]');
+    panel.innerHTML = extra().alertsPage(practice, subjectIndex);
+    if (practice.flow?.exercise) {
+      const flow=practice.flow;
+      const reviewed=flow.reviewed || [];
+      const current=reviewed.includes(practice.subjects[subjectIndex].ndg);
+      const review=panel.querySelector('[data-rs="review"]');
+      const engine=flow.flags.includes("engine");
+      if (engine) review.textContent="Prova Motore >";
+      review.disabled=viewOnly || current;
+      panel.querySelector('[data-rs="next"]').disabled=viewOnly || reviewed.length < practice.subjects.length;
+      const icon=panel.querySelector(".rs-no");
+      if(current && icon) {icon.className="pd-status";icon.setAttribute("aria-label","Presa visione");}
+      panel.querySelector(".rs-note-body").textContent=reviewed.length+" / "+practice.subjects.length+" soggetti verificati";
+      panel.querySelectorAll("option").forEach((el,i)=>{
+        if (reviewed.includes(practice.subjects[i].ndg)) el.textContent="✓ "+el.textContent;
+      });
+    }
     showExtra("segnalazioni");
   }
 
@@ -529,7 +593,7 @@
     root.querySelector("time").textContent = page === "subjects" ? "12:17" : page === "notes" ? "12:22"
       : page === "istruttoria" ? "12:24" : "12:20";
     root.querySelectorAll("[data-panel]").forEach(node => {
-      node.hidden = node.dataset.panel === "tabs" ? !["credit", "notes", "istruttoria"].includes(page)
+      node.hidden = node.dataset.panel === "tabs" ? !["credit", "notes", "istruttoria", "bpi"].includes(page)
         : node.dataset.panel !== page;
     });
   }
@@ -675,5 +739,5 @@
     popup.style.top = (y + 20 * device - box.top) / scale - cell.clientTop + "px";
   }
 
-  window.BperDetail = {render, show};
+  window.BperDetail = {render, show, logout:()=>showExtra("logout")};
 })();

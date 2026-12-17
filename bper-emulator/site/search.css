@@ -58,3 +58,12 @@ input.rp-control { height: 21.7px; }
 }
 .rp-submit:disabled { opacity: .6; cursor: default; }
 .rp-tabs button:focus-visible, .rp-registry:focus-visible, .rp-submit:focus-visible, .rp-multi:focus-visible { outline: 1px solid #1d8f9c; }
+
+.rp-form [hidden] { display:none }
+.rp-form .rp-more, .rp-form .rp-clean {
+  top:575px; height:22.7px; color:#187886; border:1px solid #158f9b; background:white;
+  font:11.8px "Segoe UI", Arial, sans-serif; cursor:pointer; padding:0 10px;
+}
+.rp-form .rp-clean { left:auto; right:80px }
+.rp-form.rp-expanded :is(.rp-more,.rp-clean,.rp-submit) { top:680px }
+.rp-form .rp-more:disabled, .rp-form .rp-registry:disabled { opacity:.55; cursor:default }

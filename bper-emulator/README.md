@@ -12,12 +12,41 @@ Avvia `python bper-emulator/serve_bper_simulator.py` dalla radice del progetto. 
 
 - **F3** o **F4** mostra e nasconde la guida. Seleziona un caso e una pagina, oppure prosegui con le azioni disponibili. **Esc** chiude la guida o torna al passaggio precedente. Il selettore della pagina permette di studiare anche le alternative. I cambi di stato avvengono tramite le azioni del grafo. **Ripristina caso** ricomincia con i dati iniziali.
 - I parametri `caso=mutui-001` e `percorso=qsearch` identificano la pratica e il nodo. `guida=1` apre il pannello e `fermo=1` trattiene il caricamento per una cattura. L’[atlante](../data/processo-mutui/indice.html) contiene collegamenti diretti per tutti i nodi. La configurazione è disponibile in `/api/mutui.json`.
-- Le 48 pratiche aggiuntive sono sintetiche e in memoria. Cambiare pratica o ricaricare la pagina ripristina i dati iniziali. Le modifiche non alimentano SQLite, il catalogo OCR o servizi della banca. L’esportazione HTML include la guida e le viste. Per aprirla localmente usare **F3** dalla pagina iniziale.
+- Le 48 pratiche `mutui-…` del corpus e le 48 pratiche `pef-…` per le esercitazioni sono sintetiche e in memoria. Cambiare pratica o ricaricare la pagina ripristina i dati iniziali. Le modifiche non alimentano SQLite, il catalogo OCR o servizi della banca. L’esportazione HTML include la guida e le viste. Per aprirla localmente usare **F3** dalla pagina iniziale.
 - Per riprodurre [ATT → LAV](http://127.0.0.1:8765/?percorso=p1&caso=mutui-005) apri il menu della seconda tabella e scegli **Avvia Lavorazione**. Torna all’elenco per verificare la posizione della riga. Per [ABB](http://127.0.0.1:8765/?percorso=menu&caso=mutui-008) prova **Visualizza Pratica**. Per controllare una garanzia sulla seconda riga apri [CONSAP dopo l’ipoteca](http://127.0.0.1:8765/?percorso=p7&caso=mutui-013).
 - In [Inserimento immobile](http://127.0.0.1:8765/?percorso=property&caso=mutui-003) confronta la visura in secondo piano. Modifica il foglio e salva. Apri **Report Server → View Report** e confronta i dati catastali. La matrice è esportabile in CSV. Per il ritorno alle fonti usa la guida oppure le schede disponibili.
 - Nel [terminale FICS](http://127.0.0.1:8765/?percorso=f11&caso=mutui-012) usa **Invio** per proseguire, **F12** per tornare e **F3** per il menu iniziale. Alla seconda comparsa del menu la scelta della prestipula è **30**. **F4** apre la guida. Il percorso ricostruisce le nove viste di riferimento. Le altre funzioni elencate dal terminale non sono operazioni simulate singolarmente.
 
 La [guida ai dodici esempi](../docs/processo-mutui.md) distingue riscontri, alternative e ipotesi. La ricostruzione riguarda il percorso della pratica. I documenti e le finestre di supporto sono facsimili. Le voci fuori da questo percorso, le autorizzazioni, i servizi esterni e i vincoli del sistema bancario non sono certificati. Word è un controllo negativo. Per acquisire i desktop vedi [mutui-desktop](../data/mutui-desktop/README.md).
+
+## Nuove pratiche ricercabili da PEF
+
+Avviando il server con il database di prova predefinito, **Ricerca Pratica** comprende 78 pratiche della banca dati locale e 48 esercitazioni, numerate da `89000001` a `89000048`. **F3** apre una guida con ricerca per numero, canale, rete, prodotto, anomalia o video. Le sezioni **Dai video** e **Varianti di catalogo** distinguono le fonti. La sezione **Corpus desktop** mantiene le altre 48 pratiche `mutui-…` per ripetere le acquisizioni originali.
+
+| Esempio | Come provarlo |
+|---|---|
+| [Verifica preliminare](http://127.0.0.1:8765/?percorso=p4&caso=pef-001) | Avvia lo step successivo. Controlla ogni soggetto, Fondo incluso. Il pulsante di avanzamento si abilita dopo l’ultima presa visione. |
+| [Errore di apertura](http://127.0.0.1:8765/?percorso=menu&caso=pef-018) | Scegli **Visualizza Pratica**, chiudi la scheda in errore e riapri dal menu **Monitoraggio Pratica → Visualizza dettaglio**. |
+| [CaReN](http://127.0.0.1:8765/?percorso=documents&caso=pef-019) | Apri **Report BPER CaReN** nel gruppo del fido per verificare il quadro RG. **Indietro** riapre la lista. |
+| [Avviso di blocco](http://127.0.0.1:8765/?percorso=menu&caso=pef-020) | Scegli **Avvia Lavorazione**. Prova **Annulla** e poi **Conferma**. Il passaggio ATT → LAV lascia invariato Q-Task. |
+| [Surroga con terzo datore](http://127.0.0.1:8765/?percorso=menu&caso=pef-022) | Avvia la lavorazione, confronta i rapporti in essere e proposti, sospendi dal navigatore con una motivazione e chiudi la scheda di logout con la X. |
+| [PEF 2.0 autonoma](http://127.0.0.1:8765/?percorso=note_open&caso=pef-024&standalone=1) | Verifica le note e il dettaglio BPI per la sostituzione con liquidità del video V12. La consultazione è in sola lettura e non ha un incarico Q-Task. |
+| [Due linee di credito](http://127.0.0.1:8765/?percorso=p5&caso=pef-040) | Confronta F1 e F2 con le rispettive garanzie. In **Note a Istruttoria** modifica il testo e conferma con **Procedi**. La nota originale resta invariata. |
+
+La [tabella delle pratiche](../data/processo-mutui/pratiche-pef.csv) indica le fonti e i controlli. Nei casi da video la guida mostra anche l’esito osservato, da confrontare con la propria sessione. Le sole modifiche locali si perdono al cambio di pratica o alla ricarica. Il menu della guida permette salti didattici. Per verificare la sequenza operativa usa i controlli delle pagine.
+
+### Copertura rispetto alle registrazioni
+
+I riferimenti puntuali sono nella [specifica del processo, sezioni 5.3–5.5](../docs/processo-mutui.md). Questa tabella si riferisce ai casi `pef-…`, con dati ricostruiti.
+
+| Area e riscontro | Operazioni riproducibili | Limiti della ricostruzione |
+|---|---|---|
+| Home ed elenco, V02, V08, V12 | Ricerca per numero e NDG, criteri di stato, tipo, fase, provenienza e date, filtri di colonna, tooltip, coda ATT per una singola pratica, selezione e stampa locale simulata | Le ricerche multiple mostrano un elenco unico. Il contenuto di Unità Organizzativa e della coda stampe è dimostrativo. Restano statici ODL, Provenienza in Home e quattro filtri rapidi. |
+| Apertura e chiusura, V06–V08 | Lavorazione o visualizzazione, avvisi, monitoraggio, conferma di chiusura, sospensione e logout | Gli errori e le conferme sono associati agli esercizi. L’assegnazione opera solo in memoria. Mancano il blocco concorrente fra terminali e le autorizzazioni per ruolo. |
+| Verifica preliminare, V01, V04, V11 | Refresh, cambio soggetto, presa visione, prova motore con conferma, passaggio VEP → IST | Semafori e rating sono illustrativi. Il simulatore non interroga banche dati e non calcola il merito creditizio. |
+| Istruttoria, V03, V05, V06, V10, V12 | Rapporti e garanzie collegati, operazioni in essere, dettaglio BPI, note di richiesta e istruttoria, note alle politiche creditizie, pannelli espandibili | Restano parziali la modifica delle linee di credito, la gestione dei dati CR e i controlli di fine fase. Proposta, Parere e Delibera sono rappresentati come stati. L’iter autorizzativo a valle resta da implementare. |
+| Documenti, V03, V07, V09 | Ricerca, gruppi per soggetto, elenco per fido, anteprime sintetiche, documento mancante o senza firma, report CaReN tabellare | Il report riporta un esempio di quadro RG. Assenti la verifica della firma digitale e l’archiviazione bancaria degli allegati. |
+| Sistemi esterni | Si può confrontare la pratica con i dati in Q-Task e usare le viste di supporto presenti nel grafo | I collegamenti rapidi mai aperti nei video non hanno una procedura verificata. Le viste FICS derivano dai riferimenti separati del simulatore. |
 
 ## Catalogo PEF originario
 
@@ -31,7 +60,7 @@ python bper-emulator/serve_bper_simulator.py
 
 Apri [il simulatore locale](http://127.0.0.1:8765/) e cerca per NDG, denominazione o numero pratica. Il menu a tre puntini della riga apre i soggetti della pratica selezionata; un clic sulla riga non fa nulla. La lista scorre in orizzontale con ABI, NDG e Denom. bloccate a sinistra ed Evidenze a destra. **Avvia Step Succ.** apre fidi e garanzie. I tooltip mostrano la descrizione della riga puntata. **Ricerca Pratica** torna al catalogo. Nella scheda esterna **PEF 2.0 – Pratica**, soggetti, fidi e note appartengono alla sezione **Dettaglio Pratica**. La voce adiacente **Cruscotto Pratiche** riproduce l’etichetta visibile nelle registrazioni.
 
-La Home mostra sei filtri rapidi e due riepiloghi, **Da lavorare** e **Lavorate**, per le pratiche sintetiche assegnate all’operatore in testata. I filtri della Home sono dimostrativi. Nell’Elenco Pratiche, una riga **ABB** offre **Visualizza Pratica** e **Monitoraggio Pratica**. Il fumetto delle pratiche ABB sintetiche mostra un motivo di esempio. [Confronto con PEF 3.0](../docs/registrazione-pef-2026-11-26.md#confronto-con-lemulatore)
+La Home mostra sei filtri rapidi e due riepiloghi, **Da lavorare** e **Lavorate**, per le pratiche sintetiche assegnate all’operatore in testata. **In attesa** e **Sospese** filtrano le pratiche. Gli altri filtri rapidi restano dimostrativi. Nell’elenco **Esporta in Excel** scarica le righe filtrate in XML Spreadsheet 2003. **Richiedi stampe** registra le righe selezionate nel riepilogo della Home per la sessione corrente. Nessun documento viene inviato alla stampante. Nell’Elenco Pratiche, una riga **ABB** offre **Visualizza Pratica** e **Monitoraggio Pratica**. Il fumetto delle pratiche ABB sintetiche mostra un motivo di esempio. [Confronto con PEF 3.0](../docs/registrazione-pef-2026-11-26.md#confronto-con-lemulatore)
 
 Premi **F2** per selezionare una pratica e una schermata, aprire la finestra di cattura nativa da 842 × 617 pixel o scaricare il suo **dati.csv**. I tasti **1–9** richiamano i fotogrammi. **Apri Scheda Privati** apre l’app separata della pratica selezionata in una finestra da 1920 × 945 px all’indirizzo `/schede/SchedaPrivati/`. Nella registrazione l’accesso a Scheda Privati e a Nuova PEF avviene da due voci distinte di BSpace. Ogni pratica offre solo i tooltip per cui esiste un valore. Per una prova ripetibile apri [una surroga](http://127.0.0.1:8765/?practice=sim-002#5), [una pratica CONSAP](http://127.0.0.1:8765/?practice=sim-005#7) o [due linee di credito](http://127.0.0.1:8765/?practice=sim-006#5). Tieni la pagina in primo piano sul monitor acquisito.
 
