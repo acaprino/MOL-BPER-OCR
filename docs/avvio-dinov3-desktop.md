@@ -10,7 +10,7 @@ di cattura e i modelli distribuiti.
 ## Prima di eseguire
 
 Leggi `AGENTS.md`, `src/training/README.md`, gli ADR 0027, 0044, 0049, 0050 e
-0065–0069 in `docs/adr/`, `data/README.md` e `data/genai-desktop-v1/README.md`.
+0065–0069 in `docs/adr/`, `data/README.md` e `data/desktop-multiapp/README.md`.
 Distingui le proposte dalle decisioni accettate.
 Registra commit, stato del checkout, versioni dei corpus, hash dei pesi e
 degli artefatti installati. Conserva le modifiche locali. Sul PC usa solo D,
@@ -28,7 +28,7 @@ anche per cache e temporanei. Niente build, lint o test locali.
    ruolo `test`. Lascia sigillati i lotti riservati. Se il lettore accede a dati
    esclusi prima del filtro, isola i due sottoinsiemi ammessi a monte.
 3. Riserva `/recvol/genai-desktop-v1/` al test di robustezza finale (ADR 0069).
-   Confronta il manifest con `data/genai-desktop-v1/manifest.jsonl` in Git.
+   Confronta il manifest del volume con le 100 righe `lotto="v1"` di `data/desktop-multiapp/manifest.jsonl` in Git (`file_lotto` e `sha256`).
    Escludi i 100 desktop da fit, selezione, soglie ed esempi dei vicini.
    Il ruolo della pratica sorgente non cambia l'uso riservato del desktop.
 

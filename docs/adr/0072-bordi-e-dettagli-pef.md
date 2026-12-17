@@ -19,7 +19,7 @@ Sul ramo aggiornato a `e7f6a26`, alcune barre interne interrompono il rettangolo
 | 35 libere, 74 massimizzate, 23 affiancate | 119/132 | 132/132 |
 | 40 massimizzate da 1280 × 720 a 1512 × 944, quattro livelli di zoom | 23/40 | 37/40 |
 
-Sono prove diagnostiche sulla pratica sintetica `sim-006`. Le uscite originali della testa sono state rigiocate sulle stesse immagini. Nel primo gruppo tutte le 13 finestre fermate sono recuperate. Nel secondo, nove errori di pagina e cinque blocchi sono risolti. Restano due parziali e un’astensione. Questi gruppi sono diversi dal lotto 02 dell’ADR 0071. Il [nuovo lotto multiapplicativo](../../data/desktop-multiapp-v2/README.md) riporta separatamente il controllo sulle altre applicazioni.
+Sono prove diagnostiche sulla pratica sintetica `sim-006`. Le uscite originali della testa sono state rigiocate sulle stesse immagini. Nel primo gruppo tutte le 13 finestre fermate sono recuperate. Nel secondo, nove errori di pagina e cinque blocchi sono risolti. Restano due parziali e un’astensione. Questi gruppi sono diversi dal lotto 02 dell’ADR 0071. Il [lotto multiapplicativo (serie v2 in desktop-multiapp)](../../data/desktop-multiapp/README.md) riporta separatamente il controllo sulle altre applicazioni.
 
 ### Finestre affiancate accanto a un’altra finestra
 

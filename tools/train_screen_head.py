@@ -15,7 +15,7 @@ robustness lot (ADR 0069) is read only afterwards by `measure`, which never sees
 Usage:
     python -m tools.train_screen_head embed --corpus DIR --extraneous DIR --out DIR
     python -m tools.train_screen_head fit --corpus DIR --embeddings DIR --out DIR [--control]
-    python -m tools.train_screen_head measure --head FILE --lot data/genai-desktop-v1 --out FILE
+    python -m tools.train_screen_head measure --head FILE --lot data/desktop-multiapp [--lotto v1|v2] --out FILE
     python -m tools.train_screen_head check --head FILE [--head FILE] --corpus DIR --embeddings DIR --split NAME \
         --out FILE
 """
@@ -60,7 +60,7 @@ PATCHES_PER_EXTRANEOUS_SCREEN = 256
 PATCH_HIDDEN = 512  # a line over the patch tokens took whole programs for the PEF on the validation split
 FALSE_ACCEPT_COST = 10.0  # an extraneous screen accepted weighs as many refused PEF screens
 WIDTH_BUCKETS = (1100, 1600, 2200)
-LOT_PEF = "pef"  # how a lot's manifest names the application (data/genai-desktop-v1)
+LOT_PEF = "pef"  # how a lot's manifest names the application (data/desktop-multiapp)
 
 
 # ============================================================
@@ -500,16 +500,19 @@ def check(head_paths: Sequence[Path], corpus: Path, embeddings: Path, split: str
 # A lot read as the desktop would
 # ============================================================
 
-def measure(head_path: Path, lot: Path, out: Path) -> None:
+def measure(head_path: Path, lot: Path, out: Path, lotto: str | None = None) -> None:
     """Answer every picture of a lot from its pixels alone, then set the answers beside the lot's labels."""
     embedder = Embedder()
     head = load_head(head_path, embedder.geometry)
     answers: list[Identity] = []
     truths: list[Identity] = []
     states: list[str] = []
+    lots: list[str] = []
     with out.open("w", encoding="utf-8") as stream:
         for line in (lot / "manifest.jsonl").read_text(encoding="utf-8").splitlines():
             entry = json.loads(line)
+            if lotto and entry.get("lotto") != lotto:
+                continue
             with Image.open(lot / entry["file"]) as picture:
                 started = time.perf_counter()
                 token, patches, grid = embedder.tokens(screen_picture(picture))
@@ -518,13 +521,17 @@ def measure(head_path: Path, lot: Path, out: Path) -> None:
             answers.append(answer.identity)
             truths.append(identity_of(entry["pagina"]) if entry["applicativo"] == LOT_PEF else (None, None))
             states.append(entry["window_state"])
+            lots.append(entry.get("lotto") or "")
             stream.write(json.dumps({
                 "file": entry["file"], "application": answer.identity[0], "page": answer.identity[1],
                 "score": round(answer.score, 4), "box": answer.box, "seconds": round(seconds, 3),
-                "label": {key: entry.get(key) for key in ("modalita", "applicativo", "pagina", "container",
+                "label": {key: entry.get(key) for key in ("lotto", "modalita", "applicativo", "pagina", "container",
                                                           "window_state", "viewport_box", "dimensione")},
             }) + "\n")
     summary: dict[str, Any] = {"tutti": score(answers, truths)}
+    for lot_name in sorted({x for x in lots if x}):
+        chosen = [index for index, value in enumerate(lots) if value == lot_name]
+        summary[f"lotto_{lot_name}"] = score([answers[index] for index in chosen], [truths[index] for index in chosen])
     for state in sorted(set(states)):
         chosen = [index for index, value in enumerate(states) if value == state]
         summary[state] = score([answers[index] for index in chosen], [truths[index] for index in chosen])
@@ -547,6 +554,7 @@ def main() -> None:
     measuring = commands.add_parser("measure")
     measuring.add_argument("--head", type=Path, required=True)
     measuring.add_argument("--lot", type=Path, required=True)
+    measuring.add_argument("--lotto", choices=("v1", "v2"), default=None, help="optional sub-lot filter (v1 or v2)")
     measuring.add_argument("--out", type=Path, required=True)
     checking = commands.add_parser("check")
     checking.add_argument("--head", type=Path, action="append", required=True)
@@ -563,7 +571,7 @@ def main() -> None:
     elif args.command == "fit":
         fit(args.corpus, args.embeddings, args.out, args.control)
     else:
-        measure(args.head, args.lot, args.out)
+        measure(args.head, args.lot, args.out, args.lotto)
 
 
 if __name__ == "__main__":

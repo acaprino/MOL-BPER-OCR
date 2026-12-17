@@ -4,8 +4,8 @@
 
 | Obiettivo | Documento |
 |---|---|
-| Seguire un mutuo tra applicativi e riprodurre le varianti | [Percorso con dodici esempi](processo-mutui.md) · [Atlante navigabile](../data/processo-mutui-v1/indice.html) · [Simulatore](../bper-emulator/README.md) |
-| Scegliere i dati di addestramento o di verifica | [Indice dei dati](../data/README.md) · [Test DINOv3 sui 100 desktop](../data/genai-desktop-v1/README.md) |
+| Seguire un mutuo tra applicativi, regole, campi e riprodurre le varianti | [Specifica unificata processo mutui (11 video + 12 esempi)](processo-mutui.md) · [Atlante navigabile](../data/processo-mutui-v1/indice.html) · [Registro video](../data/recordings-index-v1/README.md) · [Simulatore](../bper-emulator/README.md) |
+| Scegliere i dati di addestramento o di verifica | [Indice dei dati](../data/README.md) · [Test DINOv3 sui 200 desktop multiapplicativi](../data/desktop-multiapp/README.md) |
 | Usare l'Edge Agent, la GUI Tkinter e la CLI con quickstart, screenshot, tutorial ed esempi | [Manuale utente](manuale-utente.md) · [Pratica sbagliata e ripresa](manuale-utente.md#47-blocco-di-sicurezza-cattura-in-pausa) |
 | Sbloccare «Nota · verifica cifre e segni» prima di esportare | [Esempi e nuova acquisizione](manuale-utente.md#doppia-lettura-della-nota) · [Doppia lettura OCR e limiti](adr/0064-doppia-lettura-nota.md) |
 | Capire PEF 3.0 e PEF 2.0, i tipi di pratica e le varianti, e raccogliere i 45 campi | [Guida a PEF: realtà di interesse e uso](guida-pef.md) · [Confronto con la registrazione del 26/11/2026](registrazione-pef-2026-11-26.md) |

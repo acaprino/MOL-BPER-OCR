@@ -1,0 +1,101 @@
+file,applicativo,vista,attesa,head,quota,area,parziale,decisione,motivo,esito
+immagini/v2-001.png,pef,s1,screen 1,screen 1,0.941,"(0, 0, 1920, 1041)",False,screen 1,,ok
+immagini/v2-002.png,pef,s4,screen 4,screen 4,0.4,"(962, 41, 2070, 1170)",False,screen 4,,ok
+immagini/v2-003.png,pef,s5,screen 5,screen 5,0.7483,"(0, 0, 1328, 702)",False,screen 5,,ok
+immagini/v2-004.png,pef,s9,screen 9,screen 9,0.5851,"(39, 39, 1321, 1067)",False,screen 9,,ok
+immagini/v2-005.png,pef,s9,screen 9,screen 9,0.4286,"(1554, 84, 3090, 1284)",False,screen 9,,ok
+immagini/v2-006.png,pef,s4,screen 4,screen 4,0.4336,"(1173, 161, 2197, 1599)",False,screen 4,,ok
+immagini/v2-007.png,pef,s5,screen 5,screen 5,0.7995,"(0, 36, 1744, 1268)",False,screen 5,,ok
+immagini/v2-008.png,pef,s9,screen 9,screen 9,0.3953,"(520, 385, 2169, 1355)",False,screen 9,,ok
+immagini/v2-009.png,pef,s4,screen 4,screen 4,0.7043,"(0, 39, 1600, 1242)",False,screen 4,,ok
+immagini/v2-010.png,pef,s9,screen 9,screen 9,0.5365,"(246, 121, 1532, 845)",False,screen 9,,ok
+immagini/v2-011.png,pef,s5,screen 5,screen 5,0.4643,"(1754, 197, 3349, 1390)",False,screen 5,,ok
+immagini/v2-012.png,pef,s4,screen 4,screen 4,0.4484,"(8, 161, 1000, 1209)",False,screen 4,,ok
+immagini/v2-013.png,pef,s9,screen 9,screen 9,0.6862,"(0, 33, 1416, 1017)",False,screen 9,,ok
+immagini/v2-014.png,pef,s4,screen 4,screen 4,0.3229,"(135, 204, 1332, 730)",False,screen 4,,ok
+immagini/v2-015.png,pef,s9,screen 9,screen 9,0.7277,"(0, 146, 1388, 1075)",True,,parziale,verificare
+immagini/v2-016.png,pef,s1,screen 1,screen 1,0.4509,"(88, 107, 1266, 573)",False,screen 1,,ok
+immagini/v2-017.png,pef,,,,0.4444,"(871, 0, 1744, 939)",False,,SCARTO-fuori-processo,ok
+immagini/v2-018.png,pef,,,,0.4444,"(1067, 0, 2136, 1164)",False,,SCARTO-fuori-processo,ok
+immagini/v2-019.png,pef,,,,0.6962,"(0, 52, 1264, 666)",False,,SCARTO-fuori-processo,ok
+immagini/v2-020.png,pef,,,,0.3724,"(280, 32, 1267, 1128)",False,,SCARTO-fuori-processo,ok
+immagini/v2-021.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-022.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-023.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-024.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-025.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-026.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-027.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-028.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-029.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-030.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-031.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-032.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-033.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-034.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-035.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-036.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-037.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-038.png,word,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-039.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-040.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-041.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-042.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-043.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-044.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-045.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-046.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-047.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-048.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-049.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-050.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-051.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-052.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-053.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-054.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-055.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-056.png,as400,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-057.png,excel,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-058.png,excel,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-059.png,excel,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-060.png,excel,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-061.png,excel,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-062.png,excel,,,,0.0012,,False,,SCARTO-fuori-processo,ok
+immagini/v2-063.png,excel,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-064.png,excel,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-065.png,outlook,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-066.png,outlook,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-067.png,outlook,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-068.png,outlook,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-069.png,outlook,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-070.png,outlook,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-071.png,pdf_viewer,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-072.png,pdf_viewer,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-073.png,pdf_viewer,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-074.png,pdf_viewer,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-075.png,pdf_viewer,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-076.png,pdf_viewer,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-077.png,teams,,,,0.1823,"(0, 36, 1600, 855)",False,,SCARTO-fuori-processo,ok
+immagini/v2-078.png,teams,,,,0.0172,,False,,SCARTO-fuori-processo,ok
+immagini/v2-079.png,teams,,,,0.0132,,False,,SCARTO-fuori-processo,ok
+immagini/v2-080.png,teams,,,,0.316,"(0, 36, 1920, 1035)",False,,SCARTO-fuori-processo,ok
+immagini/v2-081.png,teams,,,,0.1,,False,,SCARTO-fuori-processo,ok
+immagini/v2-082.png,esplora_file,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-083.png,esplora_file,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-084.png,esplora_file,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-085.png,esplora_file,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-086.png,esplora_file,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-087.png,terminale,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-088.png,terminale,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-089.png,terminale,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-090.png,terminale,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-091.png,intranet,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-092.png,intranet,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-093.png,intranet,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-094.png,intranet,,,,0.0109,,False,,SCARTO-fuori-processo,ok
+immagini/v2-095.png,calendario,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-096.png,calendario,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-097.png,calendario,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-098.png,powerpoint,,,,0.0,,False,,SCARTO-fuori-processo,ok
+immagini/v2-099.png,powerpoint,,,,0.0012,,False,,SCARTO-fuori-processo,ok
+immagini/v2-100.png,powerpoint,,,,0.0,,False,,SCARTO-fuori-processo,ok

@@ -14,7 +14,7 @@ programmi estranei. Le 46 pratiche PEF del lotto sono tutte presenti in
 
 ## Decisione
 
-1. Conservare [genai-desktop-v1](../../data/genai-desktop-v1/README.md) in Git e
+1. Conservare [desktop-multiapp (serie v1, ex genai-desktop-v1)](../../data/desktop-multiapp/README.md) in Git e
    replicare manifest e PNG sotto la stessa radice sul volume `ocria-nano-train`.
    Il manifest contiene solo le accettate. Le pratiche mantengono il proprio
    ruolo di origine. `uso=test_robustezza` descrive l'impiego dei desktop.

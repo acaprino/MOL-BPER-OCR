@@ -21,7 +21,7 @@ from mutui import workflow  # noqa: E402
 DATA = ROOT / "data"
 INDEX = DATA / "processo-mutui-v1"
 LOT = DATA / "mutui-desktop-v1"
-OLD = DATA / "genai-desktop-v1"
+OLD = DATA / "desktop-multiapp"
 
 
 Record = dict[str, Any]
@@ -41,11 +41,15 @@ def records(directory: Path) -> list[Record]:
 
 def legacy(row: Record) -> Record:
     pef = row["applicativo"] == "pef"
-    screen = row["vista"].replace("s", "p") if pef else None
+    vista = row.get("vista")
+    sub = row.get("sottopagina")
+    screen = vista.replace("s", "p") if (pef and vista) else ("search" if sub == "ricerca" else None)
+    capture = bool(row.get("scatto_pef_atteso", pef and vista is not None))
+    pef3 = screen in ("p1", "search") or sub == "home"
     return dict(row, id="rob"+Path(row["file"]).stem, step_grafo=screen,
                 nel_processo=pef, ruolo="operativo" if pef else "esterno", stato=None, stato_qtask=None,
-                stato_vista="storica", split="robustezza", scatto_atteso=pef, riferimenti=[],
-                applicativo_esatto=("PEF 3.0" if screen == "p1" else "PEF 2.0") if pef else row["applicativo"])
+                stato_vista="storica", split="robustezza", scatto_atteso=capture, riferimenti=[],
+                applicativo_esatto=("PEF 3.0" if pef3 else "PEF 2.0") if pef else row["applicativo"])
 
 
 def target(row: Record, graph: Record, cases: dict[str, Record]) -> Record:
@@ -121,7 +125,10 @@ def timeline(graph: Record) -> list[Record]:
             raise ValueError(f"{r['id']}: unknown node")
         result.append(dict(video=r["video"], inizio=r["inizio"], fine_esclusa=r["fine_esclusa"],
                            applicativo=r["applicativo"], vista=r["vista"], classe=r["classe"],
-                           candidati=nodes, primo_frame=int(r["primo_frame"]), ultimo_frame=int(r["ultimo_frame"])))
+                           candidati=nodes, primo_frame=int(r["primo_frame"]), ultimo_frame=int(r["ultimo_frame"]),
+                           pratica=r.get("pratica", ""), bucket_verificato=r.get("bucket_verificato", ""),
+                           schermata_verificata=r.get("schermata_verificata", ""),
+                           stato_verifica=r.get("stato_verifica", "")))
     return result
 
 
@@ -193,7 +200,7 @@ def main() -> None:
             writer.writerow({k:dump(row[k]) if isinstance(row.get(k),list) else row.get(k) for k in columns})
     template=Path(__file__).with_name("mutui-index.html").read_text(encoding="utf-8")
     bundle=dict(graph=graph,events=write_timeline(graph),rules=catalog(graph),rows=[{k:r.get(k) for k in [*columns,"titolo","percorso","fonte_forma","campi_dom"]} for r in rows])
-    (INDEX/"indice.html").write_text(template.replace("/*DATA*/",dump(bundle).replace("<",r"\u003c")),encoding="utf-8")
+    (INDEX/"indice.html").write_text(template.replace("/*DATA*/",dump(bundle).replace("<",r"\u003c")),encoding="utf-8",newline="\n")
     for field in ("split","ruolo","classe_head","applicativo_esatto","stato_vista","window_state"):
         print(field, Counter(r[field] for r in new))
 

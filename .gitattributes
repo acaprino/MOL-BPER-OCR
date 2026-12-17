@@ -1,8 +1,18 @@
+# Model weights & screen recordings (Git LFS)
 models/**/*.safetensors filter=lfs diff=lfs merge=lfs -text
-data/genai-desktop-v1/manifest.jsonl text eol=lf
-data/genai-desktop-v1/immagini/*.png -text
 data/recordings/*.mp4 filter=lfs diff=lfs merge=lfs -text
+
+# Binary assets under data/ (PNG screenshots & gzipped 16-fps frame tables)
+data/dataset/pratiche/**/*.png -text
+data/desktop-multiapp/immagini/*.png -text
+data/fonti/**/*.png -text
 data/mutui-desktop-v1/immagini/*.png -text
+data/recordings-index-v1/fotogrammi/*.gz -text
+
+# Canonical LF text artifacts (synthetic manifests & tools/index_mutui.py outputs)
+data/desktop-multiapp/*.jsonl text eol=lf
+data/desktop-multiapp/decisioni-v2.csv text eol=lf
+data/desktop-multiapp/indice.html text eol=lf
 data/mutui-desktop-v1/*.jsonl text eol=lf
 data/processo-mutui-v1/*.jsonl text eol=lf
 data/processo-mutui-v1/*.csv text eol=lf

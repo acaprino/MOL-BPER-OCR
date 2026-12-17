@@ -10,7 +10,7 @@ sono fonti per lo sviluppo e la verifica di fedeltà dell'emulatore.
 
 [Contratto dei dati](../../data/mutui-desktop-v1/README.md) · [Grafo e indici](../../data/processo-mutui-v1/README.md) · [ADR 0073](../../docs/adr/0073-grafo-mutui-e-desktop.md)
 
-Gli 800 desktop nativi hanno 48 chiavi sintetiche. Le 399 immagini di addestramento, 201 di validazione e 200 di controllo coprono tutte le classi della testa. Il trainer legge `examples.jsonl` nella radice di `mutui-desktop-v1`. Non passargli il manifest aggregato da 900 schermate. Il modulo `tools.screen_head_corpus` verifica le impronte e apre l’intero monitor. `--extraneous` rimane obbligatorio per l’interfaccia comune, ma gli esempi `native_desktop` contengono già i negativi.
+Gli 800 desktop nativi hanno 48 chiavi sintetiche. Le 399 immagini di addestramento, 201 di validazione e 200 di controllo coprono tutte le classi della testa. Il trainer legge `examples.jsonl` nella radice di `mutui-desktop-v1`. Non passargli il manifest aggregato da 1.000 schermate. Il modulo `tools.screen_head_corpus` verifica le impronte e apre l’intero monitor. `--extraneous` rimane obbligatorio per l’interfaccia comune, ma gli esempi `native_desktop` contengono già i negativi.
 
 Nell’ambiente di training con il backbone disponibile, dalla radice del progetto si possono usare i comandi seguenti.
 
@@ -25,7 +25,7 @@ La definizione di positivo dipende dall’obiettivo. Per la testa attuale usare 
 
 ## Test DINOv3 su desktop sintetici
 
-Dopo aver fissato il candidato sul controllo nativo, usa il [lotto 01](../../data/genai-desktop-v1/README.md)
+Dopo aver fissato il candidato sul controllo nativo, usa il [lotto 01 (serie v1)](../../data/desktop-multiapp/README.md)
 da `/recvol/genai-desktop-v1/` sul volume `ocria-nano-train`. Misura separatamente
 le 46 pagine PEF in cornici diverse e i 54 esempi esterni al processo. Le pratiche
 PEF sono note al training. Questo test di robustezza rimane separato dal test cieco
@@ -53,7 +53,7 @@ cambia quello che il desktop acquisisce, quindi si sostituisce solo dopo una nuo
   è quella che ne nomina di più, e le patch dicono anche dove sta la pagina).
 - **Regola.** Le soglie vengono dalla validazione. Il controllo si legge una volta con `--control` e `choose`
   tiene il candidato con meno schermi estranei accettati, poi con più schermate PEF giuste. Il
-  [lotto 01](../../data/genai-desktop-v1/README.md) si misura solo dopo, con `measure`, che non riceve etichette
+  [lotto 01 (serie v1)](../../data/desktop-multiapp/README.md) si misura solo dopo, con `measure`, che non riceve etichette
   né riquadri.
 
 ```bash
@@ -63,7 +63,7 @@ node bper-emulator/capture_scene_pages.cjs --url http://127.0.0.1:8765 --plan <c
 python -m tools.train_screen_head embed --corpus <corpus> --extraneous <cartella> --out <token>
 python -m tools.train_screen_head fit --corpus <corpus> --embeddings <token> --out <esito>            # validazione
 python -m tools.train_screen_head fit --corpus <corpus> --embeddings <token> --out <esito> --control  # una volta
-python -m tools.train_screen_head measure --head <esito>/screen-head-patch.json --lot data/genai-desktop-v1 --out <file>
+python -m tools.train_screen_head measure --head <esito>/screen-head-patch.json --lot data/desktop-multiapp --lotto v1 --out <file>
 ```
 
 Prima misura (16 dicembre 2026, 46 pratiche sintetiche di ruolo `addestramento`, 4.269 schermi estranei da

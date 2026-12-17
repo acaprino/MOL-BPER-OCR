@@ -92,9 +92,9 @@ function draw(){
     const selected=events.filter(r=>matches(r)&&(!$("video").value||r.video===$("video").value)
       &&(!$("candidate").value||($("candidate").value==="?"?!r.candidati.length:r.candidati.includes($("candidate").value))));
     $("pager").innerHTML=`<button data-move="-1" ${page?"":"disabled"}>‹</button> ${selected.length?page*40+1:0}–${Math.min(selected.length,(page+1)*40)} di ${selected.length}<button data-move="1" ${(page+1)*40>=selected.length?"disabled":""}>›</button>`;
-    $("content").innerHTML='<p>Intervalli stimati dal video. Le destinazioni suggerite sono alternative da verificare. Un cambio di finestra non implica un cambio di pratica. <a href="cronologia.csv">Scarica la cronologia</a></p>'+
-      table("Inizio|Fine esclusa|Applicativo|Vista stimata|Nodi candidati",selected.slice(page*40,page*40+40).map(r=>[
-        ref(r.video+"@"+r.inizio),r.fine_esclusa,esc(r.applicativo),esc(r.vista),r.candidati.map(k=>link(k,k)).join(" ")||"—"]));
+    $("content").innerHTML='<p>Intervalli a 16 fps arricchiti con verifica multimodale (audio + 1080p). Un cambio di finestra non implica un cambio di pratica. <a href="cronologia.csv">Scarica la cronologia</a></p>'+
+      table("Inizio|Fine esclusa|Pratica|Applicativo (16 fps)|Verifica (audio + 1080p)|Nodi candidati",selected.slice(page*40,page*40+40).map(r=>[
+        ref(r.video+"@"+r.inizio),r.fine_esclusa,esc(r.pratica||"—"),esc(r.applicativo+" · "+r.vista),esc((r.bucket_verificato||r.applicativo)+" · "+(r.schermata_verificata||r.vista))+(r.stato_verifica?` ${tag(r.stato_verifica)}`:""),r.candidati.map(k=>link(k,k)).join(" ")||"—"]));
   } else if(tab==="cases"){
     const rows=g.qtask.filter(r=>matches(r)&&(!$("video").value||r.video===$("video").value));
     $("content").innerHTML=`<h3>${new Set(rows.map(r=>r.pratica)).size} pratiche · ${rows.length} gruppi di stato</h3>`+table("Pratica|Video|Macrostato e stato Q-Task|Primo e ultimo riscontro|Letture PEF associate",rows.map(r=>[r.pratica,r.video,esc(r.macrostato_stato),

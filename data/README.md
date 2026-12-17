@@ -1,19 +1,51 @@
-# Indice dei dati
+# Indice e architettura dei dati (`data/` · 2,12 GB)
 
-Per verificare DINOv3 dopo l'addestramento, apri il [lotto 01 di desktop sintetici](genai-desktop-v1/README.md).
-Per addestrare la testa del router e scegliere le soglie usa i [corpus nativi su Modal](#corpus-nativi-su-modal).
+Per verificare DINOv3 dopo l'addestramento apri la raccolta unificata di [200 desktop multiapplicativi (v1 + v2)](desktop-multiapp/README.md).
+Per addestrare la testa del router e scegliere le soglie usa [`mutui-desktop-v1/examples.jsonl`](mutui-desktop-v1/README.md) e i [corpus nativi su Modal](#corpus-nativi-su-modal).
+Per il processo mutui completo (11 video, 23 pratiche, 16 applicativi, 269+295 campi, 70 regole) leggi [`docs/processo-mutui.md`](../docs/processo-mutui.md).
 
-## Raccolte versionate in Git
+---
 
-| Raccolta | Che cosa contiene | A cosa serve | Limiti |
-|---|---|---|---|
-| [`processo-mutui-v1/`](processo-mutui-v1/README.md) | Grafo, cronologia video e [atlante locale](processo-mutui-v1/indice.html) con 900 schermate | Consultare 81 nodi e 233 passaggi, risalire al video e aprire i casi | I collegamenti simulati sono distinti dai riscontri. L’indice aggregato ha usi diversi per lotto |
-| [`mutui-desktop-v1/`](mutui-desktop-v1/README.md) | 800 PNG nativi del simulatore, 48 pratiche, incluso Word fra gli esempi esterni | Addestramento, validazione e controllo della testa DINOv3 | Split per pratica, nessun fotogramma reale. Il DOM non certifica l’OCR |
-| [`recordings-index-v1/`](recordings-index-v1/README.md) | Indice locale degli 11 video Git LFS in `recordings/`, schede, pratiche, tempi, campi e applicativi | Analisi del processo e fedeltà del simulatore | Dati reali esclusi dai corpus, intervalli automatici da verificare |
-| [`desktop-multiapp-v2/`](desktop-multiapp-v2/README.md) | 100 nuovi desktop, incluse 18 simulazioni Word e 18 di terminali 5250 | Robustezza e falsi positivi | Dati sintetici, lotto già esaminato |
-| [`genai-desktop-v1/`](genai-desktop-v1/README.md) | 100 PNG sintetici, manifest, indice visivo e rapporto | Test di robustezza di DINOv3 su desktop completi. Verifica applicativo, pagina e rifiuto dei distrattori | Le 46 pratiche PEF sono note al training. Tenere separato il risultato dal test cieco. Esclusi fit, taratura, OCR e LiLT |
-| [`dataset/`](dataset/) | Archivio storico con 240 schermate reali di 33 pratiche e tre tabelle CSV | Documentare schermate, campi, varianti e ruoli. Ricostruire la storia delle misure e confrontare localmente l'emulatore con le fonti ammesse | Dati bancari. Vietato inviarli a servizi esterni. Le pratiche di ruolo `test` restano riservate |
-| [`fonti/`](fonti/2026-11-27-referente/README.md) | Risposta della referente del 27 novembre 2026, 31 schermate originali e impronte SHA-256 | Ricostruire passaggi e significato dei campi nella [guida PEF](../docs/guida-pef.md) | Dati reali a uso documentale locale, esclusi dai dataset e dai prompt |
+## Mappa delle 8 raccolte in `data/` per dominio di governance
+
+Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 0032](../docs/adr/0032-data-in-una-sola-radice.md), [ADR 0044](../docs/adr/0044-corpus-emulatore-hd.md), [ADR 0068](../docs/adr/0068-corpus-genai-multi-applicativo.md), [ADR 0073](../docs/adr/0073-grafo-mutui-e-desktop.md)):
+
+### 1. Fonti reali riservate (contengono PII bancaria — **vietato** inviarle all'esterno o usarle nei pesi)
+
+| Cartella | Peso / File | Contenuto | Ruolo nel progetto | Vincoli rigidi |
+|---|---:|---|---|---|
+| [`recordings/`](recordings/) | `1.693,9 MB` · 11 `.mp4` *(Git LFS)* | 11 registrazioni integrali delle sessioni BPER / MOL (`V01`–`V11`, `07:25:01,762`, 1920 × 1080) | Fonte primaria per ricostruzione processo, regole operative e fedeltà di `bper-emulator` | Nessun fotogramma reale entra nei dataset o nei modelli |
+| [`dataset/`](#archivio-storico-delle-pratiche-in-datadataset) | `55,2 MB` · 240 `.png` + 3 `.csv` | Archivio storico CLI/VLM: 240 schermate reali di 33 pratiche (`18` addestramento, `2` controllo, `13` test) e verità `valori.csv` (`2.051` valori) | Benchmark CLI (`main.py`), storia misure OCR/LiLT e confronto locale con il simulatore | Vietato caricarlo su servizi esterni o su Modal ([avvio DINOv3](../docs/avvio-dinov3-desktop.md)); pratiche `test` sigillate |
+| [`fonti/`](fonti/2026-11-27-referente/README.md) | `4,8 MB` · 31 `.png` + testo + `sha256.csv` | Risposta della referente del data entry del 27/11/2026 con 31 schermate incollate non modificate | Documentazione di menu, filtri, icone e tooltip nella [guida PEF](../docs/guida-pef.md) | Uso documentale locale; escluso da `valori.csv`, dataset e prompt |
+
+### 2. Processo mutui e indice unificato delle registrazioni (Zero-PII)
+
+| Cartella | Peso / File | Contenuto | Ruolo nel progetto | Origine vs file derivati |
+|---|---:|---|---|---|
+| [`recordings-index-v1/`](recordings-index-v1/README.md) | `10,4 MB` · 35 file | Indice unificato (16 fps + audio + 1080p) di `V01`–`V11`: [`catalogo-unificato.json`](recordings-index-v1/catalogo-unificato.json), [`intervalli.csv`](recordings-index-v1/intervalli.csv) (`4.469` righe a 19 colonne: confini 16 fps + verifica multimodale), `video.csv`, `pratiche.csv` (`C01`–`C23`), `stati_pef.csv`, `riscontri.csv`, `campi.csv`, `riferimenti_campi.csv`, `passaggi.csv`, `marcatori_ocr.csv`, `fotogrammi/V01..V11.csv.gz`, `schede/V01..V11.md` e player `indice.html` | Sorgente primaria Zero-PII di tempi, pratiche, campi e verità semantica degli intervalli | **Sorgente primaria** letta da `tools/index_mutui.py` e `tests/test_mutui_workbench.py` |
+| [`processo-mutui-v1/`](processo-mutui-v1/README.md) | `4,5 MB` · 7 file | [`grafo.json`](processo-mutui-v1/grafo.json) (`81` nodi, `233` archi, `269` chiavi) + [atlante locale `indice.html`](processo-mutui-v1/indice.html), `cronologia.csv`, `riscontro-campi.csv`, `schermate.csv`, `manifest.jsonl` | Grafo eseguibile del simulatore (`bper-emulator/mutui.py`) e atlante incrociato video ↔ grafo ↔ 900 schermate | `grafo.json` è **sorgente**; gli altri 5 file sono **rigenerati** da `python -m tools.index_mutui` |
+
+### 3. Corpus sintetici desktop per DINOv3 (Zero-PII, fisicamente separati per ruolo)
+
+| Cartella | Peso / File | Contenuto | Ruolo nel progetto | Regola di separazione |
+|---|---:|---|---|---|
+| [`mutui-desktop-v1/`](mutui-desktop-v1/README.md) | `242,9 MB` · 800 `.png` + 2 `.jsonl` | 800 monitor nativi Chromium del simulatore su 48 pratiche sintetiche (`mutui-001`–`048`: `399` addestramento, `201` validazione, `200` controllo), incluso Word esterno | **Addestramento, validazione e controllo** della patch-head DINOv3 (`examples.jsonl` rigenerato da `tools/index_mutui.py`) | Split rigoroso per pratica sintetica; zero pixel reali; il DOM non certifica OCR/LiLT |
+| [`desktop-multiapp/`](desktop-multiapp/README.md) | `112,2 MB` · 200 `.png` + `manifest.jsonl` + `indice.html` | **Raccolta unificata di robustezza multiapplicativa (`v1` + `v2`)**: 100 PNG serie `v1` (Lotto 01 GenAI / Modalità A–D: browser, Citrix, RDP, 5250, Office) + 100 PNG serie `v2` (Lotto 02 Chromium: 16 PEF catalogo, 4 PEF Home/Ricerca, 18 Word, 18 terminali 5250, 44 Excel/Outlook/PDF/Teams/OS) con `rapporto-v1.md` e `decisioni-v2.csv` | Verifica di fine ciclo su contenitori, inquadratura e falsi positivi (`tools.train_screen_head measure --lot data/desktop-multiapp [--lotto v1\|v2]`) | Pratiche PEF note al training: **mai** fondere con `examples.jsonl` né usare per fit/soglie/OCR ([ADR 0069](../docs/adr/0069-test-robustezza-desktop.md), [0072](../docs/adr/0072-bordi-e-dettagli-pef.md), [0073](../docs/adr/0073-grafo-mutui-e-desktop.md)) |
+
+### Flusso di dipendenza e rigenerazione automatica
+
+```mermaid
+flowchart LR
+    REC["recordings/*.mp4 (11 video LFS)"] -.->|"estrazione 16 fps + audio + 1080p (Zero-PII)"| RIDX["recordings-index-v1/ (intervalli.csv, campi.csv, catalogo-unificato.json)"]
+    GRAF["processo-mutui-v1/grafo.json + bper-emulator/mutui.py"] --> IDX["python -m tools.index_mutui"]
+    RIDX --> IDX
+    MDESK["mutui-desktop-v1/manifest.jsonl (800 PNG)"] --> IDX
+    GDESK["desktop-multiapp/manifest.jsonl (200 PNG: v1 + v2)"] --> IDX
+    IDX -->|"genera"| EX["mutui-desktop-v1/examples.jsonl (solo 800 nativi per training)"]
+    IDX -->|"genera"| OUT["processo-mutui-v1/ (indice.html, cronologia.csv, riscontro-campi.csv, schermate.csv, manifest.jsonl)"]
+```
+
+---
 
 ## Corpus nativi su Modal
 
@@ -27,10 +59,12 @@ I PNG nativi sono catture dell'emulatore alla dimensione richiesta. La cartella 
 | `emulator-shapes-train-v1/` | Pagine native a dimensioni diverse. Addestramento della testa del router per pratica |
 | `emulator-shapes-v2/` | Pannelli distinti di controllo e test. Per confrontare i candidati si apre solo il controllo, partendo da 1912 × 1012 |
 | `labels-7-8-v1/` | Etichette corrette delle viste di Gestione Fidi per i corpus precedenti alla correzione dei tooltip |
+| `genai-desktop-v1/` | Replica sul volume Modal dei 100 PNG della serie `v1` (Lotto 01) di [`data/desktop-multiapp/`](desktop-multiapp/README.md) |
 
-Nello stesso volume, `genai-desktop-v1/` replica solo i 100 PNG sintetici e il loro manifest.
 Le radici `emulator-*` restano invariate. Per le misure su finestre casuali e i lotti
 sigillati consulta la [guida al training](../src/training/README.md).
+
+---
 
 ## Archivio storico delle pratiche in `data/dataset/`
 
@@ -45,15 +79,15 @@ data/dataset/
   valori.csv                          la verità: una riga per valore
 ```
 
-Le misure storiche dei due percorsi OCR + LiLT sono documentate separatamente. [Confronto dei modelli](../docs/ocr-lilt.md)
+Le misure storiche dei due percorsi OCR + LiLT sono documentate separatamente in [Confronto dei modelli](../docs/ocr-lilt.md).
 
-## Nomi
+### Nomi
 
 - **Pratica:** il numero di pratica (`51350695`), come sta sull'intestazione della scheda Soggetti.
 - **Schermata:** `<pagina>-<NN>`, con `NN` a due cifre e la schermata base della pagina per prima. Pagine: `elenco`, `soggetti`, `gestione-fidi`, `note`, `scheda-privati`. L'id in `schermate.csv` e `valori.csv` è `<pratica>/<pagina>-<NN>` (`51350695/elenco-01`); il nome del file senza estensione è lo stesso `<pagina>-<NN>`.
-- **Variante** (`schermate.csv`): `destra`, `basso`, `chiuso`, `tooltip`, oppure **vuota**. Vuota vuol dire schermata base o variante non descritta: alcune schermate sono state consegnate solo numerate e non si sono aperte per classificarle.
+- **Variante** (`schermate.csv`): `destra`, `basso`, `chiuso`, `tooltip`, oppure **vuota** (schermata base o variante non descritta).
 
-## Tabelle (separatore `;`, UTF-8 con BOM)
+### Tabelle (separatore `;`, UTF-8 con BOM)
 
 | File | Colonne |
 |---|---|
@@ -63,7 +97,7 @@ Le misure storiche dei due percorsi OCR + LiLT sono documentate separatamente. [
 
 `Campo` è il nome della colonna come lo scrive la revisione (`NDG`, `Tipo`, ...). `Chiave` è il campo canonico tra i 45 di `FIELD_KEYS`; è **vuota** per i 156 valori fuori vocabolario (tabella Garanzie, Agente proponente), che restano nella verità senza essere un bersaglio.
 
-## Esito
+### Esito
 
 | Esito | Significato |
 |---|---|
@@ -73,35 +107,18 @@ Le misure storiche dei due percorsi OCR + LiLT sono documentate separatamente. [
 | `DERIVATO` | ricavato dalle altre pagine (intestazioni delle schermate di dettaglio): serve solo per le etichette |
 | `PARZIALE`, `NON LEGGIBILE` | restano nella verità, non sono un bersaglio |
 
-## Ruoli
+### Ruoli e regole dell'archivio storico
 
-La colonna `Ruolo` di `pratiche.csv` distingue **18 pratiche di addestramento**, **2 di controllo**
-e **13 di test** ([ADR 0027](../docs/adr/0027-ogni-pratica-ha-un-ruolo.md)).
-I ruoli descrivono l'archivio storico. Nel ciclo DINOv3 corrente si usano i corpus sintetici
-indicati sopra. Le schermate reali restano locali e le pratiche di test restano chiuse.
-
-Sei pratiche di test (`51027430`, `51886329`, `52102964`, `52136040`, `52186431`, `52196577`) hanno i valori di ogni pagina tutti sulla sua prima schermata (`<pagina>-01`): la suddivisione per schermata si farà quando si potranno guardare.
-
-## Regole
+La colonna `Ruolo` di `pratiche.csv` distingue **18 pratiche di addestramento**, **2 di controllo** e **13 di test** ([ADR 0027](../docs/adr/0027-ogni-pratica-ha-un-ruolo.md)). Sei pratiche di test (`51027430`, `51886329`, `52102964`, `52136040`, `52186431`, `52196577`) hanno i valori di ogni pagina tutti sulla sua prima schermata (`<pagina>-01`).
 
 1. **Le immagini non si modificano.** `SHA256` in `schermate.csv` dice com'erano.
 2. **Il nome di una schermata è la sua chiave** in `valori.csv` e in qualsiasi OCR o modello costruito da qui. Cambiarlo è una nuova versione dell'archivio.
-3. **I risultati della CLI non vanno qui:** stanno in `outputs/<cartella>/`.
+3. **I risultati della CLI non vanno qui:** stanno in `outputs/<cartella>/` (gitignored).
 
-## Registro: le pratiche di test lette prima della misura finale
+### Registro delle letture storiche sul test prima della misura finale
 
-Chi legge la misura finale deve sapere cosa è già stato visto. Nessuna delle voci ha scelto un parametro di un modello.
+Nessuna delle voci seguenti ha scelto un parametro di un modello:
+- **2026-11-22, confronto del classificatore di pagine (DINOv2 e DINOv3):** calcolati gli embedding delle 240 schermate (nessuna immagine guardata; risultato scartato e rifatto sulle sole 20 pratiche di addestramento e controllo) e prova di `frame_normalize` sulle 240 schermate.
+- **2026-11-22, prova di OXR-1.0 e LightOnOCR-3** (ADR 0034): lettura di `51027430`.
 
-- **2026-11-22, confronto del classificatore di pagine (DINOv2 e DINOv3):** sono stati calcolati gli embedding delle 240
-  schermate, comprese quelle delle 13 pratiche di test, e un'accuratezza aggregata che le includeva. Nessuna immagine è stata
-  guardata; il risultato è stato scartato e rifatto sulle sole 20 pratiche di addestramento e controllo. Lo stesso giorno
-  `frame_normalize` è stato fatto girare su tutte le 240 per vedere se riconosceva la finestra.
-- **2026-11-22, prova di OXR-1.0 e LightOnOCR-3** (altra sessione, ADR 0034): lettura di `51027430`.
-
-## Come è stato costruito
-
-`tools/build_dataset_archive.py` ha letto la verità corrente e le schermate del vecchio albero (lotti, versioni `v3.x`, OCR e run) e le ha riscritte con questi nomi, verificando che ogni immagine avesse la stessa impronta. Il vecchio albero è stato tolto il 2026-11-22 (ADR 0032) e resta nella storia git al commit `b2d4b80`: `git show b2d4b80:data/README.md` ne spiega la disposizione. `src/training` costruisce il dataset da qui (`python -m training.dataset --archive data/dataset ...`, vedi `src/training/README.md`).
-
-## Fuori dall'archivio: `data/fonti`
-
-`data/fonti/<data>-<origine>/` conserva materiale ricevuto e non modificato che documenta l'applicativo ma non entra nell'addestramento: nessuna riga di `valori.csv` viene da lì. Oggi contiene la [risposta della referente del data entry del 27/11/2026](fonti/2026-11-27-referente/README.md), con dati reali come le schermate dell'archivio.
+`tools/build_dataset_archive.py` ha costruito `data/dataset/` verificando gli SHA-256 rispetto al vecchio albero rimosso il 2026-11-22 ([ADR 0032](../docs/adr/0032-data-in-una-sola-radice.md), commit storico `b2d4b80`).

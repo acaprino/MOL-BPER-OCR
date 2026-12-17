@@ -52,7 +52,7 @@ def test_lot_and_trainer_agree_and_never_ingest_the_robustness_lot() -> None:
     new = records(LOT)
     index = records(INDEX)
     assert len(new) >= 200
-    assert len(index) == len(new) + 100
+    assert len(index) == len(new) + 200
     assert len({r["sha256"] for r in index}) == len(index)
     assert {r["step_grafo"] for r in new} == set(g["nodes"])
     assert all(r["role"] == "sintetica" for r in cases.values())
