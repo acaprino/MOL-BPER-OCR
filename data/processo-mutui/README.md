@@ -21,11 +21,22 @@ Apri [indice.html](indice.html) dalla copia locale del repository. Servono anche
 | [catalogo.csv](catalogo.csv) | [366 esercizi del percorso mutui](../../bper-emulator/README.md#catalogo-dei-366-esercizi) con chiavi di ricerca, condizioni, eccezioni ed esiti. |
 | [casi.jsonl](casi.jsonl) | Una pratica per riga con dati iniziali, percorso, trascrizioni e matrice attesa. |
 | [copertura.json](copertura.json) | Versione, seme, SHA-256 dei casi e conteggi per asse. |
+| [Matrice P0 in Excel](copertura-P0.xlsx) · [Dati P0](copertura-p0.json) | Confronto tra esercizi mutui, esercizi PEF, SQLite e profili desktop di addestramento. Include le 45 chiavi di estrazione, i 269 requisiti di processo, le viste e le dimensioni delle finestre. |
 | [grafo.json](grafo.json) | 81 nodi, 233 archi, 21 sezioni, 269 chiavi, dizionario dei 12 filmati (`V01`–`V12`), riscontri e regole di confronto proposte. Il simulatore legge direttamente questo file. |
 | [cronologia.csv](cronologia.csv) | Tutti i 4.478 intervalli dei 12 video rigenerati da [`../recordings-index/intervalli.csv`](../recordings-index/intervalli.csv): unisce confini a 16 fps (`primo_frame`, `ultimo_frame`), nodi candidati del grafo (`3.683` con candidato, `795` transizioni/OS/incerti) e le 4 colonne di verifica multimodale audio + 1080p (`pratica`, `bucket_verificato`, `schermata_verificata`, `stato_verifica`). |
 | [riscontro-campi.csv](riscontro-campi.csv) | 269 righe. Nodi da confrontare, destinazione, controllo, evidenze della sezione, `requisito` e `applicabilita` nell’esercizio. Il percorso proposto può richiedere più documenti e non dimostra l’uso degli appunti o l’obbligatorietà di un campo. |
 | [schermate.csv](schermate.csv) | Proiezione delle 4.165 righe del [manifest unico](../desktop-multiapp/manifest.jsonl). Percorsi relativi a questa directory. L’[atlante desktop](../desktop-multiapp/indice.html) offre filtri, annotazioni e campi. |
 | [Registro](../recordings-index/README.md) | 12 schede (`V01`–`V12`), 155 riscontri puntuali, identificativi pseudonimi, chiavi di sezione, elenco applicativi, passaggi e indici per fotogramma. |
+
+### Come usare la matrice P0
+
+L'Excel fotografa i dati di `95cb19d`. In **Confronti** filtra per **Configurazione** e **Assente**, poi cerca gli ID in **Pratiche** e **Controlli**. Per esempio, `mutui-158` ha quattro righe soggetto e due fidi. Per riprodurre questo caso nel prossimo corpus servono una nuova identità sintetica e acquisizioni native. Non importare l'esercizio. Gli esercizi e i profili desktop possono condividere numero pratica e NDG.
+
+Il comando `python -m tools.copertura_pratiche` dalla radice aggiorna solo il JSON. Le impronte delle fonti sono in `fonti`. Per ogni pratica, `campi` distingue i valori pieni e vuoti del record consolidato. Le altre chiavi del vocabolario sono assenti. Nei casi mutui, `trascrizioni` distingue valori pieni, parziali e vuoti tra le sole chiavi previste nell'esercizio. La classificazione del requisito resta separata in `requisiti`.
+
+La presenza di una chiave annotata sul desktop non misura l'accuratezza di OCR o LiLT. Per DINOv3 contano solo le immagini ammesse da `examples.jsonl` nella partizione di addestramento. Validazione, controllo e robustezza restano separati. Le corrispondenze di profilo, stato e scenario sono indipendenti. Uno zero su un asse privo di dati confrontabili non dimostra l'assenza del caso.
+
+### Grafo e fonti dell'atlante
 
 Il grafo parte da `qsearch`. I 74 nodi del processo sono raggiungibili tenendo conto delle alternative disponibili fra pratiche diverse. Sette nodi esterni forniscono esempi negativi. `role` separa attività operative, strumenti di supporto, fasi successive e situazioni esterne. `screen` indica una delle nove viste di acquisizione. Il valore nullo esclude lo scatto del catalogo. Il campo `scope` distingue un riscontro di pagina, un riscontro di contesto e la sola simulazione. `sources` contiene identificativi `Vnn@hh:mm:ss.mmm` o percorsi alle schermate storiche. L’orario diventa un nome di file tramite `videos`. `observations` contiene il numero del fotogramma, i secondi e il contenuto del riscontro.
 
