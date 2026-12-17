@@ -281,3 +281,24 @@ def test_window_clip_is_in_virtual_coordinates_even_left_of_the_primary_monitor(
     assert window_clipped_sides((-1920, -100, 0, 980), monitor) == ()
     assert window_clipped_sides((-1940, 20, -40, 1000), monitor) == ("left", "bottom")
     assert window_clipped_sides((-1600, -110, 30, 600), monitor) == ("top", "right")
+
+
+def test_fullscreen_session_does_not_certify_an_inner_window_as_complete():
+    frame = _maximized_app()
+    for monitor in (MONITOR, MONITOR_SECOND, dict(MONITOR, left=-800, top=-40)):
+        left, top = monitor["left"], monitor["top"]
+        calls = []
+
+        def locator(image, within_os_window):
+            calls.append((image.size, within_os_window))
+            return (0, 0, *image.size)
+
+        for bounds in (None, (left, top, left + 800, top + 600)):
+            image, strategy = normalize_frame(frame, monitor, lambda: bounds, locator, skip_background=True)
+            assert calls[-1] == (frame.size, False)
+            assert strategy == CONTENT_RECT
+            assert image.tobytes() == frame.tobytes()
+
+        # A real, smaller OS window still supplies independent boundaries.
+        normalize_frame(frame, monitor, lambda: (left, top, left+800, top+560), locator, skip_background=True)
+        assert calls[-1] == ((800, 560), True)

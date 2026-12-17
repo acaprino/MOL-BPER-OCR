@@ -343,6 +343,11 @@ def valid_crop_rect(rect: Optional[Rect], size: Tuple[int, int]) -> Optional[Rec
 _valid_crop_rect = valid_crop_rect
 
 
+def narrows_monitor(frame_size: tuple[int, int], monitor_size: tuple[int, int]) -> bool:
+    """A full-screen host supplies no independent edges for the application inside it."""
+    return frame_size[0] < monitor_size[0] or frame_size[1] < monitor_size[1]
+
+
 def normalize_frame(
     img: Image.Image,
     monitor: Dict[str, int],
@@ -368,7 +373,10 @@ def normalize_frame(
 
     if window_rect is not None:
         cropped = crop_to_rect(img, monitor, window_rect)
-        if cropped is not img:
+        # With the automatic screen head, a full-monitor session is the same
+        # observation as the monitor. The worker still checks the original
+        # bounds separately for clipping across physical screens.
+        if cropped is not img and (not skip_background or narrows_monitor(cropped.size, img.size)):
             if content_locator is not None:
                 try:
                     inner = valid_crop_rect(content_locator(cropped, True), cropped.size)

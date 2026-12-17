@@ -20,7 +20,7 @@ from dinov3_router import SCREEN_WIDTH, screen_geometry
 from screen_decision import box_to_pixels, decide_page
 from screen_head import ScreenReading, read_head
 from screen_identity import ScreenIdentity
-from frame_normalize import window_clipped_sides
+from frame_normalize import narrows_monitor, window_clipped_sides
 from window_finder import frame_window_in_work_area
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -159,13 +159,13 @@ def sample(folder, row, route):
     return image, window, page, meta
 
 
-def observe(image, reading, expected, viewport, window, route, clipped=()):
+def observe(image, reading, expected, viewport, window, monitor_size, clipped=()):
     rect, reason = None, "outside"
     raw = reading.identity.page
     page = None
     if raw and reading.box:
         box = box_to_pixels(reading.box, image.size)
-        within_os = route == "session" or (route == "window" and bool(window))
+        within_os = narrows_monitor(image.size, monitor_size)
         rect, visibility = frame_window_in_work_area(image, box, within_os_window=within_os)
         decision = decide_page(image, reading, rect)
         reason = decision.reason or ("partial" if visibility.partial or clipped else "visible")
@@ -176,13 +176,13 @@ def observe(image, reading, expected, viewport, window, route, clipped=()):
                 reason=reason, page=page, after=after, result=result)
 
 
-def locate(image, window, viewport, meta, route):
+def locate(image, window, viewport, meta):
     page = meta["expected"] or PAGE_KEY[STEP_PAGE[meta["view"]]]
     observations = []
     for box in patch_boxes(image.size, viewport):
         normalized = tuple(v/s for v,s in zip(box, image.size*2))
         reading = ScreenReading(ScreenIdentity(APPLICATION, page), 1., normalized)
-        observations.append(observe(image, reading, meta["expected"], viewport, window, route, meta["clipped"]))
+        observations.append(observe(image, reading, meta["expected"], viewport, window, meta["monitor"], meta["clipped"]))
     first = observations[0]
     return dict(**meta, base=first, changed=any(o["page"] != first["page"] for o in observations),
                 crop_changed=any(o["crop"] != first["crop"] for o in observations),
@@ -220,7 +220,7 @@ def measure(folder, rows, route, lane, candidate, tokens=None):
             continue
         frame, window, viewport, meta = sample(folder, row, route)
         if lane == "locator":
-            outputs.append(locate(frame, window, viewport, meta, route))
+            outputs.append(locate(frame, window, viewport, meta))
         else:
             if tokens:
                 patches, grid = tokens.of(i)
@@ -229,7 +229,8 @@ def measure(folder, rows, route, lane, candidate, tokens=None):
                 if folder == CORPUS and route == "monitor":
                     patches = patches.astype(np.float16).astype(np.float32)
             for name, head in heads.items():
-                meta[name] = observe(frame, head.read(patches, grid), meta["expected"], viewport, window, route, meta["clipped"])
+                meta[name] = observe(frame, head.read(patches, grid), meta["expected"], viewport, window,
+                                     meta["monitor"], meta["clipped"])
             outputs.append(meta)
     stats = locator_summary(outputs) if lane == "locator" else summary(outputs)
     return dict(**stats, rows=outputs)

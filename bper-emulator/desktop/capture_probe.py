@@ -25,7 +25,19 @@ PROFILES = (
 )
 
 
-def profiles():
+def profiles(session_check=False):
+    if session_check:
+        # Separate identities for fullscreen hosts. Pair each visible list
+        # with an occlusion and an off-screen application on the same desktop.
+        screens = ((1920, 1080), (1600, 1000), (2048, 1152), (2560, 1440))
+        for i, size in enumerate(screens):
+            practice = case(720 + i * 3, split="test")
+            practice.update(key=f"session-pef-{i+1:02d}", number=str(87969100 + i))
+            practice["name"] = practice["subjects"][0]["name"] = (
+                "LEVANTI DELLAVALLE VILLALTA ALTIMARI".split()[i] + " "
+                + "LARA MARCO LISA MAURO".split()[i])
+            yield practice, "maximized", size, 127 + i*79, None
+        return
     for i, (kind, mode, size, seed, window) in enumerate(PROFILES):
         practice = case(600 + kind, split="test")
         practice.update(key=f"verifica-pef-{i+1:02d}", number=str(87969000 + i))
@@ -49,9 +61,9 @@ def jobs(profile):
                 yield dict(job, id=job["id"]+"-"+state, mode=state)
 
 
-def render(out, chromium):
+def render(out, chromium, session_check=False):
     out.mkdir(parents=True, exist_ok=True)
-    cases = [p for p, *_ in profiles()]
+    cases = [p for p, *_ in profiles(session_check)]
     capture.CASES.update({p["key"]: p for p in cases})
     capture.LocalSite.assets = capture.capture_assets(out)
     capture.LocalSite.assets["/api/mutui.json"] = (
@@ -67,8 +79,10 @@ def render(out, chromium):
             page = browser.new_page(locale="it-IT", device_scale_factor=1)
             page.set_default_timeout(10000)
             page.goto(capture.BASE + "/?percorso=home&fermo=1")
-            for profile in profiles():
+            for profile in profiles(session_check):
                 for job in jobs(profile):
+                    if session_check and job["key"] != "p1":
+                        continue
                     uid = job["id"]
                     row, data = capture.shoot(page, job, browser.version)
                     name = uid + ".png"
@@ -93,5 +107,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--chromium", default="/usr/bin/chromium")
+    parser.add_argument("--session-check", action="store_true", help="Render only the independent fullscreen host checks")
     args = parser.parse_args()
-    render(args.out, args.chromium)
+    render(args.out, args.chromium, args.session_check)
