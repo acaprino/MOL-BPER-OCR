@@ -148,6 +148,29 @@ def request_note_fits(note: str) -> bool:
     return sum(max(1, -(-len(line) // REQUEST_NOTE_LINE_CHARS)) for line in lines) <= REQUEST_NOTE_LINES
 
 
+def _relationship_branch(practice: dict) -> str:
+    return practice.get("relationshipBranch") or " - ".join(
+        part for part in (practice["branch"], practice["branchName"]) if part
+    )
+
+
+def _linked_guarantees(practice: dict) -> dict[int, dict]:
+    """Only one unambiguous guarantee per tooltip kind on the exported credit."""
+    credits = practice["fidi"]
+    if not credits:
+        return {}
+    first = credits[0].get("id")
+    if len(credits) > 1 and (not first or sum(c.get("id") == first for c in credits) != 1):
+        return {}
+    eligible = {}
+    for key, step in GUARANTEE_STEP.items():
+        matches = [row for row in practice["guarantees"] if row.get("tooltipField") == key and
+                   (row.get("creditId") == first or (len(credits) == 1 and not row.get("creditId")))]
+        if len(matches) == 1:
+            eligible[step] = matches[0]
+    return eligible
+
+
 def _tooltip_targets(practice: dict) -> dict[int, tuple[str | None, str]]:
     targets = {}
     evidence = practice["evidence"]
@@ -155,11 +178,8 @@ def _tooltip_targets(practice: dict) -> dict[int, tuple[str | None, str]]:
     if evidence and text and text.strip():
         # Codes stand side by side ("B V"); the tooltip shown is the B code's.
         targets[3] = ("tooltip_evidenze_b" if "B" in evidence.split() else None, text)
-    # State 6 is the first credit line's tooltip. States 7 and 8 are the CONSAP DR BIS and the IPOTECA guarantee
-    # tooltips, in whatever row (docs/guida-pef.md 2.7); the first such row opens, as in detail.js GUARANTEE_STEP.
     rows = [(6, row) for row in practice["fidi"][:1]]
-    rows += [(GUARANTEE_STEP[row.get("tooltipField")], row) for row in practice["guarantees"]
-             if row.get("tooltipField") in GUARANTEE_STEP]
+    rows.extend(_linked_guarantees(practice).items())
     for step, row in rows:
         text = row.get("tooltip")
         if step not in targets and row.get("description") and text and text.strip():
@@ -250,13 +270,14 @@ def practice_truth_record(practice: dict) -> dict[str, str]:
         "ndg": practice["ndg"], "denominazione": practice["name"],
         "tipo": practice["type"] or practice.get("typeCode") or "", "stato": practice["state"],
         "fase": practice["phase"], "creazione": practice["created"], "evidenze": practice["evidence"],
-        "filiale_relazione": " - ".join(part for part in (practice["branch"], practice["branchName"]) if part),
+        "filiale_relazione": _relationship_branch(practice),
         **{field: first.get(prop, "") for field, prop in CREDIT_FIELDS.items()},
-        "note_della_richiesta": practice["notes"], "tooltip_descrizione_bmb": practice.get("typeName") or "",
+        "note_della_richiesta": practice["notes"],
+        "tooltip_descrizione_bmb": (practice.get("typeName") or "") if practice.get("typeCode") == "BMB" else "",
         "tooltip_evidenze_b": practice["evidenceTooltip"] if "B" in practice["evidence"].split() else "",
         **dict.fromkeys(FINANCIAL_TOOLTIPS, ""),
     }
-    for row in reversed([*practice["fidi"], *practice["guarantees"]]):
+    for row in [first, *_linked_guarantees(practice).values()]:
         if row.get("tooltipField"):
             values[row["tooltipField"]] = row.get("tooltip", "")
     for index in range(4):
@@ -287,7 +308,7 @@ def practice_truth_csv(practice: dict) -> str:
     list_fields = {**list_identity, "evidenze": practice["evidence"], "tooltip_evidenze_b": ""}
     detail = {
         **identity, "tipo": practice["type"],
-        "filiale_relazione": " - ".join(part for part in (practice["branch"], practice["branchName"]) if part),
+        "filiale_relazione": _relationship_branch(practice),
     }
     subjects = {}
     for index in range(4):

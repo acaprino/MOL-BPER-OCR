@@ -6,6 +6,13 @@ La guida integra la risposta della referente del data entry (**[O]**) e la regis
 
 Per la **beta PEF** consulta i [riscontri per campo](../data/processo-mutui/riscontri-pef-beta.csv) e la [verifica delle fonti](../data/processo-mutui/README.md#verifica-interna-della-beta-pef). V12 nel registro e V26 in questa guida hanno durate e tempi diversi. Per i casi di V06 con evidenza B usa le [letture delle singole righe](../data/processo-mutui/casi-pef-beta.csv).
 
+**Controlli della beta, dalla ricerca a Note da Richiesta**
+
+- In Elenco, posare il puntatore sul **Tipo BMB** per leggere «BPI Mutui Origination Bstore». Il testo è facoltativo in p1. Il simbolo **B** in Evidenze apre un altro testo in p3. In V04 il tipo BMB è abbinato a BM, in V06 nei tre casi C16–C18 è abbinato a B.
+- In Dettaglio, leggere **Filiale relazione** nel riquadro anagrafico di p4. In `pef-022` confrontarla con la filiale della pratica. Conservare NDG, denominazione e ruolo di ogni riga anche quando due soggetti hanno lo stesso ruolo.
+- In Gestione Fidi, controllare il numero della linea cui fa riferimento la garanzia. Con F1 e F2, anche se G2 compare prima di G1, copiare soltanto il testo collegato alla linea scelta. Se il collegamento è incerto, verificare la riga a video prima di completare il dato. La prima linea è la convenzione usata nell’esercizio.
+- In **Note da Richiesta**, espandere il testo se manca la fine. La prima fase termina qui.
+
 La [guida operativa al data entry](processo-operativo-data-entry.md) descrive i controlli, gli esiti e le prove video. Per seguire un incarico su più applicativi usa [Dall’incarico alla matrice dati](processo-mutui.md). Contiene dodici esercizi, i passaggi tra le applicazioni e i casi in cui lo stato della pratica differisce da quello dell’incarico. L’[atlante locale](../data/processo-mutui/indice.html) collega le pagine ai tempi dei video e al simulatore.
 
 ## Come leggere questa guida

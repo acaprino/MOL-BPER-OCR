@@ -20,6 +20,23 @@ async function open(t,id,key,extra="") {
 }
 const state=p=>p.evaluate(()=>window.BperMutui.snapshot());
 
+test("only BMB labels the product hint in Elenco",async t=>{
+  for(const [id,field] of [["016","tooltip_descrizione_bmb"],["002",null]]) {
+    const p=await open(t,id,"p1");
+    const cell=p.locator('.bl-results td[data-field="tipo"]').first();
+    await cell.hover();
+    const hint=p.locator(".bl-hint");
+    await hint.waitFor({state:"visible"});
+    assert.equal(await hint.getAttribute("data-field"),field);
+  }
+});
+test("Dettaglio distinguishes the relationship branch from the practice branch",async t=>{
+  const p=await open(t,"022","p4");
+  const {relationshipBranch,branch}=(await state(p)).p;
+  assert.notEqual(relationshipBranch,branch);
+  assert.equal(await p.locator('[data-field="filiale_relazione"]').innerText(),relationshipBranch);
+});
+
 async function nav(page,key) {
   const section='[data-group="'+key.split(".")[0]+'"]';
   if(await page.getAttribute(section,"aria-expanded")==="false") await page.click(section);
@@ -121,10 +138,15 @@ test("a wrong CONSAP line blocks submission until it is corrected",async t=>{
 test("dual lines must each have their own mortgage",async t=>{
   const p=await open(t,"175","p5");
   assert.deepEqual(await issues(p),["LEGAME"]);
+  assert.ok(!(await state(p)).p.availableSteps.includes(8));
+  assert.equal(await p.locator('[data-tooltip-step="8"]').count(),0);
   await p.click('[data-guarantee="G2"]');
   await p.selectOption('dialog [name="credit"]',"F2");
   await p.click('dialog [type="submit"]');
   assert.deepEqual(await issues(p),[]);
+  assert.ok((await state(p)).p.availableSteps.includes(8));
+  assert.equal(await p.locator('[data-tooltip-step="8"]').count(),1);
+  assert.equal(await p.locator('tr:has([data-tooltip-step="8"]) [data-guarantee]').innerText(),"G1");
 });
 test("correcting a proposal leaves the request unchanged, and restore is explicit",async t=>{
   const p=await open(t,"059","p5");

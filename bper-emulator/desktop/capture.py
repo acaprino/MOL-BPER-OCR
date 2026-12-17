@@ -126,7 +126,8 @@ def observe(frame,win,job,cover,zoom,primary):
     frame.wait_for_selector("#frame[data-ready]",state="attached")
     if route(key)=="private":
         frame.frame_locator("#mut-sheet").locator("body[data-ready]").wait_for(state="attached")
-    info=frame.evaluate(ACTIONS_JS,dict(key=key,zoom=zoom,mode=job["mode"] if primary else "companion",
+    info=frame.evaluate(ACTIONS_JS,dict(key=key,zoom=zoom,typeHover=primary and job.get("type_hover",False),
+                                       mode=job["mode"] if primary else "companion",
                                        seed=job["seed"],peers=peers))
     if info["node"]!=route(key) or info["pratica"]!=p["key"]:
         raise ValueError(info)
@@ -252,6 +253,10 @@ def shoot(page,job,version):
             window_original=None,viewport_original=None,occlusioni=[],visibilita=None,dialoghi=[],scroll=[],
             zoom=100,campi_leggibili=[],container="desktop",righe_elenco=0,pannello=None))
     row=entries[0]
+    if job.get("type_hover"):
+        row["tooltip_tipo"] = True
+        row["riferimenti"] = [{"BMB":"V11@00:01:02.562", "BMS":"V03@00:00:33.688",
+                                 "BMM":"V06@00:01:25.812"}[p["typeCode"]]]
     classify(row,mode)
     if mode in ("maximized","free","reference") and row["step"] and not row["scatto_atteso"]:
         raise ValueError(f"{key} campi mancanti {row.get('mancanti')}")

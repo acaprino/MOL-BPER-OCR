@@ -385,7 +385,9 @@ class PracticeCounter:
 ReadingRank = int | Tuple[str, int, int]
 
 _CREDIT_IDS = ("n_fido", "rapporto")
-_CREDIT_KEYS = frozenset((*_CREDIT_IDS, "descrizione", "scadenza", "importo_euro", "tipo_op"))
+_CREDIT_TIPS = frozenset(("tooltip_descrizione_m_consap", "tooltip_descrizione_consap_dr_bis",
+                          "tooltip_descrizione_ipoteca"))
+_CREDIT_KEYS = frozenset((*_CREDIT_IDS, *_CREDIT_TIPS, "descrizione", "scadenza", "importo_euro", "tipo_op"))
 
 
 def _same_credit(left: dict, right: dict) -> bool:
@@ -401,17 +403,18 @@ def _same_credit(left: dict, right: dict) -> bool:
 
 def _credit_rank(row: dict) -> tuple[int, int]:
     """Keep the first complete screen 5 row even if a different one has more optional cells."""
+    count = len(row.keys() - _CREDIT_TIPS)
     if {"n_fido", "descrizione", "importo_euro"} <= row.keys():
         return 3, 0
     if "n_fido" in row:
-        return 2, len(row)
+        return 2, count
     if "rapporto" in row:
-        return 1, len(row)
-    return 0, len(row)
+        return 1, count
+    return 0, count
 
 
 class _CreditRow:
-    """Keep the six cells of a single credit together as the table scrolls."""
+    """Keep the six cells and linked tooltips together as the table scrolls."""
 
     def __init__(self) -> None:
         self.cells: dict[str, dict] = {}
@@ -501,10 +504,11 @@ class _Group:
 
     def absorb(self, result: Dict[str, Any], sequence: ReadingRank | None = None) -> None:
         raw = result.get("fields") or {}
-        if self.practice_number is not None and sequence is not None:
-            self._credit.absorb(raw, sequence)
+        # A legacy NDG-only export has no practice sequence, but its captured
+        # credit number or account still identifies the row that owns a hover.
+        self._credit.absorb(raw, self.frame_count if sequence is None else sequence)
         for key in FIELD_KEYS:
-            if key in _SUBJECT_KEYS or (self.practice_number is not None and key in _CREDIT_KEYS):
+            if key in _SUBJECT_KEYS or key in _CREDIT_KEYS:
                 continue
             # safe_field() returns a fresh dict, so pick_best never aliases the
             # caller's payload and a later frame cannot mutate an earlier choice.

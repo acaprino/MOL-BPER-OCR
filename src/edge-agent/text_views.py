@@ -31,6 +31,13 @@ CODE_DIGITS = str.maketrans("SOIl", "5011")
 DR_BIS_CODE = "457"
 DR_BIS = re.compile(r"S[O0][S5]TEGN")  # "SOSTEGNI", also read "SO5TEGNI"
 MORTGAGE = re.compile(r"[I1]P[O0]TECA")
+SECOND_GRADE = re.compile(r"\b(?:SECONDO|II|2[°º]?)\s*GR", re.I)
+CREDIT_ID = re.compile(r"\bF\s*(\d{1,3})\b", re.I)
+CREDIT_LABELS = {
+    "tooltip_descrizione_m_consap": re.compile(r"\bM[.\s]*CONSAP\b", re.I),
+    "tooltip_descrizione_consap_dr_bis": re.compile(r"\bCONSAP\s+DR\s+BIS\b", re.I),
+    "tooltip_descrizione_ipoteca": re.compile(r"\b[I1]P[O0]TECA\s+(?:I|1[°º]?|PRIMO)\s*GR", re.I),
+}
 OTHER_GUARANTEE = "other"
 FIDI_PAGE = "screen 5"
 FIDI_SCREENS = {"5": FIDI_PAGE, "6": "screen 6", "7": "screen 7", "8": "screen 8"}
@@ -97,6 +104,38 @@ def fidi_view(lines: Sequence[Line]) -> str:
 def fidi_screen(lines: Sequence[Line]) -> str:
     """The router label of the view the text shows: a guarantee tooltip that fills no field is the base view."""
     return FIDI_SCREENS.get(fidi_view(lines), FIDI_PAGE)
+
+
+def unverified_credit_tips(lines: Sequence[Line], decoded: dict[str, str]) -> set[str]:
+    """Withhold a hover when its owner conflicts with the decoded row or cannot be disambiguated."""
+    keys = {key for key in CREDIT_LABELS if decoded.get(key)}
+    if not keys:
+        return set()
+    mortgage = "tooltip_descrizione_ipoteca"
+    rejected = {key for key in keys if key == mortgage and SECOND_GRADE.search(decoded[key])}
+    cells = [(line, credit) for line in lines if not TOOLTIP.match(line["text"])
+             for credit in CREDIT_ID.findall(line["text"])]
+    visible = {credit for _, credit in cells}
+    selected = CREDIT_ID.fullmatch(str(decoded.get("n_fido", "")).strip())
+    if selected and visible and selected[1] not in visible:
+        return keys
+    if len(visible) < 2:
+        return rejected
+    if not selected:
+        return keys
+
+    # Match the short description with the Fido cell on the same baseline. The
+    # popup floats over the table and must never count as a second row.
+    def aligned(a: Line, b: Line) -> bool:
+        overlap = min(line_bottom(a), line_bottom(b)) - max(line_top(a), line_top(b))
+        return overlap > 0.5 * min(line_bottom(a) - line_top(a), line_bottom(b) - line_top(b))
+
+    for key in keys:
+        labels = [line for line in lines if not TOOLTIP.match(line["text"])
+                  and CREDIT_LABELS[key].search(line["text"])]
+        if len(labels) != 1 or {c for line, c in cells if aligned(line, labels[0])} != {selected[1]}:
+            rejected.add(key)
+    return rejected
 
 
 def _list_header(lines: Sequence[Line]) -> list[Line]:

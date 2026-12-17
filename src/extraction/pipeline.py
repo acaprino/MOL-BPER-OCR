@@ -1,5 +1,4 @@
 """Multi-pass extraction pipeline: anchor -> main -> conditional retry."""
-import re
 import time
 from typing import Dict, Any, List, Tuple, Set
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -30,7 +29,7 @@ from extraction.normalization import (
     normalize_tipo,
     is_nullish,
     safe_field,
-    safe_set_field,
+    apply_pef_coherence,
     merge_field_sources,
 )
 from extraction.imaging import (
@@ -397,18 +396,7 @@ class ExtractionPipeline:
         if not flds:
             return
 
-        t_evid_b = safe_field(flds, "tooltip_evidenze_b")
-        if not is_nullish(t_evid_b.get("value")):
-            curr_evid = safe_field(flds, "evidenze")
-            val_evid = str(curr_evid.get("value") or "")
-            if is_nullish(val_evid) or re.match(r"^\d+(\.\d+)?$", val_evid):
-                safe_set_field(flds, "evidenze", value="B", confidence=t_evid_b.get("confidence"))
-
-        t_tipo_bmb = safe_field(flds, "tooltip_descrizione_bmb")
-        if not is_nullish(t_tipo_bmb.get("value")):
-            curr_tipo = safe_field(flds, "tipo")
-            if is_nullish(curr_tipo.get("value")):
-                safe_set_field(flds, "tipo", value="BMB", confidence=t_tipo_bmb.get("confidence"))
+        apply_pef_coherence(flds)
 
     def _aggregate_meta(self, attempts_meta: List[Dict[str, Any]], started: float) -> Dict[str, Any]:
         """Totals of the screen's calls. latency_ms is the screen's wall clock since

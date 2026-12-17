@@ -2403,14 +2403,14 @@
         },
         {
           "configurazione_soggetti": "3 soggetti (1 Richiedente mutuatario e datore + 2 Garanti con fidejussione solidale limitata in atto); immobili C2 - Cantina e T - Terreno.",
-          "etichetta_anonima": "Pratica_04 (BStore 0848 - Mutuo Fondiario a SAL Ristrutturazione con Perizia Eagle&Wise)",
-          "sintesi_lavorazione": "Prima delle due pratiche a SAL esaminate: ricerca da Q-Task (Compilazione PEF) e apertura in Nuova PEF 3.0 sotto 'Pratiche in attesa lavorazione in BStore' (Tipo 0848, Stato ATT non avanzata -> Gestione Fidi e Garanzie bloccata). Verifica Note PEF / Note Arad / Mail inviata su Q-Task (6 mesi preammortamento, importo 1ª erogazione SAL, regola durata netta su PriceLab 360 - 6 = 354 mesi pena abbandono PEF, integrazioni garanti da Scheda Privati e Mod. 02.24.0976). Apertura e download locale della Perizia Fabbricati SAL Eagle&Wise (34 pag.) con controllo incrociato su Q-Task: Data evasione perizia, indirizzo, Valore attuale immobile arrotondato, DATI CATASTALI (regola obbligo censimento Terreno T in ristrutturazione/costruzione), Costi lavori SAL, Valore finale immobile SAL, dropdown Provider (CRIF vs Altro), scorrimento integrale 34 pagine ed esenzione Richiesta perizia/Visura catastale.",
+          "etichetta_anonima": "Pratica_04 (BStore BMB - Mutuo Fondiario a SAL Ristrutturazione con Perizia Eagle&Wise)",
+          "sintesi_lavorazione": "Prima delle due pratiche a SAL esaminate: ricerca da Q-Task (Compilazione PEF) e apertura in Nuova PEF 3.0 sotto 'Pratiche in attesa lavorazione in BStore' (Tipo BMB, evidenza B, Stato ATT non avanzata -> Gestione Fidi e Garanzie bloccata). Verifica Note PEF / Note Arad / Mail inviata su Q-Task (6 mesi preammortamento, importo 1ª erogazione SAL, regola durata netta su PriceLab 360 - 6 = 354 mesi pena abbandono PEF, integrazioni garanti da Scheda Privati e Mod. 02.24.0976). Apertura e download locale della Perizia Fabbricati SAL Eagle&Wise (34 pag.) con controllo incrociato su Q-Task: Data evasione perizia, indirizzo, Valore attuale immobile arrotondato, DATI CATASTALI (regola obbligo censimento Terreno T in ristrutturazione/costruzione), Costi lavori SAL, Valore finale immobile SAL, dropdown Provider (CRIF vs Altro), scorrimento integrale 34 pagine ed esenzione Richiesta perizia/Visura catastale.",
           "stati_e_fasi_osservati": [
             "Q-Task: Macrostato Istruttoria | Stato Compilazione PEF | Note: PEF riciclata al fine di integrare / OK SK, da fare FICS e RRR",
-            "Nuova PEF 3.0 / PEF 2.0: Tipo 0848 (BStore Mutuo Originazione Bstore) | Stato ATT (non avanzata) | Fase IST | Classificazione VERDE - BONIS | Segmento FACOR"
+            "Nuova PEF 3.0 / PEF 2.0: Tipo BMB (BPI Mutui Origination Bstore) | Stato ATT (non avanzata) | Fase IST | Classificazione VERDE - BONIS | Segmento FACOR"
           ],
           "timeframe_complessivo": "00:21:09-00:29:25",
-          "tipologia_canale_prodotto": "BStore (0848 - BStore Mutuo Originazione Bstore / BPI Mutui) | Mutuo Fondiario a SAL (SAL: Sì) - Ristrutturazione abitazione principale (cod. 34), Standard 340170, Costruzione e Ristrutturazione, Tasso Fisso (CRC003), no CONSAP, preammortamento 6 mesi"
+          "tipologia_canale_prodotto": "BStore (BMB - BPI Mutui Origination Bstore / BPI Mutui) | Mutuo Fondiario a SAL (SAL: Sì) - Ristrutturazione abitazione principale (cod. 34), Standard 340170, Costruzione e Ristrutturazione, Tasso Fisso (CRC003), no CONSAP, preammortamento 6 mesi"
         },
         {
           "configurazione_soggetti": "2 cointestatari coniugati in separazione dei beni (lavoratori dipendenti) + garante (3 soggetti in Elenco Soggetti); immobili A7 - Abitazioni in villino (con 2 subalterni graffati <SUB1>/<SUB2>) e C6 - Autorimesse.",
@@ -2560,7 +2560,7 @@
             "Nuova PEF 3.0",
             "PEF 2.0 (in Nuova PEF 3.0)"
           ],
-          "azioni_chiave": "Ricerca in Q-Task di due pratiche a SAL tramite Chiave cliente e apertura Pratica_04 (Compilazione PEF, immobili C2 - Cantina e T - Terreno); apertura in Nuova PEF 3.0 nella sezione 'Pratiche in attesa lavorazione in BStore' (Tipo 0848, Stato ATT non avanzata -> sezione Gestione Fidi e Garanzie disabilitata); analisi Note PEF, Dati aggiuntivi, Note Arad e Mail inviata in Q-Task: 6 mesi preammortamento, importo 1ª erogazione SAL, regola durata netta PriceLab (360 - 6 = 354 mesi pena abbandono PEF) e integrazioni garanti su Scheda Privati / Mod. 02.24.0976.",
+          "azioni_chiave": "Ricerca in Q-Task di due pratiche a SAL tramite Chiave cliente e apertura Pratica_04 (Compilazione PEF, immobili C2 - Cantina e T - Terreno); apertura in Nuova PEF 3.0 nella sezione 'Pratiche in attesa lavorazione in BStore' (Tipo BMB, evidenza B, Stato ATT non avanzata -> sezione Gestione Fidi e Garanzie disabilitata); analisi Note PEF, Dati aggiuntivi, Note Arad e Mail inviata in Q-Task: 6 mesi preammortamento, importo 1ª erogazione SAL, regola durata netta PriceLab (360 - 6 = 354 mesi pena abbandono PEF) e integrazioni garanti su Scheda Privati / Mod. 02.24.0976.",
           "end_ts": "00:24:40",
           "fase_processo": "Pratica_04 (SAL BStore): blocco PEF in stato ATT, Note Q-Task, durata netta PriceLab e integrazioni garanti",
           "schermate": [
@@ -23783,7 +23783,7 @@
         {
           "schermata": "Elenco Pratiche (Filtri Attivi e Pratiche in attesa lavorazione in BStore)",
           "struttura_e_campi": [
-            "[V06] Due tabelle impilate ('Filtri Attivi' e 'Pratiche in attesa lavorazione in BStore') con scroll orizzontale, paginatore, link Legenda Icone, pulsanti ESPORTA IN EXCEL e RICHIEDI STAMPE. Colonne: checkbox, ABI, NDG, Denom., N°, Tipo (con tooltip su hover: BMM -> BPI Mutui/Mediatori Creditizi; 0848 -> BStore Mutuo Originazione Bstore; BMB -> Mutui Origination BStore), Importo €, Stato (APP, ABB, ATT), Fase (IST / icona), Creazione, Data Ass./Del., Assegnata a, Dest., Delib., D.R./B.R., Area, Filiale, Evidenze (badge numerico + menu azioni Visualizzazione dati sintetici PEF 2.0 / Monitoraggio Pratica), icona occhio blu e menu tre puntini ⋮ (Visualizza Pratica, Monitoraggio Pratica). Skeleton loader e spinner di caricamento transitori."
+            "[V06] Due tabelle impilate ('Filtri Attivi' e 'Pratiche in attesa lavorazione in BStore') con scroll orizzontale, paginatore, link Legenda Icone, pulsanti ESPORTA IN EXCEL e RICHIEDI STAMPE. Colonne: checkbox, ABI, NDG, Denom., N°, Tipo (con tooltip su hover: BMM -> BPI Mutui/Mediatori Creditizi; BMB -> Mutui Origination BStore), Importo €, Stato (APP, ABB, ATT), Fase (IST / icona), Creazione, Data Ass./Del., Assegnata a, Dest., Delib., D.R./B.R., Area, Filiale, Evidenze (badge numerico + menu azioni Visualizzazione dati sintetici PEF 2.0 / Monitoraggio Pratica), icona occhio blu e menu tre puntini ⋮ (Visualizza Pratica, Monitoraggio Pratica). Skeleton loader e spinner di caricamento transitori."
           ],
           "occorrenze": [
             {
@@ -23847,7 +23847,7 @@
               "filename": "Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4",
               "start_ts": "00:21:35",
               "end_ts": "00:21:44",
-              "note": "Pratica 4: risultato in sezione BStore (Tipo 0848, Stato ATT, Fase IST), tooltip e menu '...' -> Visualizza Pratica"
+              "note": "Pratica 4: risultato in sezione BStore (Tipo BMB, evidenza B, Stato ATT, Fase IST), tooltip e menu '...' -> Visualizza Pratica"
             },
             {
               "video_id": "V06",
@@ -25086,7 +25086,7 @@
         },
         {
           "da": "Nuova PEF 3.0 - Elenco Pratiche",
-          "azione": "Hover su codice Tipo (BMM / 0848 / BMB) per tooltip e scroll orizzontale verso destra",
+          "azione": "Hover su codice Tipo (BMM / BMB) per tooltip e scroll orizzontale verso destra",
           "verso": "Nuova PEF 3.0 - Elenco Pratiche (tooltip Tipo e azioni)",
           "occorrenze": [
             {
@@ -31896,10 +31896,10 @@
     {
       "video_id": "V06",
       "filename": "Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4",
-      "tipologia": "BStore (0848) - Mutuo Fondiario a SAL Ristrutturazione Abitazione Principale (340170)",
-      "canale": "BStore / Mediatori Creditizi (0848)",
+      "tipologia": "BStore (BMB) - Mutuo Fondiario a SAL Ristrutturazione Abitazione Principale (340170)",
+      "canale": "BStore / Mediatori Creditizi (BMB)",
       "prodotto_finalita": "Mutuo Fondiario a SAL (Stato Avanzamento Lavori) per ristrutturazione / costruzione abitazione principale (tasso fisso, con preammortamento)",
-      "indicatori_codici": "Nuova PEF 3.0 Tipo: 0848 (tooltip: BStore Mutuo Originazione Bstore) in tabella 'Pratiche in attesa lavorazione in BStore'; PEF 2.0 Tipo Pratica: BPI Mutui, Segmento FACOR; Q-Task: Tipo processo Bstore, Codice finalità principale 34 (Ristrutturazione abitazione principale), Codice fido 340170 (Standard), Finalità tasso Costruzione e Ristrutturazione, Tipo tasso Fisso, Codice tasso CRC003, CONSAP No, Mutuo fondiario SI, SAL Sì, Provider Altro; Perizia Fabbricati SAL Eagle&Wise.",
+      "indicatori_codici": "Nuova PEF 3.0 Tipo: BMB (tooltip: BPI Mutui Origination Bstore) in tabella 'Pratiche in attesa lavorazione in BStore'; PEF 2.0 Tipo Pratica: BPI Mutui, Segmento FACOR; Q-Task: Tipo processo Bstore, Codice finalità principale 34 (Ristrutturazione abitazione principale), Codice fido 340170 (Standard), Finalità tasso Costruzione e Ristrutturazione, Tipo tasso Fisso, Codice tasso CRC003, CONSAP No, Mutuo fondiario SI, SAL Sì, Provider Altro; Perizia Fabbricati SAL Eagle&Wise.",
       "occorrenze": [
         {
           "video_id": "V06",
@@ -32762,7 +32762,7 @@
         "applicativo": "Nuova PEF 3.0",
         "categoria": "Stato pratica e Fase pratica (BStore)",
         "codice_o_valore": "ATT / IST (In attesa lavorazione in BStore / Istruttoria)",
-        "descrizione": "Pratica originata su BStore (Tipi 0848 / BMB) in attesa lavorazione nella tabella inferiore di Elenco Pratiche (Pratiche 4 e 5).",
+        "descrizione": "Pratica originata su BStore (Tipo BMB) in attesa lavorazione nella tabella inferiore di Elenco Pratiche (Pratiche 4 e 5).",
         "transizione_o_regola": "Finché la pratica BStore resta in stato ATT non avanzata, la sezione Gestione Fidi e Garanzie di PEF 2.0 mostra pallino arancione / stato disabilitato impedendo la lettura di garanzie e note in PEF.",
         "occorrenze": [
           {
@@ -32770,7 +32770,7 @@
             "filename": "Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4",
             "start_ts": "00:21:35",
             "end_ts": "00:22:02",
-            "note": "Pratica 4: BStore tipo 0848 in stato ATT, fase IST"
+            "note": "Pratica 4: BStore tipo BMB in stato ATT, fase IST"
           },
           {
             "video_id": "V06",
@@ -42043,14 +42043,14 @@
     {
       "video_id": "V06",
       "filename": "Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4",
-      "campo_destinazione": "Coerenza Canale (Tipo BMM/BMS/BMB/0848), Tipo Pratica, Codice Fido, Stato/Motivazione e documentazione canale",
+      "campo_destinazione": "Coerenza Canale (Tipo BMM/BMS/BMB), Tipo Pratica, Codice Fido, Stato/Motivazione e documentazione canale",
       "app_destinazione": "PEF 2.0 (in Nuova PEF 3.0)",
       "schermata_destinazione": "Elenco Pratiche / DETTAGLIO PRATICA -> Gestione Fidi e Garanzie / Note Richiesta / Gestione Documentale",
       "app_sorgente": "Q-Task (MOL)",
       "schermata_sorgente": "PaginaIncarico / Elenco Pratiche / Gestione Documentale",
       "campo_sorgente": "Produttore, Attributo CONSAP (Q-Task), Elenco Pratiche (Tipo/Stato/Fase), Banner stato, Note Richiesta e Gestione Documentale (PEF 2.0)",
       "regola_trasformazione": "Incrociare Produttore/mediatore (es. Auxilia Finance) e presenza Lettera di presentazione mediatori creditizi (implica canale BMM / fido 63 BPI MEDIATORI CREDITIZI) rispetto a documentazione di comparatori/segnalatori (implica BMS); verificare stato reale PEF (APP/ABB/ATT) rispetto a Q-Task e abbandonare se il canale è errato.",
-      "valori_o_dropdown": "Tipo: BMM, BMS, BMB, 0848; Stato: APP, ABB, ATT; Fido: 63 / 417; Obbl. doc.: O, OA, EA, E",
+      "valori_o_dropdown": "Tipo: BMM, BMS, BMB; Stato: APP, ABB, ATT; Fido: 63 / 417; Obbl. doc.: O, OA, EA, E",
       "condizione_obbligatorieta": "Obbligatorio su ogni pratica per verificare il corretto canale di caricamento e lo stato effettivo",
       "occorrenze": [
         {
@@ -50007,7 +50007,7 @@
       "filename": "Bper-20250924_Verifica pratiche già lavorate canale Mediatori Creditizi.mp4",
       "titolo": "Pratica BStore in stato ATT non avanzata: blocco Gestione Fidi e fallback su Q-Task Note",
       "condizione": "Pratica BStore in stato ATT non ancora avanzata nell'iter PEF 2.0.",
-      "azione_o_ramo": "Quando la pratica BStore (0848 / BMB) è in stato ATT ('Pratiche in attesa lavorazione in BStore') e non è ancora stata avanzata, la sezione 'Gestione Fidi e Garanzie' è disabilitata/mostra pallino arancione e non permette di consultare note e garanzie in PEF: occorre recuperare importo 1ª erogazione SAL, durata preammortamento/ammortamento e informazioni sull'ipoteca direttamente dal tab Note di Q-Task (dove l'importo 1ª erogazione è sempre presente anche se assente in perizia).",
+      "azione_o_ramo": "Quando la pratica BStore (BMB) è in stato ATT ('Pratiche in attesa lavorazione in BStore') e non è ancora stata avanzata, la sezione 'Gestione Fidi e Garanzie' è disabilitata/mostra pallino arancione e non permette di consultare note e garanzie in PEF: occorre recuperare importo 1ª erogazione SAL, durata preammortamento/ammortamento e informazioni sull'ipoteca direttamente dal tab Note di Q-Task (dove l'importo 1ª erogazione è sempre presente anche se assente in perizia).",
       "applicativi": [
         "Nuova PEF 3.0",
         "PEF 2.0 (in Nuova PEF 3.0)",
@@ -61018,7 +61018,7 @@
       "applicativo": "Nuova PEF 3.0",
       "schermata_o_classe": "Elenco Pratiche (PEF 3.0)",
       "ruolo_dinov3": "classe_processo",
-      "criticita_visive": "Doppia tabella ('Filtri Attivi' e 'Pratiche in attesa lavorazione in BStore') con forte scroll orizzontale che cambia le colonne in vista, tooltip dinamici piccoli su Tipo (BMM / 0848 / BMB), menu contestuali flottanti (⋮ / Evidenze) e skeleton/spinner transitori. Richiede lettura dal testo/intestazioni di colonna più che da geometria rigida.",
+      "criticita_visive": "Doppia tabella ('Filtri Attivi' e 'Pratiche in attesa lavorazione in BStore') con forte scroll orizzontale che cambia le colonne in vista, tooltip dinamici piccoli su Tipo (BMM / BMB), menu contestuali flottanti (⋮ / Evidenze) e skeleton/spinner transitori. Richiede lettura dal testo/intestazioni di colonna più che da geometria rigida.",
       "occorrenze": [
         {
           "video_id": "V06",

@@ -837,8 +837,12 @@
     }
     function paintHint() {
       const activeHint = hoveredHint ?? focusedHint;
+      delete hint.dataset.field;
       hint.hidden = !activeHint;
       if (!activeHint) return;
+      if (activeHint.target.dataset.field === "tipo" && activeHint.target.textContent.trim() === "BMB") {
+        hint.dataset.field = "tooltip_descrizione_bmb";
+      }
       const bounds = activeHint.target.getBoundingClientRect();
       const [x, y] = local(activeHint.clientX ?? bounds.left + bounds.width / 2,
         activeHint.clientY ?? bounds.top + bounds.height / 2);
@@ -849,6 +853,7 @@
     }
     function clearHints() {
       hoveredHint = focusedHint = null;
+      delete hint.dataset.field;
       hint.hidden = true;
     }
     function addHint(target, text) {

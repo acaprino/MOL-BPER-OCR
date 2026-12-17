@@ -20,6 +20,28 @@ def _frame(
     return {"fields": payload, "_page_type": page_type, "_status": "OK"}
 
 
+def test_financial_popups_follow_the_credit_even_across_sessions() -> None:
+    from practice_consolidation import consolidate_practice
+
+    f1 = _frame("12345", n_fido=("F1", .9), descrizione=("CASA", .9), importo_euro=("100", .9))
+    f2 = _frame("12345", n_fido=("F2", .9), tooltip_descrizione_ipoteca=("ALTRO FIDO", .99))
+    popup = _frame("12345", n_fido=("F1", .9), tooltip_descrizione_ipoteca=("IPOTECA F1", .7))
+    for ordinal in (1, 2):
+        readings = [(("1", 1, 1), f2), (("2", ordinal, 2), f1), (("3", ordinal, 3), popup)]
+        assert consolidate_practice("90001111", readings, {}).fields["tooltip_descrizione_ipoteca"]["value"] == "IPOTECA F1"
+        assert consolidate_practice("90001111", readings[:2], {}).fields["tooltip_descrizione_ipoteca"]["value"] is None
+
+
+def test_unlinked_popup_does_not_follow_a_change_of_credit() -> None:
+    from practice_consolidation import consolidate_practice
+
+    frames = [_frame("12345", n_fido=("F1", .9)), _frame("12345", tooltip_descrizione_ipoteca=("ALTRO FIDO", .99)),
+              _frame("12345", n_fido=("F2", .9), descrizione=("SAL", .9), importo_euro=("200", .9))]
+    result = consolidate_practice("90001111", [((str(i), 1, i), f) for i, f in enumerate(frames)], {})
+    assert result.fields["n_fido"]["value"] == "F2"
+    assert result.fields["tooltip_descrizione_ipoteca"]["value"] is None
+
+
 def test_normalize_ndg_ignores_separators_and_leading_zeros() -> None:
     assert normalize_ndg("12345") == "12345"
     assert normalize_ndg("12.345") == "12345"

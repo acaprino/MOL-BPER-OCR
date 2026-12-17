@@ -49,7 +49,7 @@ def _exercise(row: dict[str, str]) -> Record:
     broker = evidence == "BM" or channel == "BMM"
     kind = BROKER if broker else "BPI Mutui"
     product = product_for(kind, evidence)
-    if not product or channel not in {product[0], "0848"}:
+    if not product or channel != product[0]:
         raise ValueError(f"Unknown distribution channel in {row['id']}")
     share, mortgage, term = (int(row[k]) for k in ("fondo", "ipoteca", "mesi"))
     people = _members(i, row["profili"], share)
@@ -172,7 +172,7 @@ def _exercise(row: dict[str, str]) -> Record:
              branch=branch, branchName=office, abi="5387",
              operatorId="901500", assignee="901500", assigneeName="BPI MUTUI", officeCode="09001",
              operatorName="Nora Bellariva", noteAuthor="Nora Bellariva", role="sintetica", scheda=None,
-             type=kind, typeCode=channel, typeName="BStore Mutuo Originazione Bstore" if channel == "0848" else product[1], state=row["stato"], phase=row["fase"],
+             type=kind, typeCode=channel, typeName=product[1], state=row["stato"], phase=row["fase"],
              date=created, created=created, assigned=created, evidence=evidence,
              decision=f"{5+i%21:02}/{month:02}/{year}" if row["stato"] in {"ABB","APP"} else "",
              vat=str(99000000000+i+48),
@@ -199,6 +199,9 @@ def _exercise(row: dict[str, str]) -> Record:
                  noteAuthor=operator, assigned=numbers["assigned"].strftime("%d/%m/%Y"),
                  decision=numbers["end"].strftime("%d/%m/%Y") if p["state"] in {"APP", "RESP", "ABB"} else "")
         annotate(p, row, numbers)
+    if i == 22:
+        # A distinct synthetic relationship office guards against reading the header's Filiale.
+        p["relationshipBranch"] = " - ".join(BRANCHES[(i*5+1) % len(BRANCHES)][:2])
     if "blocked" in options:
         p["pages"] = ["elenco","soggetti"]
     p["availableSteps"] = available_steps(p)

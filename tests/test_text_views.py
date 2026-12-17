@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from text_views import elenco_screen, fidi_screen
+from text_views import elenco_screen, fidi_screen, unverified_credit_tips
 
 
 def _line(text: str, x0: float, y0: float, x1: float, y1: float) -> dict[str, Any]:
@@ -44,6 +44,31 @@ def test_a_guarantee_tooltip_that_fills_no_field_is_the_base_view() -> None:
     lines = [*GUARANTEES, _line("49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO", 624, 811, 842, 839)]
 
     assert fidi_screen(lines) == "screen 5"
+
+
+@pytest.mark.parametrize(("description", "tooltip", "field"), [
+    ("IPOTECA I GR.", "55-IPOTECA DI PRIMO GRADO", "tooltip_descrizione_ipoteca"),
+    ("CONSAP DR BIS", "457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS", "tooltip_descrizione_consap_dr_bis"),
+    ("M. CONSAP", "340176 - M. CONSAP", "tooltip_descrizione_m_consap"),
+])
+def test_credit_hover_needs_one_matching_row_when_several_credits_are_visible(description, tooltip, field):
+    rows = [_line("F2", 150, 40, 190, 60), _line("F 1", 150, 80, 190, 100),
+            _line(description, 10, 82, 120, 101), _line(tooltip, 1, 107, 250, 127)]
+    assert unverified_credit_tips(rows, {"n_fido": "F1", field: tooltip}) == set()
+    assert unverified_credit_tips(rows, {"n_fido": "F2", field: tooltip}) == {field}
+    assert unverified_credit_tips(rows, {field: tooltip}) == {field}
+    rows.append(_line(description, 10, 38, 120, 58))
+    assert unverified_credit_tips(rows, {"n_fido": "F1", field: tooltip}) == {field}
+
+
+def test_wrong_grade_and_conflicting_links_are_withheld_even_if_the_credit_row_was_cropped():
+    key = "tooltip_descrizione_ipoteca"
+    tip = _line("55-IPOTECA DI PRIMO GRADO", 0, 60, 200, 80)
+    fields = {"n_fido":"F1", key:tip["text"]}
+    assert unverified_credit_tips([tip], fields) == set()
+    assert unverified_credit_tips([tip, _line("F2", 0, 10, 25, 30)], fields) == {key}
+    second = _line("23-IPOTECA DI SECONDO GRADO", 0, 60, 200, 80)
+    assert unverified_credit_tips([second], {"n_fido":"F1", key:second["text"]}) == {key}
 
 
 def test_reads_the_topmost_tooltip_when_it_starts_further_right() -> None:

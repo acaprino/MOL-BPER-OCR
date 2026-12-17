@@ -91,6 +91,29 @@ def escape_csv_formula(value: Any) -> Any:
 # ============================================================
 # Field handling
 # ============================================================
+def apply_pef_coherence(fields: dict[str, dict[str, Any]]) -> None:
+    t_evid_b = safe_field(fields, "tooltip_evidenze_b")
+    if not is_nullish(t_evid_b.get("value")):
+        curr_evid = safe_field(fields, "evidenze")
+        val_evid = str(curr_evid.get("value") or "")
+        if is_nullish(val_evid) or re.match(r"^\d+(\.\d+)?$", val_evid):
+            safe_set_field(fields, "evidenze", value="B", confidence=t_evid_b.get("confidence"))
+
+    key = "tooltip_descrizione_bmb"
+    tooltip = safe_field(fields, key)
+    text = tooltip["value"]
+    if is_nullish(text):
+        return
+    tipo = safe_field(fields, "tipo")["value"]
+    # Product and evidence hovers both contain "Origination Bstore".
+    # Only the product includes the BPI Mutui prefix (or an explicit BMB code).
+    product = re.search(r"\bBMB\b|\bBPI\s+Mutui\s+Origination\s+Bstore\b", str(text), re.I)
+    if not product or norm_text(tipo) in {"bms", "bmm"}:
+        fields[key] = safe_field({}, key)
+    elif is_nullish(tipo):
+        safe_set_field(fields, "tipo", value="BMB", confidence=tooltip["confidence"])
+
+
 def safe_field(fields: Dict[str, Any], key: str) -> Dict[str, Any]:
     f = (fields or {}).get(key)
     if isinstance(f, dict):

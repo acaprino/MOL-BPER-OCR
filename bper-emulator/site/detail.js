@@ -180,10 +180,22 @@
   // (docs/guida-pef.md 2.7); any other guarantee tooltip opens over state 5, as one of a further row does.
   const GUARANTEE_STEP = { tooltip_descrizione_consap_dr_bis: 7, tooltip_descrizione_ipoteca: 8 };
 
+  // Keep all hovers visible, but only label unique links to the exported credit.
+  function guaranteeSteps(p) {
+    const steps = new Map(), first = p.fidi[0]?.id;
+    if (!p.fidi.length || (p.fidi.length > 1 && (!first || p.fidi.filter(c=>c.id===first).length!==1))) return steps;
+    const linked = p.guarantees.filter(row => row.creditId===first || (p.fidi.length===1 && !row.creditId));
+    for (const [field,step] of Object.entries(GUARANTEE_STEP)) {
+      const rows = linked.filter(row=>row.tooltipField===field);
+      if (rows.length===1 && rows[0].tooltip) steps.set(rows[0],step);
+    }
+    return steps;
+  }
+
   function tipButton(row, step) {
     const label = escapeText(row.description);
     if (!row.tooltip) return label;
-    const filled = row.tooltipField ? ` data-tooltip-field="${row.tooltipField}"` : "";
+    const filled = step !== 5 && row.tooltipField ? ` data-tooltip-field="${row.tooltipField}"` : "";
     return `<button type="button" class="pd-description" data-tooltip-step="${step}" data-tip="${escapeText(row.tooltip)}"${filled}>${label}</button>`;
   }
 
@@ -208,8 +220,9 @@
       field(tipButton(row, i === 0 ? 6 : 5), "descrizione", i + 1), field(escapeText(row.due), "scadenza", i + 1),
       field(escapeText(row.amount), "importo_euro", i + 1), field(escapeText(row.operation), "tipo_op", i + 1)
     ]);
+    const steps = guaranteeSteps(p);
     const guaranteeRows = p.guarantees.map(row => [
-      line(row,"guarantee"), tipButton(row, GUARANTEE_STEP[row.tooltipField] ?? 5),
+      line(row,"guarantee"), tipButton(row, steps.get(row) ?? 5),
       escapeText(row.creditId), escapeText(row.ndgName), escapeText(row.amount), escapeText(row.operation)
     ]);
     // In visualizzazione the Refresh buttons are drawn greyed (MOL 05 06:53). The lower blocks (pef-extra.js) start
@@ -307,7 +320,7 @@
     container.dataset.mode = viewOnly ? "visualizzazione" : "lavorazione";
     nav = { shape: extra()?.navigatorOf(p, viewOnly) ?? PLAIN };
     drawn = "";
-    const branch = escapeText([p.branch, p.branchName].filter(Boolean).join(" - "));
+    const branch = escapeText(p.relationshipBranch ?? [p.branch, p.branchName].filter(Boolean).join(" - "));
     // In visualizzazione the header may name Istruttore and Proponente, each in a box that wraps on its own lines, and
     // state the legal form and the segment (pef-extra.js, headerOf).
     const head = extra()?.headerOf(p, viewOnly) ?? { instructor: "", proposer: "", legalForm: "", segment: "",
@@ -770,5 +783,5 @@
     showExtra("operation");
   }
 
-  window.BperDetail = {render, show, showOperation, logout:()=>showExtra("logout")};
+  window.BperDetail = {render, show, showOperation, guaranteeSteps, logout:()=>showExtra("logout")};
 })();

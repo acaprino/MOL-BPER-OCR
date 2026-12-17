@@ -169,6 +169,13 @@ def test_non_numeric_evidenze_is_preserved_despite_its_tooltip(
     assert result["fields"]["evidenze"]["value"] == "A"
 
 
+def test_wrong_product_tooltip_cannot_override_a_missing_type() -> None:
+    result = _reply({"tooltip_descrizione_bmb": _field("BPI Mutui Mediatori Creditizi")})
+    ExtractionPipeline._coherence_check(result)
+    assert not result["fields"].get("tipo", {}).get("value")
+    assert not result["fields"]["tooltip_descrizione_bmb"]["value"]
+
+
 def test_missing_tipo_is_repaired_from_the_bmb_tooltip(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

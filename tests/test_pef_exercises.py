@@ -79,13 +79,24 @@ def test_catalogue_distinguishes_recorded_intervals_from_simulated_products(exer
         assert all(r["profession"] in p["notes"] for r in p["subjects"] if "income" in r)
         assert not f["assets"] or sum(a["value"] for a in f["assets"]) == f["value"]
         assert bool(f["assets"]) != f["voucher"]
-    assert {p["typeCode"] for p in exercises.values()} == {"0848", "BMB", "BMS", "BMM"}
+    assert {p["typeCode"] for p in exercises.values()} == {"BMB", "BMS", "BMM"}
     assert len({p["flow"]["purpose"] for p in exercises.values()}) == 12
     assert len({p["flow"]["creditCode"] for p in exercises.values()}) == 7
     assert exercises["pef-019"]["fidi"][0]["tooltip"].startswith("477 - ")
     assert exercises["pef-022"]["guarantees"][0]["tooltip"].startswith("204-")
     assert exercises["pef-003"]["flow"]["network"] == "MutuiOnline"
     assert exercises["pef-023"]["flow"]["start"] == "00:00:13"
+
+
+def test_v06_uses_the_visible_bstore_badge_including_derived_cases(exercises: dict) -> None:
+    ids = {"pef-016", "pef-017", "pef-018"}
+    selected = [p for p in exercises.values() if p["key"] in ids or p["flow"].get("template") in ids]
+    assert len(selected) == 11
+    for p in selected:
+        assert (p["typeCode"], p["evidence"]) == ("BMB", "B")
+        assert p["typeName"].lower() == "bpi mutui origination bstore"
+        assert "0848" not in p["scenario"]
+    assert exercises["pef-004"]["evidence"] == "BM"
 
 
 def test_catalogue_is_reproducible_and_separated_from_observations(exercises: dict) -> None:

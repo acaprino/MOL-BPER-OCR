@@ -33,7 +33,8 @@ CANONICAL_FIELD_DEFINITIONS: Dict[str, Dict[str, str]] = {
     },
     "filiale_relazione": {
         "display_name": "Filiale relazione",
-        "page_key": "risultato_ricerca",
+        "page_key": "elenco_soggetti",
+        "export_group_key": "risultato_ricerca",
     },
     "n_fido": {
         "display_name": "n° FIDO",
@@ -178,7 +179,8 @@ CANONICAL_FIELD_DEFINITIONS: Dict[str, Dict[str, str]] = {
     },
     "tooltip_descrizione_bmb": {
         "display_name": "tooltip su valore campo Descrizione: BMB",
-        "page_key": "gestione_fidi_e_garanzie",
+        "page_key": "risultato_ricerca",
+        "export_group_key": "gestione_fidi_e_garanzie",
     },
     "tooltip_evidenze_b": {
         "display_name": "tooltip su valore campo Evidenze: B",

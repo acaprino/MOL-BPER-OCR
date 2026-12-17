@@ -285,6 +285,13 @@ def test_build_extraction_result_covers_all_45_fields_normalizes_tipo_and_applie
     assert result["_meta_agg"]["total_tokens"] == 0
 
 
+@pytest.mark.parametrize("tooltip", ["BPI Mutui Standard", "BPI Mutui Mediatori Creditizi", "Origination BSTORE"])
+def test_unrelated_tooltip_cannot_imply_a_bmb_practice(tooltip: str) -> None:
+    result = oe.build_extraction_result("screen 1", {"tooltip_descrizione_bmb": tooltip}, {})
+    assert result["fields"]["tipo"]["value"] is None
+    assert result["fields"]["tooltip_descrizione_bmb"]["value"] is None
+
+
 def test_build_extraction_result_sets_tipo_from_bmb_tooltip_and_marks_anchor_uncertain() -> None:
     result = oe.build_extraction_result(
         "screen_tooltip",

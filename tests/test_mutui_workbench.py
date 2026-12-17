@@ -60,7 +60,8 @@ def test_process_index_and_trainer_share_a_single_manifest() -> None:
     assert all(r["split"] != "robustezza" for r in examples)
     assert not captures_of(examples)
     groups = {r["group"] for r in examples}
-    assert len(groups) == 96
+    assert groups == {f"schermo-{i:03}" for i in range(49, 165)}
+    assert {r["split"] for r in examples if r["group"] >= "schermo-145"} == {"addestramento"}
     assert groups.isdisjoint(p["key"] for p in workflow()["cases"])
     assert all(len({r["split"] for r in examples if r["group"] == key}) == 1 for key in groups)
 

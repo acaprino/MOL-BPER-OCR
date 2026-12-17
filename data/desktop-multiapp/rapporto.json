@@ -40,20 +40,20 @@
     }
   },
   "inventario": {
-    "n": 4165,
-    "acquisizioni": 1542,
+    "n": 4421,
+    "acquisizioni": 1798,
     "dimensioni": 42,
     "classi": {
       "estraneo": 2047,
       "pef_altra": 576,
-      "elenco_pratiche": 415,
-      "elenco_soggetti": 196,
-      "gestione_fidi": 555,
-      "note_da_richiesta": 376
+      "elenco_pratiche": 503,
+      "elenco_soggetti": 236,
+      "gestione_fidi": 643,
+      "note_da_richiesta": 416
     },
-    "pratiche": 190,
+    "pratiche": 210,
     "split": {
-      "addestramento": 2020,
+      "addestramento": 2276,
       "validazione": 973,
       "controllo": 972,
       "robustezza": 200
@@ -61,7 +61,7 @@
   },
   "viste_inventario": 132,
   "usi": {
-    "addestramento": 1621,
+    "addestramento": 1877,
     "validazione": 772,
     "test": 772,
     "test_robustezza": 200,
@@ -69,11 +69,11 @@
     "controllo_congelato": 200
   },
   "regressioni": 4,
-  "audit": 4169,
-  "con_segnali": 1371,
+  "audit": 4425,
+  "con_segnali": 1498,
   "segnali": {
-    "area_chiara_estesa": 621,
-    "aspetto_ripetuto": 456,
+    "area_chiara_estesa": 697,
+    "aspetto_ripetuto": 530,
     "cornice_generata": 40,
     "finestra_non_annotata": 100,
     "testo_ridisegnato": 6,
@@ -97,120 +97,120 @@
     "dettaglio_tagliato_intenzionale": 3
   },
   "azioni": {
-    "inclusa": 3165,
+    "inclusa": 3421,
     "conserva_test": 404,
     "sostituita": 316,
     "conserva": 284
   },
   "profili_storici": 198,
   "dopo": {
-    "n": 3165,
-    "acquisizioni": 1196,
+    "n": 3421,
+    "acquisizioni": 1452,
     "dimensioni": 11,
     "classi": {
       "estraneo": 1485,
       "pef_altra": 484,
-      "elenco_pratiche": 334,
-      "elenco_soggetti": 136,
-      "gestione_fidi": 459,
-      "note_da_richiesta": 267
+      "elenco_pratiche": 422,
+      "elenco_soggetti": 176,
+      "gestione_fidi": 547,
+      "note_da_richiesta": 307
     },
-    "pratiche": 96,
+    "pratiche": 116,
     "split": {
-      "addestramento": 1621,
+      "addestramento": 1877,
       "validazione": 772,
       "controllo": 772
     }
   },
   "viste": 129,
   "nodi": 81,
-  "campi": 206681,
+  "campi": 230422,
   "multi_pratica": 807,
   "controlli_vuoti": 9,
-  "simili": 456,
-  "impronte_distinte": 4165,
-  "pixel_distinti": 4165,
+  "simili": 530,
+  "impronte_distinte": 4421,
+  "pixel_distinti": 4421,
   "hash_archivi": {
-    "data/processo-mutui/grafo.json": "d57596444a25e7fdc484c8c12e972430aaf4584a6fe437cad55742937f126f85",
-    "data/desktop-multiapp/manifest.jsonl": "7ca0675e0d6637556f718fd751d274a007e61d440cb9f8ddcb7da92de3b907bf",
-    "data/desktop-multiapp/examples.jsonl": "c2326bf849d3824100bf4572ae501fa54d59c37954695b9bfe0f0d0613289758",
-    "data/desktop-multiapp/audit.jsonl": "417e076e8ef6c3899000dc972f408ac520643d55c8c01476ecf9d6f93a4c72c9",
-    "data/desktop-multiapp/pratiche.jsonl": "eb7a947164725f32cb8f5f70cd99dbcab7b1beb46639b5fcfab3c853762e6d4c"
+    "data/processo-mutui/grafo.json": "b56bd0684baabf3fdbb25e790e8b69fa1d4174cbe845326fd76cf2cb328c2f14",
+    "data/desktop-multiapp/manifest.jsonl": "1e5043f412210b921f6e53c5dc345c77962864b5ea73555f3fa078f1136d27f2",
+    "data/desktop-multiapp/examples.jsonl": "6bf5e6052c43f173caaa067bed27ab16fb59e64c0c70c726cd317b8e6dadcbf2",
+    "data/desktop-multiapp/audit.jsonl": "249d040f50eb53a8a2064e1b404380a52fdb734ec8cf9a9fc72b24efb711f19e",
+    "data/desktop-multiapp/pratiche.jsonl": "b89e03d6460ecaea60dddda2e672ce25f942306ba3db503c916161c898d1f929"
   },
   "fuori_archivio": "Corpus Modal assenti. Dati reali e fotogrammi esclusi.",
   "ripartizione": {
     "addestramento": {
-      "n": 1621,
-      "acquisizioni": 696,
+      "n": 1877,
+      "acquisizioni": 952,
       "dimensioni": 11,
       "classi": {
         "estraneo": 705,
         "pef_altra": 220,
-        "elenco_pratiche": 196,
-        "elenco_soggetti": 78,
-        "gestione_fidi": 269,
-        "note_da_richiesta": 153
+        "elenco_pratiche": 284,
+        "elenco_soggetti": 118,
+        "gestione_fidi": 357,
+        "note_da_richiesta": 193
       },
-      "pratiche": 48,
+      "pratiche": 68,
       "split": {
-        "addestramento": 1621
+        "addestramento": 1877
       },
-      "pulite_positive": 600,
+      "pulite_positive": 856,
       "per_step": {
         "1": {
-          "pulite": 66,
-          "positive": 75,
+          "pulite": 126,
+          "positive": 135,
           "negative": 3
         },
         "2": {
-          "pulite": 66,
-          "positive": 75,
+          "pulite": 86,
+          "positive": 95,
           "negative": 3
         },
         "3": {
-          "pulite": 37,
-          "positive": 46,
+          "pulite": 45,
+          "positive": 54,
           "negative": 3
         },
         "4": {
-          "pulite": 66,
-          "positive": 78,
+          "pulite": 106,
+          "positive": 118,
           "negative": 3
         },
         "5": {
-          "pulite": 66,
-          "positive": 75,
+          "pulite": 106,
+          "positive": 115,
           "negative": 3
         },
         "6": {
-          "pulite": 66,
-          "positive": 75,
+          "pulite": 86,
+          "positive": 95,
           "negative": 3
         },
         "7": {
-          "pulite": 35,
-          "positive": 44,
+          "pulite": 43,
+          "positive": 52,
           "negative": 3
         },
         "8": {
-          "pulite": 66,
-          "positive": 75,
+          "pulite": 86,
+          "positive": 95,
           "negative": 3
         },
         "9": {
-          "pulite": 132,
-          "positive": 153,
+          "pulite": 172,
+          "positive": 193,
           "negative": 6
         }
       },
       "difficolta": {
-        "pulita": 947,
+        "pulita": 1203,
         "operativa": 356,
         "limite": 318
       },
       "variante": {
-        "maximized": 407,
-        "free": 561,
+        "maximized": 535,
+        "free": 689,
         "behind": 166,
         "overlap": 128,
         "tile": 148,
@@ -221,27 +221,27 @@
         "empty": 5
       },
       "riscontro": {
-        "pagina_video": 857,
-        "contesto": 448,
+        "pagina_video": 1065,
+        "contesto": 496,
         "simulazione": 189,
         "documentazione": 127
       },
       "ruolo": {
-        "operativo": 1212,
+        "operativo": 1468,
         "supporto": 159,
         "successivo": 120,
         "esterno": 130
       },
       "zoom": {
         "110": 363,
-        "100": 822,
-        "90": 436
+        "100": 992,
+        "90": 522
       },
       "applicativo_esatto": {
         "Q-Task": 260,
         "BSpace": 8,
-        "PEF 3.0": 317,
-        "PEF 2.0": 584,
+        "PEF 3.0": 405,
+        "PEF 2.0": 752,
         "Gestione documentale": 15,
         "DeskWorkflow": 15,
         "PriceLab": 43,

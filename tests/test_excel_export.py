@@ -48,6 +48,29 @@ def test_all_45_canonical_fields_are_columns() -> None:
     assert len({c.schema_key for c in columns}) == 45
 
 
+def test_ndg_export_keeps_the_first_credit_and_its_own_popup_across_nine_views(tmp_path: Path) -> None:
+    views = [
+        {"tipo":"BMB", "tooltip_descrizione_bmb":"BPI Mutui Origination Bstore"},
+        {"creazione":"01/09/2026"},
+        {"tooltip_evidenze_b":"Origination BSTORE"},
+        {"filiale_relazione":"222 - FILIALE B"},
+        {"n_fido":"F1", "descrizione":"M. CONSAP", "importo_euro":"100"},
+        {"n_fido":"F1", "tooltip_descrizione_m_consap":"340176 - M. CONSAP"},
+        {"n_fido":"F1", "tooltip_descrizione_consap_dr_bis":"457 - CONSAP DR BIS"},
+        {"n_fido":"F1", "tooltip_descrizione_ipoteca":"55 - IPOTECA DI PRIMO GRADO"},
+        {"note_della_richiesta":"Nota completa"},
+    ]
+    frames = [_frame("12345", **{k:(v, .90) for k,v in values.items()}) for values in views]
+    frames.insert(7, _frame("12345", n_fido=("F2", .99), tooltip_descrizione_ipoteca=("ALTRO FIDO", .99)))
+    path = tmp_path / "out.xlsx"
+    columns = build_columns()
+    write_workbook(consolidate(frames), columns, str(path))
+    sheet = load_workbook(path).active
+    expected = {k:v for values in views for k,v in values.items()}
+    assert {c.schema_key: sheet.cell(3, i).value for i,c in enumerate(columns, 1)
+            if c.schema_key in expected} == expected
+
+
 def test_columns_are_grouped_by_page_without_gaps() -> None:
     seen = []
     for column in build_columns():

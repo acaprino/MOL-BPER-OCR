@@ -70,7 +70,7 @@ def practice() -> dict:
         ],
         "creditTotal": "86.250,50",
         "guarantees": [
-            {"description": "IPOTECA I GR.", "tooltip": "55-IPOTECA DI PRIMO GRADO",
+            {"creditId": "F1", "description": "IPOTECA I GR.", "tooltip": "55-IPOTECA DI PRIMO GRADO",
              "tooltipField": "tooltip_descrizione_ipoteca"},
             {"description": "GAR. PERS.", "tooltip": "Garanzia personale", "tooltipField": None},
         ],
@@ -115,6 +115,39 @@ def test_absent_subject_slots_are_explicitly_empty(practice: dict, tmp_path: Pat
     assert subjects["ruolo_4"] == ""
 
 
+def test_only_the_guarantee_linked_to_the_exported_credit_is_eligible(practice: dict, tmp_path: Path) -> None:
+    first = dict(practice["guarantees"][0], creditId="F1")
+    other = dict(first, creditId="F2", tooltip="ALTRA LINEA")
+    practice["guarantees"] = [other, first]
+    for _ in range(2):
+        assert loaded(practice, tmp_path)["screen 8"]["tooltip_descrizione_ipoteca"] == first["tooltip"]
+        values = {r["Chiave"]:r["Valore"] for r in practice_rows(practice)}
+        assert values["tooltip_descrizione_ipoteca"] == first["tooltip"]
+        practice["guarantees"].reverse()
+    practice["guarantees"] = [other]
+    assert 8 not in available_steps(practice)
+    practice["guarantees"] = [first, dict(first, tooltip="CONFLITTO")]
+    assert 8 not in available_steps(practice)
+    assert not {r["Chiave"]:r["Valore"] for r in practice_rows(practice)}["tooltip_descrizione_ipoteca"]
+
+
+def test_bms_type_description_is_not_a_bmb_value(practice: dict) -> None:
+    practice.update(typeCode="BMS", typeName="BPI Mutui Standard")
+    values = {r["Chiave"]:r["Valore"] for r in practice_rows(practice)}
+    assert values["tooltip_descrizione_bmb"] == ""
+
+
+def test_missing_link_cannot_identify_one_of_two_credits(practice: dict) -> None:
+    practice["guarantees"][0].pop("creditId")
+    assert 8 not in available_steps(practice)
+
+
+def test_relationship_branch_can_differ_from_the_practice_branch(practice: dict, tmp_path: Path) -> None:
+    practice["relationshipBranch"] = "9876 - ALTRA SEDE"
+    assert loaded(practice, tmp_path)["screen 4"]["filiale_relazione"] == "9876 - ALTRA SEDE"
+    assert "filiale_relazione" not in loaded(practice, tmp_path)["screen 1"]
+
+
 def test_financial_fields_use_the_first_credit_line(practice: dict, tmp_path: Path) -> None:
     truth = loaded(practice, tmp_path)
     # The fixture has no CONSAP DR BIS guarantee, so no screen 7 (docs/guida-pef.md 2.7).
@@ -124,7 +157,7 @@ def test_financial_fields_use_the_first_credit_line(practice: dict, tmp_path: Pa
 
 # Screens 7 and 8 are the CONSAP DR BIS and the IPOTECA guarantee tooltips, known by their text and not by their row
 # (docs/guida-pef.md 2.7: "la garanzia si riconosce dal testo, non dalla riga").
-CONSAP_ROW = {"description": "CONSAP DR BIS", "tooltip": "457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS",
+CONSAP_ROW = {"creditId": "F1", "description": "CONSAP DR BIS", "tooltip": "457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS",
               "tooltipField": "tooltip_descrizione_consap_dr_bis"}
 
 

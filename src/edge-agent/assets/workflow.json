@@ -67,7 +67,7 @@
           "prototype_key": "screen 1",
           "practice_view": "list",
           "optional": false,
-          "expected_fields": ["ndg", "denominazione", "tipo", "stato", "fase"],
+          "expected_fields": ["ndg", "denominazione", "tipo", "stato", "fase", "tooltip_descrizione_bmb"],
           "required_fields": ["ndg", "denominazione", "tipo", "stato"],
           "location": {"app_tab": "elenco", "navigator_step": null, "content_tab": null}
         },

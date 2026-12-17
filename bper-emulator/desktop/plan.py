@@ -6,7 +6,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT / "bper-emulator"))
-from desktop_cases import case, GRAPH
+from desktop_cases import beta_cases, case, GRAPH
 
 SPLITS = ("addestramento", "validazione", "controllo")
 # These are local UI states of graph nodes, not new edges in the bank workflow.
@@ -92,7 +92,7 @@ def dossiers():
         random.Random("dm3-"+p["key"].split("-")[-1]).shuffle(same)
         p["flow"]["portfolio"]=[dict(ndg=c["ndg"],scenario=c["scenario"],amount=c["creditTotal"],
                                      **{k:c["flow"][k] for k in ("broker","serial","town")}) for c in [p,*same[:18]]]
-    return result
+    return result + beta_cases()
 
 
 def eligible(p,k):
@@ -115,6 +115,9 @@ def eligible(p,k):
 
 
 def plan(cases):
+    # Keep the entire published plan and its random streams stable.
+    beta = [p for p in cases if p["flow"].get("beta")]
+    cases = [p for p in cases if not p["flow"].get("beta")]
     rng = random.Random(7075)
     jobs = []
     for key in [*GRAPH_DATA["nodes"], *(k for k in PARENT if k not in TRANSIENT)]:
@@ -210,4 +213,15 @@ def plan(cases):
             jobs.append(dict(id=f"desktop-{len(jobs)+1001:06}",key=key,case=case,mode=mode,
                              size=list(sizes[(i//2)%len(sizes)]),other="word" if key=="qcase" else "qcase",
                              peer=peer,seed=rng.randrange(2**30),zoom=[100,90,100][i%3],supplement="simple"))
+    rng = random.Random(2026121705)
+    sizes = [(1920, 1200), (2048, 1280), (2304, 1440), (2560, 1440)]
+    for index, p in enumerate(beta):
+        variants = [(k, False) for k in SCREENS if eligible(p, k)]
+        variants.extend([("p1", True), ("p1", True), ("p4", False), ("p5", False)])
+        for i, (k, hover) in enumerate(variants):
+            mode = "maximized" if (index + i) % 2 == 0 else "free"
+            w, h = (SIZES[index % 2] if k == "p2" else sizes[(i+index) % len(sizes)])
+            jobs.append(dict(id=f"desktop-{len(jobs)+1001:06}", key=k, case=p["key"], mode=mode,
+                             size=[w,h], other="word", peer=p["key"], seed=rng.randrange(2**30),
+                             zoom=90 if (i+index)%3 == 0 else 100, supplement="beta", type_hover=hover))
     return jobs

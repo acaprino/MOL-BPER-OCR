@@ -29,6 +29,55 @@ def money(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
+def beta_cases() -> list[dict[str, Any]]:
+    """Fresh fit-only identities. V01 and V10 supply role layouts, never personal data."""
+    surnames = ("MONTISI", "SERNAGI", "VALLERINI", "SALVIONI", "BRUNELLI")
+    given = ("IRENE", "PAOLO", "GIADA", "ROBERTO", "LORENZO", "GIULIA", "CARLO", "SARA",
+             "GIORGIO", "BIANCA", "MARCO", "ALESSIA", "MAURO", "SABRINA", "ELIO", "ANNA")
+    result = []
+    for replica in range(4):
+        for family, kind in enumerate((0, 5, 3, 4, 2)):
+            serial = 1 + len(result)
+            p = case((12 + replica) * len(FAMILIES) + kind, split="addestramento")
+            p["key"] = f"schermo-{144+serial:03}"
+            p["number"] = str(89450000 + serial)
+            p["flow"]["beta"] = True
+            p["flow"]["rate"] = str(270 + serial * 3)
+            p["ndg"] = str(86500000 + 10 * serial)
+            def subject(slot: int, role: str) -> dict[str, str]:
+                return dict(ndg=str(int(p["ndg"]) + slot), role=role,
+                            name=f"{surnames[family]} {given[4*replica+slot]}")
+
+            applicant = subject(0, "Richiedente")
+            p["name"] = applicant["name"]
+            if kind in (0, 4):
+                p["subjects"] = [applicant, p["subjects"][-1], subject(2, "Cointestazione")]
+            elif kind == 5:
+                p["subjects"] = [applicant, subject(1, "Nuovo Garante/nuovo Datore Di Pegno"),
+                                 subject(2, "Cointestato"), subject(3, "Cointestato")]
+            elif kind == 2:
+                p["subjects"] = [applicant, subject(1, "Richiedente"), subject(2, "Cointestazione")]
+                # Synthetic two-line SAL variant. Alternate the order of the associated mortgages.
+                works = 24000 + 3000 * replica
+                old = p["flow"]["works"]
+                p["flow"]["works"] = works
+                for base in (0, p["flow"]["value"]):
+                    p["notes"] = p["notes"].replace(money(old + base) + ",00", money(works + base) + ",00")
+                total = int(p["creditTotal"].replace(".", ""))
+                p["fidi"][0]["amount"] = money(total - works)
+                p["fidi"].append(dict(p["fidi"][0], id="F2", amount=money(works),
+                                      account=f"034 {p['branch']} 0017 {86150000+serial}"))
+                p["guarantees"][0]["amount"] = money((total - works) * 18 // 10)
+                p["guarantees"].append(dict(p["guarantees"][0], id="G2", creditId="F2", amount=money(works * 18 // 10)))
+                if replica % 2:
+                    p["guarantees"].reverse()
+            else:
+                p["subjects"] = [applicant]
+            p["availableSteps"] = available_steps(p)
+            result.append(p)
+    return result
+
+
 def case(index: int, *, split: str | None = None) -> dict[str, Any]:
     group, kind = divmod(index, len(FAMILIES))
     label, channel, source, state, phase, memo = FAMILIES[kind]

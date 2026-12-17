@@ -162,6 +162,7 @@ def annotate(r):
             "docs_missing":"allegato_assente","file_save":"dialogo_file","file_open":"dialogo_file",
         }.get(r["vista"],"fuori_catalogo")
     r["stato_vista"] = ("nota_espansa" if r["vista"]=="note_open" else "nota_compatta" if r["vista"]=="p9" else
+                        "tooltip_tipo" if r.get("tooltip_tipo") else
                         "tooltip" if r["step"] in (3,6,7,8) else "caricamento" if r["vista"] in
                         ("loading","transition","price_wait","q_wait","credit_wait") else
                         "sovrapposizione" if r["dialoghi"] else "pronta")

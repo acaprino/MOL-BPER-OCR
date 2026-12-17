@@ -1,4 +1,4 @@
-async ({key,zoom,mode,seed,peers})=>{
+async ({key,zoom,mode,seed,peers,typeHover})=>{
   const $=s=>document.querySelector(s);
   const {p,node}=BperMutui.snapshot();
   const view=BperMutui.view();
@@ -248,6 +248,20 @@ async ({key,zoom,mode,seed,peers})=>{
   if(key==="p2" && $(".bl-results-bar").getAttribute("aria-valuenow")==="0")
     BperList.show(2);
   if(["p1","p2","p3","reason","menu"].includes(key)) $(".bl-results tbody tr").scrollIntoView({block:"nearest"});
+  if(typeHover) {
+    await pause();
+    const cell=$('.bl-results td[data-field="tipo"]'), box=cell.getBoundingClientRect();
+    cell.dispatchEvent(new PointerEvent("pointerenter",{clientX:box.left+box.width/2,clientY:box.bottom-2}));
+    const tip=$(".bl-hint");
+    if(tip.hidden || tip.textContent!==p.typeName) throw Error("Tooltip Tipo assente");
+    if(cell.textContent.trim()==="BMB") tip.dataset.field="tooltip_descrizione_bmb";
+  }
+  if(p.flow.beta && p.fidi.length>1 && ["p7","p8"].includes(key)){
+    const buttons=[...document.querySelectorAll(`[data-tooltip-step="${key.slice(1)}"]`)]
+      .filter(el=>el.closest("tr").cells[2].textContent.trim()===p.fidi[0].id);
+    if(buttons.length!==1)throw Error("Legame garanzia ambiguo");
+    BperDetail.show(Number(key.slice(1)),buttons[0]);
+  }
   if(["p6","p7","p8"].includes(key)) $(".pd-tooltip").scrollIntoView({block:"nearest"});
   if(key==="note_open") $("#pd-request-note").scrollIntoView({block:"nearest"});
   if(["tile","behind"].includes(mode) && seed%2){

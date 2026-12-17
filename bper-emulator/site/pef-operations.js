@@ -51,18 +51,22 @@
        p.fidi.some(c=>lines[c.id]!==c.amount))))issue("CAPITALE","Fidi proposti diversi dalla richiesta.");
     const mortgages=p.guarantees.filter(g=>g.description.startsWith("IPOTECA"));
     if(f.mortgage) {
-      const linked=p.fidi.every(c=>mortgages.filter(g=>g.creditId===c.id).length===1);
+      const linked=p.fidi.length>0 && mortgages.length===p.fidi.length &&
+        new Set(p.fidi.map(c=>c.id)).size===p.fidi.length &&
+        p.fidi.every(c=>c.id && mortgages.filter(g=>g.creditId===c.id).length===1);
       if(!linked)issue("LEGAME","Verificare il collegamento tra ogni fido e la sua ipoteca.");
       else if(p.fidi.some(c=>amount(mortgages.find(g=>g.creditId===c.id).amount)!==
           Math.floor(amount(lines?.[c.id]||c.amount)*f.mortgage/100)))
         issue("IPOTECA","Importo ipotecario incoerente con la percentuale richiesta.");
     }
     if(f.consap) {
-      const g=p.guarantees.find(g=>g.fundCode);
-      if(g?.fundCode!==f.expectedFund || g.creditId!=="F1" || amount(g.amount)!==Math.floor(amount(f.amount)*f.fundShare/100))
+      const funds=p.guarantees.filter(g=>g.fundCode), g=funds[0];
+      if(funds.length!==1 || g.fundCode!==f.expectedFund || g.creditId!=="F1" || amount(g.amount)!==Math.floor(amount(f.amount)*f.fundShare/100))
         issue("CONSAP","Verificare codice, fido e importo della garanzia Fondo Prima Casa.");
     }
-    if(p.guarantees.some(g=>!p.fidi.some(c=>c.id===g.creditId)))issue("LEGAME","Garanzia priva di fido.");
+    if(!result.some(r=>r.code==="LEGAME") &&
+       p.guarantees.some(g=>!g.creditId || p.fidi.filter(c=>c.id===g.creditId).length!==1))
+      issue("LEGAME","Verificare manualmente il fido associato alla garanzia.");
     return result;
   }
 
@@ -152,12 +156,10 @@
     p.creditTotal=euro(sum(p.fidi));
     p.guaranteeTotal=euro(sum(p.guarantees));
     const fund=p.guarantees.find(r=>r.fundCode);
-    if(fund) {
-      p.flow.fundCode=fund.fundCode;
-      p.availableSteps=p.availableSteps.filter(k=>k!==7);
-      if(fund.fundCode==="457")p.availableSteps.push(7);
-      p.availableSteps.sort((a,b)=>a-b);
-    }
+    if(fund)p.flow.fundCode=fund.fundCode;
+    p.availableSteps=p.availableSteps.filter(k=>k!==7 && k!==8);
+    p.availableSteps.push(...window.BperDetail.guaranteeSteps(p).values());
+    p.availableSteps.sort((a,b)=>a-b);
     log(p,message);
     ctx.go("p5",false);
   }

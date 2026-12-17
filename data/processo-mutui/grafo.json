@@ -3592,8 +3592,8 @@
         "Evidenze"
       ],
       [
-        "filiale_relazione",
-        "Filiale relazione"
+        "tooltip_descrizione_bmb",
+        "tooltip su valore campo Descrizione: BMB"
       ],
       [
         "tooltip_evidenze_b",
@@ -3601,6 +3601,10 @@
       ]
     ],
     "Elenco soggetti": [
+      [
+        "filiale_relazione",
+        "Filiale relazione"
+      ],
       [
         "ndg_1",
         "NDG 1"
@@ -3674,10 +3678,6 @@
       [
         "tipo_op",
         "Tipo Op."
-      ],
-      [
-        "tooltip_descrizione_bmb",
-        "tooltip su valore campo Descrizione: BMB"
       ],
       [
         "tooltip_descrizione_m_consap",
@@ -6554,13 +6554,13 @@
     },
     "filiale_relazione": {
       "source": [
-        "p2"
+        "p4"
       ],
       "target": [
         "loan",
         "matrix"
       ],
-      "control": "Confrontare filiale e data di creazione, distinte dalla data di delibera."
+      "control": "Leggere Filiale relazione nel riquadro anagrafico del dettaglio PEF 2.0. Distinguere il valore dalla Filiale della pratica."
     },
     "ndg_1": {
       "source": [
@@ -6738,12 +6738,12 @@
     },
     "tooltip_descrizione_bmb": {
       "source": [
-        "p6"
+        "p1"
       ],
       "target": [
         "loan"
       ],
-      "control": "Verificare il testo completo della descrizione del fido."
+      "control": "Leggere il testo esteso puntando il codice BMB nella colonna Tipo. Escludere BMS, BMM e le icone di Evidenze."
     },
     "tooltip_descrizione_m_consap": {
       "source": [

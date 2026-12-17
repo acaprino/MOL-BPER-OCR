@@ -52,13 +52,40 @@ def test_even_the_background_cannot_leak_across_splits():
         audit_release(rows, LOT)
 
 
+def test_beta_fit_covers_all_pef_fields_with_native_visibility():
+    from tools.desktop_multiapp import CASES, STEPS
+    from tools.copertura_pratiche import annotations
+
+    fit = {r["id"] for r in load(LOT / "examples.jsonl") if r["split"] == "addestramento"}
+    rows = [r for r in load(LOT / "manifest.jsonl") if r["id"] in fit and r["scatto_atteso"]]
+    keys = {k for step in STEPS for k in step["expected_fields"]}
+    assert len(keys) == 32
+    assert keys <= set().union(*(annotations(r) for r in rows))
+    for key, step in [("tooltip_descrizione_bmb", 1), ("ruolo_3", 4), ("ruolo_4", 4)]:
+        shots = [r for r in rows if key in annotations(r)]
+        assert len({r["caso_generatore"] for r in shots}) >= 4
+        assert {r["window_state"] for r in shots} >= {"maximized", "free"}
+        for r in shots:
+            p = CASES[r["caso_generatore"]]
+            assert r["step"] == step
+            if step == 1:
+                assert p["typeCode"] == "BMB"
+                assert [f["valore"] for f in r["campi_leggibili"] if f["campo"] == key] == [p["typeName"]]
+            else:
+                assert {f"{name}_{key[-1]}" for name in ("ndg","denominazione","ruolo")} <= annotations(r)
+
+
 def test_one_namespace_with_immutable_holdouts():
     rows = load(LOT / "manifest.jsonl")
-    assert len(rows) == len({r["sha256"] for r in rows}) == 4165
-    assert {r["id"] for r in rows} == {f"desktop-{i:06}" for i in range(1,4166)}
+    assert len(rows) == len({r["sha256"] for r in rows}) == 4421
+    assert {r["id"] for r in rows} == {f"desktop-{i:06}" for i in range(1,4422)}
+    additions = [r for r in rows if r["id"] > "desktop-004165"]
+    assert len(additions) == 256
+    assert all(r["uso"] == r["split"] == "addestramento" and r["ammesso_trainer"] for r in additions)
+    assert len({r["caso_generatore"] for r in additions}) == 20
     assert all(r["file"] == f"immagini/{r['id']}.png" and "lotto" not in r for r in rows)
     assert {p.name for p in LOT.iterdir() if p.is_dir()} == {"immagini"}
-    assert len(list(examples(rows))) == 3165
+    assert len(list(examples(rows))) == 3421
     assert all(r["corpus"] == "desktop-multiapp" for r in examples(rows))
     assert sum(r["uso"] == "controllo_congelato" for r in rows) == 200
     robust = [r for r in rows if r["split"] == "robustezza"]

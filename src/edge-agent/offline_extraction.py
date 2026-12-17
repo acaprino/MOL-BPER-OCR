@@ -43,7 +43,7 @@ if not app_paths.is_frozen() and _SRC_DIR not in sys.path:
 
 from extraction.canonical_mapping import build_canonical_field_entries  # noqa: E402
 from extraction.fields import FIELD_KEYS  # noqa: E402
-from extraction.normalization import is_nullish, normalize_tipo, safe_field, safe_set_field  # noqa: E402
+from extraction.normalization import apply_pef_coherence, is_nullish, normalize_tipo  # noqa: E402
 from training.alignment import _build_words  # noqa: E402
 from training.evaluation import decode_fields  # noqa: E402
 from training.model import predict as lilt_predict  # noqa: E402
@@ -51,7 +51,7 @@ from training.schema import field_role  # noqa: E402
 
 from screen_identity import ApplicationRule, identify  # noqa: E402
 from screen_workflow import load_installed_workflow  # noqa: E402
-from text_views import elenco_screen, fidi_screen  # noqa: E402
+from text_views import elenco_screen, fidi_screen, unverified_credit_tips  # noqa: E402
 
 # ============================================================
 # Constants & artifact integrity contract
@@ -678,21 +678,6 @@ def _role_confidences(
     }
 
 
-def _apply_coherence(fields: dict[str, dict[str, Any]]) -> None:
-    t_evid_b = safe_field(fields, "tooltip_evidenze_b")
-    if not is_nullish(t_evid_b.get("value")):
-        curr_evid = safe_field(fields, "evidenze")
-        val_evid = str(curr_evid.get("value") or "")
-        if is_nullish(val_evid) or re.match(r"^\d+(\.\d+)?$", val_evid):
-            safe_set_field(fields, "evidenze", value="B", confidence=t_evid_b.get("confidence"))
-
-    t_tipo_bmb = safe_field(fields, "tooltip_descrizione_bmb")
-    if not is_nullish(t_tipo_bmb.get("value")):
-        curr_tipo = safe_field(fields, "tipo")
-        if is_nullish(curr_tipo.get("value")):
-            safe_set_field(fields, "tipo", value="BMB", confidence=t_tipo_bmb.get("confidence"))
-
-
 def build_extraction_result(
     screen_id: str,
     decoded: Mapping[str, str],
@@ -729,7 +714,9 @@ def build_extraction_result(
             "section": field_sources[key].lower() if value is not None else None,
         }
 
-    _apply_coherence(fields)
+    apply_pef_coherence(fields)
+    if is_nullish(fields["tooltip_descrizione_bmb"]["value"]):
+        field_sources.pop("tooltip_descrizione_bmb", None)
     for key in ("evidenze", "tipo"):
         if not is_nullish(fields[key]["value"]) and key not in field_sources:
             field_sources[key] = "OFFLINE_LILT_COHERENCE"
@@ -1007,6 +994,8 @@ class OfflineExtractionPipeline:
                 self._lilt_model, self._tokenizer, example, self._roles
             )
             decoded = decode_fields(example, predicted_roles, probabilities)
+            for key in unverified_credit_tips(lines, decoded):
+                decoded.pop(key)
             lilt_ms = round((time.perf_counter() - lilt_started) * 1000)
 
         confidences = _role_confidences(predicted_roles, probabilities)
