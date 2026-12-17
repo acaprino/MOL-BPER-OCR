@@ -3,19 +3,6 @@
   "use strict";
   const tabs = {qcase:"Incarico", people:"Persone", reports:"Report Server", data:"Dati aggiuntivi",
     check:"Workflow", qnotes:"Note", qdocs:"Documenti", comms:"Comunicazioni", tasks:"Attività"};
-  const subviews = {
-    qnotes:["Note incarico","V01@00:42:19"], noteform:["Inserisci nota","V01@00:42:11","V08@00:03:18"],
-    qdocs:["Documenti incarico","V01@00:43:02"], upload:["Imbarco documento","V07@00:48:12","V02@00:33:11"],
-    producer:["Associa produttore","V02@00:06:49"], comms:["Comunicazioni","V09@00:24:47"],
-    tasks:["Attività","V09@00:24:46"], editall:["Modifica dati aggiuntivi","V10@00:41:08"],
-  };
-  function register(graph) {
-    for (const [k,[title,...sources]] of Object.entries(subviews)) {
-      graph.nodes[k]={title,sources,app:"Q-Task",scope:"pagina",sections:[],
-        check:"Dati, controlli ed effetti simulati nella pratica corrente."};
-    }
-    graph.nodes.editall.sections = graph.nodes.data.sections;
-  }
   function heading({key,p,statusNames,btn,esc:e}) {
     const f=p.flow, [macro,state]=statusNames[f.status].split(" · ");
     const active=({contacts:"people",matrix:"reports",noteform:"qnotes",upload:"qdocs",producer:"qcase",
@@ -28,7 +15,7 @@
       ${f.producer?`<div>Produttore　　 Codice: <b>${e(f.producer.code)}</b>　　 Ragione sociale: <b>${e(f.producer.name)}</b></div>`:""}</div>
       <div class="mu-tools">${btn("qsearch","Ricerca operatore")} ${btn("portal","Chiave cliente")}
       ${btn("producer","Produttore")} ${btn("qlist","Archivio incarichi collegati")}
-      <span>${btn(active,"↻ Ricarica")}</span></div>
+      ${btn("review","Verifica data entry")}<span>${btn(active,"↻ Ricarica")}</span></div>
       <div class="mu-tabs">${Object.entries(tabs).map(([k,label])=>`<button data-go="${k}" aria-current="${k===active}">${label}</button>`).join("")}</div></header>`;
   }
   function select(id,options) {
@@ -90,17 +77,14 @@
     if (el) {el.hidden=false; el.textContent=text; el.scrollIntoView({block:"nearest"});}
     else window.alert(text);
   }
-  function canAdvance(root,f) {
-    const errors=[];
-    if (!f.documentationComplete && !f.allowMissing) errors.push("Integrare la documentazione indicata nella checklist.");
-    if (!f.checkedNote) errors.push("Inserire la Nota Checklister in Note.");
-    if (!f.currentMatrix) errors.push("Imbarcare la matrice corrente in Documenti.");
+  function canAdvance(root,f,errors) {
     if (root.querySelector("#qt-macro")?.value!=="Istruttoria") errors.push("Selezionare Istruttoria.");
     if (root.querySelector("#qt-attribute")?.value!==f.attribute) errors.push("Verificare l’attributo del prodotto.");
     if (errors.length) warn(root,errors.join(" "));
     return errors.length===0;
   }
   function invalidate(f) {
+    f.completed=false;
     delete f.exported;
     f.currentMatrix=false;
   }
@@ -153,7 +137,7 @@
         a.click();
         setTimeout(()=>URL.revokeObjectURL(a.href),1000);
       }
-      if (!t.hasAttribute("data-qt-save")) return;
+      if (!t.hasAttribute("data-qt-save") || f.status!=="check") return;
       if (node==="producer") {
         const radio=get("tr:not([hidden]) input:checked");
         if (!radio) return warn(root,"Selezionare un produttore.");
@@ -171,6 +155,7 @@
         }
         f.journal.push({text,type});
         if (["Note Arad","Nota Anal"].includes(type) && text===v.no_01.trim()) f.checkedNote=true;
+        delete f.noteDraft;
         go("qnotes");
       }
       if (node==="upload") {
@@ -195,5 +180,5 @@
       }
     });
   }
-  window.QTask={register,heading,panel,connect,canAdvance,invalidate,matchPerson,restoreSearch,searchCriteria};
+  window.QTask={heading,panel,connect,canAdvance,invalidate,matchPerson,restoreSearch,searchCriteria};
 })();

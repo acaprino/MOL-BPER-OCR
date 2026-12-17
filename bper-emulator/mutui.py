@@ -967,7 +967,48 @@ def generate(seed: str = SEED) -> Iterator[dict]:
         yield case(i, seed, graph)
 
 
-def workflow(*, capture_only: bool = False) -> dict:
+def _expand(graph: dict) -> None:
+    """Keep the original capture labels stable. Resolve UI routes only for the workbench."""
+    spec = graph["execution"]
+    nodes = graph["nodes"]
+    nodes.update(spec.pop("nodes"))
+    for key, instructions in spec.pop("instructions").items():
+        nodes[key].update(instructions)
+    for key, sources in spec.pop("additional_sources").items():
+        nodes[key]["sources"].extend(sources)
+    edges = {e["id"]: e for e in graph["edges"]}
+    rules = graph["reconciliation"]
+    if spec["requirements"].keys() != rules.keys():
+        raise ValueError("Classificazione campi incompleta")
+    for key, (requirement, when) in spec.pop("requirements").items():
+        rules[key].update(requirement=requirement, when=when)
+    # Workbench controls have a separate namespace from the 269 domain fields.
+    groups = [{"from": k, "to": v} for k, v in spec.pop("routes").items()] + spec.pop("shared")
+    for group in groups:
+        for src in group["from"].split():
+            for dst in group["to"].split():
+                key = f"{src}>{dst}"
+                if key in edges or src == dst:
+                    continue
+                if src not in nodes or dst not in nodes:
+                    raise ValueError(f"Percorso sconosciuto: {key}")
+                edges[key] = dict(id=key, src=src, dst=dst, action="Apri " + nodes[dst]["title"],
+                                  condition="", effect="", evidence="simulato", sources=[])
+    # Consecutive windows of one case give a route for consulting a source, never a save.
+    for src, destinations in spec.pop("switches").items():
+        for dst in destinations.split():
+            key = f"{src}>{dst}"
+            if key in edges or src not in nodes or dst not in nodes:
+                raise ValueError(f"Cambio finestra ambiguo: {key}")
+            edges[key] = dict(id=key, src=src, dst=dst, action="Passa a " + nodes[dst]["title"],
+                              condition="", effect="", evidence="successione_indicizzata", sources=[])
+    for overrides, attribute in [("actions", "action"), ("guards", "condition"), ("effects", "effect")]:
+        for key, value in spec.pop(overrides).items():
+            edges[key][attribute] = value
+    graph["edges"] = list(edges.values())
+
+
+def workflow(*, capture_only: bool = False, operational: bool = False) -> dict:
     """Serve the versioned snapshot, never derive a different case for a second application."""
     graph = read_graph()
     release = json.loads((DIRECTORY / "copertura.json").read_text(encoding="utf-8"))
@@ -981,6 +1022,10 @@ def workflow(*, capture_only: bool = False) -> dict:
     cases = [json.loads(line) for line in data.splitlines()]
     if len(cases) != COUNT:
         raise ValueError("Catalogo mutui incompleto")
+    if operational:
+        _expand(graph)
+    else:
+        graph.pop("execution")
     return dict(
         graph,
         version=VERSION,

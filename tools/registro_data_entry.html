@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registro operativo · Mutui BPER</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#152f38;font:15px/1.53 system-ui,sans-serif}
+header{background:#10343c;color:white;padding:28px 5vw 25px;border-bottom:5px solid #35c1a6}
+header small{letter-spacing:.13em;color:#95e4d8;font-weight:650}h1{font-size:clamp(23px,3vw,34px);line-height:1.15;margin:12px 0}
+p{margin:7px 0}main{max-width:1540px;margin:auto;padding:20px 5vw}nav,.toolbar,footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,input{font:inherit;border:1px solid #bacbd0;border-radius:6px;padding:8px 13px;color:#0b5059;background:white}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button.active,button:hover:enabled{color:white;background:#00675e;border-color:#00675e}
+.toolbar{margin-top:20px}.toolbar input{flex:1;min-width:220px}#count{min-width:110px;text-align:right;font-variant-numeric:tabular-nums}
+#note{margin:15px 0;color:#405862;max-width:98ch}details{background:white;border-radius:8px;border:1px solid #d5e0e3;margin:10px 0}
+summary{cursor:pointer;display:flex;align-items:baseline;gap:16px;padding:15px 18px;font-weight:590;overflow-wrap:anywhere}
+summary:after{content:"＋";margin-left:auto;color:#00746b}details[open] summary:after{content:"−"}
+summary b{color:#00675e;font-size:13px;letter-spacing:.025em;min-width:95px;flex-shrink:0}summary span{color:#637781;font-weight:450}
+dl{display:grid;grid-template-columns:190px 1fr;padding:0 20px;margin-top:0}dt,dd{margin:0;overflow-wrap:anywhere;padding:10px 6px;border-top:1px solid #e4eaec;white-space:pre-wrap}
+dt{font-weight:600;color:#47646e}footer{justify-content:center;padding:18px 0 42px}a{color:#00675e}
+@media(max-width:720px){dl{display:block}dd{border:0}summary{display:block}summary b,summary span{display:block}nav button{padding:6px 9px}}
+</style>
+<header><small>SIMULATORE MUTUI　 /　 BPER</small><h1>Analisi e data entry delle pratiche</h1>
+<p>Dal primo incarico alla consegna o alla gestione delle anomalie. Gli stati PEF e Q-Task si leggono separatamente.</p></header>
+<main><nav id="tabs" aria-label="Sezioni"></nav>
+<div class="toolbar"><input id="query" type="search" aria-label="Cerca nella sezione" placeholder="Cerca un passo, una chiave, un caso o un video">
+<button id="clear">Azzera</button><button id="export">Scarica CSV filtrato</button><span id="count" aria-live="polite"></span></div>
+<p id="note"></p>
+<div id="items"></div>
+<footer><button id="prev">← Precedente</button><span id="page"></span><button id="next">Successiva →</button></footer>
+</main>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const notes={
+ Passi:"Apri una scheda per leggere condizioni, azioni, dati e recuperi. Il tempo fra parentesi è il punto di riscontro nel segmento indicizzato. La durata del segmento può includere altre azioni.",
+ Archi:"Ogni riga collega due viste del simulatore. I collegamenti simulati comprendono le schede comuni. Quando manca una prova diretta del gesto rimane disponibile il contesto della pagina in Passi.",
+ Campi:"Le 269 chiavi provengono dal grafo. Requisiti e controlli descrivono l’esercitazione. Per le istruzioni raccolte durante le sessioni consulta Trasferimenti.",
+ Controlli:"Controlli aggiuntivi delle finestre operative, distinti dalle chiavi del catalogo.",
+ Trasferimenti:"Descrizioni del catalogo multimodale, anche ripetute per casi diversi. Un riferimento alla sezione non prova che ogni campo sia stato digitato.",
+ Eccezioni:"Regole e casi del catalogo originario. Per V10 al minuto 44 la rilettura mostra un avviso di uscita. La sospensione rimane un’ipotesi. Verifica la rettifica in Intervalli.",
+ Gesti:"Sequenze annotate nelle registrazioni. L’azione descritta può avere solo un riscontro puntuale. Consulta Archi per distinguere le operazioni simulate.",
+ PEF:"Letture puntuali. Una fase vuota resta sconosciuta. La scheda PEF non determina lo stato dell’incarico.",
+ "Q-Task":"Estremi delle letture per caso e stato. Per C19 si aggiunge la testata a 49:06, successiva all’ultima lettura OCR di Checklist.",
+ Esercizi:"Casi sintetici del simulatore, con stato iniziale per applicativo ed esito atteso. Il video indica una somiglianza con lo scenario.",
+ Varianti:"Quattro esercitazioni aggiuntive disponibili nel selettore delle varianti. Ogni variante ha una sessione indipendente dal caso base.",
+ Riletture:"Confronta le testate prima e dopo l’inoltro. La sola scelta della destinazione nel modulo Workflow non conferma il nuovo stato.",
+ Video:"I codici V01–V12 identificano i video di origine. Le impronte consentono di verificare le copie locali. Questo registro non incorpora filmati.",
+ Cambi:"Segmenti contigui di una stessa pratica C01–C23 con analoghi diversi. La sequenza suggerisce un cambio di finestra. Non prova quale comando sia stato usato. Cerca «Senza arco diretto» per i passaggi ancora da chiarire.",
+ Intervalli:"Estremo finale escluso. L’analogo è un abbinamento proposto alla vista del simulatore. La rettifica V10 conserva il titolo originario e la motivazione.",
+ "Senza analogo":"Segmenti senza associazione affidabile. Includono desktop, cambi rapidi, caricamenti e schermate da riesaminare."
+};
+let tab="Passi",filtered=[],page=0;const limit=30;
+function element(tag,value){const el=document.createElement(tag);el.textContent=value??"";return el}
+function redraw(){
+ const start=page*limit, items=$("items");
+ items.replaceChildren();
+ $("count").textContent=filtered.length+" di "+data[tab].length;
+ $("page").textContent=(page+1)+" / "+Math.max(1,Math.ceil(filtered.length/limit));
+ $("prev").disabled=!page;$("next").disabled=start+limit>=filtered.length;$("export").disabled=!filtered.length;
+ if(!filtered.length)items.append(element("p","Nessun risultato. Prova con un identificatore più breve."));
+ for(const row of filtered.slice(start,start+limit)){
+   const box=element("details"), summary=element("summary"), dl=element("dl"), values=Object.values(row);
+   let [code,title,extra]=values;
+   if(tab==="Riletture") [code,title,extra]=[row.id,row.evidenza,row.pratica];
+   if(tab==="Archi") [code,title,extra]=[row.Partenza.split(" · ")[0],row.Azione,row.Arrivo];
+   if(tab==="Cambi") [code,title,extra]=[row.Video+" · "+row.Caso,row.Da+" → "+row.A,row.Intervallo];
+   if(tab==="Intervalli"||tab==="Senza analogo")[code,title,extra]=[row.Video+" · "+row.Da,row["Vista del registro"],row.Analogo||"Senza analogo"];
+   if(tab==="Trasferimenti")[code,title,extra]=[row.Riferimenti.slice(0,3),row.Campo,row.Destinazione];
+   if(tab==="Eccezioni")[code,title,extra]=[row.Riferimenti.slice(0,3),row.Caso,row.Applicativi];
+   if(tab==="Gesti")[code,title,extra]=[row.Riferimenti.slice(0,3),row.Azione,row.Applicativo];
+   if(tab==="PEF")[code,title,extra]=[row.pratica||"—",row.id,[row.tipo,row.stato,row.fase].join(" · ")];
+   summary.append(element("b",code),document.createTextNode(title||"—"),element("span",extra));
+   for(const [k,v] of Object.entries(row))dl.append(element("dt",k.replaceAll("_"," ")),element("dd",v===""?"—":v));
+   box.append(summary,dl);items.append(box);
+ }
+}
+function filter(){
+ page=0;
+ const terms=$("query").value.toLocaleLowerCase("it").trim().split(/\s+/);
+ filtered=data[tab].filter(row=>{const s=Object.values(row).join(" ").toLocaleLowerCase("it");return terms.every(t=>s.includes(t))});
+ redraw();
+}
+function select(name){
+ tab=name;$("query").value="";$("note").textContent=notes[name];
+ for(const b of $("tabs").children){b.classList.toggle("active",b.dataset.tab===tab);b.setAttribute("aria-pressed",b.dataset.tab===tab)}
+ filter();
+}
+for(const [k,rows] of Object.entries(data)){
+ const b=element("button",k+" · "+rows.length);b.dataset.tab=k;b.onclick=()=>select(k);$("tabs").append(b);
+}
+$("query").oninput=filter;$("clear").onclick=()=>select(tab);
+for(const [id,n] of [["prev",-1],["next",1]])$(id).onclick=()=>{page+=n;redraw();$("tabs").scrollIntoView()};
+$("export").onclick=()=>{
+ const fields=[...new Set(filtered.flatMap(Object.keys))], quote=s=>'"'+String(s??"").replace(/^(?=[=+@-])/,"'").replaceAll('"','""')+'"';
+ const csv=[fields,...filtered.map(row=>fields.map(k=>row[k]))].map(r=>r.map(quote).join(";")).join("\r\n");
+ const link=document.createElement("a");link.download="BPER-"+tab+".csv";
+ link.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+select("Passi");
+</script></html>

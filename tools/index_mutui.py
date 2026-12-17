@@ -157,15 +157,27 @@ def write_transfers(graph: Record) -> None:
     with (INDEX/"riscontro-campi.csv").open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(["chiave", "campo", "sezione", "nodi_fonte", "nodi_destinazione", "controllo_proposto",
-                         "tempi_sezione", "natura"])
+                         "tempi_sezione", "natura", "requisito", "applicabilita"])
         for r in source_table("campi"):
             rule = graph["reconciliation"][r["chiave"]]
             writer.writerow([r["chiave"], r["campo"], r["sezione"], " | ".join(rule["source"]),
                              " | ".join(rule["target"]), rule["control"], r["riscontri_sezione"],
-                             "percorso di verifica proposto"])
+                             "percorso di verifica proposto", rule["requirement"], rule["when"]])
+
+
+def write_recordings_index() -> None:
+    tables = {"video":"video", "riscontri":"riscontri", "pratiche":"pratiche", "stati":"stati_pef",
+              "campi":"campi", "intervalli":"intervalli", "ocr":"marcatori_ocr", "app":"applicativi",
+              "riletture":"riletture"}
+    db = {key:source_table(name) for key, name in tables.items()}
+    template = Path(__file__).with_name("recordings-index.html").read_text(encoding="utf-8")
+    page = template.replace("/*DATA*/", dump(db).replace("<", r"\u003c"))
+    (DATA/"recordings-index"/"indice.html").write_text(page, encoding="utf-8", newline="\n")
 
 
 def main() -> None:
+    from tools.registro_data_entry import write_register
+
     graph = workflow(capture_only=True)
     cases = {p["key"]:p for p in graph["cases"]}
     old, new = records(OLD), records(LOT)
@@ -189,7 +201,8 @@ def main() -> None:
             r.update(lotto=source.name, file="../"+source.name+"/"+record["file"])
             rows.append(r)
     write_rows(INDEX/"manifest.jsonl", rows)
-    write_transfers(graph)
+    write_transfers(workflow(operational=True))
+    write_recordings_index()
     columns = ("id lotto file split nel_processo ruolo applicativo_esatto pagina step_grafo stato_vista "
                "pratica_emulatore tipologia tipo stato fase stato_qtask scatto_atteso classe_head container "
                "window_state dimensione viewport_box foreground_box riferimenti sha256").split()
@@ -201,6 +214,7 @@ def main() -> None:
     template=Path(__file__).with_name("mutui-index.html").read_text(encoding="utf-8")
     bundle=dict(graph=graph,events=write_timeline(graph),rules=catalog(graph),rows=[{k:r.get(k) for k in [*columns,"titolo","percorso","fonte_forma","campi_dom"]} for r in rows])
     (INDEX/"indice.html").write_text(template.replace("/*DATA*/",dump(bundle).replace("<",r"\u003c")),encoding="utf-8",newline="\n")
+    write_register(INDEX/"registro.html")
     for field in ("split","ruolo","classe_head","applicativo_esatto","stato_vista","window_state"):
         print(field, Counter(r[field] for r in new))
 

@@ -1,8 +1,10 @@
-# Indice e architettura dei dati (`data/` · 2,31 GB)
+# Indice e architettura dei dati (`data/`)
+
+Per seguire una pratica apri la [guida operativa](../docs/processo-operativo-data-entry.md) e il [registro locale](processo-mutui/registro.html). Le schede **Passi**, **Archi** e **Campi** collegano le azioni dell’operatore alle fonti. Per distinguere stati PEF e Q-Task, selezioni ed esiti confronta le [22 riletture](recordings-index/riletture.csv) con il [player](recordings-index/indice.html).
 
 Per verificare DINOv3 dopo l'addestramento apri la raccolta unificata di [200 desktop multiapplicativi (v1 + v2)](desktop-multiapp/README.md).
 Per addestrare la testa del router e scegliere le soglie usa [`mutui-desktop/examples.jsonl`](mutui-desktop/README.md) e i [corpus nativi su Modal](#corpus-nativi-su-modal).
-Per il processo mutui completo (12 video, 23 pratiche con Q-Task + 1 solo PEF, 16 applicativi, 269+295 campi, 74 regole) leggi [`docs/processo-mutui.md`](../docs/processo-mutui.md).
+Per il processo mutui completo (12 video, 23 pratiche con Q-Task + 1 solo PEF, 16 applicativi, 269 chiavi e 295 descrizioni di trasferimenti, 74 regole) leggi [`docs/processo-mutui.md`](../docs/processo-mutui.md).
 
 ---
 
@@ -22,8 +24,8 @@ Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 003
 
 | Cartella | Peso / File | Contenuto | Ruolo nel progetto | Origine vs file derivati |
 |---|---:|---|---|---|
-| [`recordings-index/`](recordings-index/README.md) | `10,5 MB` · 37 file | Indice unificato (16 fps + audio + 1080p) di `V01`–`V12`: [`catalogo-unificato.json`](recordings-index/catalogo-unificato.json), [`intervalli.csv`](recordings-index/intervalli.csv) (`4.478` righe a 19 colonne: confini 16 fps + verifica multimodale), `video.csv`, `pratiche.csv` (`C01`–`C23`), `stati_pef.csv`, `riscontri.csv`, `campi.csv`, `riferimenti_campi.csv`, `passaggi.csv`, `marcatori_ocr.csv`, `fotogrammi/V01..V12.csv.gz`, `schede/V01..V12.md` e player `indice.html` | Sorgente primaria Zero-PII di tempi, pratiche, campi e verità semantica degli intervalli | **Sorgente primaria** letta da `tools/index_mutui.py` e `tests/test_mutui_workbench.py` |
-| [`processo-mutui/`](processo-mutui/README.md) | `4,5 MB` · 7 file | [`grafo.json`](processo-mutui/grafo.json) (`81` nodi, `233` archi, `269` chiavi) + [navigatore lineare `indice.html`](processo-mutui/indice.html), `cronologia.csv`, `riscontro-campi.csv`, `schermate.csv`, `manifest.jsonl` | Grafo eseguibile del simulatore (`bper-emulator/mutui.py`) e navigatore passo-passo video ↔ grafo ↔ 1.000 schermate | `grafo.json` è **sorgente**; gli altri 5 file sono **rigenerati** da `python -m tools.index_mutui` |
+| [`recordings-index/`](recordings-index/README.md) | 38 file | Indice unificato (16 fps + audio + 1080p) di `V01`–`V12`: [`catalogo-unificato.json`](recordings-index/catalogo-unificato.json), [`intervalli.csv`](recordings-index/intervalli.csv) (`4.478` righe a 19 colonne: confini 16 fps + verifica multimodale), `video.csv`, `pratiche.csv` (`C01`–`C23`), `stati_pef.csv`, `riletture.csv`, `riscontri.csv`, `campi.csv`, `riferimenti_campi.csv`, `passaggi.csv`, `marcatori_ocr.csv`, `fotogrammi/V01..V12.csv.gz`, `schede/V01..V12.md` e player `indice.html` | Tempi, pratiche, campi e interpretazioni degli intervalli | Tabelle e catalogo di origine. Il player viene generato da `tools/index_mutui.py` |
+| [`processo-mutui/`](processo-mutui/README.md) | 11 file | [Grafo](processo-mutui/grafo.json) operativo a 104 nodi e 857 archi. Il [catalogo](../docs/catalogo-mutui.md) ha 366 esercizi. Il simulatore aggiunge 4 varianti separate. | [Registro](processo-mutui/registro.html) per l’operatore e [atlante](processo-mutui/indice.html) di 1.000 immagini con 81 nodi, 233 archi e le prime 48 chiavi di pratica | `python -m tools.index_mutui` legge il grafo e il catalogo. Rigenera gli indici, la cronologia, il registro e i riscontri dei campi. |
 
 ### 3. Corpus sintetici desktop per DINOv3 (Zero-PII, fisicamente separati per ruolo)
 
@@ -42,7 +44,8 @@ flowchart LR
     MDESK["mutui-desktop/manifest.jsonl (800 PNG)"] --> IDX
     GDESK["desktop-multiapp/manifest.jsonl (200 PNG: v1 + v2)"] --> IDX
     IDX -->|"genera"| EX["mutui-desktop/examples.jsonl (solo 800 nativi per training)"]
-    IDX -->|"genera"| OUT["processo-mutui/ (indice.html, cronologia.csv, riscontro-campi.csv, schermate.csv, manifest.jsonl)"]
+    IDX -->|"genera"| PLAYER["recordings-index/indice.html"]
+    IDX -->|"genera"| OUT["processo-mutui/ (indice.html, registro.html, cronologia.csv, riscontro-campi.csv, schermate.csv, manifest.jsonl)"]
 ```
 
 ---

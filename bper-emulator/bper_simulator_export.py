@@ -50,7 +50,7 @@ def export_simulator(path: Path, *, db_path: Path = DEFAULT_DB, include_referenc
                            include_test=include_test, profiles=profiles)
     payload = {
         **catalog,
-        "workflow": workflow(),
+        "workflow": workflow(operational=True),
         "truth": {practice["key"]: practice_truth_csv(practice) for practice in catalog["practices"]},
         "practiceTruth": {practice["key"]: practice_truth_record_csv(practice) for practice in catalog["practices"]},
         # The truth's field labels, so that audit_truth.cjs reads the truth rows by field.

@@ -9,7 +9,18 @@ Avvia `python bper-emulator/serve_bper_simulator.py` dalla radice e apri [Ricerc
 - Filtra il selettore per numero, NDG principale, nome, prodotto, canale, intermediario, esito o codice di anomalia. Scegli la pratica. **Traccia e risultato atteso** espone passaggi, eccezioni e campi con fonte, destinazione e valore.
 - Per cercare da Q-Task, ad esempio, digita `7810366`. Azzera eventuali filtri di stato e macrofase e includi l’archivio. Nella Ricerca Pratica PEF del percorso mutui usa `88000366`. Il [CSV](../data/processo-mutui/catalogo.csv) è in UTF-8 con separatore punto e virgola. Importa le chiavi come testo.
 - Per controllare una surroga apri [mutui-061](http://127.0.0.1:8765/?percorso=matrix&caso=mutui-061&guida=1). Confronta il residuo al centesimo con il capitale nella matrice e in FICS. Per la sola valutazione reddituale prova il voucher [mutui-063](http://127.0.0.1:8765/?percorso=qcase&caso=mutui-063&guida=1), privo di immobile e ipoteca.
-- Il ripristino, il cambio di pratica e il ricaricamento ricreano la copia di lavoro. Le modifiche in Q-Task possono divergere dai documenti consultati. La guida conserva sempre la soluzione iniziale. Il [percorso di chiusura](../bper-emulator/README.md) richiede nota, matrice aggiornata, allegato e attributo coerente.
+- Il cambio di pratica conserva nella pagina i dati e le bozze per caso. **Ripristina caso** ricrea la copia corrente. Il ricaricamento azzera tutte le copie. Le modifiche in Q-Task possono divergere dai documenti consultati. La guida conserva sempre la soluzione iniziale. Il [percorso di chiusura](../bper-emulator/README.md) richiede nota, matrice aggiornata, allegato e attributo coerente.
+
+### Varianti della sessione
+
+In **Variante di esercitazione** scegli uno dei quattro scenari del [registro operativo](../data/processo-mutui/registro.html). Le varianti conservano dati e bozze separati dagli esercizi di origine. La [guida](processo-operativo-data-entry.md) descrive condizioni e recuperi.
+
+| Variante | Caso base | Cosa verificare |
+|---|---|---|
+| `mutui-bm-check` | 067 | BStore con BM, valutazione del documento obbligatorio mancante |
+| `mutui-att-review` | 139 | ATT / IST con Fidi bloccati, Q-Task in Compilazione PEF |
+| `mutui-abb-review` | 055 | ABB / IST con Q-Task in Attesa delibera |
+| `mutui-pef-only` | 064 | Consultazione PEF senza incarico Q-Task |
 
 Le 78 pratiche della Home PEF e di SQLite per l’OCR restano separate. La versione precedente del percorso mutui comprendeva 12 esempi ripetuti su quattro gruppi di anagrafiche. I primi 48 identificativi mantengono famiglia, stato di ingresso e ripartizione delle catture. I dati correnti sono rigenerati. Per esempio, nella 009 il preventivo lavori sale da 31.000 a 148.400 euro per giustificare la richiesta di 106.000 euro. Le 800 immagini storiche restano quelle acquisite a suo tempo. Le altre 318 pratiche sono esercizi e rimangono fuori dal campionamento per i modelli.
 

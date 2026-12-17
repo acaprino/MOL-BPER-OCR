@@ -5,29 +5,96 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, ch =>
     ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[ch]));
   const params = new URLSearchParams(location.search);
-  const statusNames = {check:"Preistruttoria · Checklist", compile:"Istruttoria · Compilazione PEF",
+  const statusNames = {null:"Assente · sola PEF",check:"Preistruttoria · Checklist", compile:"Istruttoria · Compilazione PEF",
     wait:"Istruttoria · Attesa delibera", archive:"Archiviata · Abbandonata"};
   const btn = (key, title) => `<button type="button" data-go="${esc(key)}">${esc(title)}</button>`;
   let graph, labels, native, p, root, guide, node, viewOnly, values, subject, asset;
   let trail = [], hits, pefHits;
-  // Only the open assignment can have edits. Never persist search state into the source catalogue.
-  const catalogue=()=>graph.cases.map(item=>item.key===p.key?p:item);
+  const sessions=new Map();
+  const entry=window.DataEntry;
+  const editorKeys=new Set(["editall","loan","fund","insurance","transfer","sal","notes","person","property","contacts",
+    "noteform","upload","producer"]);
+  const catalogue=()=>graph.cases.map(item=>item.key===p.key?p:(sessions.get(item.key)?.p || item));
   const out = key => graph.edges.filter(e => e.src === key);
-  const guard = key => ({
+  function guard(key) {
+    if (["return_case","suspend","recycle","abandon"].includes(key)) {
+      return p.flow.status==="check" && p.flow.issue && !p.flow.issue.handled &&
+        !p.flow.disposition && entry.decision(p,graph)===key;
+    }
+    return ({
+    reviewed:p.phase!=="VEP" || p.flow.reviewed===true,
+    hit: !p.flow.miss, archived:p.flow.status==="archive",
+    reviewCompile:!p.flow.miss && p.flow.status==="compile",
+    reviewWait:!p.flow.miss && p.flow.status==="wait",
+    reviewArchive:!p.flow.miss && p.flow.status==="archive",
+    opening:p.flow.opening, searching:!p.flow.opening,
+    canReport:p.flow.status==="check" && !p.flow.issue,
+    canResolve:p.flow.status==="check" && Boolean(p.flow.issue),
+    canComplete:p.flow.status==="check",
     bubble: ["ATT","ABB","SOS"].includes(p.state),
-    editable: !["APP","ABB"].includes(p.state), bstore: p.availableSteps.includes(3),
+    editable: !p.flow.locked && !["APP","ABB"].includes(p.state), bstore: p.availableSteps.includes(3),
     checklist: p.flow.status === "check", compiled: p.flow.status === "compile",
     consap: p.flow.consap, surroga: p.flow.surroga, sal: p.flow.sal,
-  })[key] ?? !key;
+    })[key] ?? !key;
+  }
   function eligible(key) {
     const n = graph.nodes[key];
     if (key==="pdf" && !p.flow.file && !p.flow.attachment &&
         !p.flow.documents.some(d=>d.type==="Perizia" && d.state!=="mancante")) return false;
     if (!p.flow.property && ["estate","estate_detail","gep","gep_files","property"].includes(key)) return false;
     if (!n || (n.screen && !p.availableSteps.includes(n.screen))) return false;
+    if (!p.flow.status && !n.app.startsWith("PEF") && n.app!=="Gestione documentale") return false;
+    if (p.flow.loggedOut && !["p1","logout"].includes(key)) return false;
+    if (p.flow.issue && !p.flow.issue.handled && ["suspend","abandon"].includes(key) && !guard(key)) return false;
     const constraint = {reason:"bubble",sal:"sal",fund:"consap",transfer:"surroga",assign:"editable",
       abandon:"editable",suspend:"editable"}[key];
     return !constraint || guard(constraint);
+  }
+  function inspectable(key) {
+    if (!eligible(key)) return false;
+    const f=p.flow;
+    if (["return_case","recycle"].includes(key)) return f.disposition===key;
+    if (key==="complete") return f.completed;
+    if (key==="pending") return f.issue && !f.issue.handled && !f.disposition;
+    if (key==="resolved") return f.resolutions.length && !f.issue;
+    return true;
+  }
+  function allowed(e) {
+    if (!e || e.src!==node || !guard(e.condition) || !eligible(e.dst)) return false;
+    if (p.flow.status!=="check" && (editorKeys.has(e.dst) || e.effect==="save")) return false;
+    if (p.flow.issue && ["suspend","abandon"].includes(e.effect) && !guard(e.effect)) return false;
+    if (node==="exit_dialog" && e.dst!=="logout" && e.dst!==(p.flow.exitSource||"p4")) return false;
+    if (e.effect==="wait") return false; // only consult existing decisions
+    if (node==="qlist" && p.flow.miss && e.dst!=="qsearch") return false;
+    return true;
+  }
+  const available=()=>out(node).filter(allowed);
+  function transition(key) {
+    if (key===node) return go(key);
+    const edge=out(node).find(e=>e.dst===key);
+    if (edge) follow(edge);
+  }
+  const status=()=>({state:p.state,phase:p.phase,task:p.flow.status});
+  function draftKey() {
+    return node+":"+(node==="person"||node==="contacts"?subject:node==="property"?asset:"");
+  }
+  function rememberDraft(ev) {
+    const field=ev.target;
+    if (node==="noteform") {
+      p.flow.noteDraft={text:$("#qt-text").value,type:$("#qt-type").value};
+    }
+    if (!field.dataset.bind) return;
+    (p.flow.drafts[draftKey()]??={})[field.dataset.bind]=field.value;
+  }
+  function restoreDraft() {
+    const draft=p.flow.drafts[draftKey()] || {};
+    root.querySelectorAll("[data-bind]").forEach(el=>{
+      if (Object.hasOwn(draft,el.dataset.bind)) el.value=draft[el.dataset.bind];
+    });
+    if (node==="noteform" && p.flow.noteDraft) {
+      $("#qt-text").value=p.flow.noteDraft.text;
+      $("#qt-type").value=p.flow.noteDraft.type;
+    }
   }
   function updateAmounts() {
     const number = value => Number(String(value ?? "").replaceAll(".","").replace(",","."));
@@ -48,8 +115,11 @@
   }
   // Manual jumps never write drafts or change the case. A state action is applied only on its edge.
   function follow(e) {
-    if (!e || !guard(e.condition) || !eligible(e.dst)) return;
-    if (e.effect==="compile" && !window.QTask.canAdvance(root,p.flow)) return;
+    if (!allowed(e)) return;
+    const f=p.flow;
+    if (e.effect==="compile" && !window.QTask.canAdvance(root,f,entry.blockers(p,values,graph))) return;
+    if (["report","resolve","finish","return_case","recycle"].includes(e.effect) &&
+        !entry.apply(e.effect,p,values,graph,root)) return;
     if (e.src === "person" && e.dst === "contacts") {
       const field = id => root.querySelector('[data-bind="'+id+'"]');
       for (const id of ["pr_01","pr_04","pr_03","pr_05","pr_08","pr_10"]) {
@@ -69,7 +139,7 @@
     }
     if (e.src==="f11" && e.dst==="f12") {
       const field=root.querySelector(".mu-term input");
-      if (field.value==="30") return go("f14");
+      if (field.value==="30") return transition("f14");
       if (field.value && field.value!=="01") {
         field.setCustomValidity("Funzione non disponibile in questa simulazione");
         field.reportValidity();
@@ -95,6 +165,10 @@
         return;
       }
     }
+    if (e.dst==="exit_dialog") f.exitSource=node;
+    if (e.effect==="logout") f.loggedOut=true;
+    if (e.effect==="close") f.loggedOut=false;
+    if (e.effect==="reviewed" && p.phase==="VEP" && !viewOnly) p.phase="IST";
     if (e.effect === "work") {
       p.state = "LAV";
       p.flow.reason = "";
@@ -106,13 +180,19 @@
       if (!field.value.trim()) { field.value = ""; field.reportValidity(); return; }
       p.flow.reason = field.value.trim();
       p.state = e.effect === "suspend" ? "SOS" : "ABB";
+      entry.apply(e.effect,p,values,graph,root);
       viewOnly = true;
-    } else if (["compile","wait"].includes(e.effect)) {
+    } else if (e.effect==="compile") {
+      f.completed=true;
       p.flow.status = e.effect;
       p.flow.history.unshift(e.effect);
     } else if (e.src === "menu" && e.dst === "p4") viewOnly = true;
-    if (e.action.startsWith("Salva") || e.id === "save>p5") commit();
-    go(e.dst);
+    if (e.effect==="save") {
+      const key=draftKey();
+      commit();
+      delete f.drafts[key];
+    }
+    go(e.dst,true,e.action);
   }
   function commit() {
     const oldNote=values.no_01;
@@ -155,10 +235,36 @@
       Object.assign(values,{im_01:index+1,im_02:"Italia"},p.flow.properties[index]);
     }
   }
+  const startNode=()=>p.flow.status?graph.entry:"p1";
+  function activate(key,origin) {
+    if (key===p.key) return;
+    sessions.set(p.key,{p,values,subject,asset,trail,node,viewOnly,hits,pefHits});
+    const saved=sessions.get(key);
+    if (saved) ({p,values,subject,asset,trail,node,viewOnly,hits,pefHits}=saved);
+    else choose(key);
+    if (origin) {
+      // A lookup changes the active dossier. Apply the result edge from the search window.
+      node=origin;
+      trail=[origin];
+      p.flow.miss=false;
+    }
+  }
+  function switchCase(key) {
+    activate(key);
+    go(node || startNode(),!node);
+  }
   function choose(key) {
-    const selected = graph.cases.find(c => c.key === key);
+    const variant=graph.execution.cases.find(item=>item.key===key);
+    const selected=graph.cases.find(c=>c.key===(variant?.base || key));
     if (!selected) throw Error("Caso sconosciuto");
-    p = structuredClone(selected);
+    p=structuredClone(selected);
+    if (variant) {
+      const {state,phase,scenario,status,source,locked}=variant;
+      Object.assign(p,{key,state,phase,scenario,variant});
+      Object.assign(p.flow,{status,source,locked});
+      if (locked) p.availableSteps=p.availableSteps.filter(s=>s<=4);
+      if (!status) p.flow.task=null;
+    }
     p.flow.journal.push({type:"Nota PEF",text:p.notes});
     Object.assign(p.flow,{attachments:[],history:[p.flow.status]});
     // Immutable source documents remain available after Q-Task edits.
@@ -166,12 +272,14 @@
     p.flow.sourceContacts=structuredClone(p.flow.contacts);
     p.flow.sourcePeople=structuredClone(p.flow.people);
     values = structuredClone(p.flow.values);
+    Object.assign(p.flow,{issue:null,disposition:null,completed:false,resolutions:[],drafts:{},events:[]});
     updateAmounts();
     if (p.flow.properties.length) selectRecord(false,0);
     hits=null;
     pefHits=null;
     selectRecord(true, 0);
     asset = 0;
+    node=null;
     trail = [];
     viewOnly = ["ABB","APP","SOS","ATT"].includes(p.state);
   }
@@ -181,11 +289,14 @@
     guide.innerHTML = `<header>Simulatore mutui ${btn("hide","Chiudi · F3")}</header>
       <label>Filtra per numero, nome, prodotto, canale o anomalia<input type="search" id="mut-filter"></label>
       <label>Pratica sintetica<select id="mut-case">${graph.cases.map(c =>
-        option(c.key,c.key+" · "+c.number+" · "+c.typeCode+" · "+c.scenario,c.key === p.key)).join("")}</select></label>
-      <p>${p.number} · NDG ${p.ndg} · ${p.typeCode} / ${p.state} / ${p.phase || "—"}<br>${statusNames[p.flow.status]}</p>
-      <label>Vai a una vista<select id="mut-page">${Object.entries(graph.nodes).filter(([k])=>eligible(k))
+        option(c.key,c.key+" · "+c.number+" · "+c.typeCode+" · "+c.scenario,c.key === (p.variant?.base || p.key))).join("")}</select></label>
+      <p>${p.number} · NDG ${p.ndg}<br>PEF · ${p.typeCode} / ${p.state} / ${p.phase || "—"}<br>Q-Task · ${statusNames[p.flow.status]}</p>
+      ${p.flow.issue?`<p>${esc(p.flow.issue.reason)} · ${p.flow.issue.handled?"gestita":"aperta"}</p>`:""}
+      <label>Vai a una vista<select id="mut-page">${Object.entries(graph.nodes).filter(([k])=>inspectable(k))
         .map(([k,v])=>option(k,v.app+" · "+v.title,k===node)).join("")}</select></label>
-      <details><summary>Traccia e risultato atteso</summary>
+      <label>Variante di esercitazione<select id="mut-variant"><option value="">Catalogo ordinario</option>
+      ${graph.execution.cases.map(v=>option(v.key,v.scenario,v.key===p.key)).join("")}</select></label>
+      ${p.variant?`<p>Variante della pratica ${p.variant.base}. ${esc(p.scenario)}.</p>`:`      <details><summary>Traccia e risultato atteso</summary>
       <p>${esc(p.flow.channel)} · ${esc(p.flow.producer?.name || "Diretto")} · ${esc(p.flow.source || "Variante di catalogo")}</p>
       <ol>${p.exercise.route.map((k,j)=>`<li>${esc(graph.nodes[k].title)}${j?" · "+esc(p.exercise.actions[j-1]):""}</li>`).join("")}</ol>
       <p><b>${esc(p.exercise.expected.result)}</b> · ${esc(p.exercise.expected.action)}</p>
@@ -193,10 +304,19 @@
       ${p.exercise.anomalies.map(a=>`<p>${a.code} · ${a.source} · ${esc(a.observed || "vuoto")} → ${esc(a.expected)}</p>`).join("")}
       <details><summary>Campi da trascrivere</summary>${Object.entries(p.exercise.fields).map(([k,item])=>
         `<p>${esc(labels[k])} · ${item.source.join("/")} → ${item.target}<br>${esc(item.value)}</p>`).join("")}</details></details>
-      <p>${esc(n.check)}</p><h4>Azioni da questa vista</h4>
-      ${out(node).filter(e=>guard(e.condition) && eligible(e.dst)).map(e=>btn(e.dst,e.action+" → "+graph.nodes[e.dst].app)).join("")}
-      <h4>Riscontri · ${esc(n.scope)}</h4><small>${n.sources.map(esc).join(" · ") || "Variante simulata"}</small>
+`}
+      <p>${esc(n.entry)}</p><p><b>${esc(n.check)}</b></p><p>${esc(n.recovery)}</p>${p.flow.locked?"<p>Fidi non accessibili · ATT. Rileggere la nota e verificare la disponibilità in PEF.</p>":""}<h4>Azioni da questa vista</h4>
+      ${available().map(e=>btn(e.dst,e.action+" → "+graph.nodes[e.dst].app)).join("")}
+      <h4>Riscontri · ${esc(n.scope)}</h4><small>${n.sources.map(r=>esc(graph.execution.intervals[r]?r.slice(0,3)+" "+graph.execution.intervals[r]:r)).join(" · ") || "Variante simulata"}</small>
+      <details><summary>Dati, fonti e vincoli</summary>${n.sections.flatMap(s=>graph.fields[s]).map(([id,label])=>{
+        const r=graph.reconciliation[id];
+        return `<p><b>${esc(label)}</b> · ${esc(r.requirement)}<br>${esc(r.when)}<br>${esc(r.source.join(", "))} → ${esc(r.target.join(", "))}</p>`;
+      }).join("")}
+      ${Object.values(graph.execution.local_fields).filter(([,a,b])=>(a+" "+b).split(" ").includes(node))
+        .map(([label,src,dst,req,check])=>`<p><b>${esc(label)}</b> · ${esc(req)}<br>${esc(check)}<br>${esc(src)} → ${esc(dst)}</p>`).join("")}</details>
       <h4>Passaggi della sessione</h4><small>${trail.slice(-12).map(k=>esc(graph.nodes[k].title)).join(" → ")}</small>
+      <details><summary>Registro degli stati</summary><ol class="de-log">${p.flow.events.slice(-20).map(ev=>
+        `<li>${esc(ev.action)} → ${esc(ev.node)} · PEF ${ev.state}/${ev.phase||"—"} · Q-Task ${esc(statusNames[ev.task])}</li>`).join("")}</ol></details>
       <footer>${btn("back","Indietro")}${btn("reset","Ripristina caso")}</footer>`;
   }
   function guideVisible(show) {
@@ -204,15 +324,26 @@
     if (show) populate();
   }
   function nativePage(key, n) {
+    if (key==="exit_dialog" || key==="logout") {
+      const under=p.flow.exitSource||"p4";
+      nativePage(under,graph.nodes[under]);
+      $('[data-action="exit"]').click();
+      if (key==="logout") $('[data-alert="confirm"]').click();
+      return;
+    }
     const sub = {alerts:["VEP","segnalazioni"],resolutions:["IST","delibere"]}[key];
     const screen = n.screen || (["p9","instruction","save"].includes(key) ? 9 :
-      ["p4","alerts","resolutions","documents","viewer","person","property","access_error"].includes(key) ? 4 : 1);
+      ["p4","alerts","resolutions","documents","viewer","person","property","access_error","busy"].includes(key) ? 4 : 1);
     p.flow.opening=key==="loading" && trail.at(-2)==="menu";
-    native(p,key,screen,go,viewOnly,catalogue(),pefHits,(found,filters)=>{
-      if (found.length===1 && found[0].key!==p.key) choose(found[0].key);
+    native(p,key,screen,transition,viewOnly,catalogue(),pefHits,(found,filters)=>{
+      if (found.length===1 && found[0].key!==p.key) activate(found[0].key,"search");
       pefHits=found.length>1?found:null;
       p.flow.filters=filters;
     });
+    if (key==="busy") {
+      $(".pm-veil").hidden=false;
+      return;
+    }
     if (key==="access_error") {
       const area=$(".pd-window");
       area.innerHTML='<div class="pd-page pef-access"><strong class="pef-brand">BPER</strong>'+
@@ -242,16 +373,17 @@
     if (key === "loading" && !params.has("fermo")) {
       const ticket = trail.length, owner=p;
       const dest = trail.at(-2) === "menu" ? "p4" : "p1";
-      setTimeout(() => { if (node === key && p===owner && trail.length === ticket) go(dest); },params.get("loading")==="off"?0:1200);
+      setTimeout(() => { if (node === key && p===owner && trail.length === ticket) transition(dest); },params.get("loading")==="off"?0:1200);
     }
   }
-  function go(key, remember=true) {
+  function go(key, remember=true,action="Consultazione") {
     if (!eligible(key)) throw Error("Vista non disponibile per questa pratica: "+key);
     if (key!=="pdf") {
       delete p.flow.file;
       delete p.flow.attachment;
       delete p.flow.fromExplorer;
     }
+    p.flow.events.push({from:node,node:key,action,...status()});
     node = key;
     if (remember) trail.push(node);
     const n = graph.nodes[node];
@@ -263,7 +395,14 @@
     if (pef) nativePage(key,n);
     if (!root.hidden) {
       root.className = "mut mut-"+key+(under ? " mut-over" : "");
-      root.innerHTML = window.MutuiPages.render({n,key,p,values,graph,btn,esc,statusNames,subject,hits});
+      const ctx={n,key,p,values,graph,btn,esc,statusNames,subject,hits};
+      root.innerHTML = n.app==="Simulatore" ? entry.render(ctx,available()) : window.MutuiPages.render(ctx);
+      restoreDraft();
+      if (p.flow.status!=="check") {
+        for (const el of root.querySelectorAll("button[data-go],[data-bind],[data-qt-save]")) {
+          if (!el.dataset.go || editorKeys.has(el.dataset.go) || (editorKeys.has(key) && el.textContent==="Salva")) el.disabled=true;
+        }
+      }
       if (key==="qsearch" && p.flow.search) window.QTask.restoreSearch(root,p.flow);
       if (key === "private") {
         const child = $("#mut-sheet");
@@ -271,7 +410,7 @@
         if (window.BperOffline) child.srcdoc = window.BperOffline.schedaPage;
         else child.src = "/schede/SchedaPrivati/";
         child.onload = () => {
-          child.contentDocument.querySelector(".sp-edit")?.addEventListener("click",()=>go("private_search"));
+          child.contentDocument.querySelector(".sp-edit")?.addEventListener("click",()=>transition("private_search"));
           child.contentDocument.addEventListener("keydown",ev=>{
             if (["F3","F4"].includes(ev.key)) { ev.preventDefault(); guideVisible(guide.hidden); }
           });
@@ -298,16 +437,19 @@
     if (!t) return;
     if (t.dataset.case && t.dataset.case!==p.key) {
       const search=p.flow.search;
-      choose(t.dataset.case);
+      const results=hits;
+      activate(t.dataset.case,"qlist");
+      hits=results;
       p.flow.search=search;
     }
     if (t.dataset.record) selectRecord(t.dataset.record === "person", Number(t.dataset.index));
     const key = t.dataset.go;
     if (!key) return;
     if (key === "hide") return guideVisible(false);
-    if (key === "reset") { choose(p.key); go(graph.entry); return; }
+    if (key === "reset") { sessions.delete(p.key); choose(p.key); go(startNode()); return; }
     if (key === "back") {
-      if (trail.length>1) { trail.pop(); go(eligible(trail.at(-1)) ? trail.at(-1) : "p1",false); }
+      if (node==="logout") return;
+      if (trail.length>1) { trail.pop(); go(inspectable(trail.at(-1)) ? trail.at(-1) : startNode(),false); }
       return;
     }
     if (t.dataset.proposal) p.flow.viewProposal = t.dataset.proposal;
@@ -325,7 +467,11 @@
         return;
       }
     }
-    if (key==="data" && node==="editall" && !t.hasAttribute("data-cancel")) commit();
+    if (t.hasAttribute("data-cancel") || (t.closest(".qt-popup") && !t.hasAttribute("data-qt-save"))) {
+      delete p.flow.drafts[draftKey()];
+      if (node==="noteform") delete p.flow.noteDraft;
+      return go(key,true,"Annulla");
+    }
     if (key === "matrix" && $("#mut-report") && $("#mut-report").value.trim() !== p.flow.task) {
       $("#mut-report").setCustomValidity("Verificare il numero di incarico");
       $("#mut-report").reportValidity();
@@ -346,6 +492,7 @@
         if (text && ![row.number,row.flow.task,row.ndg,row.key].includes(text)) return false;
         return window.QTask.matchPerson(root,row);
       });
+      p.flow.miss=hits.length===0;
     }
     if (node==="estate" && key==="estate_detail") {
       const home=p.flow.sourceProperties[0];
@@ -387,10 +534,7 @@
       if (!input.reportValidity()) return;
       values.pr_06 = input.value;
     }
-    const source = key==="compile" && ["compile","archive","wait"].includes(node) ? "check" : node;
-    const e = out(source).find(edge=>edge.dst === key);
-    if (e) follow(e);
-    else if (eligible(key)) go(key);
+    transition(key);
     if (!params.has("fermo") && params.get("loading")!=="off" && !root.hidden &&
         ["qcase","editall","person","property","upload","matrix"].includes(key) && node===key) {
       const spinner=document.createElement("div");
@@ -408,7 +552,7 @@
     if (!t || t.getAttribute("aria-disabled")==="true") return;
     let key;
     if (t.matches(".bl-kebab")) {
-      if (pefHits && t.dataset.case!==p.key) choose(t.dataset.case);
+      if (pefHits && t.dataset.case!==p.key) activate(t.dataset.case,"p1");
       pefHits=null;
       key="menu";
     }
@@ -422,7 +566,11 @@
     if (t.dataset.page==="istruttoria") key="instruction";
     if (t.matches("[data-docs-link]")) key="documents";
 
-    // The PEF module owns Avvertenza, its cancel button and the logout page.
+    if (t.matches('[aria-label="Sospendi la pratica"]')) key="suspend";
+    if (t.dataset.action==="exit") key="exit_dialog";
+    if (t.dataset.alert==="confirm") key="logout";
+    if (t.dataset.alert==="cancel") key=p.flow.exitSource||"p4";
+    if (node==="busy" && t.matches(".pm-buttons button")) key=t.matches(":last-child")?"p4":"p1";
     if (t.matches(".pd-actions .pd-bluebtn") && node==="instruction") key="save";
     if (t.matches('[data-action="next"]')) key=p.phase==="VEP" && !p.flow.reviewed?"alerts":"resolutions";
     if (t.dataset.rs==="review") {
@@ -451,6 +599,7 @@
       // Let the document module keep its own selected subject, filters and scroll position.
       node=t.dataset.doc?"viewer":"documents";
       trail.push(node);
+      p.flow.events.push({from:trail.at(-2),node,action:"Consulta documento",...status()});
       $("#frame").dataset.node=node;
       document.title=graph.nodes[node].title+" – Gestione documentale";
       if (location.protocol!=="file:") {
@@ -464,23 +613,12 @@
     if (!key) return;
     event.preventDefault();
     event.stopPropagation();
-    const edge = out(node).find(e=>e.dst===key);
-    if (edge) follow(edge);
-    else if (eligible(key)) go(key);
+    transition(key);
   }
   async function start(model,showNative) {
     native=showNative;
     graph=model;
     labels=Object.fromEntries(Object.values(graph.fields).flat());
-    window.QTask.register(graph);
-    for (const [k,app,title,sources] of [
-      ["access_error","PEF 2.0","Errore accesso applicazione",["V06@00:38:39"]],
-      ["private_search","Scheda Privati","Ricerca per NDG o ragione sociale",graph.nodes.private.sources.slice(0,1)],
-      ["outlook","Outlook","Posta in arrivo",["V05@00:46:24","V07@00:43:14"]],
-      ["explorer","Esplora File","Allegati estratti",["V04@00:08:27"]],
-      ["sticky","Note Windows","Appunti operatore",["V04@00:08:32"]],
-      ["checklist","Excel","CHECK LIST Documenti Obbligatori",["V11@00:28:18"]]
-    ]) graph.nodes[k]={app,title,sources,scope:"pagina",check:"Contenuti e passaggi simulati.",sections:[]};
     choose(params.get("caso") || graph.cases[0].key);
     root=document.createElement("section");
     root.id="mut-content";
@@ -491,8 +629,10 @@
     $("#stage").addEventListener("click",nativeActions,true);
     for (const el of [root,guide]) el.addEventListener("click",route);
     const context=()=>({p,node,values});
-    window.MutuiPages.connect(root,go,context);
-    window.QTask.connect(root,go,context);
+    root.addEventListener("input",rememberDraft);
+    root.addEventListener("change",rememberDraft);
+    window.MutuiPages.connect(root,transition,context);
+    window.QTask.connect(root,transition,context);
     guide.oninput=e=>{
       if (e.target.id!=="mut-filter") return;
       const text=e.target.value.trim().toLocaleUpperCase("it");
@@ -504,15 +644,21 @@
       });
     };
     guide.onchange=e=>{
-      if (e.target.id==="mut-case") { choose(e.target.value); go(graph.entry); }
-      if (e.target.id==="mut-page") go(e.target.value);
+      if (e.target.id==="mut-case") switchCase(e.target.value);
+      if (e.target.id==="mut-variant") switchCase(e.target.value || p.variant.base);
+      if (e.target.id==="mut-page" && !p.flow.loggedOut) go(e.target.value);
     };
     document.addEventListener("keydown",e=>{
       if (e.key==="F3" && /^f\d+$/.test(node)) { e.preventDefault(); go("f11"); return; }
       if (e.key==="F3" || e.key==="F4") { e.preventDefault(); guideVisible(guide.hidden); }
+      if (e.key==="Escape" && node==="exit_dialog" && guide.hidden) {
+        e.preventDefault();
+        transition(p.flow.exitSource||"p4");
+        return;
+      }
       if (e.key==="Escape" && !e.defaultPrevented) {
         if (!guide.hidden) guideVisible(false);
-        else if (trail.length>1) { trail.pop(); go(eligible(trail.at(-1)) ? trail.at(-1) : "p1",false); }
+        else if (node!=="logout" && trail.length>1) { trail.pop(); go(inspectable(trail.at(-1)) ? trail.at(-1) : startNode(),false); }
       }
       if (/^f\d+$/.test(node) && ["Enter","F12"].includes(e.key)) {
         e.preventDefault();
@@ -520,7 +666,8 @@
         if (edge) follow(edge);
       }
     });
-    go(params.get("percorso") || graph.entry);
+    const requested=params.get("percorso");
+    go(inspectable(requested) ? requested : startNode());
     guideVisible(params.get("guida")==="1");
     await document.fonts.ready;
   }

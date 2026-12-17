@@ -1,6 +1,6 @@
 {
   "meta": {
-    "version": "unified-v1",
+    "version": "unified-v1.1",
     "generated_at": "2026-12-17T10:18:23",
     "videos_count": 12,
     "total_duration_exact": "07:27:59.595",
@@ -12,7 +12,9 @@
     "batch_deferred_search_v05": "5 incarichi Mediatori Creditizi in RicercaIncarichi.aspx (V05 00:58:45-00:59:10)",
     "method": "Fusione dell'indicizzazione visuale a 16 fps + OCR locale (recordings-index e grafo processo-mutui) con l'analisi multimodale continua (video 1 fps + audio integrale italiano/rumeno + verifica forense su fotogrammi nativi 1920x1080).",
     "pii_policy": "Zero PII: nessun nominativo reale di clienti o operatori (eccetto il nome letterale su disco del file V07.mp4), nessun NDG privato, numero pratica/incarico/rapporto reale, CF, IBAN o email personale.",
-    "pef_only_cases_without_qtask": "1 pratica PEF aperta in sola lettura in V12 (P_V12: Mutuo Sostituzione + Liquidità Tasso Fisso, BMB · ABB · IST)"
+    "pef_only_cases_without_qtask": "1 pratica PEF aperta in sola lettura in V12 (P_V12: Mutuo Sostituzione + Liquidità Tasso Fisso, BMB · ABB · IST)",
+    "riletture": "data/recordings-index/riletture.csv",
+    "total_frames_native": 432568
   },
   "canonical_urls_and_0s_systems_1080p": {
     "BSpace": [
@@ -70,20 +72,30 @@
     "nodes_count": 81,
     "edges_count": 233,
     "campi_csv_keys_count": 269,
-    "field_sections_count": 21
+    "field_sections_count": 21,
+    "proiezione": "atlante delle catture",
+    "operativo": {
+      "version": 2,
+      "nodes_count": 104,
+      "edges_count": 857,
+      "pratiche": 366,
+      "varianti": 4,
+      "controlli": 22
+    }
   },
   "reconciliation_16fps_vs_multimodal": {
     "comparable_seconds": 26269,
     "exact_bucket_agreement_pct": 83.0,
     "pef_family_agreement_pct": 92.8,
     "verified_intervals_breakdown": {
-      "concordante": 2668,
+      "concordante": 2667,
       "micro_transizione_16fps": 637,
       "correzione_intra_pef": 627,
       "risolto_stabile_1080p": 84,
       "raffinamento_semantico": 283,
       "transizione_applicativa": 27,
-      "popup_o_overlay_sovrapposto": 152
+      "popup_o_overlay_sovrapposto": 152,
+      "rilettura_video": 1
     },
     "unmatched_501_duration_split": {
       "total_intervals": 501,
@@ -92,7 +104,33 @@
       "le_2s_transitions": 417,
       "gt_2s_resolved_stable_screens": 84,
       "gt_5s_resolved_stable_screens": 9
-    }
+    },
+    "rettifiche": [
+      {
+        "video": "V07",
+        "pratica": "C19",
+        "fonte": "testata Q-Task",
+        "prima": "00:48:49.000",
+        "dopo": "00:49:06.000",
+        "nota": "La prima selezione della destinazione non attesta il cambio di stato."
+      },
+      {
+        "video": "V10",
+        "pratica": "C22",
+        "inizio": "00:44:29.312",
+        "fine_esclusa": "00:44:31.000",
+        "titolo_precedente": "Modale Avviso Sospendi",
+        "riscontro": "PDCGPC0012A · Uscire dalla pratica? Rilettura a 00:44:29.500 e 00:44:30.500. Il dialogo riguarda l’uscita. Stato SOS non confermato."
+      },
+      {
+        "video": "V10",
+        "pratica": "C22",
+        "fonte": "testata Q-Task",
+        "prima": "00:45:18.500",
+        "dopo": "00:45:28.625",
+        "nota": "Istruttoria · Compilazione PEF. La nota di integrazione è distinta dal codice PEF."
+      }
+    ]
   },
   "videos": [
     {
@@ -2676,10 +2714,11 @@
           "video": "V07",
           "file": "Bper-20250925_Pratica fatta da Denis prendendo il controllo dello schermo di Radu.mp4",
           "macrostato_stato": "Istruttoria · Compilazione PEF",
-          "primo_riscontro": "00:48:50.000",
-          "ultimo_riscontro": "00:49:08.000",
-          "letture": "verificato_1080p",
-          "tempi": "00:48:50.000 | 00:49:08.000"
+          "primo_riscontro": "00:49:06.000",
+          "ultimo_riscontro": "00:49:06.000",
+          "letture": "1",
+          "tempi": "00:49:06.000",
+          "origine": "testata video"
         }
       ],
       "stati_pef_ancore_16fps": [
@@ -3723,7 +3762,7 @@
       "casi_codici": [
         "C22"
       ],
-      "scopo_sessione": "Sessione operativa e formativa (in condivisione schermo Microsoft Teams su desktop VDI BPER) dedicata alla lavorazione completa end-to-end della fase Preistruttoria - Checklist di una pratica di Surroga attiva BPIMutui Standard (cointestata fra persone fisiche con Terzo Datore d'Ipoteca), coordinando Nuova PEF 3.0 / PEF 2.0 (Gestione Documentale e Viewer PDF), Q-Task (MOL), la Checklist Excel di supporto, Calcolatrice Windows e una ricerca geografica esterna, fino alla sospensione della PEF per integrazioni documentali, all'archiviazione del report checklist e alla transizione Workflow in Istruttoria - Completazione PEF.",
+      "scopo_sessione": "Sessione operativa e formativa (in condivisione schermo Microsoft Teams su desktop VDI BPER) dedicata alla lavorazione completa end-to-end della fase Preistruttoria - Checklist di una pratica di Surroga attiva BPIMutui Standard (cointestata fra persone fisiche con Terzo Datore d'Ipoteca), coordinando Nuova PEF 3.0 / PEF 2.0 (Gestione Documentale e Viewer PDF), Q-Task (MOL), la Checklist Excel di supporto, Calcolatrice Windows e una ricerca geografica esterna, fino alla richiesta di integrazioni documentali, all'archiviazione del report checklist e alla transizione Workflow in Istruttoria - Compilazione PEF.",
       "pratiche_qtask_ancore_16fps": [
         {
           "pratica": "C22",
@@ -3789,11 +3828,11 @@
         {
           "configurazione_soggetti": "CO COINTESTAZIONE FRA PERSONE FISICHE (PF): in PEF 2.0 compaiono inizialmente 4 posizioni in Elenco Soggetti; in istruttoria/Q-Task risultano censiti 3 soggetti effettivi (2 coniugi cointestatari in comunione legale dei beni censiti come 'Mutuatario' e annotati come 'mutuatario datore', entrambi lavoratori dipendenti cittadini UE/Romania, di cui il 1° separato/divorziato con assegno di mantenimento e cessione quota immobile e il 2° con assunzione recente + più CU + redditi di pensione; 1 terzo soggetto senza redditi né linea fido censito in PEF come 'Nuovo Garante/nuovo Datore Di Pegno' / 'Terzo Datore d'Ipoteca' e in Q-Task come 'Terzo datore', oggetto di richiesta chiarimenti poiché nell'atto di mutuo originario compariva come parte mutuataria, unitamente a segnalazione sulla presenza dell'ex coniuge nell'atto originario).",
           "etichetta_anonima": "Pratica 1 (BPI Mutui Standard - Surroga attiva cointestata PF + TDI)",
-          "sintesi_lavorazione": "Lavorazione end-to-end completa della fase Preistruttoria/Checklist di una singola pratica di Surroga attiva BPI Mutui Standard (non CONSAP, non SAL, tasso fisso, durata 360 mesi con ripristino 30 anni, ipoteca 180%, immobile A7) in affiancamento formativo via Microsoft Teams. Avvio da ricerca coda Checklist su Q-Task e presa in carico dalla coda BStore in Nuova PEF 3.0; avanzamento PEF 2.0 da Elenco Soggetti a Gestione Fidi e Garanzie; copia Note da Richiesta in Note PEF; censimento dei 3 soggetti in Q-Task Persone (2 Mutuatari + 1 Terzo Datore) e dell'immobile A7 in Tab Immobili dalla Visura catastale; verifica integrale di tutta la documentazione anagrafica, reddituale (CaReN, CU, buste paga, contratto, Cerved, Mod. 02.24.0976, Mod. 02.24.1018 con esclusione della rata del mutuo da surrogare, sentenza separazione/mantenimento) e di Surroga attiva (Richiesta Perizia Mod. 02.24.0089, Simulatore Tasso, Atto di provenienza, Contratto di mutuo originario, Nota di iscrizione, Capitolato, Piano di ammortamento, Modulo BPI Mutui); compilazione di tutti i dropdown di surroga e della Regione (via ricerca Google) in Dati Aggiuntivi; rilevazione carenze documentali e anomalie (Mod. 02.24.0748, Mod. 02.24.0696 firmato da un solo coniuge e mancante per TDI, CaReN incompleti di NDG/periodo d'imposta, Modulo BPI Mutui incompleto su scopo/ruoli, disallineamento ruolo TDI vs mutuatario originario, mancanza doc comparatore/presentatore); sospensione della pratica in PEF 2.0, registrazione Note Arad in Q-Task, export Excel da Report Server e archiviazione in Documenti, transizione Workflow a Istruttoria - Completazione PEF, verifica svuotamento coda e chiusura tab Pagina legacy PEF.",
+          "sintesi_lavorazione": "Lavorazione end-to-end completa della fase Preistruttoria/Checklist di una singola pratica di Surroga attiva BPI Mutui Standard (non CONSAP, non SAL, tasso fisso, durata 360 mesi con ripristino 30 anni, ipoteca 180%, immobile A7) in affiancamento formativo via Microsoft Teams. Avvio da ricerca coda Checklist su Q-Task e presa in carico dalla coda BStore in Nuova PEF 3.0; avanzamento PEF 2.0 da Elenco Soggetti a Gestione Fidi e Garanzie; copia Note da Richiesta in Note PEF; censimento dei 3 soggetti in Q-Task Persone (2 Mutuatari + 1 Terzo Datore) e dell'immobile A7 in Tab Immobili dalla Visura catastale; verifica integrale di tutta la documentazione anagrafica, reddituale (CaReN, CU, buste paga, contratto, Cerved, Mod. 02.24.0976, Mod. 02.24.1018 con esclusione della rata del mutuo da surrogare, sentenza separazione/mantenimento) e di Surroga attiva (Richiesta Perizia Mod. 02.24.0089, Simulatore Tasso, Atto di provenienza, Contratto di mutuo originario, Nota di iscrizione, Capitolato, Piano di ammortamento, Modulo BPI Mutui); compilazione di tutti i dropdown di surroga e della Regione (via ricerca Google) in Dati Aggiuntivi; rilevazione carenze documentali e anomalie (Mod. 02.24.0748, Mod. 02.24.0696 firmato da un solo coniuge e mancante per TDI, CaReN incompleti di NDG/periodo d'imposta, Modulo BPI Mutui incompleto su scopo/ruoli, disallineamento ruolo TDI vs mutuatario originario, mancanza doc comparatore/presentatore); avvertenza di uscita da PEF 2.0, registrazione Note Arad in Q-Task, export Excel da Report Server e archiviazione in Documenti, transizione Workflow a Istruttoria - Compilazione PEF, verifica svuotamento coda e chiusura tab Pagina legacy PEF.",
           "stati_e_fasi_osservati": [
-            "Q-Task: Macrostato Preistruttoria / Stato Checklist (Ruolo operatore: Pre-delibera - Checklist) -> transizione Workflow Standard (Esito: Completazione PEF) -> Macrostato Istruttoria / Stato Completazione PEF",
-            "Nuova PEF 3.0: Coda 'Pratiche in attesa lavorazione in BStore' (Tipo: BMS, Stato: ATT, Fase: IST) -> Avvia Lavorazione -> Post-sospensione: 'Pagina legacy PEF'",
-            "PEF 2.0: Classificazione VERDE - BONIS (BPERB); Verifica Preliminare (completata) -> Richiesta (completata) -> Istruttoria in corso (Elenco Soggetti -> Note Delibere Precedenti -> Gestione Fidi e Garanzie / Funzioni -> Gestione Documentale) -> Sospendi (Avviso -> Conferma)"
+            "Q-Task: Macrostato Preistruttoria / Stato Checklist (Ruolo operatore: Pre-delibera - Checklist) -> transizione Workflow Standard (Esito: Compilazione PEF) -> Macrostato Istruttoria / Stato Compilazione PEF",
+            "Nuova PEF 3.0: Coda 'Pratiche in attesa lavorazione in BStore' (Tipo: BMS, Stato: ATT, Fase: IST) -> Avvia Lavorazione -> Uscita tecnica, stato finale non verificato, 'Pagina legacy PEF'",
+            "PEF 2.0: Classificazione VERDE - BONIS (BPERB); Verifica Preliminare (completata) -> Richiesta (completata) -> Istruttoria in corso (Elenco Soggetti -> Note Delibere Precedenti -> Gestione Fidi e Garanzie / Funzioni -> Gestione Documentale) -> Avvertenza di uscita PDCGPC0012A"
           ],
           "timeframe_complessivo": "00:00:10-00:45:39",
           "tipologia_canale_prodotto": "BPI Mutui Standard (coda BStore / Tipo processo BPI) - Mutuo Fondiario Surroga attiva Tasso Fisso (Codice fido Q-Task: Surroghe - 340173; Fido PEF: MI FON SUR PRI / 361105 - P02 SURROGA; Garanzia: IPOTECA I GR. / 204 - IPOTECA VOLONTARIA; Codice finalità principale: Acquisto abitazione principale - 93; CONSAP: No; SAL: No; Codice tasso: IS0003)"
@@ -3989,11 +4028,11 @@
             "Q-Task (MOL)",
             "Microsoft Teams / VDI"
           ],
-          "azioni_chiave": "Sospensione della pratica in PEF 2.0 (pulsante pausa Sospendi || -> modale Avviso -> Conferma); in Q-Task registrazione della Nota Checklist in Tab Note come 'Note Arad', verifica Tab Persone, export del report SSRS 'BPER Mutuo Dat Checklist' in Excel da Tab Report Server e upload in Tab Documenti (Categoria='Pratica', Tipo='altro doc richiedenti'), verifica finale Tab Dati aggiuntivi, transizione Workflow Standard con Esito='Completazione PEF' (passaggio a Macrostato: Istruttoria / Stato: Completazione PEF) e conferma uscita dalla coda in Ricerca incarichi ('No data to display'); chiusura tab 'Pagina legacy PEF' in Nuova PEF 3.0, ritorno a Ricerca Pratica e schermata desktop VDI fino a fine video.",
+          "azioni_chiave": "Avvertenza di uscita dalla pratica in PEF 2.0, stato di sospensione non verificato. In Q-Task registrazione della Nota Checklist in Tab Note come 'Note Arad', verifica Tab Persone, export del report SSRS 'BPER Mutuo Dat Checklist' in Excel da Tab Report Server e upload in Tab Documenti (Categoria='Pratica', Tipo='altro doc richiedenti'), verifica finale Tab Dati aggiuntivi, transizione Workflow Standard con Esito='Compilazione PEF' (passaggio a Macrostato: Istruttoria / Stato: Compilazione PEF) e conferma uscita dalla coda in Ricerca incarichi ('No data to display'); chiusura tab 'Pagina legacy PEF' in Nuova PEF 3.0, ritorno a Ricerca Pratica e schermata desktop VDI fino a fine video.",
           "end_ts": "00:45:48",
-          "fase_processo": "Sospensione PEF 2.0, Note Arad, archiviazione report Excel, transizione Workflow a Completazione PEF e chiusura sessione",
+          "fase_processo": "Uscita da PEF 2.0, Note Arad, archiviazione report Excel, transizione Workflow a Compilazione PEF e chiusura sessione",
           "schermate": [
-            "PEF 2.0 Gestione Documentale / Modale Avviso Sospendi",
+            "PEF 2.0 Gestione Documentale / Avvertenza di uscita PDCGPC0012A",
             "Q-Task PaginaIncarico (Incarico, Note, Nota.aspx, Persone, Report Server, Documenti, PopUpDocumento.aspx, Dati aggiuntivi, Workflow)",
             "Q-Task Ricerca incarichi",
             "Nuova PEF 3.0 Pagina legacy PEF / Elenco Pratiche / Ricerca Pratica",
@@ -6684,17 +6723,17 @@
           ]
         },
         {
-          "schermata": "Modale Avviso Sospendi (conferma sospensione pratica)",
+          "schermata": "Avvertenza di uscita PDCGPC0012A",
           "struttura_e_campi": [
-            "[V10] Finestra modale centrata su sfondo oscurato sopra PEF 2.0, attivata dal pulsante pausa 'Sospendi' (||) nella barra azioni inferiore del Navigatore sinistro. Titolo 'Avviso', messaggio 'Avviato Sospendi della pratica!', pulsante 'Conferma'."
+            "[V10] Uscire dalla pratica? Il codice SOS non è documentato da questo avviso."
           ],
           "occorrenze": [
             {
               "video_id": "V10",
               "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
-              "start_ts": "00:44:28",
-              "end_ts": "00:44:30",
-              "note": "Apertura modale Avviso e click su Conferma per sospendere la pratica in PEF 2.0"
+              "start_ts": "00:44:29.312",
+              "end_ts": "00:44:31.000",
+              "note": "PDCGPC0012A · Uscire dalla pratica? Rilettura a 00:44:29.500 e 00:44:30.500. Il dialogo riguarda l’uscita. Stato SOS non confermato."
             }
           ]
         },
@@ -7462,15 +7501,15 @@
           ]
         },
         {
-          "da": "PEF 2.0 (Modale Avviso Sospendi)",
-          "azione": "Click su 'Conferma' nel modale Avviso e cambio finestra verso Q-Task",
+          "da": "PEF 2.0 (avvertenza di uscita PDCGPC0012A)",
+          "azione": "Passaggio alla finestra Q-Task dopo l’avvertenza di uscita",
           "verso": "Q-Task (PaginaIncarico - Tab Incarico)",
           "occorrenze": [
             {
               "video_id": "V10",
               "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
               "timestamps": [
-                "00:44:30"
+                "00:44:31.000"
               ]
             }
           ]
@@ -9584,7 +9623,7 @@
           "struttura_e_campi": [
             "[V02] Header fisso azzurro 'MOL Q-Task | INCARICO <N_INCARICO> - PRATICA MUTUO (BPER <N_PRATICA>)' con metadati stato (Area: Mutui BPER / Filiale BPER, Macrostato: Preistruttoria, Stato: Checklist, Pre-delibera - Checklist: <OPERATORE>, Produttore: Codice / Ragione sociale), toolbar azioni (Assegna operatore, Chiave cliente, Produttore, Archivia, Incarichi collegati, Ricarica / Completa operazione, Sospendi, Indietro), barra tab principale (Incarico, Persone, Report Server, Dati aggiuntivi, Workflow, Note, Documenti, Comunicazioni, Attività; nella sotto-vista Immobili: pulsante '+ Aggiungi' / 'Inserisci Immobile' e griglia colonne Progr., Indirizzo, Com. cat., Cod. catast., Tipo catast., Foglio, Particella, Subalterno, Sezione censuaria / Partita tavolare, Graffature, Tipo immobile, Destinazione d'uso, Valore stimato, Valore attuale). Include breve overlay di caricamento Loading2.htm all'apertura.",
             "[V04] Header comune PaginaIncarico: MOL Q-Task, INCARICO <N_INCARICO> - PRATICA MUTUO (BPER <N_PRATICA>), utente loggato; barra meta (Area: Mutui BPER, Macrostato: Preistruttoria, Stato: Checklist, Pre-delibera - Checklist, Pre-delibera, Produttore); toolbar azioni (Assegna operatore, Chiave cliente, Produttore, Archivia, Incarichi collegati, Ricarica); barra 9 tab (Incarico, Persone, Report Server, Dati aggiuntivi, Workflow, Note, Documenti, Comunicazioni, Attività). Sub-tab Incarico (Dati incarico, Istruttoria, Mutuo, Immobili, Appunti, Nota delibera, Altre info, Modello BPER). Tabella Immobili con pulsante '+' / nuovo e colonne: Progr., Comune, Provincia, Indirizzo, Cod. catast., Sub catastale / Sez. censuar., Foglio, Particella, Subalterno, Rendita catast., Graffato/Graffatura, Tipo immobile, Destinazione d'uso, Valore stimato / Stato ab.",
-            "[V10] Header fisso 'MOL Q-Task' con titolo 'INCARICO <N_INCARICO> - PRATICA MUTUO (BPER <N_PRATICA>)', Area (Mutui BPER), Macrostato (Preistruttoria -> Istruttoria), Stato (Checklist -> Completazione PEF), assegnatari Pre-delibera - Checklist e Pre-delibera. Toolbar azioni (Assegna operatore, Chiave cliente, Produttore, Archivia, Incarichi collegati, Ricarica) e barra tab a 9 schede (Incarico, Persone, Report Server, Dati aggiuntivi, Workflow, Note, Documenti, Comunicazioni, Attività). Griglia Immobili con icona '+' (aggiungi) e colonne: Progr., Indirizzo, Cod. catast., Tipo catasto, Foglio, Particella, Subalterno, Sezione censuar., Graffature/Graffato, Tipo immobile ('A7 - Abitazioni in villino'), Destinazione d'uso, Valore att./stimato."
+            "[V10] Header fisso 'MOL Q-Task' con titolo 'INCARICO <N_INCARICO> - PRATICA MUTUO (BPER <N_PRATICA>)', Area (Mutui BPER), Macrostato (Preistruttoria -> Istruttoria), Stato (Checklist -> Compilazione PEF), assegnatari Pre-delibera - Checklist e Pre-delibera. Toolbar azioni (Assegna operatore, Chiave cliente, Produttore, Archivia, Incarichi collegati, Ricarica) e barra tab a 9 schede (Incarico, Persone, Report Server, Dati aggiuntivi, Workflow, Note, Documenti, Comunicazioni, Attività). Griglia Immobili con icona '+' (aggiungi) e colonne: Progr., Indirizzo, Cod. catast., Tipo catasto, Foglio, Particella, Subalterno, Sezione censuar., Graffature/Graffato, Tipo immobile ('A7 - Abitazioni in villino'), Destinazione d'uso, Valore att./stimato."
           ],
           "occorrenze": [
             {
@@ -9746,7 +9785,7 @@
               "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
               "start_ts": "00:44:31",
               "end_ts": "00:44:32",
-              "note": "Ritorno su PaginaIncarico dopo sospensione PEF 2.0 e passaggio a tab Note"
+              "note": "Rientro in Q-Task dopo l’avvertenza di uscita PEF 2.0 e passaggio a Note"
             },
             {
               "video_id": "V10",
@@ -10469,7 +10508,7 @@
             "[V01] Tab 'Workflow' con toolbar (Imposta urgente, In attesa, Transizione forzata), selettori Macrostato, Stato e Attributo (CONSAP, TEST, VOUCHER), pulsanti azione (Esegui transizione, Modifica attributo, Elimina attributo, Applica tutte le modifiche, Reimposta), spinner di caricamento e tabella storico workflow (Data, Stato, Attributo, U, A, Operatore).",
             "[V03] Gestione stato workflow dell'incarico con controlli Imposta vigente, In attesa, box Transizione locale (dropdown Macrostato, dropdown Stato, dropdown Attributo, pulsante Esegui transizione), pulsanti Aggiungi/Modifica/Elimina attributo, Applica stato in lavorazione, Aggiorna e tabella storico transizioni (Data, Stato, Attributo, A, Operatore).",
             "[V04] Toolbar superiore (Imposta urgente, In attesa, Transizione forzata), controlli transizione (dropdown Macrostato: Archiviata, Istruttoria; dropdown dinamico Stato: es. Compilazione PEF; dropdown Attributo; pulsanti Esegui transizione, Modifica/Elimina attributo, Applica tutte le modifiche, Reimposta) e tabella Storico stati (Data, Stato, Attributo, U, A, Operatore).",
-            "[V10] Controlli transizione stato: radio button (Workflow Standard, Workflow in deroga, Transizione forzata), Macrostato, dropdown Esito (Annullata, Completazione PEF, KO), dropdown Attributo, pulsanti Esegui transizione, Modifica attributo, Elimina attributo, Applica tutte le modifiche, Ripristina; tabella storico transizioni (Data, Stato, Attributo, V, R, Operatore).",
+            "[V10] Controlli transizione stato: radio button (Workflow Standard, Workflow in deroga, Transizione forzata), Macrostato, dropdown Esito (Annullata, Compilazione PEF, KO), dropdown Attributo, pulsanti Esegui transizione, Modifica attributo, Elimina attributo, Applica tutte le modifiche, Ripristina; tabella storico transizioni (Data, Stato, Attributo, V, R, Operatore).",
             "[V11] Form di transizione stato con dropdown a cascata Macrostato (es. Istruttoria), radio dinamico Stato (es. Compilazione PEF), dropdown Attributo, pulsanti azione transizione (Esegui transizione, Modifica attributo, Elimina attributo, Applica tutte le modifiche, Reimposta), azioni rapide workflow (Imposta urgente, In attesa, Transizione forzata) e tabella cronologica storico stati (Data, Stato, Attributo, U, A, Operatore). Include spinner di esecuzione transizione (00:32:34-00:32:38) e aggiornamento header superiore a 'Macrostato: Istruttoria | Stato: Compilazione PEF'."
           ],
           "occorrenze": [
@@ -10506,7 +10545,7 @@
               "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
               "start_ts": "00:45:18",
               "end_ts": "00:45:30",
-              "note": "Selezione Esito='Completazione PEF' (Workflow Standard), click 'Esegui transizione', attesa spinner e passaggio intestazione a Macrostato: Istruttoria / Stato: Completazione PEF"
+              "note": "Selezione Esito='Compilazione PEF' (Workflow Standard), click 'Esegui transizione', attesa spinner e passaggio intestazione a Macrostato: Istruttoria / Stato: Compilazione PEF"
             },
             {
               "video_id": "V11",
@@ -15262,8 +15301,8 @@
         },
         {
           "da": "Q-Task (PaginaIncarico - Tab Workflow: Preistruttoria / Checklist)",
-          "azione": "Selezione Esito='Completazione PEF' e click su 'Esegui transizione'",
-          "verso": "Q-Task (PaginaIncarico - Tab Workflow: Istruttoria / Completazione PEF)",
+          "azione": "Selezione Esito='Compilazione PEF' e click su 'Esegui transizione'",
+          "verso": "Q-Task (PaginaIncarico - Tab Workflow: Istruttoria / Compilazione PEF)",
           "occorrenze": [
             {
               "video_id": "V10",
@@ -18305,7 +18344,7 @@
               "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
               "start_ts": "00:44:24",
               "end_ts": "00:44:28",
-              "note": "Scroll verso l'alto fino a Filtro Documenti e click sul pulsante pausa 'Sospendi' (||) nel Navigatore"
+              "note": "Ritorno a Filtro Documenti prima della richiesta di uscita."
             }
           ]
         },
@@ -22506,14 +22545,14 @@
         },
         {
           "da": "PEF 2.0 - Gestione Documentale (Lista Documenti)",
-          "azione": "Click su pulsante pausa 'Sospendi' (||) nella barra azioni inferiore del Navigatore",
-          "verso": "PEF 2.0 (Modale Avviso Sospendi)",
+          "azione": "Richiesta di uscita dalla pratica",
+          "verso": "PEF 2.0 (avvertenza di uscita PDCGPC0012A)",
           "occorrenze": [
             {
               "video_id": "V10",
               "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
               "timestamps": [
-                "00:44:28"
+                "00:44:29.500"
               ]
             }
           ]
@@ -24420,7 +24459,7 @@
           ]
         },
         {
-          "schermata": "Pagina legacy PEF (interstitial post-sospensione)",
+          "schermata": "Pagina legacy PEF dopo uscita",
           "struttura_e_campi": [
             "[V10] Schermata quasi interamente bianca all'interno della tab 'PEF 2.0 - Pratica: <N_PRATICA>' con logo BPER e avviso bloccante: 'Pagina legacy PEF - Si prega di chiudere il tab per poter procedere con la lavorazione/visualizzazione di altre PEF 2.0'. Chiusura tramite icona 'X' sulla tab interna."
           ],
@@ -24430,7 +24469,7 @@
               "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
               "start_ts": "00:45:34",
               "end_ts": "00:45:35",
-              "note": "Visualizzazione avviso post-sospensione e chiusura manuale della tab PEF 2.0"
+              "note": "Avviso di chiusura manuale della scheda PEF 2.0"
             }
           ]
         },
@@ -32954,7 +32993,7 @@
         "categoria": "Coda lavorazione / Stato / Fase / Post-sospensione",
         "codice_o_valore": "ATT / IST (coda BStore) -> Pagina legacy PEF (post-sospensione) | TIPO LAVORAZIONE: In Attesa Sospese Respinte Altr",
         "descrizione": "Stato Attivo (ATT) e Fase Istruttoria (IST) nella coda 'Pratiche in attesa lavorazione in BStore' (Tipo: BMS); al ritorno dopo la sospensione la tab PEF 2.0 mostra 'Pagina legacy PEF'.",
-        "transizione_o_regola": "Click su ⋮ -> 'Avvia Lavorazione' apre la tab PEF 2.0; dopo 'Sospendi' in PEF 2.0 la tab mostra il messaggio bloccante 'Si prega di chiudere il tab per poter procedere con la lavorazione/visualizzazione di altre PEF 2.0' e va chiusa manualmente.",
+        "transizione_o_regola": "Click su ⋮ -> 'Avvia Lavorazione' apre la tab PEF 2.0; dopo l’uscita in PEF 2.0 la tab mostra il messaggio bloccante 'Si prega di chiudere il tab per poter procedere con la lavorazione/visualizzazione di altre PEF 2.0' e va chiusa manualmente.",
         "occorrenze": [
           {
             "video_id": "V10",
@@ -34301,7 +34340,7 @@
         "categoria": "Macrofasi e sottofasi Navigatore PEF 2.0",
         "codice_o_valore": "Verifica Preliminare (spunta verde) -> Richiesta (spunta verde) -> Istruttoria / ISTR (arancione '...') -> Proposta / Parere / Delibera (matita)",
         "descrizione": "Iter di lavorazione visibile nella sidebar sinistra: in Istruttoria, 'Elenco Soggetti' e 'Note Delibere Precedenti' avanzano a completato (spunta verde), 'Gestione Fidi e Garanzie' resta in corso (pallino arancione '...') mentre 'Analisi Soggetti', 'Situazione Banche', 'Controlli di Fine Fase' e 'Iter e Chiusura' restano da completare (matita).",
-        "transizione_o_regola": "'Avvia Fase Succ. >' porta da Elenco Soggetti a Note Delibere Precedenti; 'Avvia Step Succ. >' avvia il Recupero Fidi e Garanzie e apre Gestione Fidi e Garanzie; durante tale sottofase l'operatore accede a Funzioni -> Gestione Documentale e, rilevati documenti mancanti, clicca Sospendi (||) -> Conferma.",
+        "transizione_o_regola": "'Avvia Fase Succ. >' porta da Elenco Soggetti a Note Delibere Precedenti; 'Avvia Step Succ. >' avvia il Recupero Fidi e Garanzie e apre Gestione Fidi e Garanzie; durante tale sottofase l'operatore accede a Funzioni -> Gestione Documentale e verifica la documentazione. L’avvertenza di uscita in V10 non attesta una sospensione.",
         "occorrenze": [
           {
             "video_id": "V10",
@@ -34336,7 +34375,7 @@
             "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
             "start_ts": "00:44:24",
             "end_ts": "00:44:30",
-            "note": "Sospensione della pratica da Gestione Fidi e Garanzie tramite pulsante Sospendi (||) -> Avviso -> Conferma"
+            "note": "PDCGPC0012A · Uscire dalla pratica? Rilettura a 00:44:29.500 e 00:44:30.500. Il dialogo riguarda l’uscita. Stato SOS non confermato."
           }
         ]
       },
@@ -37505,9 +37544,9 @@
         "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
         "applicativo": "Q-Task (MOL)",
         "categoria": "Macrostato e Stato incarico",
-        "codice_o_valore": "Preistruttoria / Checklist -> Istruttoria / Completazione PEF",
-        "descrizione": "Stato iniziale di lavorazione ('Macrostato: Preistruttoria | Stato: Checklist', filtrabile in Ricerca incarichi tra [Archiviata, Preistruttoria, Definita, Checklist, Pre-delibera]) che transita a 'Macrostato: Istruttoria | Stato: Completazione PEF' al termine della verifica documentale.",
-        "transizione_o_regola": "Da Tab Workflow (Workflow Standard) il dropdown Esito offre ['Annullata', 'Completazione PEF', 'KO']; selezionando 'Completazione PEF' e cliccando 'Esegui transizione', l'intestazione passa a Istruttoria / Completazione PEF, si aggiorna lo storico transizioni e la pratica esce dalla coda filtrata per Checklist in Ricerca incarichi.",
+        "codice_o_valore": "Preistruttoria / Checklist -> Istruttoria / Compilazione PEF",
+        "descrizione": "Stato iniziale di lavorazione ('Macrostato: Preistruttoria | Stato: Checklist', filtrabile in Ricerca incarichi tra [Archiviata, Preistruttoria, Definita, Checklist, Pre-delibera]) che transita a 'Macrostato: Istruttoria | Stato: Compilazione PEF' al termine della verifica documentale.",
+        "transizione_o_regola": "Da Tab Workflow (Workflow Standard) il dropdown Esito offre ['Annullata', 'Compilazione PEF', 'KO']; selezionando 'Compilazione PEF' e cliccando 'Esegui transizione', l'intestazione passa a Istruttoria / Compilazione PEF, si aggiorna lo storico transizioni e la pratica esce dalla coda filtrata per Checklist in Ricerca incarichi.",
         "occorrenze": [
           {
             "video_id": "V10",
@@ -37549,7 +37588,7 @@
             "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
             "start_ts": "00:44:31",
             "end_ts": "00:45:33",
-            "note": "Transizione Workflow Standard da Preistruttoria/Checklist a Istruttoria/Completazione PEF e uscita dalla coda Checklist ('No data to display')"
+            "note": "Transizione Workflow Standard da Preistruttoria/Checklist a Istruttoria/Compilazione PEF e uscita dalla coda Checklist ('No data to display')"
           }
         ]
       },
@@ -52722,9 +52761,9 @@
     {
       "video_id": "V10",
       "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
-      "titolo": "Sospensione PEF per integrazioni, Note Arad, archiviazione report Excel, transizione a Completazione PEF e blocco tab Pagina legacy PEF",
-      "condizione": "Chiusura della fase Checklist in presenza di documentazione incompleta/anomala che richiede sospensione e richiesta integrazioni.",
-      "azione_o_ramo": "1) Sospendere la pratica in PEF 2.0 (Sospendi || -> Avviso -> Conferma); 2) copiare la Nota Checklist in Q-Task Tab Note come Tipo 'Note Arad'; 3) esportare il report SSRS 'BPER Mutuo Dat Checklist' in Excel (alternativa PDF) e caricarlo in Q-Task Tab Documenti (Categoria 'Pratica' tra [Richiedente, Altro, Immobile, Pratica, Immobili], Tipo 'altro doc richiedenti'); 4) eseguire transizione Workflow Standard scegliendo Esito 'Completazione PEF' (alternative: 'Annullata', 'KO') portando l'incarico a Istruttoria - Completazione PEF (uscita dalla coda Checklist); 5) chiudere manualmente la tab 'Pagina legacy PEF' in Nuova PEF 3.0 per sbloccare la lavorazione di altre pratiche.",
+      "titolo": "Richiesta di integrazione, uscita da PEF, Note Arad, report, transizione a Compilazione PEF e chiusura della scheda",
+      "condizione": "Chiusura della Checklist con richiesta di integrazioni per carenze documentali.",
+      "azione_o_ramo": "1) distinguere la nota di integrazione dall’avvertenza di uscita PEF. 2) copiare la Nota Checklist in Q-Task Tab Note come Tipo 'Note Arad'. 3) esportare il report SSRS 'BPER Mutuo Dat Checklist' in Excel (alternativa PDF) e caricarlo in Q-Task Tab Documenti (Categoria 'Pratica' tra [Richiedente, Altro, Immobile, Pratica, Immobili], Tipo 'altro doc richiedenti'). 4) eseguire transizione Workflow Standard scegliendo Esito 'Compilazione PEF' (alternative: 'Annullata', 'KO') portando l'incarico a Istruttoria - Compilazione PEF (uscita dalla coda Checklist). 5) chiudere manualmente la tab 'Pagina legacy PEF' in Nuova PEF 3.0 per sbloccare la lavorazione di altre pratiche.",
       "applicativi": [
         "PEF 2.0 - Gestione Documentale / PDF",
         "PEF 2.0 (in Nuova PEF 3.0)",
@@ -52737,7 +52776,7 @@
           "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
           "start_ts": "00:44:15",
           "end_ts": "00:45:39",
-          "note": "Flusso completo di sospensione PEF, Note Arad, export/upload Report Server, transizione Workflow e chiusura Pagina legacy PEF"
+          "note": "Avvertenza di uscita, Note Arad, report, Workflow e chiusura della scheda. Nessuna lettura di SOS su C22."
         }
       ]
     },
@@ -65900,9 +65939,9 @@
       "video_id": "V10",
       "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
       "applicativo": "PEF 2.0 (in Nuova PEF 3.0)",
-      "schermata_o_classe": "Istruttoria PEF 2.0 (Elenco Soggetti, Note Delibere Precedenti, Gestione Fidi e Garanzie, Note da Richiesta, Modale Avviso Sospendi)",
+      "schermata_o_classe": "Istruttoria PEF 2.0 (Elenco Soggetti, Note Delibere Precedenti, Gestione Fidi e Garanzie, Note da Richiesta, Avvertenza PDCGPC0012A)",
       "ruolo_dinov3": "classe_processo",
-      "criticita_visive": "Doppio header BPER (shell Nuova PEF 3.0 + iframe PEF 2.0). Le viste Elenco Soggetti, Note Delibere Precedenti, Gestione Fidi e Garanzie (Linee e Garanzie) e Note da Richiesta condividono identica cornice esterna, header pratica blu e sidebar Navigatore; Gestione Fidi e Garanzie e Note da Richiesta condividono persino la stessa barra di sub-tab, differendo solo per tab attivo e area centrale. Stati transitori da NON catturare: spinner iniziale (00:01:08-00:01:16), overlay modale 'Il Recupero Fidi e Garanzie in corso' (00:03:06-00:03:16), spinner/pagina bianca di transizione (00:04:21-00:04:24, 00:12:22-00:12:23). A 00:44:29-00:44:30 il modale 'Avviso Sospendi' oscura parzialmente lo sfondo.",
+      "criticita_visive": "Doppio header BPER (shell Nuova PEF 3.0 + iframe PEF 2.0). Le viste Elenco Soggetti, Note Delibere Precedenti, Gestione Fidi e Garanzie (Linee e Garanzie) e Note da Richiesta condividono identica cornice esterna, header pratica blu e sidebar Navigatore; Gestione Fidi e Garanzie e Note da Richiesta condividono persino la stessa barra di sub-tab, differendo solo per tab attivo e area centrale. Stati transitori da NON catturare: spinner iniziale (00:01:08-00:01:16), overlay modale 'Il Recupero Fidi e Garanzie in corso' (00:03:06-00:03:16), spinner/pagina bianca di transizione (00:04:21-00:04:24, 00:12:22-00:12:23). A 00:44:29-00:44:30 il modale di uscita PDCGPC0012A oscura parzialmente lo sfondo.",
       "occorrenze": [
         {
           "video_id": "V10",
@@ -65986,7 +66025,7 @@
           "filename": "Lavorazione Pratica BPIMutui - Surroga.mp4",
           "start_ts": "00:44:28",
           "end_ts": "00:44:30",
-          "note": "Modale Avviso Sospendi sopra PEF 2.0"
+          "note": "Avvertenza di uscita sopra PEF 2.0"
         }
       ]
     },

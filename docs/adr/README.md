@@ -1,6 +1,6 @@
 # Decisioni architetturali
 
-L’indice include le decisioni fino alla [0075](0075-catalogo-mutui.md) del 17 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati. Il [collaudo del pacchetto Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) verifica le funzioni presenti nell’eseguibile distribuito.
+L’indice include le decisioni fino alla [0076](0076-grafo-eseguibile-data-entry.md) del 17 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati. Il [collaudo del pacchetto Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) verifica le funzioni presenti nell’eseguibile distribuito.
 
 | Domanda | Da dove partire |
 |---|---|
@@ -36,6 +36,7 @@ L’indice include le decisioni fino alla [0075](0075-catalogo-mutui.md) del 17 
 - [0073 · Distinguere il processo mutui dalle viste da acquisire](0073-grafo-mutui-e-desktop.md) · proposta
 - [0074 · Chiusura del data entry e confronto con le registrazioni](0074-chiusura-data-entry.md) · proposta
 - [0075 · Catalogo sintetico riproducibile per il percorso mutui](0075-catalogo-mutui.md) · proposta
+- [0076 · Grafo eseguibile per analisi e data entry](0076-grafo-eseguibile-data-entry.md) · proposta
 - [0051 · Verifica delle catture PEF](0051-verifica-delle-catture-pef.md)
 - [0052 · Verifica prima dell’export Excel](0052-verifica-prima-dell-export.md) · superata in parte dalla [0056](0056-export-per-pratica-tra-sessioni.md) e dalla [0058](0058-nessun-export-parziale.md)
 

@@ -387,3 +387,18 @@
 #mut-filter { box-sizing:border-box; display:block; width:100%; margin:4px 0 12px; border:1px solid #b1ced1; border-radius:4px; padding:8px; font:inherit }
 #mut-guide details { margin:10px 0; padding:8px; background:#f6fafb; overflow-wrap:anywhere }
 #mut-guide summary { cursor:pointer; font-weight:bold; color:#055d61 }
+
+/* The verification desk is explicitly outside the replicated bank windows. */
+.mut:has(.de-panel) { background:#eff5f5; color:#18393f }
+.de-panel { margin:4vh auto; width:min(820px,94%); background:white; padding:32px; border-top:5px solid #006965; font:15px/1.5 Arial }
+.de-panel small { color:#436064; letter-spacing:.03em }
+.de-panel h1 { margin:8px 0 16px; font-size:26px }
+.de-panel section { padding:18px; margin:18px 0; background:#f4f8f8 }
+.de-panel label { display:block; margin:10px 0 }
+.de-panel textarea { display:block; width:100%; min-height:60px }
+.de-panel [role=alert] { color:#972807; margin:12px 0 }
+.de-panel button { border:1px solid #006965; color:#006965; border-radius:4px; padding:8px 12px; margin:4px 8px 4px 0 }
+.de-panel button:is([data-go=complete],[data-go=pending],[data-go=resolved]) { color:white; background:#006965 }
+.de-panel td,.de-panel th { padding:8px }
+#mut-guide .de-log { padding-left:18px; font-size:12px }
+#mut-guide .de-log li { margin-bottom:8px }

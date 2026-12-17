@@ -4,7 +4,7 @@ Questa pagina raccoglie in un solo posto ciò che sappiamo dell’applicativo de
 
 La guida integra la risposta della referente del data entry (**[O]**) e la registrazione del 26/11/2026 (**[V26]**). Le istruzioni per la raccolta dei dati sono nel [capitolo 7](#7-uso-con-ledge-agent).
 
-Per seguire un incarico su più applicativi usa [Dall’incarico alla matrice dati](processo-mutui.md). Contiene dodici esercizi, i passaggi tra le applicazioni e i casi in cui lo stato della pratica differisce da quello dell’incarico. L’[atlante locale](../data/processo-mutui/indice.html) collega le pagine ai tempi dei video e al simulatore.
+La [guida operativa al data entry](processo-operativo-data-entry.md) descrive i controlli, gli esiti e le prove video. Per seguire un incarico su più applicativi usa [Dall’incarico alla matrice dati](processo-mutui.md). Contiene dodici esercizi, i passaggi tra le applicazioni e i casi in cui lo stato della pratica differisce da quello dell’incarico. L’[atlante locale](../data/processo-mutui/indice.html) collega le pagine ai tempi dei video e al simulatore.
 
 ## Come leggere questa guida
 

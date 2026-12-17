@@ -48,3 +48,14 @@ def test_distinguish_dialogs_and_errors_from_normal_dossier_access() -> None:
     assert audit.route("PEF 2.0", "Pagina logout PEF") == "logout"
     assert audit.route("PEF Gestione Documentale / PDF", "Avviso errore PEF 2.0") == "access_error"
     assert audit.route("PEF 2.0", "Checklist Finanziaria") == "documents"
+
+
+def test_v10_exit_warning_takes_precedence_over_the_historical_suspension_label() -> None:
+    event = dict(video="V10", inizio="00:44:29.312", fine_esclusa="00:44:31.000",
+                 bucket_verificato="PEF 2.0", schermata_verificata="Modale Avviso Sospendi",
+                 stato_verifica="corretto", candidati="p4", applicativo="PEF 2.0")
+    frame = np.ones((90, 160, 3), dtype=np.uint8)*255
+    pages = {"exit_dialog": np.zeros((60, 96, 3), dtype=np.int16), "p4": np.ones((60,96,3))*255}
+    result = audit.compare(event, frame, [0,0,0,0], {}, pages)
+    assert result["vista_proposta"] == "exit_dialog"
+    assert result["titolo"] == "Modale Avviso Sospendi"

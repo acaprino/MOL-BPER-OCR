@@ -23,7 +23,7 @@ ROUTES = {
     "/": (SIMULATOR_DIR / "index.html", "text/html; charset=utf-8"),
     **{
         f"/{name}.js": (SIMULATOR_DIR / f"{name}.js", "text/javascript; charset=utf-8")
-        for name in ("app", "list", "detail", "docs", "home", "search", "loading", "pef-extra", "mutui", "mutui-pages", "qtask", "matrice")
+        for name in ("app", "list", "detail", "docs", "home", "search", "loading", "pef-extra", "mutui", "mutui-pages", "data-entry", "qtask", "matrice")
     },
     **{
         f"/{name}.css": (SIMULATOR_DIR / f"{name}.css", "text/css; charset=utf-8")
@@ -98,7 +98,7 @@ class SimulatorHandler(BaseHTTPRequestHandler):
         elif request_path == "/api/mutui.json":
             from mutui import workflow
             if not hasattr(self.server, "mortgage_payload"):
-                self.server.mortgage_payload = json.dumps(workflow(), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                self.server.mortgage_payload = json.dumps(workflow(operational=True), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
             body = self.server.mortgage_payload
             content_type = "application/json; charset=utf-8"
         elif self.server.include_reference and request_path == "/reference/practice.json":

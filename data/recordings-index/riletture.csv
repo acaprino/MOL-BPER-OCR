@@ -1,0 +1,23 @@
+﻿id,video,pratica,applicativo,vista,inizio,frame,da,fine_esclusa,tipo,evidenza
+V01@00:43:41.250,V01,C01,Q-Task,Testata incarico,00:43:41.250,41940,00:43:41.250,00:43:45.500,stato letto,Ultimo riscontro di Preistruttoria · Checklist
+V01@00:43:47.125,V01,C01,Q-Task,Testata incarico,00:43:47.125,42034,00:43:47.125,00:43:54.625,stato letto,Istruttoria · Compilazione PEF
+V02@00:33:37.562,V02,C02,Q-Task,Testata incarico,00:33:37.562,32281,00:33:37.562,00:33:41.000,stato letto,Preistruttoria · Checklist
+V02@00:33:43.688,V02,C02,Q-Task,Testata incarico,00:33:43.688,32379,00:33:43.688,00:33:46.938,stato letto,Istruttoria · Compilazione PEF
+V03@00:37:38.812,V03,C03,Q-Task,Testata incarico,00:37:38.812,36141,00:37:38.812,00:37:43.562,stato letto,Preistruttoria · Checklist
+V03@00:37:46.500,V03,C03,Q-Task,Testata incarico,00:37:46.500,36264,00:37:46.500,00:37:50.875,stato letto,Istruttoria · Compilazione PEF
+V04@00:33:56.062,V04,C04,Q-Task,Testata incarico,00:33:56.062,32577,00:33:56.062,00:33:56.812,stato letto,Preistruttoria · Checklist
+V04@00:34:08.625,V04,C04,Q-Task,Testata incarico,00:34:08.625,32778,00:34:08.625,00:34:12.625,stato letto,Istruttoria · Compilazione PEF
+V07@00:48:49.000,V07,C19,Q-Task,Testata incarico,00:48:49.000,46864,00:48:46.750,00:48:50.938,stato letto,Preistruttoria · Checklist
+V07@00:48:56.000,V07,C19,Q-Task,Workflow,00:48:56.000,46976,00:48:50.938,00:49:04.562,destinazione,Destinazione Compilazione PEF selezionata. Lo storico riporta ancora Checklist.
+V07@00:49:06.000,V07,C19,Q-Task,Testata incarico,00:49:06.000,47136,00:49:04.562,00:49:08.312,stato letto,Istruttoria · Compilazione PEF
+V08@00:30:13.562,V08,C20,Q-Task,Testata incarico,00:30:13.562,29017,00:30:13.562,00:30:19.438,stato letto,Preistruttoria · Checklist
+V08@00:30:21.812,V08,C20,Q-Task,Testata incarico,00:30:21.812,29149,00:30:21.812,00:30:30.875,stato letto,Istruttoria · Compilazione PEF
+V09@00:24:52.312,V09,C21,Q-Task,Testata incarico,00:24:52.312,23877,00:24:52.312,00:24:56.875,stato letto,Preistruttoria · Checklist
+V09@00:25:03.562,V09,C21,Q-Task,Testata incarico,00:25:03.562,24057,00:25:03.562,00:25:10.688,stato letto,Istruttoria · Compilazione PEF
+V10@00:44:29.500,V10,C22,PEF 2.0,Avvertenza di uscita,00:44:29.500,42712,00:44:29.312,00:44:31.000,avvertenza,PDCGPC0012A · Uscire dalla pratica? Stato SOS non verificato.
+V10@00:44:30.500,V10,C22,PEF 2.0,Avvertenza di uscita,00:44:30.500,42728,00:44:29.312,00:44:31.000,avvertenza,PDCGPC0012A · Uscire dalla pratica? Stato SOS non verificato.
+V10@00:45:18.500,V10,C22,Q-Task,Testata incarico,00:45:18.500,43496,00:45:18.500,00:45:24.375,stato letto,Preistruttoria · Checklist
+V10@00:45:22.500,V10,C22,Q-Task,Workflow,00:45:22.500,43560,00:45:18.500,00:45:24.375,destinazione,Destinazione Compilazione PEF selezionata. Lo storico riporta ancora Checklist.
+V10@00:45:28.625,V10,C22,Q-Task,Testata incarico,00:45:28.625,43658,00:45:28.625,00:45:31.562,stato letto,Istruttoria · Compilazione PEF
+V11@00:32:27.625,V11,C23,Q-Task,Testata incarico,00:32:27.625,31162,00:32:27.625,00:32:32.750,stato letto,Preistruttoria · Checklist
+V11@00:32:39.125,V11,C23,Q-Task,Testata incarico,00:32:39.125,31346,00:32:39.125,00:32:46.625,stato letto,Istruttoria · Compilazione PEF

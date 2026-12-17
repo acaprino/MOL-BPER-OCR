@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from functools import lru_cache
 import shutil
 import subprocess
 from typing import Any
@@ -218,18 +219,33 @@ def thumbnails(directory: Path | None) -> Images:
     return result
 
 
-def compare(event: Record, frame: np.ndarray, stats: np.ndarray, before: Images, after: Images) -> Record:
+@lru_cache(maxsize=1)
+def corrections() -> dict[str, Record]:
+    return json.loads((FLOW / "grafo.json").read_text(encoding="utf-8"))["execution"]["exceptions"]
+
+
+def analogue(event: Record, available: set[str]) -> tuple[str, str]:
     app = event["bucket_verificato"]
     proposed = route(app, event["schermata_verificata"])
     candidates = event["candidati"].split(" | ") if event["candidati"] else []
     # Select by the evidence, independent of both images and of any improvement in the score.
-    key = proposed if proposed in after else ""
+    key = proposed if proposed in available else ""
     method = "titolo" if key else "senza analogo"
-    if not key and len(candidates) == 1 and candidates[0] in after and event["applicativo"] == app:
+    if not key and len(candidates) == 1 and candidates[0] in available and event["applicativo"] == app:
         key, method = candidates[0], "candidato unico"
     if app in ("Teams / Desktop / OS", "Da identificare") or (not proposed and any(
             x in event["schermata_verificata"].lower() for x in ("logout", "avvertenza", "chiusura pratica"))):
         key, method = "", "senza analogo"
+    correction = corrections().get(event["video"] + "@" + event["inizio"])
+    if correction:
+        key = correction["node"] if correction["node"] in available else ""
+        method = "rilettura video" if key else "senza analogo"
+    return key, method
+
+
+def compare(event: Record, frame: np.ndarray, stats: np.ndarray, before: Images, after: Images) -> Record:
+    app = event["bucket_verificato"]
+    key, method = analogue(event, set(after))
     # Teams shares include black margins or a participant strip. Approximate working rectangle.
     bright = (frame.mean(axis=2) > 45).mean(axis=0)
     cols = np.flatnonzero(bright > .48)

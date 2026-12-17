@@ -550,3 +550,248 @@ test("the instruction distinguishes pre-amortization from the number of payments
   const p=await open(t,"instruction","057");
   assert.match(await p.locator(".ni-body").innerText(),/354 rate mensili/);
 });
+
+async function openTask(p) {
+  await go(p,"qlist");
+  await go(p,"qcase");
+}
+async function signOff(p) {
+  await go(p,"data");
+  await go(p,"notes");
+  const text=await p.inputValue('[data-bind="no_01"]');
+  await go(p,"data");
+  await go(p,"qnotes");
+  await go(p,"noteform");
+  await p.fill("#qt-text",text);
+  await p.click("[data-qt-save]");
+  await go(p,"reports");
+  await go(p,"matrix");
+  const file=p.waitForEvent("download");
+  await p.click("[data-excel]");
+  await go(p,"qdocs");
+  await go(p,"upload");
+  await p.setInputFiles("#qt-file",{name:"Matrice.xlsx",mimeType:"application/octet-stream",
+    buffer:require("node:fs").readFileSync(await (await file).path())});
+  await p.click("[data-qt-save]");
+  await p.waitForSelector(".mut-qdocs");
+}
+async function reportGap(p,kind,reason) {
+  await go(p,"review");
+  await p.selectOption("#de-kind",kind);
+  await p.fill("#de-reason",reason);
+  await go(p,"pending");
+}
+test("a full new assignment crosses BSpace, PEF, the source documents and Q-Task exactly once",async t=>{
+  const p=await open(t,"qsearch","005");
+  await openTask(p);
+  await go(p,"portal");await go(p,"home");await guide(p,"search");
+  await p.fill("#rp-ndg","");
+  await p.fill("#rp-number","88000005");
+  await p.click(".rp-submit");
+  await p.waitForSelector('.bl-kebab',{timeout:10000});
+  await p.click(".bl-kebab");
+  await p.getByRole("menuitem",{name:"Avvia Lavorazione"}).click();
+  await p.waitForSelector('#frame[data-node="p4"]');
+  await guide(p,"p5");await guide(p,"p7");await guide(p,"p5");
+  await guide(p,"p9");await guide(p,"note_open");await guide(p,"p9");
+  await guide(p,"documents");await p.locator(".gd-file").first().click();
+  await p.click(".gd-indietro");await guide(p,"people");
+  await signOff(p);
+  await go(p,"review");await go(p,"complete");
+  assert.equal((await state(p)).p.flow.status,"check");
+  await go(p,"check");await go(p,"compile");
+  await go(p,"check");
+  const {p:dossier}=await state(p);
+  assert.deepEqual([dossier.state,dossier.phase,dossier.flow.status],["LAV","IST","compile"]);
+  assert.deepEqual(dossier.flow.history,["compile","check"]);
+  assert.equal(await p.locator('#mut-content [data-go="compile"]').count(),0);
+});
+test("a missing document blocks completion until suspension, without submitting Q-Task",async t=>{
+  const p=await open(t,"qsearch","002");
+  await openTask(p);
+  await reportGap(p,"missing","Preventivo assente");
+  assert.equal((await state(p)).node,"pending");
+  await go(p,"check");await go(p,"compile");
+  assert.match(await p.getByRole("alert").innerText(),/Preventivo assente/);
+  await go(p,"review");await go(p,"suspend");
+  await p.fill("#mut-reason","Preventivo assente");await go(p,"p2");
+  const {p:s}=await state(p);
+  assert.deepEqual([s.state,s.phase,s.flow.status],["SOS","IST","check"]);
+  await guide(p,"p1");await guide(p,"qcase");
+  await signOff(p);await go(p,"check");await go(p,"compile");
+  const end=(await state(p)).p;
+  assert.deepEqual([end.state,end.flow.status],["SOS","compile"]);
+});
+test("BStore recycling preserves both bank codes and records the reason",async t=>{
+  const p=await open(t,"qcase");
+  await reportGap(p,"missing","Manca la domanda");
+  await go(p,"recycle");
+  const {p:s}=await state(p);
+  assert.deepEqual([s.state,s.flow.status,s.flow.disposition],["LAV","check","recycle"]);
+  assert.match((await state(p)).values.no_01,/Manca la domanda/);
+});
+test("returning an unresolved case does not abandon the loan or close the assignment",async t=>{
+  const p=await open(t,"qcase","003");
+  await reportGap(p,"conflict","Prima erogazione da chiarire");
+  await go(p,"return_case");
+  const {p:d}=await state(p);
+  assert.equal(d.flow.disposition,"return_case");
+  assert.deepEqual([d.state,d.flow.status],["ATT","check"]);
+  await go(p,"check");await go(p,"compile");
+  assert.equal((await state(p)).p.flow.status,"check");
+  await go(p,"review");await p.fill("#de-resolution","Riletta la richiesta firmata");
+  await go(p,"resolved");await go(p,"qcase");
+  assert.equal((await state(p)).p.flow.issue,null);
+});
+test("a discrepant amount must be reconciled with the fido even with a current workbook",async t=>{
+  const p=await open(t,"loan","012");
+  const amount=await p.inputValue('[data-bind="da_04"]');
+  await p.fill('[data-bind="da_04"]',"175.001");await go(p,"data");
+  await signOff(p);await go(p,"check");await go(p,"compile");
+  assert.equal((await state(p)).p.flow.status,"check");
+  assert.match(await p.getByRole("alert").innerText(),/Importo/);
+  await go(p,"data");await go(p,"loan");
+  await p.fill('[data-bind="da_04"]',amount);await go(p,"data");
+  await signOff(p);await go(p,"check");await go(p,"compile");
+  assert.equal((await state(p)).p.flow.status,"compile");
+});
+test("draft survives a source consultation, case switch and return, without committing",async t=>{
+  const p=await open(t,"loan","003");
+  await p.fill('[data-bind="da_04"]',"123.456");
+  await guide(p,"documents");await p.keyboard.press("Escape");
+  assert.equal(await p.inputValue('[data-bind="da_04"]'),"123.456");
+  assert.notEqual((await state(p)).values.da_04,"123.456");
+  const change=async key=>{
+    await p.keyboard.press("F4");await p.selectOption("#mut-case","mutui-"+key);
+    await p.keyboard.press("F4");
+  };
+  await change("002");await change("003");
+  assert.equal(await p.inputValue('[data-bind="da_04"]'),"123.456");
+  await go(p,"qcase");await go(p,"data");await go(p,"loan");
+  assert.notEqual(await p.inputValue('[data-bind="da_04"]'),"123.456");
+});
+test("a workflow review cannot enter a fresh checklist or write an existing assignment",async t=>{
+  const p=await open(t,"qsearch","008");
+  await openTask(p);await go(p,"data");
+  assert.equal(await p.locator('#mut-content [data-go="editall"]:enabled').count(),0);
+  await go(p,"check");
+  assert.equal(await p.locator('#mut-content [data-go="compile"]').count(),0);
+  assert.deepEqual((await state(p)).p.flow.history,["archive"]);
+});
+test("an exit is not a suspension and a logged out tab must be closed",async t=>{
+  const p=await open(t,"documents","006");
+  await p.click('[data-action="exit"]');
+  assert.equal((await state(p)).node,"exit_dialog");
+  await p.click('[data-alert="confirm"]');
+  await p.waitForSelector(".pd-logout");
+  assert.equal((await state(p)).node,"logout");
+  await p.keyboard.press("Escape");
+  assert.equal((await state(p)).node,"logout");
+  await p.click("#practice-tab i");
+  const {p:d,node}=await state(p);
+  assert.deepEqual([node,d.state,d.flow.status],["p1","ATT","check"]);
+});
+test("the native suspension control requires explicit confirmation",async t=>{
+  const p=await open(t,"documents","012");
+  await p.getByRole("button",{name:"Sospendi la pratica"}).click();
+  assert.equal((await state(p)).node,"suspend");
+  await p.fill("#mut-reason","Verifica del SAL");
+  await go(p,"p2");
+  const {p:d}=await state(p);
+  assert.deepEqual([d.state,d.flow.status],["SOS","check"]);
+});
+test("BStore with a broker needs an explicit abandonment for missing mandatory documents",async t=>{
+  const p=await open(t,"qcase","bm-check");
+  await reportGap(p,"missing","Mandato non acquisito");
+  await go(p,"abandon");
+  await p.fill("#mut-reason","Mandato non acquisito");await go(p,"p2");
+  const {p:d}=await state(p);
+  assert.deepEqual([d.state,d.flow.status],["ABB","check"]);
+});
+test("V06 blocked ATT does not expose fidi just because Q-Task advanced",async t=>{
+  const p=await open(t,"p4","att-review");
+  await p.keyboard.press("F4");
+  assert.equal(await p.locator('#mut-guide [data-go="p5"]').count(),0);
+  const {p:d}=await state(p);
+  assert.deepEqual([d.state,d.flow.status],["ATT","compile"]);
+});
+test("a draft cannot be handed off using an earlier Excel file",async t=>{
+  const p=await open(t,"qcase","006");
+  await signOff(p);await go(p,"data");await go(p,"transfer");
+  await p.fill('[data-bind="su_03"]',"180.000");
+  await guide(p,"check");await go(p,"compile");
+  assert.match(await p.getByRole("alert").innerText(),/bozz/i);
+  assert.equal((await state(p)).p.flow.status,"check");
+});
+test("the verification action on the Notes tab has a real route and a return",async t=>{
+  const p=await open(t,"qnotes");
+  await go(p,"review");
+  assert.equal((await state(p)).node,"review");
+  await p.keyboard.press("Escape");
+  assert.equal((await state(p)).node,"qnotes");
+});
+test("manual navigation cannot override the disposition of an open issue",async t=>{
+  const p=await open(t,"qcase","002");
+  await reportGap(p,"missing","Manca domanda");
+  await p.keyboard.press("F4");
+  assert.equal(await p.locator('#mut-page option[value=abandon]').count(),0);
+  assert.equal(await p.locator('#mut-page option[value=suspend]').count(),1);
+  assert.equal(await p.locator('#mut-page option[value=complete]').count(),0);
+  await p.keyboard.press("F4");
+  await go(p,"suspend");await p.fill("#mut-reason","Integrazione della domanda");
+  await go(p,"p2");
+  assert.match((await state(p)).values.no_01,/Integrazione della domanda/);
+});
+test("a consultation without a Q-Task assignment has no checklist or synthetic outcome",async t=>{
+  const p=await open(t,"qsearch","pef-only");
+  await p.keyboard.press("F4");
+  assert.equal(await p.locator('#mut-page option[value=check]').count(),0);
+  const c=await state(p);
+  assert.deepEqual([c.node,c.p.state,c.p.flow.status,c.p.flow.task],["p1","ABB",null,null]);
+});
+test("an operator can alternate between the PEF attachment, Excel and Q-Task without saving",async t=>{
+  const p=await open(t,"editall","003");
+  const original=(await state(p)).values.da_04;
+  await p.fill('[data-bind="da_04"]',"135.900");
+  for (const next of ["viewer","checklist","viewer","editall","note_open","editall"]) {
+    await guide(p,next);
+    assert.equal((await state(p)).node,next);
+  }
+  assert.equal(await p.inputValue('[data-bind="da_04"]'),"135.900");
+  const c=await state(p);
+  assert.equal(c.values.da_04,original);
+  assert.ok(c.p.flow.events.every(ev=>ev.state==="ATT" && ev.task==="check"));
+  await p.locator(".mu-pop").getByRole("button",{name:"Salva",exact:true}).click();
+  assert.equal((await state(p)).values.da_04,"135.900");
+});
+test("an outstanding document in the catalogue blocks local completion too",async t=>{
+  const p=await open(t,"qcase","092");
+  await go(p,"review");
+  await go(p,"complete");
+  assert.match(await p.getByRole("alert").innerText(),/Integrare la documentazione/);
+  assert.match(await p.locator(".de-panel").innerText(),/Simulazione della rata/);
+  assert.equal((await state(p)).p.flow.completed,false);
+});
+test("the PEF-only variant does not change the underlying catalogue assignment",async t=>{
+  const p=await open(t,"qcase","064");
+  await p.keyboard.press("F4");
+  await p.selectOption("#mut-variant","mutui-pef-only");
+  assert.equal((await state(p)).p.flow.task,null);
+  await p.selectOption("#mut-variant","");
+  const current=(await state(p)).p;
+  assert.deepEqual([current.key,current.flow.status,current.flow.task],["mutui-064","archive","7810064"]);
+});
+test("finding a different assignment and coming back restores the original unsaved loan",async t=>{
+  const p=await open(t,"loan","002");
+  await p.fill('[data-bind="da_04"]',"135.900");
+  await guide(p,"qsearch");
+  await p.fill("#mut-query","7810005");
+  await openTask(p);
+  assert.equal((await state(p)).p.key,"mutui-005");
+  await go(p,"qsearch");
+  await p.fill("#mut-query","7810002");
+  await openTask(p);
+  await go(p,"data");await go(p,"loan");
+  assert.equal(await p.inputValue('[data-bind="da_04"]'),"135.900");
+  assert.equal((await state(p)).values.da_04,"122.000");
+});

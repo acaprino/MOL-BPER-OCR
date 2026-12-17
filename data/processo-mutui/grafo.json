@@ -294,7 +294,7 @@
       "sections": [
         "Incarico"
       ],
-      "check": "Verificare eventuali carenze. V07 si chiude qui senza avanzamento documentato.",
+      "check": "Rileggere incarico, nota, matrice imbarcata e attributo. In V07 la testata cambia dopo l’ultima lettura OCR di Checklist.",
       "screen": null,
       "scope": "contesto"
     },
@@ -560,7 +560,7 @@
         "V05@00:46:46.875"
       ],
       "sections": [],
-      "check": "Annotare la carenza, mantenere il codice SOS della versione osservata.",
+      "check": "Verificare il motivo e confermare la sospensione simulata. SOS è visibile in V05. L’uscita PDCGPC0012A in V10 non dimostra lo stato risultante.",
       "screen": null,
       "scope": "contesto"
     },
@@ -2825,7 +2825,9 @@
         "V10@00:45:18.500",
         "V10@00:45:28.625",
         "V11@00:32:27.625",
-        "V11@00:32:39.125"
+        "V11@00:32:39.125",
+        "V07@00:48:49.000",
+        "V07@00:49:06.000"
       ]
     },
     {
@@ -5878,6 +5880,121 @@
       "frame": 1880,
       "seconds": 117.5,
       "text": "Ricerca per N° Pratica con filtri secondari disabilitati e pulsante Cerca"
+    },
+    "V07@00:48:49.000": {
+      "frame": 46864,
+      "seconds": 2929.0,
+      "text": "C19 · testata Q-Task · Preistruttoria · Checklist"
+    },
+    "V07@00:49:06.000": {
+      "frame": 47136,
+      "seconds": 2946.0,
+      "text": "C19 · testata Q-Task · Istruttoria · Compilazione PEF"
+    },
+    "V01@00:42:19.000": {
+      "frame": 40624,
+      "seconds": 2539.0,
+      "text": "Note incarico · riferimento di sezione"
+    },
+    "V01@00:42:11.000": {
+      "frame": 40496,
+      "seconds": 2531.0,
+      "text": "Inserisci nota · riferimento di sezione"
+    },
+    "V08@00:03:18.000": {
+      "frame": 3168,
+      "seconds": 198.0,
+      "text": "Inserisci nota · riferimento di sezione"
+    },
+    "V01@00:43:02.000": {
+      "frame": 41312,
+      "seconds": 2582.0,
+      "text": "Documenti incarico · riferimento di sezione"
+    },
+    "V07@00:48:12.000": {
+      "frame": 46272,
+      "seconds": 2892.0,
+      "text": "Imbarco documento · riferimento di sezione"
+    },
+    "V02@00:33:11.000": {
+      "frame": 31856,
+      "seconds": 1991.0,
+      "text": "Imbarco documento · riferimento di sezione"
+    },
+    "V02@00:06:49.000": {
+      "frame": 6544,
+      "seconds": 409.0,
+      "text": "Associa produttore · riferimento di sezione"
+    },
+    "V09@00:24:47.000": {
+      "frame": 23792,
+      "seconds": 1487.0,
+      "text": "Comunicazioni · riferimento di sezione"
+    },
+    "V09@00:24:46.000": {
+      "frame": 23776,
+      "seconds": 1486.0,
+      "text": "Attività · riferimento di sezione"
+    },
+    "V10@00:41:08.000": {
+      "frame": 39488,
+      "seconds": 2468.0,
+      "text": "Modifica dati aggiuntivi · riferimento di sezione"
+    },
+    "V06@00:38:39.000": {
+      "frame": 37104,
+      "seconds": 2319.0,
+      "text": "Errore accesso applicazione · riferimento di sezione"
+    },
+    "V05@00:46:24.000": {
+      "frame": 44544,
+      "seconds": 2784.0,
+      "text": "Posta in arrivo · riferimento di sezione"
+    },
+    "V07@00:43:14.000": {
+      "frame": 41504,
+      "seconds": 2594.0,
+      "text": "Posta in arrivo · riferimento di sezione"
+    },
+    "V04@00:08:27.000": {
+      "frame": 8112,
+      "seconds": 507.0,
+      "text": "Allegati estratti · riferimento di sezione"
+    },
+    "V04@00:08:32.000": {
+      "frame": 8192,
+      "seconds": 512.0,
+      "text": "Appunti operatore · riferimento di sezione"
+    },
+    "V08@00:13:16.000": {
+      "frame": 12736,
+      "seconds": 796.0,
+      "text": "Pratica già in lavorazione · riferimento di sezione"
+    },
+    "V08@00:15:54.000": {
+      "frame": 15264,
+      "seconds": 954.0,
+      "text": "Pratica già in lavorazione · riferimento di sezione"
+    },
+    "V03@00:37:52.000": {
+      "frame": 36352,
+      "seconds": 2272.0,
+      "text": "Avvertenza di uscita · riferimento di sezione"
+    },
+    "V06@00:15:36.000": {
+      "frame": 14976,
+      "seconds": 936.0,
+      "text": "Pagina logout PEF · riferimento di sezione"
+    },
+    "V01@00:44:02.000": {
+      "frame": 42272,
+      "seconds": 2642.0,
+      "text": "Pagina logout PEF · riferimento di sezione"
+    },
+    "V10@00:44:29.500": {
+      "frame": 42712,
+      "seconds": 2669.5,
+      "text": "PDCGPC0012A · Uscire dalla pratica? Avvertenza di uscita, SOS non verificato."
     }
   },
   "pef": [
@@ -6344,6 +6461,14 @@
       "macrostato_stato": "Istruttoria · Compilazione PEF",
       "primo_riscontro": "00:32:39.125",
       "ultimo_riscontro": "00:32:39.125"
+    },
+    {
+      "pratica": "C19",
+      "video": "V07",
+      "macrostato_stato": "Istruttoria · Compilazione PEF",
+      "primo_riscontro": "00:49:06.000",
+      "ultimo_riscontro": "00:49:06.000",
+      "origine": "lettura diretta, fuori registro OCR"
     }
   ],
   "reconciliation": {
@@ -9034,6 +9159,2462 @@
         "loan"
       ],
       "control": "Solo supporto. Confrontare data e versione del foglio con il mandato e la proposta."
+    }
+  },
+  "execution": {
+    "version": 2,
+    "nodes": {
+      "qnotes": {
+        "app": "Q-Task",
+        "title": "Note incarico",
+        "check": "Rileggere tipo e testo nello storico dello stesso incarico, distinti dalle note PEF.",
+        "role": "operativo",
+        "sources": [
+          "V01@00:42:19.000"
+        ],
+        "sections": [
+          "Note"
+        ],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "noteform": {
+        "app": "Q-Task",
+        "title": "Inserisci nota",
+        "check": "Copiare la Nota Checklist in Note Arad o Nota Anal. Correggere testo vuoto o caratteri rifiutati e salvare.",
+        "role": "operativo",
+        "sources": [
+          "V01@00:42:11.000",
+          "V08@00:03:18.000"
+        ],
+        "sections": [
+          "Note"
+        ],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "qdocs": {
+        "app": "Q-Task",
+        "title": "Documenti incarico",
+        "check": "Verificare la riga della matrice imbarcata e distinguerla dal fascicolo documentale PEF.",
+        "role": "operativo",
+        "sources": [
+          "V01@00:43:02.000"
+        ],
+        "sections": [
+          "Report Server · matrice dati checklist"
+        ],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "upload": {
+        "app": "Q-Task",
+        "title": "Imbarco documento",
+        "check": "Selezionare categoria Pratica, tipo, Excel corrente e indicatori. Se scaduto, incompleto o modificato rigenerare e imbarcare.",
+        "role": "operativo",
+        "sources": [
+          "V07@00:48:12.000",
+          "V02@00:33:11.000"
+        ],
+        "sections": [],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "producer": {
+        "app": "Q-Task",
+        "title": "Associa produttore",
+        "check": "Verificare il mandato e selezionare la riga per ragione sociale e codice, poi rileggere la testata.",
+        "role": "operativo",
+        "sources": [
+          "V02@00:06:49.000"
+        ],
+        "sections": [
+          "Incarico"
+        ],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "comms": {
+        "app": "Q-Task",
+        "title": "Comunicazioni",
+        "check": "Controllare destinatario e oggetto. Invio escluso.",
+        "role": "operativo",
+        "sources": [
+          "V09@00:24:47.000"
+        ],
+        "sections": [],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "tasks": {
+        "app": "Q-Task",
+        "title": "Attività",
+        "check": "Controllare ufficio e stato della Checklist. Cambiare il filtro per ritrovare le attività chiuse.",
+        "role": "operativo",
+        "sources": [
+          "V09@00:24:46.000"
+        ],
+        "sections": [],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "editall": {
+        "app": "Q-Task",
+        "title": "Modifica dati aggiuntivi",
+        "check": "Riconciliare le sezioni pertinenti e salvare. Ogni salvataggio richiede una nuova matrice.",
+        "role": "operativo",
+        "sources": [
+          "V10@00:41:08.000"
+        ],
+        "sections": [
+          "Dati aggiuntivi · finanziamento",
+          "Dati aggiuntivi · condizioni",
+          "Dati aggiuntivi · garanzia",
+          "Dati aggiuntivi · immobile e lavori",
+          "Dati aggiuntivi · surroga",
+          "Dati aggiuntivi · coperture",
+          "Dati aggiuntivi · soggetto",
+          "Note"
+        ],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "access_error": {
+        "app": "PEF 2.0",
+        "title": "Errore accesso applicazione",
+        "check": "Chiudere la scheda, ripetere la ricerca e verificare la pratica prima di riprovare.",
+        "role": "operativo",
+        "sources": [
+          "V06@00:38:39.000"
+        ],
+        "sections": [],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "private_search": {
+        "app": "Scheda Privati",
+        "title": "Ricerca per NDG o ragione sociale",
+        "check": "Verificare il titolare. Comando di apertura ricostruito da immagini storiche.",
+        "role": "successivo",
+        "sources": [],
+        "sections": [],
+        "screen": null,
+        "scope": "simulato"
+      },
+      "outlook": {
+        "app": "Outlook",
+        "title": "Posta in arrivo",
+        "check": "Tornare all’incarico verificando il riferimento. Nessuna spedizione.",
+        "role": "supporto",
+        "sources": [
+          "V05@00:46:24.000",
+          "V07@00:43:14.000"
+        ],
+        "sections": [],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "explorer": {
+        "app": "Esplora File",
+        "title": "Allegati estratti",
+        "check": "Riaprire l’allegato del fascicolo e confrontare il documento.",
+        "role": "supporto",
+        "sources": [
+          "V04@00:08:27.000"
+        ],
+        "sections": [],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "sticky": {
+        "app": "Note Windows",
+        "title": "Appunti operatore",
+        "check": "Appunti temporanei. Identificazione della finestra incerta.",
+        "role": "supporto",
+        "sources": [
+          "V04@00:08:32.000"
+        ],
+        "sections": [],
+        "screen": null,
+        "scope": "contesto"
+      },
+      "checklist": {
+        "app": "Excel",
+        "title": "CHECK LIST Documenti Obbligatori",
+        "check": "Controllare le voci applicabili al caso. Le spunte non costituiscono acquisizione in PEF.",
+        "role": "supporto",
+        "sources": [
+          "V11@00:28:18.000"
+        ],
+        "sections": [],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "review": {
+        "app": "Simulatore",
+        "title": "Verifica del data entry",
+        "check": "Confrontare fonti, importo, proposta, durata e identità. Registrare la motivazione prima di disporre un esito.",
+        "role": "operativo",
+        "sources": [],
+        "sections": [],
+        "screen": null,
+        "scope": "simulato"
+      },
+      "pending": {
+        "app": "Simulatore",
+        "title": "Anomalia aperta",
+        "check": "Verificare il canale. Tornare alla fonte o registrare la gestione della carenza. Nessun inoltro con anomalia aperta.",
+        "role": "operativo",
+        "sources": [],
+        "sections": [],
+        "screen": null,
+        "scope": "simulato"
+      },
+      "resolved": {
+        "app": "Simulatore",
+        "title": "Riscontro integrato",
+        "check": "Rileggere la correzione, aggiornare i dati e rigenerare la matrice.",
+        "role": "operativo",
+        "sources": [],
+        "sections": [],
+        "screen": null,
+        "scope": "simulato"
+      },
+      "complete": {
+        "app": "Simulatore",
+        "title": "Data entry completato",
+        "check": "Nota e matrice verificate. Per inoltrare usare Workflow e rileggere lo stato.",
+        "role": "operativo",
+        "sources": [],
+        "sections": [],
+        "screen": null,
+        "scope": "simulato"
+      },
+      "return_case": {
+        "app": "Simulatore",
+        "title": "Restituzione simulata",
+        "check": "Esito locale motivato. Nessun codice PEF o Q-Task dedotto. Per riprendere documentare il riscontro.",
+        "role": "operativo",
+        "sources": [],
+        "sections": [],
+        "screen": null,
+        "scope": "simulato"
+      },
+      "recycle": {
+        "app": "Simulatore",
+        "title": "Riciclo per integrazione",
+        "check": "Riportare la carenza nella nota e completare la consegna in Q-Task. Codice PEF risultante non documentato.",
+        "role": "operativo",
+        "sources": [],
+        "sections": [],
+        "screen": null,
+        "scope": "simulato"
+      },
+      "busy": {
+        "app": "PEF 2.0",
+        "title": "Pratica già in lavorazione",
+        "check": "Verificare il numero prima di confermare. Innesco del messaggio incerto.",
+        "role": "operativo",
+        "sources": [
+          "V08@00:13:16.000",
+          "V08@00:15:54.000"
+        ],
+        "sections": [],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "exit_dialog": {
+        "app": "PEF 2.0",
+        "title": "Avvertenza di uscita",
+        "check": "PDCGPC0012A chiede di uscire dalla pratica. Annullare per continuare oppure confermare per il logout tecnico.",
+        "role": "operativo",
+        "sources": [
+          "V10@00:44:29.500",
+          "V03@00:37:52.000"
+        ],
+        "sections": [],
+        "screen": null,
+        "scope": "pagina"
+      },
+      "logout": {
+        "app": "PEF 2.0",
+        "title": "Pagina logout PEF",
+        "check": "Chiudere la linguetta superiore con X. Nessun aggiornamento dello stato della pratica.",
+        "role": "operativo",
+        "sources": [
+          "V06@00:15:36.000",
+          "V01@00:44:02.000"
+        ],
+        "sections": [],
+        "screen": null,
+        "scope": "pagina"
+      }
+    },
+    "routes": {
+      "qcase": "review",
+      "data": "editall review",
+      "editall": "data documents review",
+      "qnotes": "noteform",
+      "noteform": "qnotes",
+      "qdocs": "upload documents review",
+      "upload": "qdocs",
+      "producer": "qcase",
+      "check": "review",
+      "person": "documents",
+      "loan": "review",
+      "fund": "review",
+      "transfer": "review",
+      "sal": "review",
+      "insurance": "review",
+      "notes": "review",
+      "documents": "review explorer suspend qcase",
+      "viewer": "review explorer qcase",
+      "p5": "suspend",
+      "note_open": "documents qcase p5 instruction",
+      "p4": "access_error",
+      "access_error": "p1 search",
+      "portal": "private_search outlook",
+      "private_search": "private portal",
+      "private": "private_search",
+      "outlook": "files sheet portal qcase",
+      "explorer": "sticky pdf documents",
+      "sticky": "explorer pdf",
+      "sheet": "checklist",
+      "checklist": "sheet files",
+      "pdf": "explorer gep_files",
+      "estate_detail": "gep portal",
+      "p2": "reason",
+      "p1": "p4",
+      "search": "p1",
+      "f11": "f14",
+      "review": "pending resolved return_case recycle suspend abandon complete check qcase documents loan",
+      "pending": "review return_case recycle suspend abandon documents qcase check",
+      "resolved": "qcase data review",
+      "complete": "check qcase data",
+      "return_case": "review check qsearch",
+      "recycle": "qcase check notes",
+      "matrix": "review",
+      "menu": "access_error busy",
+      "busy": "p4 p1",
+      "exit_dialog": "logout p4 documents viewer p5 p6 p7 p8 p9 note_open alerts resolutions instruction",
+      "logout": "p1"
+    },
+    "shared": [
+      {
+        "from": "qcase people contacts calc data loan fund sal transfer insurance editall reports matrix check compile wait archive qnotes qdocs comms tasks",
+        "to": "qsearch portal producer qlist qcase people reports data check qnotes qdocs comms tasks review"
+      },
+      {
+        "from": "p1 p2 p3 menu reason p4 p5 p6 p7 p8 p9 note_open instruction alerts resolutions documents viewer empty loading access_error",
+        "to": "p1 home search p4"
+      },
+      {
+        "from": "p4 p5 p6 p7 p8 p9 note_open instruction alerts resolutions documents viewer",
+        "to": "p4 p5 p9 alerts resolutions documents instruction"
+      },
+      {
+        "from": "p6 p7 p8",
+        "to": "p5 p6 p7 p8"
+      },
+      {
+        "from": "p4 p5 p6 p7 p8 p9 note_open instruction alerts resolutions documents viewer",
+        "to": "exit_dialog suspend"
+      }
+    ],
+    "actions": {
+      "review>pending": "Registra anomalia",
+      "review>resolved": "Conferma riscontro",
+      "review>complete": "Completa data entry",
+      "editall>data": "Salva dati aggiuntivi",
+      "qnotes>noteform": "Inserisci nota",
+      "qdocs>upload": "Imbarca matrice",
+      "documents>explorer": "Salva allegati",
+      "f11>f14": "Funzione 30",
+      "menu>access_error": "Simula errore di accesso",
+      "p4>access_error": "Simula errore di accesso",
+      "documents>suspend": "Sospendi per integrazione",
+      "p5>suspend": "Sospendi per integrazione",
+      "exit_dialog>logout": "Conferma uscita",
+      "logout>p1": "Chiudi scheda PEF",
+      "busy>p1": "Annulla",
+      "busy>p4": "Conferma accesso"
+    },
+    "guards": {
+      "qlist>qcase": "hit",
+      "qlist>compile": "reviewCompile",
+      "qlist>wait": "reviewWait",
+      "qlist>archive": "reviewArchive",
+      "qsearch>archive": "archived",
+      "review>pending": "canReport",
+      "review>resolved": "canResolve",
+      "review>complete": "canComplete",
+      "p2>reason": "bubble",
+      "loading>p4": "opening",
+      "loading>p1": "searching",
+      "p5>suspend": "editable",
+      "documents>suspend": "editable",
+      "pending>return_case": "return_case",
+      "pending>recycle": "recycle",
+      "pending>abandon": "abandon",
+      "pending>suspend": "suspend",
+      "review>return_case": "return_case",
+      "review>recycle": "recycle",
+      "review>abandon": "abandon",
+      "review>suspend": "suspend",
+      "alerts>p4": "reviewed"
+    },
+    "effects": {
+      "person>contacts": "save",
+      "contacts>people": "save",
+      "property>qcase": "save",
+      "loan>data": "save",
+      "insurance>data": "save",
+      "fund>data": "save",
+      "sal>data": "save",
+      "transfer>data": "save",
+      "notes>data": "save",
+      "editall>data": "save",
+      "review>pending": "report",
+      "review>resolved": "resolve",
+      "review>complete": "finish",
+      "pending>return_case": "return_case",
+      "pending>recycle": "recycle",
+      "review>return_case": "return_case",
+      "review>recycle": "recycle",
+      "alerts>p4": "reviewed",
+      "exit_dialog>logout": "logout",
+      "logout>p1": "close"
+    },
+    "channels": {
+      "BMB": {
+        "missing": "recycle",
+        "minor": "recycle",
+        "fixed": "abandon",
+        "conflict": "return_case"
+      },
+      "BM": {
+        "missing": "abandon",
+        "minor": "recycle",
+        "fixed": "abandon",
+        "conflict": "return_case"
+      },
+      "BMS": {
+        "missing": "suspend",
+        "minor": "suspend",
+        "fixed": "return_case",
+        "conflict": "return_case"
+      },
+      "BMM": {
+        "missing": "suspend",
+        "minor": "suspend",
+        "fixed": "return_case",
+        "conflict": "return_case"
+      }
+    },
+    "problems": {
+      "missing": "Documento obbligatorio mancante",
+      "minor": "Chiarimento o integrazione minore",
+      "fixed": "Errore non modificabile su fido o garanzia",
+      "conflict": "Dato discordante o fonte incerta"
+    },
+    "checks": {
+      "da_04": [
+        "creditTotal",
+        "Importo richiesto",
+        "p5"
+      ],
+      "da_05": [
+        "flow.term",
+        "Durata",
+        "note_open"
+      ],
+      "da_23": [
+        "flow.proposal",
+        "Numero proposta",
+        "price"
+      ],
+      "rd_01": [
+        "ndg",
+        "NDG del primo richiedente",
+        "p4"
+      ]
+    },
+    "requirements": {
+      "ndg": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "denominazione": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "tipo": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "stato": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "fase": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "creazione": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "evidenze": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "filiale_relazione": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "tooltip_evidenze_b": [
+        "condizionale",
+        "Solo in presenza del relativo codice e testo esteso. Identificare per contenuto."
+      ],
+      "ndg_1": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "denominazione_1": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ruolo_1": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ndg_2": [
+        "condizionale",
+        "Solo per la riga presente, conservando identità e ruolo."
+      ],
+      "denominazione_2": [
+        "condizionale",
+        "Solo per la riga presente, conservando identità e ruolo."
+      ],
+      "ruolo_2": [
+        "condizionale",
+        "Solo per la riga presente, conservando identità e ruolo."
+      ],
+      "ndg_3": [
+        "condizionale",
+        "Solo per la riga presente, conservando identità e ruolo."
+      ],
+      "denominazione_3": [
+        "condizionale",
+        "Solo per la riga presente, conservando identità e ruolo."
+      ],
+      "ruolo_3": [
+        "condizionale",
+        "Solo per la riga presente, conservando identità e ruolo."
+      ],
+      "ndg_4": [
+        "condizionale",
+        "Solo per la riga presente, conservando identità e ruolo."
+      ],
+      "denominazione_4": [
+        "condizionale",
+        "Solo per la riga presente, conservando identità e ruolo."
+      ],
+      "ruolo_4": [
+        "condizionale",
+        "Solo per la riga presente, conservando identità e ruolo."
+      ],
+      "n_fido": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "rapporto": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "descrizione": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "scadenza": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "importo_euro": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "tipo_op": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "tooltip_descrizione_bmb": [
+        "condizionale",
+        "Solo in presenza del relativo codice e testo esteso. Identificare per contenuto."
+      ],
+      "tooltip_descrizione_m_consap": [
+        "condizionale",
+        "Solo in presenza del relativo codice e testo esteso. Identificare per contenuto."
+      ],
+      "tooltip_descrizione_consap_dr_bis": [
+        "condizionale",
+        "Solo in presenza del relativo codice e testo esteso. Identificare per contenuto."
+      ],
+      "tooltip_descrizione_ipoteca": [
+        "condizionale",
+        "Solo in presenza del relativo codice e testo esteso. Identificare per contenuto."
+      ],
+      "note_della_richiesta": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "dal": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "datore_di_lavoro_anagrafica": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "di_cui_percepiscono_reddito": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "importo_totale_annuo_nucleo": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "note_scheda_privati": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "nr_altri_componenti_nucleo": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "numero_mensilita": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "professione_principale": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "rating_ufficiale": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "retribuzione_annua_netta": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "score_cgs": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "tipo_contratto": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "ultima_validazione_scheda": [
+        "condizionale",
+        "Solo se disponibile la scheda del titolare. Riscontro storico, apertura assente nei filmati."
+      ],
+      "qt_01": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "qt_02": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "qt_03": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "qt_04": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "qt_05": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "qt_06": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "qt_07": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "qt_08": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "qt_09": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "qt_10": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "qt_11": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "qt_12": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pr_01": [
+        "obbligatorio",
+        "Validazione locale del salvataggio persona fisica, non vincolo universale di Q-Task."
+      ],
+      "pr_02": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "pr_03": [
+        "obbligatorio",
+        "Validazione locale del salvataggio persona fisica, non vincolo universale di Q-Task."
+      ],
+      "pr_04": [
+        "obbligatorio",
+        "Validazione locale del salvataggio persona fisica, non vincolo universale di Q-Task."
+      ],
+      "pr_05": [
+        "obbligatorio",
+        "Validazione locale del salvataggio persona fisica, non vincolo universale di Q-Task."
+      ],
+      "pr_06": [
+        "condizionale",
+        "Se il soggetto è titolare di partita IVA, controllare la pertinenza nazionale o estera."
+      ],
+      "pr_07": [
+        "condizionale",
+        "Se il soggetto è titolare di partita IVA, controllare la pertinenza nazionale o estera."
+      ],
+      "pr_08": [
+        "obbligatorio",
+        "Validazione locale del salvataggio persona fisica, non vincolo universale di Q-Task."
+      ],
+      "pr_09": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "pr_10": [
+        "obbligatorio",
+        "Validazione locale del salvataggio persona fisica, non vincolo universale di Q-Task."
+      ],
+      "pr_11": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "pr_12": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "pr_13": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "pr_14": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "pr_15": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "pr_16": [
+        "facoltativo",
+        "Facoltativo nel simulatore. Obbligo applicativo reale da verificare."
+      ],
+      "pr_17": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "co_01": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "co_02": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "co_03": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "co_04": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "co_05": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "co_06": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "co_07": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "co_08": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "co_09": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "co_10": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "co_11": [
+        "facoltativo",
+        "Facoltativo nel simulatore. Obbligo applicativo reale da verificare."
+      ],
+      "co_12": [
+        "facoltativo",
+        "Facoltativo nel simulatore. Obbligo applicativo reale da verificare."
+      ],
+      "im_01": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_02": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_03": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_04": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_05": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_06": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_07": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_08": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_09": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_10": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_11": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_12": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_13": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_14": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_15": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "im_16": [
+        "facoltativo",
+        "Facoltativo nel simulatore. Obbligo applicativo reale da verificare."
+      ],
+      "da_01": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "da_02": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "da_03": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "da_04": [
+        "obbligatorio",
+        "Confronto bloccante del caso sintetico prima della consegna."
+      ],
+      "da_05": [
+        "obbligatorio",
+        "Confronto bloccante del caso sintetico prima della consegna."
+      ],
+      "da_06": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "da_07": [
+        "condizionale",
+        "Se previsto preammortamento. Verificare le date sul piano."
+      ],
+      "da_08": [
+        "condizionale",
+        "Se previsto preammortamento. Verificare le date sul piano."
+      ],
+      "da_09": [
+        "condizionale",
+        "Se previsto preammortamento. Verificare le date sul piano."
+      ],
+      "da_10": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "da_11": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "da_12": [
+        "condizionale",
+        "Se presente un mediatore o un accordo. Rileggere il mandato."
+      ],
+      "da_13": [
+        "condizionale",
+        "Se presente un mediatore o un accordo. Rileggere il mandato."
+      ],
+      "da_14": [
+        "condizionale",
+        "Se presente un mediatore o un accordo. Rileggere il mandato."
+      ],
+      "da_15": [
+        "condizionale",
+        "Se presente un mediatore o un accordo. Rileggere il mandato."
+      ],
+      "da_16": [
+        "condizionale",
+        "Se presente un mediatore o un accordo. Rileggere il mandato."
+      ],
+      "da_17": [
+        "condizionale",
+        "Se presente un mediatore o un accordo. Rileggere il mandato."
+      ],
+      "da_18": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "da_19": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "da_20": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "da_21": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "da_22": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "da_23": [
+        "condizionale",
+        "Se presente proposta PriceLab. Confrontare codice e data, senza dedurre lo stato PEF."
+      ],
+      "da_24": [
+        "condizionale",
+        "Se presente proposta PriceLab. Confrontare codice e data, senza dedurre lo stato PEF."
+      ],
+      "da_25": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "da_26": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ta_01": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ta_02": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ta_03": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ta_04": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ta_05": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ta_06": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ta_07": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ta_08": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ta_09": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ta_10": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ca_01": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ca_02": [
+        "condizionale",
+        "Solo se presente il Fondo. Rileggere linea, priorità e percentuale."
+      ],
+      "ca_03": [
+        "condizionale",
+        "Solo se presente il Fondo. Rileggere linea, priorità e percentuale."
+      ],
+      "ca_04": [
+        "condizionale",
+        "Solo se presente il Fondo. Rileggere linea, priorità e percentuale."
+      ],
+      "ca_05": [
+        "lettura",
+        "Calcolo locale se applicabile. Verificare le basi di calcolo."
+      ],
+      "ca_06": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ca_07": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ca_08": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ca_09": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ca_10": [
+        "lettura",
+        "Calcolo locale se applicabile. Verificare le basi di calcolo."
+      ],
+      "sa_01": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "sa_02": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "sa_03": [
+        "condizionale",
+        "In caso di acquisto. Non ricavare il prezzo dalla sola perizia."
+      ],
+      "sa_04": [
+        "condizionale",
+        "Lavori o SAL. Distinguere prima erogazione e valore finale."
+      ],
+      "sa_05": [
+        "lettura",
+        "Calcolo locale se applicabile. Verificare le basi di calcolo."
+      ],
+      "sa_06": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "sa_07": [
+        "condizionale",
+        "Lavori o SAL. Distinguere prima erogazione e valore finale."
+      ],
+      "sa_08": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "sa_09": [
+        "condizionale",
+        "Lavori o SAL. Distinguere prima erogazione e valore finale."
+      ],
+      "sa_10": [
+        "lettura",
+        "Calcolo locale se applicabile. Verificare le basi di calcolo."
+      ],
+      "sa_11": [
+        "lettura",
+        "Calcolo locale se applicabile. Verificare le basi di calcolo."
+      ],
+      "sa_12": [
+        "condizionale",
+        "Lavori o SAL. Distinguere prima erogazione e valore finale."
+      ],
+      "sa_13": [
+        "condizionale",
+        "Lavori o SAL. Distinguere prima erogazione e valore finale."
+      ],
+      "sa_14": [
+        "condizionale",
+        "Lavori o SAL. Distinguere prima erogazione e valore finale."
+      ],
+      "sa_15": [
+        "condizionale",
+        "Lavori o SAL. Distinguere prima erogazione e valore finale."
+      ],
+      "su_01": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_02": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_03": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_04": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_05": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_06": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_07": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_08": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_09": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_10": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_11": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_12": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_13": [
+        "condizionale",
+        "Surroga. Controllare contratto e iscrizione originari."
+      ],
+      "su_14": [
+        "condizionale",
+        "Se documentata la cessione o cartolarizzazione."
+      ],
+      "su_15": [
+        "condizionale",
+        "Se documentata la cessione o cartolarizzazione."
+      ],
+      "su_16": [
+        "condizionale",
+        "Se documentata la cessione o cartolarizzazione."
+      ],
+      "as_01": [
+        "condizionale",
+        "Solo per la copertura pertinente e documentata."
+      ],
+      "as_02": [
+        "condizionale",
+        "Solo per la copertura pertinente e documentata."
+      ],
+      "as_03": [
+        "condizionale",
+        "Solo per la copertura pertinente e documentata."
+      ],
+      "as_04": [
+        "condizionale",
+        "Solo per la copertura pertinente e documentata."
+      ],
+      "as_05": [
+        "condizionale",
+        "Solo per la copertura pertinente e documentata."
+      ],
+      "as_06": [
+        "condizionale",
+        "Solo per la copertura pertinente e documentata."
+      ],
+      "as_07": [
+        "condizionale",
+        "Solo per la copertura pertinente e documentata."
+      ],
+      "as_08": [
+        "condizionale",
+        "Solo per la copertura pertinente e documentata."
+      ],
+      "as_09": [
+        "condizionale",
+        "Solo per la copertura pertinente e documentata."
+      ],
+      "as_10": [
+        "condizionale",
+        "Solo per la copertura pertinente e documentata."
+      ],
+      "as_11": [
+        "condizionale",
+        "Solo per la copertura pertinente e documentata."
+      ],
+      "rd_01": [
+        "obbligatorio",
+        "Confronto bloccante del caso sintetico prima della consegna."
+      ],
+      "rd_02": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "rd_03": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "rd_04": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "rd_05": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "rd_06": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "rd_07": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_01": [
+        "obbligatorio",
+        "Per la consegna simulata copiare la nota nello storico Q-Task e controllarne tipo e testo."
+      ],
+      "no_02": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_03": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_04": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_05": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_06": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_07": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_08": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_09": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_10": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_11": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_12": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_13": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_14": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_15": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_16": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "no_17": [
+        "da verificare",
+        "Obbligatorietà puntuale non provata. Rileggere la fonte della sezione."
+      ],
+      "ma_01": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_02": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_03": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_04": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_05": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_06": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_07": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_08": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_09": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_10": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_11": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_12": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_13": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_14": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_15": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_16": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_17": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_18": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_19": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_20": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_21": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_22": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_23": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_24": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_25": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_26": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_27": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_28": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ma_29": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_01": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_02": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_03": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_04": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_05": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_06": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_07": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_08": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_09": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_10": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_11": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_12": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "pl_13": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ge_01": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ge_02": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ge_03": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ge_04": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ge_05": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ge_06": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ex_01": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ex_02": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ex_03": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ex_04": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ex_05": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ex_06": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ],
+      "ex_07": [
+        "lettura",
+        "Controllo sulla fonte, se visibile. Nessun obbligo di digitazione dedotto."
+      ]
+    },
+    "local_fields": {
+      "qt-type": [
+        "Tipo nota",
+        "notes",
+        "noteform",
+        "obbligatorio",
+        "Note Arad o Nota Anal per la chiusura simulata"
+      ],
+      "qt-text": [
+        "Testo",
+        "notes",
+        "noteform",
+        "obbligatorio",
+        "Confrontare con no_01 dello stesso incarico"
+      ],
+      "qt-file": [
+        "Excel",
+        "matrix",
+        "upload qdocs",
+        "obbligatorio",
+        "Ultimo export binario dell’incarico"
+      ],
+      "qt-category": [
+        "Categoria",
+        "matrix",
+        "upload qdocs",
+        "obbligatorio",
+        "Pratica"
+      ],
+      "qt-kind": [
+        "Tipo documento",
+        "matrix",
+        "upload qdocs",
+        "obbligatorio",
+        "Altro doc richiedenti"
+      ],
+      "qt-caption": [
+        "Note file",
+        "matrix",
+        "upload qdocs",
+        "facoltativo",
+        "Descrizione del file"
+      ],
+      "qt-incomplete": [
+        "Incompleto",
+        "matrix",
+        "upload qdocs",
+        "condizionale",
+        "Se attivo il documento non vale per l’inoltro"
+      ],
+      "qt-expired": [
+        "Scaduto",
+        "matrix",
+        "upload qdocs",
+        "condizionale",
+        "Se attivo il documento non vale per l’inoltro"
+      ],
+      "mut-report": [
+        "IdIncarico",
+        "qcase",
+        "reports",
+        "obbligatorio",
+        "Usare ID incarico, non numero PEF"
+      ],
+      "qt-attribute": [
+        "Attributo",
+        "fund",
+        "check",
+        "condizionale",
+        "CONSAP, VOUCHER o vuoto secondo il prodotto del caso"
+      ],
+      "qt-macro": [
+        "Macrostato di arrivo",
+        "check",
+        "compile",
+        "obbligatorio",
+        "Istruttoria"
+      ],
+      "im_cap": [
+        "CAP",
+        "viewer",
+        "property",
+        "da verificare",
+        "Verificare Comune e indirizzo della visura"
+      ],
+      "mut-reason": [
+        "Motivazione",
+        "review",
+        "suspend abandon",
+        "obbligatorio",
+        "Conferma locale esplicita"
+      ],
+      "de-reason": [
+        "Carenza e fonte",
+        "documents viewer loan",
+        "review",
+        "condizionale",
+        "Per aprire una segnalazione locale"
+      ],
+      "de-resolution": [
+        "Riscontro",
+        "review documents viewer loan",
+        "resolved",
+        "condizionale",
+        "Per chiudere una segnalazione locale"
+      ],
+      "rp-ndg": [
+        "NDG richiedente",
+        "qcase people",
+        "search",
+        "condizionale",
+        "Ricerca per cliente. Confrontare anche il numero pratica nella riga prima di aprirla."
+      ],
+      "rp-number": [
+        "Numero PEF",
+        "qcase",
+        "search",
+        "condizionale",
+        "Ricerca per pratica. Distinguere il numero PEF dall’ID incarico."
+      ],
+      "mut-query": [
+        "ID incarico o chiave di ricerca",
+        "qcase people",
+        "qsearch",
+        "facoltativo",
+        "Nell’esercitazione sono accettati anche numero PEF e NDG del titolare."
+      ],
+      "mut-arch": [
+        "Includi archiviati",
+        "check",
+        "qsearch",
+        "condizionale",
+        "Attivare per ricercare l’incarico archiviato."
+      ],
+      "mut-assignee": [
+        "Assegnatario",
+        "monitor menu",
+        "assign",
+        "condizionale",
+        "Scegliere l’operatore solo in fase di assegnazione simulata."
+      ],
+      "qt-producer": [
+        "Produttore",
+        "viewer qcase",
+        "producer loan",
+        "condizionale",
+        "Dal mandato verificare codice e ragione sociale, poi riportarli in da_14 e da_12."
+      ],
+      "de-kind": [
+        "Tipo di problema",
+        "viewer documents loan",
+        "review pending",
+        "condizionale",
+        "Per una segnalazione distinguere mancanza, chiarimento, errore strutturale e discordanza."
+      ]
+    },
+    "cases": [
+      {
+        "key": "mutui-bm-check",
+        "state": "ATT",
+        "phase": "IST",
+        "status": "check",
+        "source": "V04",
+        "scenario": "BStore mediatori · carenza documentale",
+        "base": "mutui-067"
+      },
+      {
+        "key": "mutui-att-review",
+        "state": "ATT",
+        "phase": "IST",
+        "status": "compile",
+        "source": "V06",
+        "scenario": "Riesame · Fidi bloccati",
+        "locked": true,
+        "base": "mutui-139"
+      },
+      {
+        "key": "mutui-abb-review",
+        "state": "ABB",
+        "phase": "IST",
+        "status": "wait",
+        "source": "V06",
+        "scenario": "Riesame · rinuncia del cliente",
+        "base": "mutui-055"
+      },
+      {
+        "key": "mutui-pef-only",
+        "state": "ABB",
+        "phase": "IST",
+        "status": null,
+        "source": "V12",
+        "scenario": "Sostituzione e liquidità · sola PEF",
+        "base": "mutui-064"
+      }
+    ],
+    "exceptions": {
+      "V10@00:44:29.312": {
+        "node": "exit_dialog",
+        "reason": "PDCGPC0012A · Uscire dalla pratica? Rilettura a 00:44:29.500 e 00:44:30.500. Il dialogo riguarda l’uscita. Stato SOS non confermato.",
+        "original_title": "Modale Avviso Sospendi",
+        "original_verification": "concordante"
+      }
+    },
+    "intervals": {
+      "V01@00:09:11.188": "00:09:11.188–00:09:13.125",
+      "V01@00:01:24.062": "00:01:19.750–00:01:51.000",
+      "V01@00:04:11.500": "00:04:11.500–00:04:13.438",
+      "V01@00:25:54.938": "00:25:50.750–00:25:58.062",
+      "V01@00:41:23.875": "00:41:00.625–00:41:42.125",
+      "V01@00:09:17.688": "00:09:17.688–00:09:53.750",
+      "V01@00:24:30.000": "00:24:20.375–00:24:48.312",
+      "V01@00:22:05.625": "00:22:05.625–00:22:07.188",
+      "V02@00:00:24.000": "00:00:22.812–00:00:26.938",
+      "V02@00:00:58.375": "00:00:34.250–00:01:21.625",
+      "V02@00:01:47.500": "00:01:47.500–00:01:51.812",
+      "V02@00:20:59.188": "00:20:54.000–00:21:04.625",
+      "V02@00:32:08.250": "00:31:27.875–00:32:28.438",
+      "V02@00:28:36.000": "00:28:32.375–00:28:47.625",
+      "V02@00:30:36.000": "00:30:33.688–00:30:47.812",
+      "V02@00:27:53.875": "00:27:53.875–00:27:54.125",
+      "V02@00:31:24.375": "00:31:21.250–00:31:25.250",
+      "V03@00:00:18.812": "00:00:17.750–00:00:21.125",
+      "V03@00:00:35.562": "00:00:28.562–00:00:41.688",
+      "V03@00:01:05.188": "00:01:05.188–00:01:11.562",
+      "V03@00:25:39.500": "00:25:35.625–00:25:57.000",
+      "V03@00:35:56.688": "00:34:55.500–00:36:24.938",
+      "V03@00:28:59.438": "00:28:59.188–00:29:07.750",
+      "V03@00:33:37.500": "00:33:35.688–00:33:49.000",
+      "V03@00:34:41.188": "00:34:31.938–00:34:42.062",
+      "V03@00:21:35.312": "00:21:25.562–00:21:42.250",
+      "V04@00:00:22.812": "00:00:21.188–00:00:24.688",
+      "V04@00:00:47.875": "00:00:36.500–00:00:58.812",
+      "V04@00:15:45.938": "00:15:45.938–00:15:48.062",
+      "V04@00:21:00.000": "00:20:57.938–00:21:04.312",
+      "V04@00:00:13.500": "00:00:13.500–00:00:17.562",
+      "V04@00:24:32.438": "00:24:18.125–00:24:35.625",
+      "V04@00:12:08.875": "00:12:07.125–00:12:19.875",
+      "V05@00:59:06.812": "00:59:06.812–00:59:07.312",
+      "V05@00:37:48.938": "00:37:43.938–00:37:52.125",
+      "V05@00:13:21.938": "00:13:21.938–00:13:39.188",
+      "V05@00:51:42.000": "00:51:39.875–00:51:55.750",
+      "V05@00:48:11.375": "00:48:03.062–00:48:44.312",
+      "V05@00:01:48.125": "00:01:47.250–00:02:04.312",
+      "V05@00:46:23.875": "00:46:23.062–00:46:26.125",
+      "V05@00:34:11.938": "00:34:11.500–00:34:17.625",
+      "V05@00:08:17.938": "00:08:14.812–00:08:44.750",
+      "V06@00:00:44.438": "00:00:44.438–00:00:46.625",
+      "V06@00:21:34.938": "00:21:34.938–00:21:42.125",
+      "V06@00:11:39.250": "00:11:39.250–00:11:44.688",
+      "V06@00:45:37.000": "00:45:33.750–00:45:46.562",
+      "V06@00:23:05.500": "00:23:02.188–00:23:16.812",
+      "V06@00:41:41.125": "00:41:19.500–00:41:45.562",
+      "V06@00:07:11.750": "00:07:11.750–00:07:25.562",
+      "V06@00:19:09.062": "00:19:00.188–00:19:12.062",
+      "V07@00:01:37.750": "00:01:37.750–00:01:42.875",
+      "V07@00:02:07.750": "00:02:07.750–00:02:38.938",
+      "V07@00:03:35.000": "00:03:35.000–00:03:52.312",
+      "V07@00:28:35.688": "00:28:35.688–00:28:37.438",
+      "V07@00:16:23.688": "00:16:16.312–00:16:36.125",
+      "V07@00:43:18.000": "00:43:18.000–00:43:18.312",
+      "V07@00:45:12.000": "00:45:07.625–00:45:50.125",
+      "V08@00:00:32.312": "00:00:32.312–00:00:35.938",
+      "V08@00:00:46.625": "00:00:44.688–00:01:08.812",
+      "V08@00:03:06.188": "00:03:06.188–00:03:07.125",
+      "V08@00:18:11.938": "00:18:11.000–00:18:15.188",
+      "V08@00:05:40.938": "00:05:38.125–00:05:50.625",
+      "V08@00:08:30.312": "00:08:30.312–00:08:31.812",
+      "V08@00:23:01.875": "00:23:01.875–00:23:16.750",
+      "V08@00:05:32.438": "00:05:32.438–00:05:38.125",
+      "V09@00:00:31.812": "00:00:31.812–00:00:36.688",
+      "V09@00:01:03.250": "00:00:47.500–00:01:07.250",
+      "V09@00:02:42.000": "00:02:42.000–00:02:46.812",
+      "V09@00:03:53.250": "00:03:44.250–00:03:59.750",
+      "V09@00:02:17.688": "00:02:16.375–00:02:18.250",
+      "V09@00:05:46.938": "00:05:46.938–00:05:56.062",
+      "V09@00:21:52.188": "00:21:36.000–00:22:01.812",
+      "V09@00:10:35.062": "00:10:35.062–00:10:36.500",
+      "V09@00:13:59.938": "00:13:58.188–00:14:01.938",
+      "V10@00:00:36.375": "00:00:35.062–00:00:38.500",
+      "V10@00:00:55.312": "00:00:46.188–00:01:07.938",
+      "V10@00:03:04.250": "00:03:04.250–00:03:16.250",
+      "V10@00:13:40.688": "00:13:30.875–00:13:45.562",
+      "V10@00:44:17.812": "00:43:52.250–00:44:23.500",
+      "V10@00:38:46.438": "00:38:43.250–00:39:05.562",
+      "V10@00:05:59.812": "00:05:59.812–00:06:00.875",
+      "V10@00:43:45.500": "00:43:45.500–00:43:49.312",
+      "V11@00:28:57.625": "00:28:57.625–00:28:58.750",
+      "V11@00:01:13.500": "00:00:57.312–00:01:21.000",
+      "V11@00:03:35.312": "00:03:35.312–00:03:43.000",
+      "V11@00:16:59.312": "00:16:58.812–00:17:03.625",
+      "V11@00:00:37.250": "00:00:37.250–00:00:40.812",
+      "V11@00:05:47.875": "00:05:47.875–00:05:49.688",
+      "V11@00:28:18.000": "00:27:17.188–00:28:20.688",
+      "V11@00:29:04.562": "00:28:58.750–00:29:33.375",
+      "V11@00:08:16.000": "00:08:14.938–00:08:27.312",
+      "V01@00:00:29.312": "00:00:29.312–00:00:51.000",
+      "V01@00:00:59.312": "00:00:59.312–00:01:07.938",
+      "V01@00:01:13.125": "00:01:13.125–00:01:15.312",
+      "V01@00:01:19.312": "00:01:15.312–00:01:19.750",
+      "V01@00:01:22.750": "00:01:19.750–00:01:51.000",
+      "V01@00:01:25.438": "00:01:19.750–00:01:51.000",
+      "V01@00:01:28.625": "00:01:19.750–00:01:51.000",
+      "V01@00:01:36.875": "00:01:19.750–00:01:51.000",
+      "V01@00:01:46.188": "00:01:19.750–00:01:51.000",
+      "V01@00:02:06.000": "00:02:01.375–00:02:59.250",
+      "V01@00:03:12.000": "00:03:04.875–00:03:20.625",
+      "V01@00:04:12.000": "00:04:11.500–00:04:13.438",
+      "V01@00:06:24.000": "00:06:20.875–00:06:27.375",
+      "V01@00:08:00.000": "00:07:56.750–00:08:17.938",
+      "V01@00:08:48.000": "00:08:17.938–00:09:10.000",
+      "V01@00:09:12.000": "00:09:11.188–00:09:13.125",
+      "V01@00:09:36.000": "00:09:17.688–00:09:53.750",
+      "V01@00:09:48.000": "00:09:17.688–00:09:53.750",
+      "V01@00:10:06.000": "00:09:58.875–00:10:15.312",
+      "V01@00:12:48.000": "00:12:47.625–00:12:48.750",
+      "V01@00:15:54.000": "00:15:49.000–00:16:02.625",
+      "V01@00:16:42.000": "00:16:41.688–00:17:03.188",
+      "V01@00:20:36.000": "00:20:32.500–00:20:46.688",
+      "V01@00:29:24.000": "00:29:22.438–00:29:43.812",
+      "V01@00:39:18.000": "00:39:13.812–00:39:26.688",
+      "V01@00:39:42.000": "00:39:41.625–00:39:45.500",
+      "V01@00:42:42.000": "00:42:37.188–00:42:44.125",
+      "V01@00:43:41.250": "00:43:41.250–00:43:45.500",
+      "V01@00:43:47.125": "00:43:47.125–00:43:54.625",
+      "V02@00:00:34.250": "00:00:34.250–00:01:21.625",
+      "V02@00:01:11.438": "00:00:34.250–00:01:21.625",
+      "V02@00:05:36.000": "00:04:41.812–00:05:44.000",
+      "V02@00:05:48.000": "00:05:47.125–00:05:48.125",
+      "V02@00:06:00.000": "00:05:58.875–00:06:28.812",
+      "V02@00:33:37.562": "00:33:37.562–00:33:41.000",
+      "V02@00:33:43.688": "00:33:43.688–00:33:46.938",
+      "V03@00:00:25.188": "00:00:23.000–00:00:28.125",
+      "V03@00:00:33.688": "00:00:28.562–00:00:41.688",
+      "V03@00:01:24.000": "00:01:22.250–00:01:28.688",
+      "V03@00:09:54.000": "00:09:53.875–00:09:55.750",
+      "V03@00:21:30.000": "00:21:25.562–00:21:42.250",
+      "V03@00:21:36.000": "00:21:25.562–00:21:42.250",
+      "V03@00:28:06.000": "00:28:03.500–00:28:07.688",
+      "V03@00:28:54.000": "00:28:53.875–00:28:57.562",
+      "V03@00:37:18.000": "00:37:17.500–00:37:18.750",
+      "V03@00:37:38.812": "00:37:38.812–00:37:43.562",
+      "V03@00:37:46.500": "00:37:46.500–00:37:50.875",
+      "V03@00:38:48.000": "00:38:19.125–00:38:51.312",
+      "V04@00:00:36.500": "00:00:36.500–00:00:58.812",
+      "V04@00:00:40.125": "00:00:36.500–00:00:58.812",
+      "V04@00:00:56.000": "00:00:36.500–00:00:58.812",
+      "V04@00:01:24.000": "00:01:19.062–00:02:21.375",
+      "V04@00:01:36.000": "00:01:19.062–00:02:21.375",
+      "V04@00:28:30.000": "00:28:17.688–00:28:35.125",
+      "V04@00:32:48.000": "00:32:32.250–00:32:49.312",
+      "V04@00:33:56.062": "00:33:56.062–00:33:56.812",
+      "V04@00:34:08.625": "00:34:08.625–00:34:12.625",
+      "V05@00:01:02.375": "00:01:02.375–00:01:08.312",
+      "V05@00:01:08.312": "00:01:08.312–00:01:12.062",
+      "V05@00:01:48.000": "00:01:47.250–00:02:04.312",
+      "V05@00:02:42.000": "00:02:36.125–00:02:43.875",
+      "V05@00:03:24.000": "00:03:20.562–00:03:24.250",
+      "V05@00:06:06.438": "00:06:06.438–00:06:08.125",
+      "V05@00:06:23.375": "00:06:16.125–00:06:41.312",
+      "V05@00:06:54.000": "00:06:52.000–00:08:06.438",
+      "V05@00:12:55.375": "00:12:51.125–00:13:04.562",
+      "V05@00:20:38.938": "00:20:38.938–00:20:48.188",
+      "V05@00:21:12.000": "00:21:07.500–00:23:06.875",
+      "V05@00:23:54.000": "00:23:49.375–00:23:57.375",
+      "V05@00:26:54.000": "00:26:51.625–00:27:03.312",
+      "V05@00:27:36.000": "00:27:34.875–00:27:46.000",
+      "V05@00:37:43.938": "00:37:43.938–00:37:52.125",
+      "V05@00:37:47.875": "00:37:43.938–00:37:52.125",
+      "V05@00:38:00.000": "00:37:58.625–00:38:05.750",
+      "V05@00:46:46.875": "00:46:43.688–00:46:52.625",
+      "V05@00:50:06.000": "00:50:03.688–00:50:16.125",
+      "V05@00:51:15.938": "00:51:15.938–00:51:35.250",
+      "V05@00:51:31.000": "00:51:15.938–00:51:35.250",
+      "V05@00:55:11.938": "00:55:08.938–00:55:14.375",
+      "V05@00:57:24.000": "00:57:20.312–00:57:25.500",
+      "V06@00:01:02.562": "00:00:51.625–00:01:37.562",
+      "V06@00:01:25.812": "00:00:51.625–00:01:37.562",
+      "V06@00:02:06.375": "00:02:06.375–00:02:10.250",
+      "V06@00:07:12.000": "00:07:11.750–00:07:25.562",
+      "V06@00:11:24.312": "00:11:21.625–00:11:30.938",
+      "V06@00:13:06.000": "00:13:02.688–00:14:04.062",
+      "V06@00:15:54.312": "00:15:51.000–00:15:57.375",
+      "V06@00:21:37.938": "00:21:34.938–00:21:42.125",
+      "V06@00:23:24.000": "00:23:16.812–00:24:41.188",
+      "V06@00:24:24.000": "00:23:16.812–00:24:41.188",
+      "V06@00:27:18.000": "00:27:10.562–00:27:52.500",
+      "V06@00:30:00.625": "00:29:56.500–00:30:08.500",
+      "V06@00:30:24.000": "00:30:23.500–00:34:00.500",
+      "V06@00:32:54.000": "00:30:23.500–00:34:00.500",
+      "V06@00:36:00.000": "00:35:52.625–00:36:18.312",
+      "V06@00:38:05.125": "00:38:05.125–00:38:07.688",
+      "V06@00:38:31.750": "00:38:31.750–00:38:37.875",
+      "V06@00:41:42.000": "00:41:19.500–00:41:45.562",
+      "V07@00:01:42.000": "00:01:37.750–00:01:42.875",
+      "V07@00:03:24.000": "00:03:10.750–00:03:34.688",
+      "V07@00:07:12.000": "00:07:06.375–00:07:21.375",
+      "V07@00:10:00.000": "00:09:02.688–00:10:05.125",
+      "V07@00:17:12.000": "00:17:12.000–00:17:12.562",
+      "V07@00:31:00.000": "00:30:58.500–00:31:01.125",
+      "V07@00:31:06.000": "00:31:04.188–00:32:00.812",
+      "V07@00:32:06.000": "00:32:01.250–00:32:11.375",
+      "V07@00:47:30.000": "00:47:28.125–00:47:31.188",
+      "V07@00:48:42.938": "00:48:42.938–00:48:46.375",
+      "V08@00:01:00.562": "00:00:44.688–00:01:08.812",
+      "V08@00:07:42.000": "00:07:34.688–00:07:47.750",
+      "V08@00:13:12.000": "00:13:11.000–00:13:24.562",
+      "V08@00:16:12.000": "00:16:11.500–00:16:12.500",
+      "V08@00:16:58.312": "00:16:52.250–00:17:03.125",
+      "V08@00:29:24.000": "00:28:59.688–00:29:26.812",
+      "V08@00:30:13.562": "00:30:13.562–00:30:19.438",
+      "V08@00:30:21.812": "00:30:21.812–00:30:30.875",
+      "V09@00:00:52.625": "00:00:47.500–00:01:07.250",
+      "V09@00:05:48.000": "00:05:46.938–00:05:56.062",
+      "V09@00:12:54.000": "00:12:47.062–00:12:54.750",
+      "V09@00:24:00.000": "00:23:57.188–00:24:00.812",
+      "V09@00:24:52.312": "00:24:52.312–00:24:56.875",
+      "V09@00:25:03.562": "00:25:03.562–00:25:10.688",
+      "V10@00:00:51.000": "00:00:46.188–00:01:07.938",
+      "V10@00:00:57.438": "00:00:46.188–00:01:07.938",
+      "V10@00:01:03.625": "00:00:46.188–00:01:07.938",
+      "V10@00:29:06.000": "00:29:04.312–00:29:07.500",
+      "V10@00:44:18.000": "00:43:52.250–00:44:23.500",
+      "V10@00:44:54.000": "00:44:52.062–00:44:54.188",
+      "V10@00:45:18.500": "00:45:18.500–00:45:24.375",
+      "V10@00:45:28.625": "00:45:28.625–00:45:31.562",
+      "V11@00:01:02.562": "00:00:57.312–00:01:21.000",
+      "V11@00:01:07.812": "00:00:57.312–00:01:21.000",
+      "V11@00:01:12.438": "00:00:57.312–00:01:21.000",
+      "V11@00:02:24.000": "00:02:22.688–00:02:51.188",
+      "V11@00:03:06.000": "00:03:02.250–00:03:16.000",
+      "V11@00:06:48.000": "00:06:43.812–00:06:53.750",
+      "V11@00:11:24.000": "00:11:17.188–00:11:26.938",
+      "V11@00:18:18.000": "00:18:06.125–00:18:40.250",
+      "V11@00:32:27.625": "00:32:27.625–00:32:32.750",
+      "V11@00:32:39.125": "00:32:39.125–00:32:46.625",
+      "V12@00:00:05.000": "00:00:01.688–00:00:24.438",
+      "V12@00:00:14.000": "00:00:01.688–00:00:24.438",
+      "V12@00:00:44.500": "00:00:33.812–00:01:04.375",
+      "V12@00:01:05.500": "00:01:04.375–00:01:25.375",
+      "V12@00:01:08.812": "00:01:04.375–00:01:25.375",
+      "V12@00:01:57.500": "00:01:25.375–00:02:51.875",
+      "V07@00:48:49.000": "00:48:46.750–00:48:50.938",
+      "V07@00:49:06.000": "00:49:04.562–00:49:08.312",
+      "V01@00:42:19.000": "00:42:16.438–00:42:22.500",
+      "V01@00:42:11.000": "00:41:59.062–00:42:16.125",
+      "V08@00:03:18.000": "00:03:17.688–00:03:42.000",
+      "V01@00:43:02.000": "00:43:00.688–00:43:02.250",
+      "V07@00:48:12.000": "00:48:08.750–00:48:42.938",
+      "V02@00:33:11.000": "00:33:09.250–00:33:18.938",
+      "V02@00:06:49.000": "00:06:44.688–00:06:52.250",
+      "V09@00:24:47.000": "00:24:46.500–00:24:48.875",
+      "V09@00:24:46.000": "00:24:45.188–00:24:46.250",
+      "V10@00:41:08.000": "00:41:01.312–00:41:08.250",
+      "V06@00:38:39.000": "00:38:37.875–00:38:40.000",
+      "V05@00:46:24.000": "00:46:23.062–00:46:26.125",
+      "V07@00:43:14.000": "00:43:11.562–00:43:15.625",
+      "V04@00:08:27.000": "00:08:12.875–00:08:32.625",
+      "V04@00:08:32.000": "00:08:12.875–00:08:32.625",
+      "V08@00:13:16.000": "00:13:11.000–00:13:24.562",
+      "V08@00:15:54.000": "00:15:49.625–00:16:05.125",
+      "V03@00:37:52.000": "00:37:50.875–00:37:52.625",
+      "V06@00:15:36.000": "00:15:35.562–00:15:37.812",
+      "V01@00:44:02.000": "00:44:02.000–00:44:05.000",
+      "V10@00:44:29.500": "00:44:29.312–00:44:31.000"
+    },
+    "instructions": {
+      "qsearch": {
+        "entry": "Incarico da individuare. Disponibile almeno una chiave o un filtro di coda.",
+        "recovery": "Se la ricerca è vuota rivedere filtri e inclusione degli archiviati. Non agganciare il solo nominativo."
+      },
+      "qlist": {
+        "entry": "Ricerca eseguita, anche senza risultati.",
+        "recovery": "Correggere i parametri. Se sono presenti più righe validare ID incarico e numero PEF prima di aprire."
+      },
+      "qcase": {
+        "entry": "Riga di incarico identificata.",
+        "recovery": "Se la pratica è già lavorata consultare storico e stato. In caso di discordanza fermare la trascrizione e ripetere la ricerca."
+      },
+      "people": {
+        "entry": "Incarico corretto, ruoli PEF e documenti identificati.",
+        "recovery": "Distinguere nuovo inserimento e associazione. Non duplicare persone né assegnare il Fondo a un richiedente."
+      },
+      "person": {
+        "entry": "Selezionato il soggetto oppure aggiunta una nuova riga in Checklist.",
+        "recovery": "In caso di errore correggere ruolo, NDG, dati anagrafici e data. Riaprire il documento e salvare i contatti per soggetto."
+      },
+      "contacts": {
+        "entry": "Selezionato il soggetto oppure aggiunta una nuova riga in Checklist.",
+        "recovery": "In caso di errore correggere ruolo, NDG, dati anagrafici e data. Riaprire il documento e salvare i contatti per soggetto."
+      },
+      "property": {
+        "entry": "Immobile individuato e visura pertinente disponibile.",
+        "recovery": "Confrontare comune, foglio, particella e subalterno. Se manca la visura lasciare in sospeso e annotare la carenza."
+      },
+      "data": {
+        "entry": "Incarico aperto. Modifica riservata alla Checklist nell’esercitazione.",
+        "recovery": "Riaprire fido, nota, proposta o perizia. Annullare la bozza errata o salvare i dati corretti, poi rigenerare il report."
+      },
+      "editall": {
+        "entry": "Incarico aperto. Modifica riservata alla Checklist nell’esercitazione.",
+        "recovery": "Riaprire fido, nota, proposta o perizia. Annullare la bozza errata o salvare i dati corretti, poi rigenerare il report."
+      },
+      "loan": {
+        "entry": "Incarico aperto. Modifica riservata alla Checklist nell’esercitazione.",
+        "recovery": "Riaprire fido, nota, proposta o perizia. Annullare la bozza errata o salvare i dati corretti, poi rigenerare il report."
+      },
+      "fund": {
+        "entry": "Fondo pertinente alla pratica.",
+        "recovery": "Confrontare linea e percentuale, domanda e priorità. Non correggere per deduzione un codice PEF discordante."
+      },
+      "sal": {
+        "entry": "Lavori o più erogazioni.",
+        "recovery": "Verificare prima erogazione, durata del preammortamento e perizie iniziale e finale. Registrare le lacune senza sostituire i valori."
+      },
+      "transfer": {
+        "entry": "Operazione di surroga.",
+        "recovery": "Recuperare atto, iscrizione e contratto originario. Verificare cessione e dati del creditore ove pertinenti."
+      },
+      "insurance": {
+        "entry": "Richiedente identificato e fonti di reddito o copertura pertinenti.",
+        "recovery": "Separare reddito individuale, familiare e premio. Riaprire CaReN, buste paga e documenti di polizza."
+      },
+      "notes": {
+        "entry": "Dati aggiuntivi della pratica selezionata.",
+        "recovery": "Distinguere i destinatari. Se cambia la nota, salvare e registrare nuovamente il testo in Note incarico."
+      },
+      "qnotes": {
+        "entry": "Incarico aperto, testo della nota disponibile.",
+        "recovery": "Correggere i caratteri rifiutati, tipo o testo difforme. Verificare la riga inserita prima di proseguire."
+      },
+      "noteform": {
+        "entry": "Incarico aperto, testo della nota disponibile.",
+        "recovery": "Correggere i caratteri rifiutati, tipo o testo difforme. Verificare la riga inserita prima di proseguire."
+      },
+      "reports": {
+        "entry": "Disponibile l’ID incarico Q-Task.",
+        "recovery": "Correggere l’ID e ripetere View Report. Se i dati divergono tornare al modulo sorgente e riesportare."
+      },
+      "matrix": {
+        "entry": "Disponibile l’ID incarico Q-Task.",
+        "recovery": "Correggere l’ID e ripetere View Report. Se i dati divergono tornare al modulo sorgente e riesportare."
+      },
+      "qdocs": {
+        "entry": "Incarico selezionato. Per imbarcare serve il file della matrice corrente.",
+        "recovery": "Se il file è errato, modificato, incompleto o scaduto, verificare categoria, tipo e indicatori, rigenerare e imbarcare."
+      },
+      "upload": {
+        "entry": "Incarico selezionato. Per imbarcare serve il file della matrice corrente.",
+        "recovery": "Se il file è errato, modificato, incompleto o scaduto, verificare categoria, tipo e indicatori, rigenerare e imbarcare."
+      },
+      "producer": {
+        "entry": "Mandato e canale verificati.",
+        "recovery": "Rifare la ricerca con il codice del produttore. Verificare la testata dopo l’associazione."
+      },
+      "comms": {
+        "entry": "Incarico identificato.",
+        "recovery": "Ripristinare il filtro e tornare allo storico. Le comunicazioni sono solo consultabili."
+      },
+      "tasks": {
+        "entry": "Incarico identificato.",
+        "recovery": "Ripristinare il filtro e tornare allo storico. Le comunicazioni sono solo consultabili."
+      },
+      "check": {
+        "entry": "Incarico aperto. Per l’inoltro occorre Checklist.",
+        "recovery": "Correggere le bozze e le discordanze, riconciliare la nota e la matrice corrente. Controllare attributo e stato di arrivo."
+      },
+      "compile": {
+        "entry": "Inoltro confermato oppure incarico già in Compilazione PEF.",
+        "recovery": "Rileggere lo storico e interrompere il data entry. In riesame non ripetere la transizione."
+      },
+      "wait": {
+        "entry": "Incarico già lavorato o archiviato da controllare.",
+        "recovery": "Consultare lo stato PEF separatamente. Non riaprire automaticamente una Checklist o dedurre una delibera."
+      },
+      "archive": {
+        "entry": "Incarico già lavorato o archiviato da controllare.",
+        "recovery": "Consultare lo stato PEF separatamente. Non riaprire automaticamente una Checklist o dedurre una delibera."
+      },
+      "portal": {
+        "entry": "Numero pratica acquisito o fonte di supporto da consultare.",
+        "recovery": "Filtrare le procedure. Se la procedura non è disponibile tornare all’incarico e conservare i riferimenti."
+      },
+      "home": {
+        "entry": "Accesso a Nuova PEF e disponibilità del numero pratica o NDG.",
+        "recovery": "Ripetere la ricerca per l’altro identificatore. Controllare ABI e filtri."
+      },
+      "search": {
+        "entry": "Accesso a Nuova PEF e disponibilità del numero pratica o NDG.",
+        "recovery": "Ripetere la ricerca per l’altro identificatore. Controllare ABI e filtri."
+      },
+      "empty": {
+        "entry": "Ricerca inviata oppure apertura della riga in corso.",
+        "recovery": "Attendere la fine del caricamento. Se entrambe le tabelle sono vuote, rivedere numero e filtri."
+      },
+      "loading": {
+        "entry": "Ricerca inviata oppure apertura della riga in corso.",
+        "recovery": "Attendere la fine del caricamento. Se entrambe le tabelle sono vuote, rivedere numero e filtri."
+      },
+      "p1": {
+        "entry": "Elenco visibile. Per fumetto e tooltip deve essere presente il relativo indicatore.",
+        "recovery": "Controllare la seconda tabella e la stessa riga dopo lo scorrimento. Se manca il codice proseguire senza inventare il popup."
+      },
+      "p2": {
+        "entry": "Elenco visibile. Per fumetto e tooltip deve essere presente il relativo indicatore.",
+        "recovery": "Controllare la seconda tabella e la stessa riga dopo lo scorrimento. Se manca il codice proseguire senza inventare il popup."
+      },
+      "p3": {
+        "entry": "Elenco visibile. Per fumetto e tooltip deve essere presente il relativo indicatore.",
+        "recovery": "Controllare la seconda tabella e la stessa riga dopo lo scorrimento. Se manca il codice proseguire senza inventare il popup."
+      },
+      "reason": {
+        "entry": "Elenco visibile. Per fumetto e tooltip deve essere presente il relativo indicatore.",
+        "recovery": "Controllare la seconda tabella e la stessa riga dopo lo scorrimento. Se manca il codice proseguire senza inventare il popup."
+      },
+      "menu": {
+        "entry": "Elenco visibile. Per fumetto e tooltip deve essere presente il relativo indicatore.",
+        "recovery": "Controllare la seconda tabella e la stessa riga dopo lo scorrimento. Se manca il codice proseguire senza inventare il popup."
+      },
+      "monitor": {
+        "entry": "Riga selezionata e funzione disponibile.",
+        "recovery": "In caso di assegnazione dubbia annullare, ricaricare la riga e rileggere il destinatario."
+      },
+      "assign": {
+        "entry": "Riga selezionata e funzione disponibile.",
+        "recovery": "In caso di assegnazione dubbia annullare, ricaricare la riga e rileggere il destinatario."
+      },
+      "suspend": {
+        "entry": "Pratica modificabile. Valutare canale, gravità e motivazione prima della conferma.",
+        "recovery": "Annullare se la causa è incerta. Rileggere il codice nella lista e gestire separatamente la nota Q-Task."
+      },
+      "abandon": {
+        "entry": "Pratica modificabile. Valutare canale, gravità e motivazione prima della conferma.",
+        "recovery": "Annullare se la causa è incerta. Rileggere il codice nella lista e gestire separatamente la nota Q-Task."
+      },
+      "p4": {
+        "entry": "Dettaglio della pratica aperta in lavorazione o visualizzazione.",
+        "recovery": "Verificare testata e riga del soggetto. Non usare l’NDG di cointestazione per il singolo titolare."
+      },
+      "alerts": {
+        "entry": "Fase preliminare disponibile in lavorazione.",
+        "recovery": "Ripetere la presa visione per ogni voce ancora da controllare prima di avanzare."
+      },
+      "resolutions": {
+        "entry": "Viste pregresse accessibili dal Navigatore.",
+        "recovery": "Rientrare in Elenco Soggetti. Se Fidi è bloccato verificare fase, accesso e stato di attesa."
+      },
+      "p5": {
+        "entry": "Istruttoria accessibile. Per i tooltip occorre la voce pertinente.",
+        "recovery": "Riportare la tabella alla prima riga del fido. Chiudere il popup e verificare la garanzia per descrizione anche se cambia riga."
+      },
+      "p6": {
+        "entry": "Istruttoria accessibile. Per i tooltip occorre la voce pertinente.",
+        "recovery": "Riportare la tabella alla prima riga del fido. Chiudere il popup e verificare la garanzia per descrizione anche se cambia riga."
+      },
+      "p7": {
+        "entry": "Istruttoria accessibile. Per i tooltip occorre la voce pertinente.",
+        "recovery": "Riportare la tabella alla prima riga del fido. Chiudere il popup e verificare la garanzia per descrizione anche se cambia riga."
+      },
+      "p8": {
+        "entry": "Istruttoria accessibile. Per i tooltip occorre la voce pertinente.",
+        "recovery": "Riportare la tabella alla prima riga del fido. Chiudere il popup e verificare la garanzia per descrizione anche se cambia riga."
+      },
+      "p9": {
+        "entry": "Aperto il passo finanziario della pratica corretta.",
+        "recovery": "Espandere, scorrere e rileggere la nota completa. Distinguere le schede, annullare un salvataggio dubbio."
+      },
+      "note_open": {
+        "entry": "Aperto il passo finanziario della pratica corretta.",
+        "recovery": "Espandere, scorrere e rileggere la nota completa. Distinguere le schede, annullare un salvataggio dubbio."
+      },
+      "instruction": {
+        "entry": "Aperto il passo finanziario della pratica corretta.",
+        "recovery": "Espandere, scorrere e rileggere la nota completa. Distinguere le schede, annullare un salvataggio dubbio."
+      },
+      "save": {
+        "entry": "Aperto il passo finanziario della pratica corretta.",
+        "recovery": "Espandere, scorrere e rileggere la nota completa. Distinguere le schede, annullare un salvataggio dubbio."
+      },
+      "documents": {
+        "entry": "Controparte e gruppo di documenti individuati. L’anteprima richiede un allegato acquisito.",
+        "recovery": "Rivedere filtri, intestatario e periodo. Valutare i gruppi alternativi. Segnalare le carenze nella verifica del data entry."
+      },
+      "viewer": {
+        "entry": "Controparte e gruppo di documenti individuati. L’anteprima richiede un allegato acquisito.",
+        "recovery": "Rivedere filtri, intestatario e periodo. Valutare i gruppi alternativi. Segnalare le carenze nella verifica del data entry."
+      },
+      "offers": {
+        "entry": "Proposta rintracciabile per il canale selezionato.",
+        "recovery": "Ripetere la ricerca per codice, data e cliente. Se la proposta manca controllare il listino pertinente e annotare la lacuna."
+      },
+      "price": {
+        "entry": "Proposta rintracciabile per il canale selezionato.",
+        "recovery": "Ripetere la ricerca per codice, data e cliente. Se la proposta manca controllare il listino pertinente e annotare la lacuna."
+      },
+      "print": {
+        "entry": "Proposta rintracciabile per il canale selezionato.",
+        "recovery": "Ripetere la ricerca per codice, data e cliente. Se la proposta manca controllare il listino pertinente e annotare la lacuna."
+      },
+      "files": {
+        "entry": "Documento di supporto da consultare.",
+        "recovery": "Verificare data, canale e versione. Tornare alla fonte prima di riportare importi o spese."
+      },
+      "sheet": {
+        "entry": "Documento di supporto da consultare.",
+        "recovery": "Verificare data, canale e versione. Tornare alla fonte prima di riportare importi o spese."
+      },
+      "checklist": {
+        "entry": "Documento di supporto da consultare.",
+        "recovery": "Verificare data, canale e versione. Tornare alla fonte prima di riportare importi o spese."
+      },
+      "pdf": {
+        "entry": "Documento di supporto da consultare.",
+        "recovery": "Verificare data, canale e versione. Tornare alla fonte prima di riportare importi o spese."
+      },
+      "tariffs": {
+        "entry": "Documento di supporto da consultare.",
+        "recovery": "Verificare data, canale e versione. Tornare alla fonte prima di riportare importi o spese."
+      },
+      "handbook": {
+        "entry": "Documento di supporto da consultare.",
+        "recovery": "Verificare data, canale e versione. Tornare alla fonte prima di riportare importi o spese."
+      },
+      "calc": {
+        "entry": "Importi e basi di calcolo disponibili.",
+        "recovery": "Ricalcolare con unità e periodo coerenti. Rileggere i valori alla fonte."
+      },
+      "iva": {
+        "entry": "Soggetto interessato da controllo fiscale.",
+        "recovery": "Verificare il formato e la pertinenza del soggetto. Esito simulato, nessuna interrogazione esterna."
+      },
+      "result": {
+        "entry": "Soggetto interessato da controllo fiscale.",
+        "recovery": "Verificare il formato e la pertinenza del soggetto. Esito simulato, nessuna interrogazione esterna."
+      },
+      "bing": {
+        "entry": "Soggetto interessato da controllo fiscale.",
+        "recovery": "Verificare il formato e la pertinenza del soggetto. Esito simulato, nessuna interrogazione esterna."
+      },
+      "google": {
+        "entry": "Soggetto interessato da controllo fiscale.",
+        "recovery": "Verificare il formato e la pertinenza del soggetto. Esito simulato, nessuna interrogazione esterna."
+      },
+      "explorer": {
+        "entry": "Allegato o incarico da riesaminare.",
+        "recovery": "Verificare numero pratica prima del rientro. Gli appunti non sostituiscono il documento."
+      },
+      "sticky": {
+        "entry": "Allegato o incarico da riesaminare.",
+        "recovery": "Verificare numero pratica prima del rientro. Gli appunti non sostituiscono il documento."
+      },
+      "outlook": {
+        "entry": "Allegato o incarico da riesaminare.",
+        "recovery": "Verificare numero pratica prima del rientro. Gli appunti non sostituiscono il documento."
+      },
+      "busy": {
+        "entry": "Accesso al dettaglio PEF interrotto.",
+        "recovery": "Verificare eventuale altra sessione. Annullare o chiudere la scheda, ripetere la ricerca e ricontrollare il fascicolo."
+      },
+      "access_error": {
+        "entry": "Accesso al dettaglio PEF interrotto.",
+        "recovery": "Verificare eventuale altra sessione. Annullare o chiudere la scheda, ripetere la ricerca e ricontrollare il fascicolo."
+      },
+      "exit_dialog": {
+        "entry": "Uscita richiesta o confermata.",
+        "recovery": "Annullare prima della conferma per restare sulla pratica. Dopo il logout chiudere la linguetta superiore."
+      },
+      "logout": {
+        "entry": "Uscita richiesta o confermata.",
+        "recovery": "Annullare prima della conferma per restare sulla pratica. Dopo il logout chiudere la linguetta superiore."
+      },
+      "review": {
+        "entry": "Incarico aperto. Per segnalare occorre una motivazione e la fonte da ricontrollare.",
+        "recovery": "Riaprire il dato o il fascicolo. Scegliere l’esito secondo il canale o documentare la verifica eseguita."
+      },
+      "pending": {
+        "entry": "Incarico aperto. Per segnalare occorre una motivazione e la fonte da ricontrollare.",
+        "recovery": "Riaprire il dato o il fascicolo. Scegliere l’esito secondo il canale o documentare la verifica eseguita."
+      },
+      "resolved": {
+        "entry": "Anomalia identificata e motivata.",
+        "recovery": "Per riprendere la pratica registrare il riscontro, rivedere i dati e aggiornare nota e matrice."
+      },
+      "return_case": {
+        "entry": "Anomalia identificata e motivata.",
+        "recovery": "Per riprendere la pratica registrare il riscontro, rivedere i dati e aggiornare nota e matrice."
+      },
+      "recycle": {
+        "entry": "Anomalia identificata e motivata.",
+        "recovery": "Per riprendere la pratica registrare il riscontro, rivedere i dati e aggiornare nota e matrice."
+      },
+      "complete": {
+        "entry": "Nessuna bozza o discordanza bloccante, nota e matrice correnti.",
+        "recovery": "Per l’inoltro passare al Workflow. Ogni modifica richiede una nuova verifica."
+      },
+      "private_search": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "private": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "estate": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "estate_detail": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "gep": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "gep_files": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "f11": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "f12": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "f13": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "f14": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "f15": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "f16": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "f17": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "f18": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      },
+      "f19": {
+        "entry": "Approfondimento fuori perimetro principale, su immagini storiche.",
+        "recovery": "Verificare chiave e funzione. Tornare al portale o al menu precedente. Collegamenti e autorizzazioni non confermati nei filmati."
+      }
+    },
+    "switches": {
+      "alerts": "data",
+      "bing": "data editall",
+      "calc": "documents editall print tariffs",
+      "check": "note_open",
+      "checklist": "calc data documents editall qnotes qsearch viewer",
+      "data": "bing checklist files note_open p1 p4 p5 pdf print tariffs viewer",
+      "documents": "checklist data editall files google note_open outlook portal qnotes tariffs",
+      "editall": "calc checklist files handbook note_open p4 p5 pdf print tariffs viewer",
+      "files": "documents editall",
+      "google": "data viewer",
+      "handbook": "editall note_open p5",
+      "home": "p1",
+      "instruction": "note_open",
+      "note_open": "calc data editall handbook offers portal print qnotes",
+      "noteform": "data note_open p5 people reports",
+      "notes": "viewer",
+      "offers": "print",
+      "p1": "data documents files p5 portal print qnotes qsearch",
+      "p4": "data editall qnotes",
+      "p5": "data editall note_open viewer",
+      "pdf": "data editall qcase tariffs",
+      "people": "editall viewer",
+      "person": "data",
+      "portal": "files p1 qnotes qsearch tariffs viewer",
+      "price": "note_open",
+      "print": "data editall note_open portal",
+      "property": "editall google",
+      "qcase": "bing documents editall note_open p1 pdf viewer",
+      "qnotes": "checklist documents editall note_open p1 p4 tariffs viewer",
+      "resolutions": "editall",
+      "result": "editall",
+      "tariffs": "calc data documents editall note_open p1 reports viewer",
+      "upload": "data",
+      "viewer": "checklist editall notes people portal qnotes tariffs"
+    },
+    "additional_sources": {
+      "check": [
+        "V07@00:48:49.000"
+      ],
+      "compile": [
+        "V07@00:49:06.000"
+      ]
     }
   }
 }

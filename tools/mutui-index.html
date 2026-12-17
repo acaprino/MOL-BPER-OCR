@@ -502,6 +502,7 @@ dialog img, dialog video {
       <p>Segui passo-passo il lavoro dell’operatore e le 9 viste PEF in cui l’Edge Agent scatta ed estrae i dati.</p>
     </div>
     <div id="top-links" style="font-size:13.5px">
+      <a href="registro.html">Registro operativo</a> ·
       <a href="../../docs/processo-mutui.md">Specifica completa</a> ·
       <a href="../recordings-index/indice.html">Player 12 video</a>
     </div>
@@ -660,8 +661,8 @@ function buildSpine(c) {
   list.push({ phase: "3. Dettaglio PEF 2.0", node: "p8", grab: 8, short: "Vista 8 · Tip Ipoteca", op: GRAB_VIEWS[8].op });
   list.push({ phase: "3. Dettaglio PEF 2.0", node: "note_open", grab: 9, short: "Vista 9 · Nota estesa", op: GRAB_VIEWS[9].op });
 
-  if (isAbb) {
-    list.push({ phase: "4. Verifica & Esito", node: "archive", short: "Esito Archivio", op: "Riscontra l’allineamento con Archiviata · Abbandonata in Q-Task e chiude la consultazione senza data entry." });
+  if (c.flow.status !== "check") {
+    list.push({ phase: "4. Verifica & Esito", node: c.flow.status, short: node(c.flow.status).title, op: "Legge lo stato dell’incarico in Q-Task e termina la consultazione senza aprire una nuova Checklist." });
   } else {
     list.push({
       phase: "4. Verifica & Esito",
@@ -947,11 +948,14 @@ function renderViews9() {
   `;
 }
 
-/* ==================== MODE 2: FULL ARCHIVE EXPLORER (81 NODES, 4469 EVENTS, 1000 PNGs) ==================== */
+/* ==================== MODE 2: FULL ARCHIVE EXPLORER (81 NODES, 4478 EVENTS, 1000 PNGs) ==================== */
 function renderArchive() {
   const keys = Object.keys(g.nodes);
-  const q = state.q.toLowerCase();
-  const match = obj => !q || Object.values(obj).join(" ").toLowerCase().includes(q);
+  const terms = state.q.trim().toLowerCase().split(/\s+/);
+  const match = obj => {
+    const text = Object.values(obj).join(" ").toLowerCase();
+    return terms.every(term => text.includes(term));
+  };
   let bodyHtml = "";
 
   if (state.archTab === "screens") {
@@ -990,18 +994,19 @@ function renderArchive() {
     bodyHtml = `
       <div class="filters-bar">
         <input type="search" id="arch-q" value="${esc(state.q)}" placeholder="Cerca applicativo, schermata verificata, pratica C01–C23…">
-        <select id="f-video"><option value="">Tutti gli 11 video (${events.length} intervalli)</option>${Object.keys(g.videos).map(v => `<option value="${esc(v)}" ${state.fVideo === v ? "selected" : ""}>${esc(v + " · " + g.videos[v].slice(0, 42))}</option>`).join("")}</select>
+        <select id="f-video"><option value="">Tutti i ${Object.keys(g.videos).length} video (${events.length} intervalli)</option>${Object.keys(g.videos).map(v => `<option value="${esc(v)}" ${state.fVideo === v ? "selected" : ""}>${esc(v + " · " + g.videos[v].slice(0, 42))}</option>`).join("")}</select>
+        <a href="registro.html">Registro operativo</a>
         <a href="cronologia.csv">Scarica cronologia.csv</a>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13.5px">
-        <span><b>${list.length}</b> intervalli a 16 fps con verifica audio + 1080p</span>
+        <span><b>${list.length}</b> intervalli su griglia a 16 fps</span>
         <div>
           <button type="button" data-page="-1" ${state.page ? "" : "disabled"}>‹ Precedenti</button>
           <button type="button" data-page="1" ${(state.page + 1) * 40 >= list.length ? "disabled" : ""}>Successivi ›</button>
         </div>
       </div>
       <div class="table-wrap"><table>
-        <thead><tr><th>Video e inizio</th><th>Fine</th><th>Pratica</th><th>Stima 16 fps</th><th>Verifica audio + 1080p</th><th>Esito verifica</th></tr></thead>
+        <thead><tr><th>Video e inizio</th><th>Fine</th><th>Pratica</th><th>Stima 16 fps</th><th>Vista verificata</th><th>Esito verifica</th></tr></thead>
         <tbody>${slice.map(r => `<tr>
           <td>${videoChip(r.video + "@" + r.inizio)}</td>
           <td>${esc(r.fine_esclusa)}</td>
@@ -1063,7 +1068,7 @@ function renderArchive() {
     <section class="panel">
       <div class="subnav" role="tablist">
         <button type="button" data-arch-tab="screens" class="${state.archTab === "screens" ? "active" : ""}">Galleria 1.000 schermate</button>
-        <button type="button" data-arch-tab="timeline" class="${state.archTab === "timeline" ? "active" : ""}">Cronologia 11 video (4.469)</button>
+        <button type="button" data-arch-tab="timeline" class="${state.archTab === "timeline" ? "active" : ""}">Cronologia ${Object.keys(g.videos).length} video (${events.length.toLocaleString("it-IT")})</button>
         <button type="button" data-arch-tab="cases" class="${state.archTab === "cases" ? "active" : ""}">23 Pratiche reali (C01–C23)</button>
         <button type="button" data-arch-tab="graph" class="${state.archTab === "graph" ? "active" : ""}">Grafo completo (81 nodi)</button>
       </div>

@@ -4,6 +4,7 @@
 
 | Obiettivo | Documento |
 |---|---|
+| Lavorare una pratica, controllare le fonti e gestire le anomalie | [Guida operativa](processo-operativo-data-entry.md) · [Registro filtrabile](../data/processo-mutui/registro.html) · [366 esercizi e varianti](catalogo-mutui.md) |
 | Confrontare schermate, tempi e chiusura del data entry | [Riscontri e simulazione](fedelta-data-entry.md) |
 | Seguire un mutuo tra applicativi, regole, campi e riprodurre le varianti | [Specifica unificata processo mutui (12 video + 12 esempi)](processo-mutui.md) · [Atlante navigabile](../data/processo-mutui/indice.html) · [Registro video](../data/recordings-index/README.md) · [Simulatore](../bper-emulator/README.md) |
 | Scegliere i dati di addestramento o di verifica | [Indice dei dati](../data/README.md) · [Test DINOv3 sui 200 desktop multiapplicativi](../data/desktop-multiapp/README.md) |
