@@ -11,6 +11,7 @@ Guida operativa all'uso quotidiano del **BPER Edge Agent** (cattura dello scherm
 ### Parte I: guida per l'operatore (BPER Edge Agent)
 1. [Panoramica: a chi è rivolto ogni strumento](#1-panoramica-a-chi-è-rivolto-ogni-strumento)
 2. [Quickstart in 2 minuti](#2-quickstart-in-2-minuti)
+   - [2.1 Buone pratiche per la cattura in PEF](#21-buone-pratiche-per-la-cattura-in-pef)
 3. [Avvio quotidiano e chiusura sicura](#3-avvio-quotidiano-e-chiusura-sicura)
    - [3.1 Avviare l'Edge Agent](#31-avviare-ledge-agent)
    - [3.2 Ridurre a icona o chiudere l'applicazione](#32-ridurre-a-icona-o-chiudere-lapplicazione)
@@ -57,7 +58,7 @@ Per acquisire le pratiche dal vivo mentre lavori in BPER PEF bastano cinque pass
 
 1. **Apri l'Edge Agent e scrivi il tuo nome:** fai doppio clic sull'icona **Edge Agent** predisposta sulla postazione (oppure su `EdgeAgent.exe` nella cartella dell'applicazione). Nella finestra **EdgeAgent · Operatore** scrivi nome e cognome e premi **Inizia**.
 2. **Avvia la cattura:** clicca sul pulsante **Avvia** in alto a destra (oppure premi il tasto `F9`). Un bordo rosso sottile incornicia il monitor osservato per confermare che l'acquisizione è attiva.
-3. **Naviga la pratica in BPER PEF:** tieni la finestra del browser o della VDI dentro il monitor incorniciato di rosso, cerca la pratica in **Nuova PEF 3.0** e soffermati per circa 2 secondi senza scorrere su ciascuna schermata utile (*Elenco Pratiche*, *Colonne estese*, poi nel dettaglio *Elenco Soggetti*, *Gestione Fidi e Garanzie*, eventuali *Tooltip* e *Note da Richiesta*). Il riquadro **Guida alla pratica** indica sempre la prossima vista da mostrare.
+3. **Apri PEF sul monitor con il bordo rosso.** Per iniziare, massimizza il browser o la VDI e imposta lo zoom del browser al **100%**. Cerca la pratica in **Nuova PEF 3.0**. Da **Elenco Pratiche** in poi, lascia ferma ogni vista utile per circa 2 secondi. Segui la **Guida alla pratica** e [controlla quando puoi passare alla vista successiva](#21-buone-pratiche-per-la-cattura-in-pef).
 4. **Controlla la riga in Dati estratti.** Confronta **Numero pratica** e **NDG** con la testata PEF e la nota con il testo originale. Se **Coda** segnala **Nota · verifica cifre e segni**, [riacquisisci la nota](#doppia-lettura-della-nota). Per correggere una cella modificabile fai doppio clic e conferma con `Invio`.
 5. **Esporta la pratica.** Controlla il numero sul pulsante **Esporta pratica N** prima di premerlo. Scegli la cartella aziendale. L'agent salva `pratica-N_v1.xlsx`, poi `_v2`, `_v3` a ogni nuova esportazione. Se manca qualcosa, la pratica resta in lavorazione.
 
@@ -66,6 +67,29 @@ Per acquisire le pratiche dal vivo mentre lavori in BPER PEF bastano cinque pass
 ![Finestra iniziale di BPER Edge Agent pronta all'avvio](img/manuale-utente/01-cattura-avvio.png)
 
 *La scheda **Cattura** all'apertura: barra di stato in alto con il pulsante **Avvia** (`F9`), selettore della sessione, riepilogo e registro attività.*
+
+### 2.1 Buone pratiche per la cattura in PEF
+
+**Per iniziare, ti consigliamo di massimizzare la finestra di PEF e usare lo zoom del browser al 100%.** Puoi anche lavorare con una finestra più piccola o adattare lo zoom per leggere meglio. Tieni la finestra interamente visibile su un solo monitor. Una volta trovata una disposizione comoda, mantienila durante la pratica.
+
+| Sulla tua postazione | Come disporre le finestre |
+|---|---|
+| Un monitor | Dopo **Avvia**, usa **Riduci in tray** per lasciare PEF in primo piano. La cattura continua. Puoi riaprire l'agent dall'icona accanto all'orologio per controllare la **Coda**. |
+| Due monitor | Tieni PEF sul monitor con il bordo rosso e la **Guida alla pratica** sull'altro. Evita di dividere la finestra PEF tra i due schermi. |
+| Desktop remoto (VDI) | Verifica che si vedano sia i bordi della sessione remota sia la pagina PEF al suo interno, compreso il numero pratica in testata. |
+| Monitor molto largo o 4K | Se la lettura è imprecisa, prova a restringere la finestra mantenendo leggibili la testata e i dati. Se invece manca l'ultima riga della nota, espandi la nota e allarga la finestra prima di ridurre lo zoom. |
+
+**Quando puoi cambiare vista?** Attendi che la pagina finisca di caricarsi. Sposta il puntatore fuori dai dati. Se devi acquisire un tooltip, lascia invece il puntatore sulla cella e il fumetto aperto fino allo scatto.
+
+| Nella Guida alla pratica vedi | Cosa fare |
+|---|---|
+| **Vista rilevata** | La pagina è stata riconosciuta. Lascia ferma la vista senza scorrere o cambiare scheda. |
+| **In coda** | L'agent ha scattato l'immagine. Puoi passare alla vista successiva della stessa pratica mentre l'agent legge i dati. |
+| **Acquisita** | La guida ha registrato la vista. Prima dell'export confronta i valori in **Dati estratti** con PEF. |
+| **Visibile in parte** | Sposta le finestre che coprono PEF, attendi che spariscano le notifiche e controlla che tutti i bordi siano dentro il monitor. Se lo scatto manca ancora, segui la [procedura di recupero](#3-la-pagina-bper-è-ferma-ma-lacquisizione-automatica-non-scatta). |
+| **Da riprovare** o **Da riacquisire** | Apri **Coda**, seleziona la lettura e segui l'indicazione sotto la tabella. Verifica il numero pratica prima di ripetere lo scatto. |
+
+**Esempio.** Dopo **Gestione Fidi e Garanzie**, apri **Note da Richiesta**. La scheda centrale **Note a Istruttoria** è fuori dal percorso di cattura. Espandi **Nota della richiesta** e verifica che il numero pratica e l'ultima riga siano visibili insieme. Prima di esportare, confronta il testo con l'originale, soprattutto importi, percentuali e segni.
 
 ---
 
@@ -355,7 +379,7 @@ Con una pratica aperta, l'agent può sospendere i nuovi scatti se passi a un alt
 
 > **Se il numero coincide ma l'NDG cambia, fermati e verifica la testata.** Una nuova sessione può aggiungere dati allo stesso numero pratica. Se compare **Pratica non completa**, usa **Escludi Sessione N…** solo dopo aver verificato quale sessione appartiene a un altro fascicolo. L'esclusione riguarda tutti i dati di quella sessione per la pratica selezionata.
 
-> **Suggerimento:** se devi consultare un altro programma per qualche minuto, premi `F9` per fermare temporaneamente la cattura (o riduci a icona il browser BPER: in quel caso il processo va in pausa silenziosa senza bloccare lo schermo) e ripremi `F9` quando torni su PEF.
+> **Se devi lavorare in un altro programma**, apri l'Edge Agent e premi **Ferma** (`F9`). Al ritorno, riporta PEF sul monitor di cattura, riprendi la sessione e verifica il numero pratica nella guida.
 
 ---
 
@@ -395,7 +419,7 @@ L'interfaccia si adatta automaticamente al tema di Windows 11/10 (chiaro o scuro
 
 Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3.0** + **PEF 2.0**, coprendo tutte le 9 viste del catalogo (5 viste base + 4 viste con tooltip facoltativi).
 
-> **Regola base:** assicurati che la finestra del browser o della VDI con PEF si trovi nel monitor incorniciato dal bordo rosso, sia interamente visibile (non tagliata dai bordi dello schermo e non coperta da altre finestre) e resti ferma per 2 secondi a ogni tappa.
+> Prima di iniziare, [sistema le finestre](#21-buone-pratiche-per-la-cattura-in-pef). I 2 secondi indicati nei passi sono orientativi. Se la guida mostra ancora **Vista rilevata**, attendi **In coda** o **Acquisita** prima di cambiare vista.
 
 ### Passo 1: avvia l'Edge Agent e accendi la cattura
 1. Apri **BPER Edge Agent**, scrivi nome e cognome nella finestra **EdgeAgent · Operatore** e premi **Inizia**. Controlla in alto che compaia `Operatore: <il tuo nome>`.
@@ -430,7 +454,7 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 ![Esempio di tooltip sulla colonna Tipo (BMB)](img/guida-pef/tooltip-tipo-bmb.png)
 ![Esempio di tooltip sulla colonna Evidenze (B)](img/guida-pef/tooltip-evidenze-b.png)
 
-*Esempi di tooltip dell'Elenco Pratiche (Vista 3) su `Tipo` (`BMB`) e su `Evidenze` (`B`).*
+*Il tooltip su `Tipo` (`BMB`) mostra la descrizione del tipo di pratica. Per la vista 3 apri il tooltip sulla lettera `B` in `Evidenze`.*
 
 ---
 
@@ -545,11 +569,12 @@ Quando il numero è illeggibile, l'agent può confrontare l'aspetto della testat
 - **Soluzione immediata:** sposta la finestra del browser o della VDI con BPER PEF dentro il monitor incorniciato dal bordo rosso e tieni la finestra dell'Edge Agent sull'altro schermo (oppure riducila in tray). Se sulla tua postazione serve spostare stabilmente la cornice rossa sul secondo monitor, apri una richiesta al supporto IT senza modificare file nella cartella del programma.
 
 #### 2. La Guida alla pratica mostra «Finestra applicativa non inquadrata» o resta «In pausa»
-Porta la finestra PEF in primo piano e spostala interamente dentro il monitor con il bordo rosso. La cattura automatica riprende quando la finestra torna visibile. Se l’avviso rimane, contatta il supporto IT.
+Se la finestra è **non inquadrata**, riporta PEF in primo piano sul monitor con il bordo rosso e prova a massimizzarla. Se invece compare l'avviso **Cattura in pausa**, premi **Verifica e riprendi** e [controlla il numero pratica in testata](#47-blocco-di-sicurezza-cattura-in-pausa). Se l'avviso rimane, contatta il supporto IT.
 
 #### 3. La pagina BPER è ferma ma l'acquisizione automatica non scatta
-- **Causa:** un elemento animato sullo schermo impedisce il raggiungimento dei 2 secondi di pixel stabili, oppure stai lavorando su un tooltip sottile o una finestra VDI ridimensionata con margine sotto soglia.
-- **Soluzione:** nella scheda **Cattura**, scegli il nome della vista nel menu **Acquisizione manuale** e premi **`Acquisisci ora`**.
+1. Controlla in **Coda** se lo scatto è già presente. In **Home** e **Ricerca** è normale che non ci siano scatti. La prima vista utile è **Elenco Pratiche**.
+2. Se manca una vista utile, porta PEF in primo piano, libera la testata da eventuali finestre sovrapposte e prova lo zoom del browser al **100%**. Attendi che la pagina sia ferma e controlla la **Guida alla pratica**.
+3. Se la vista manca ancora, in **Cattura → Acquisizione manuale** scegli la pagina esatta e premi **Acquisisci ora**. Sullo stesso monitor riporta PEF in primo piano entro 3 secondi. Controlla in **Coda** la schermata e il numero pratica associato.
 
 #### 4. Durante l'esportazione compare «File già presente» o «Salvataggio non riuscito»
 - **«File già presente»:** nella cartella scelta c'è già un file con il nome della nuova versione (per esempio copiato da un'altra postazione). L'agent non sostituisce mai un file: premi di nuovo **`Esporta pratica N`** e scegli un'altra cartella.
