@@ -54,11 +54,11 @@ def test_even_the_background_cannot_leak_across_splits():
 
 def test_one_namespace_with_immutable_holdouts():
     rows = load(LOT / "manifest.jsonl")
-    assert len(rows) == len({r["sha256"] for r in rows}) == 3949
-    assert {r["id"] for r in rows} == {f"desktop-{i:06}" for i in range(1,3950)}
+    assert len(rows) == len({r["sha256"] for r in rows}) == 4165
+    assert {r["id"] for r in rows} == {f"desktop-{i:06}" for i in range(1,4166)}
     assert all(r["file"] == f"immagini/{r['id']}.png" and "lotto" not in r for r in rows)
     assert {p.name for p in LOT.iterdir() if p.is_dir()} == {"immagini"}
-    assert len(list(examples(rows))) == 2949
+    assert len(list(examples(rows))) == 3165
     assert all(r["corpus"] == "desktop-multiapp" for r in examples(rows))
     assert sum(r["uso"] == "controllo_congelato" for r in rows) == 200
     robust = [r for r in rows if r["split"] == "robustezza"]
@@ -105,3 +105,32 @@ def test_trainer_requires_the_published_projection_and_separate_robustness(tmp_p
         out.write((LOT/"examples.jsonl").read_text().splitlines()[0]+"\n")
     with pytest.raises(ValueError,match="impronta"):
         corpus_rows(tmp_path)
+
+
+def test_clean_supplement_adds_every_capture_step_only_to_fit():
+    from tools.desktop_multiapp import CASES, plan
+    from collections import Counter
+
+    jobs = [j for j in plan(list(CASES.values())) if j.get("supplement") == "simple"]
+    assert len(jobs) == 216
+    assert all(CASES[j["case"]]["flow"]["split"] == "addestramento" for j in jobs)
+    assert all(CASES[j["peer"]]["flow"]["split"] == "addestramento" for j in jobs)
+    clean = Counter(j["key"] for j in jobs if j["mode"] in ("maximized","free"))
+    assert all(clean["p"+str(i)] >= 18 for i in range(1,10))
+    assert clean["note_open"] >= 18
+    assert {"word","otherhost","f11","qcase"} <= {j["key"] for j in jobs}
+
+
+def test_fit_extension_rejects_missing_rows_and_split_changes(tmp_path):
+    import json
+    from tools.desktop_multiapp import extend_fit
+    rows = load(LOT / "manifest.jsonl")
+    last = next(r for r in rows if r["id"] == "desktop-004165")
+    earlier = [r for r in rows if r["id"] != last["id"]]
+    (tmp_path/"rows").mkdir()
+    with pytest.raises(ValueError,match="incompleta"):
+        extend_fit(tmp_path, earlier)
+    last["split"] = "validazione"
+    (tmp_path/"rows"/(last["id"]+".json")).write_text(json.dumps(last))
+    with pytest.raises(ValueError,match="addestramento"):
+        extend_fit(tmp_path, earlier)

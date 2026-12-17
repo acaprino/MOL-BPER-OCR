@@ -54,11 +54,12 @@ def review_fixture(row):
         row["segnali"].append("dettaglio_tagliato_intenzionale")
 
 
-def review(entries, cache=None, stage=None):
+def review(entries, cache=None, stage=None, *, additions=False):
     """Measure all screens and compare visual neighbours across the whole inventory."""
     rows, sig = [], []
     for r in entries:
-        path = (stage if stage and r["ammesso_trainer"] else ROOT) / r["file"]
+        staged = stage and r["ammesso_trainer"] and (not additions or not (ROOT/r["file"]).exists())
+        path = (stage if staged else ROOT) / r["file"]
         saved = cache / (r["sha256"]+".npz") if cache else None
         if saved and saved.exists():
             with np.load(saved) as z:
