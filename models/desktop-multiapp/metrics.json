@@ -1,0 +1,3378 @@
+{
+  "corpus": "data/desktop-multiapp",
+  "revisione_dati": "42f8145f3286c8e011810a4c98fd18d04d623ce5",
+  "sha256_dati": {
+    "manifest.jsonl": "7ca0675e0d6637556f718fd751d274a007e61d440cb9f8ddcb7da92de3b907bf",
+    "examples.jsonl": "c2326bf849d3824100bf4572ae501fa54d59c37954695b9bfe0f0d0613289758"
+  },
+  "split": {
+    "addestramento": 1621,
+    "validazione": 772,
+    "controllo": 772
+  },
+  "sha256_modelli": {
+    "screen-head": "7f0730d588894d73c85f23250c039f64ee02625989402afbab2cfd4fcf76bb24",
+    "screen-head-patch": "6b3ec4079cfe516a6d6e4ba66c97c1b4b35258e32d8c65da438339abfedb578d",
+    "screen-head-lineare": "a74fec2bed4807b02bc4306cf3f73a90d737c0464104a5f15aadb12951f8b411"
+  },
+  "geometria": {
+    "backbone": "timm/vit_small_patch16_dinov3.lvd1689m",
+    "backbone_revision": "3bf4720a82ec2066db88137180ff1f83a675cef0",
+    "width": 512
+  },
+  "modello_distribuito": "src/edge-agent/assets/templates/bper/screen-head.json",
+  "candidati_in_produzione": false,
+  "validazione": {
+    "split": "validazione",
+    "soglie": {
+      "lineare": 0.7917056381702423,
+      "patch": 0.30746527777777777
+    },
+    "candidati": {
+      "esempi": {
+        "estranei": 390,
+        "estranei_accettati": 3,
+        "pef": 382,
+        "pef_riconosciute": 360,
+        "identita_giusta": 326,
+        "pagina_sbagliata": 34,
+        "per_colonna": {
+          "finestra behind": "39/46",
+          "finestra free": "121/128",
+          "finestra maximized": "134/146",
+          "finestra outside": "5/10",
+          "finestra overlap": "13/36",
+          "finestra panel": "2/2",
+          "finestra tile": "8/10",
+          "larghezza 0-1100": "6/10",
+          "larghezza 1100-1600": "98/119",
+          "larghezza 1600-2200": "158/179",
+          "larghezza 2200+": "60/70",
+          "pagina elenco_pratiche": "68/69",
+          "pagina elenco_soggetti": "24/29",
+          "pagina gestione_fidi": "95/95",
+          "pagina note_da_richiesta": "56/57",
+          "pagina pef_altra": "83/132",
+          "riferimento 1912x1012": "4/4",
+          "scala 100%": "326/382"
+        }
+      },
+      "lineare": {
+        "estranei": 390,
+        "estranei_accettati": 2,
+        "pef": 382,
+        "pef_riconosciute": 376,
+        "identita_giusta": 351,
+        "pagina_sbagliata": 25,
+        "per_colonna": {
+          "finestra behind": "40/46",
+          "finestra free": "120/128",
+          "finestra maximized": "140/146",
+          "finestra outside": "5/10",
+          "finestra overlap": "31/36",
+          "finestra panel": "2/2",
+          "finestra tile": "9/10",
+          "larghezza 0-1100": "7/10",
+          "larghezza 1100-1600": "108/119",
+          "larghezza 1600-2200": "168/179",
+          "larghezza 2200+": "64/70",
+          "pagina elenco_pratiche": "68/69",
+          "pagina elenco_soggetti": "27/29",
+          "pagina gestione_fidi": "95/95",
+          "pagina note_da_richiesta": "57/57",
+          "pagina pef_altra": "104/132",
+          "riferimento 1912x1012": "4/4",
+          "scala 100%": "351/382"
+        }
+      },
+      "patch": {
+        "estranei": 390,
+        "estranei_accettati": 3,
+        "pef": 382,
+        "pef_riconosciute": 373,
+        "identita_giusta": 352,
+        "pagina_sbagliata": 21,
+        "per_colonna": {
+          "finestra behind": "42/46",
+          "finestra free": "122/128",
+          "finestra maximized": "140/146",
+          "finestra outside": "7/10",
+          "finestra overlap": "26/36",
+          "finestra panel": "2/2",
+          "finestra tile": "9/10",
+          "larghezza 0-1100": "8/10",
+          "larghezza 1100-1600": "110/119",
+          "larghezza 1600-2200": "166/179",
+          "larghezza 2200+": "64/70",
+          "pagina elenco_pratiche": "69/69",
+          "pagina elenco_soggetti": "26/29",
+          "pagina gestione_fidi": "95/95",
+          "pagina note_da_richiesta": "57/57",
+          "pagina pef_altra": "105/132",
+          "riferimento 1912x1012": "4/4",
+          "scala 100%": "352/382"
+        },
+        "riquadro_iou_mediano": 0.958,
+        "riquadro_iou_sotto_0.8": 31
+      }
+    },
+    "distribuito": {
+      "estranei": 390,
+      "estranei_accettati": 76,
+      "pef": 382,
+      "pef_riconosciute": 330,
+      "identita_giusta": 245,
+      "pagina_sbagliata": 85,
+      "per_colonna": {
+        "finestra behind": "20/46",
+        "finestra free": "101/128",
+        "finestra maximized": "110/146",
+        "finestra outside": "0/10",
+        "finestra overlap": "0/36",
+        "finestra panel": "2/2",
+        "finestra tile": "8/10",
+        "larghezza 0-1100": "1/10",
+        "larghezza 1100-1600": "66/119",
+        "larghezza 1600-2200": "127/179",
+        "larghezza 2200+": "47/70",
+        "pagina elenco_pratiche": "67/69",
+        "pagina elenco_soggetti": "28/29",
+        "pagina gestione_fidi": "93/95",
+        "pagina note_da_richiesta": "57/57",
+        "pagina pef_altra": "0/132",
+        "riferimento 1912x1012": "4/4",
+        "scala 100%": "245/382"
+      }
+    },
+    "scelto": "lineare"
+  },
+  "confronto_validazione": {
+    "screen-head-patch": {
+      "estranei": 390,
+      "estranei_accettati": 3,
+      "pef": 382,
+      "pef_riconosciute": 373,
+      "identita_giusta": 352,
+      "pagina_sbagliata": 21,
+      "per_colonna": {
+        "finestra behind": "42/46",
+        "finestra free": "122/128",
+        "finestra maximized": "140/146",
+        "finestra outside": "7/10",
+        "finestra overlap": "26/36",
+        "finestra panel": "2/2",
+        "finestra tile": "9/10",
+        "larghezza 0-1100": "8/10",
+        "larghezza 1100-1600": "110/119",
+        "larghezza 1600-2200": "166/179",
+        "larghezza 2200+": "64/70",
+        "pagina elenco_pratiche": "69/69",
+        "pagina elenco_soggetti": "26/29",
+        "pagina gestione_fidi": "95/95",
+        "pagina note_da_richiesta": "57/57",
+        "pagina pef_altra": "105/132",
+        "riferimento 1912x1012": "4/4",
+        "scala 100%": "352/382"
+      },
+      "riquadro_iou_mediano": 0.958,
+      "riquadro_iou_sotto_0.8": 31
+    },
+    "screen-head": {
+      "estranei": 390,
+      "estranei_accettati": 19,
+      "pef": 382,
+      "pef_riconosciute": 346,
+      "identita_giusta": 260,
+      "pagina_sbagliata": 86,
+      "per_colonna": {
+        "finestra behind": "22/46",
+        "finestra free": "104/128",
+        "finestra maximized": "117/146",
+        "finestra outside": "0/10",
+        "finestra overlap": "1/36",
+        "finestra panel": "2/2",
+        "finestra tile": "10/10",
+        "larghezza 0-1100": "2/10",
+        "larghezza 1100-1600": "74/119",
+        "larghezza 1600-2200": "129/179",
+        "larghezza 2200+": "51/70",
+        "pagina elenco_pratiche": "69/69",
+        "pagina elenco_soggetti": "28/29",
+        "pagina gestione_fidi": "95/95",
+        "pagina note_da_richiesta": "57/57",
+        "pagina pef_altra": "11/132",
+        "riferimento 1912x1012": "4/4",
+        "scala 100%": "260/382"
+      },
+      "riquadro_iou_mediano": 0.953,
+      "riquadro_iou_sotto_0.8": 49
+    }
+  },
+  "controllo": {
+    "screen-head-patch": {
+      "estranei": 390,
+      "estranei_accettati": 5,
+      "pef": 382,
+      "pef_riconosciute": 371,
+      "identita_giusta": 348,
+      "pagina_sbagliata": 23,
+      "per_colonna": {
+        "finestra behind": "41/46",
+        "finestra free": "129/134",
+        "finestra maximized": "131/140",
+        "finestra outside": "5/10",
+        "finestra overlap": "28/36",
+        "finestra panel": "2/2",
+        "finestra tile": "8/10",
+        "larghezza 0-1100": "19/22",
+        "larghezza 1100-1600": "105/121",
+        "larghezza 1600-2200": "144/148",
+        "larghezza 2200+": "76/87",
+        "pagina elenco_pratiche": "66/69",
+        "pagina elenco_soggetti": "29/29",
+        "pagina gestione_fidi": "95/95",
+        "pagina note_da_richiesta": "55/57",
+        "pagina pef_altra": "103/132",
+        "riferimento 1912x1012": "4/4",
+        "scala 100%": "348/382"
+      },
+      "riquadro_iou_mediano": 0.958,
+      "riquadro_iou_sotto_0.8": 29
+    },
+    "screen-head-lineare": {
+      "estranei": 390,
+      "estranei_accettati": 2,
+      "pef": 382,
+      "pef_riconosciute": 372,
+      "identita_giusta": 345,
+      "pagina_sbagliata": 27,
+      "per_colonna": {
+        "finestra behind": "37/46",
+        "finestra free": "129/134",
+        "finestra maximized": "130/140",
+        "finestra outside": "3/10",
+        "finestra overlap": "32/36",
+        "finestra panel": "2/2",
+        "finestra tile": "8/10",
+        "larghezza 0-1100": "15/22",
+        "larghezza 1100-1600": "108/121",
+        "larghezza 1600-2200": "141/148",
+        "larghezza 2200+": "77/87",
+        "pagina elenco_pratiche": "66/69",
+        "pagina elenco_soggetti": "28/29",
+        "pagina gestione_fidi": "95/95",
+        "pagina note_da_richiesta": "55/57",
+        "pagina pef_altra": "101/132",
+        "riferimento 1912x1012": "4/4",
+        "scala 100%": "345/382"
+      }
+    },
+    "screen-head": {
+      "estranei": 390,
+      "estranei_accettati": 21,
+      "pef": 382,
+      "pef_riconosciute": 346,
+      "identita_giusta": 257,
+      "pagina_sbagliata": 89,
+      "per_colonna": {
+        "finestra behind": "19/46",
+        "finestra free": "108/134",
+        "finestra maximized": "111/140",
+        "finestra outside": "0/10",
+        "finestra overlap": "3/36",
+        "finestra panel": "2/2",
+        "finestra tile": "10/10",
+        "larghezza 0-1100": "9/22",
+        "larghezza 1100-1600": "66/121",
+        "larghezza 1600-2200": "117/148",
+        "larghezza 2200+": "61/87",
+        "pagina elenco_pratiche": "69/69",
+        "pagina elenco_soggetti": "27/29",
+        "pagina gestione_fidi": "93/95",
+        "pagina note_da_richiesta": "55/57",
+        "pagina pef_altra": "13/132",
+        "riferimento 1912x1012": "4/4",
+        "scala 100%": "257/382"
+      },
+      "riquadro_iou_mediano": 0.951,
+      "riquadro_iou_sotto_0.8": 49
+    }
+  },
+  "robustezza": {
+    "screen-head-patch": {
+      "tutti": {
+        "estranei": 134,
+        "estranei_accettati": 14,
+        "pef": 66,
+        "pef_riconosciute": 66,
+        "identita_giusta": 51,
+        "pagina_sbagliata": 15
+      },
+      "finestra": {
+        "empty": {
+          "estranei": 2,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "free": {
+          "estranei": 69,
+          "estranei_accettati": 8,
+          "pef": 25,
+          "pef_riconosciute": 25,
+          "identita_giusta": 15,
+          "pagina_sbagliata": 10
+        },
+        "maximized": {
+          "estranei": 45,
+          "estranei_accettati": 5,
+          "pef": 35,
+          "pef_riconosciute": 35,
+          "identita_giusta": 33,
+          "pagina_sbagliata": 2
+        },
+        "tile": {
+          "estranei": 18,
+          "estranei_accettati": 1,
+          "pef": 6,
+          "pef_riconosciute": 6,
+          "identita_giusta": 3,
+          "pagina_sbagliata": 3
+        }
+      },
+      "contenitore": {
+        "IBM i Access Client Solutions": {
+          "estranei": 6,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "Mocha TN5250": {
+          "estranei": 6,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "Personal Communications": {
+          "estranei": 6,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "acrobat": {
+          "estranei": 3,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "acs_5250": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "app_desktop": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 2,
+          "pef_riconosciute": 2,
+          "identita_giusta": 2,
+          "pagina_sbagliata": 0
+        },
+        "browser": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 9,
+          "pef_riconosciute": 9,
+          "identita_giusta": 3,
+          "pagina_sbagliata": 6
+        },
+        "chrome": {
+          "estranei": 2,
+          "estranei_accettati": 0,
+          "pef": 7,
+          "pef_riconosciute": 7,
+          "identita_giusta": 6,
+          "pagina_sbagliata": 1
+        },
+        "citrix_workspace": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 7,
+          "pef_riconosciute": 7,
+          "identita_giusta": 5,
+          "pagina_sbagliata": 2
+        },
+        "desktop": {
+          "estranei": 62,
+          "estranei_accettati": 10,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "desktop_vuoto": {
+          "estranei": 2,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "edge": {
+          "estranei": 2,
+          "estranei_accettati": 1,
+          "pef": 7,
+          "pef_riconosciute": 7,
+          "identita_giusta": 7,
+          "pagina_sbagliata": 0
+        },
+        "edge_ie_mode": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 7,
+          "pef_riconosciute": 7,
+          "identita_giusta": 6,
+          "pagina_sbagliata": 1
+        },
+        "edge_pdf": {
+          "estranei": 2,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "esplora_file": {
+          "estranei": 3,
+          "estranei_accettati": 1,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "excel": {
+          "estranei": 5,
+          "estranei_accettati": 1,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "firefox": {
+          "estranei": 1,
+          "estranei_accettati": 1,
+          "pef": 7,
+          "pef_riconosciute": 7,
+          "identita_giusta": 5,
+          "pagina_sbagliata": 2
+        },
+        "mocha_tn5250": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "outlook": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "pannello_laterale": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 6,
+          "pef_riconosciute": 6,
+          "identita_giusta": 5,
+          "pagina_sbagliata": 1
+        },
+        "pcomm_5250": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "pwa_app": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 5,
+          "pef_riconosciute": 5,
+          "identita_giusta": 5,
+          "pagina_sbagliata": 0
+        },
+        "rdp": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 9,
+          "pef_riconosciute": 9,
+          "identita_giusta": 7,
+          "pagina_sbagliata": 2
+        },
+        "tn5250j": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "web_5250": {
+          "estranei": 4,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "word": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        }
+      },
+      "monitor": {
+        "[1152, 864]": {
+          "estranei": 9,
+          "estranei_accettati": 0,
+          "pef": 4,
+          "pef_riconosciute": 4,
+          "identita_giusta": 3,
+          "pagina_sbagliata": 1
+        },
+        "[1248, 832]": {
+          "estranei": 7,
+          "estranei_accettati": 1,
+          "pef": 5,
+          "pef_riconosciute": 5,
+          "identita_giusta": 3,
+          "pagina_sbagliata": 2
+        },
+        "[1264, 712]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1280, 1024]": {
+          "estranei": 6,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[1328, 748]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1328, 886]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1344, 756]": {
+          "estranei": 26,
+          "estranei_accettati": 2,
+          "pef": 20,
+          "pef_riconosciute": 20,
+          "identita_giusta": 16,
+          "pagina_sbagliata": 4
+        },
+        "[1366, 768]": {
+          "estranei": 7,
+          "estranei_accettati": 2,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[1416, 1062]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1440, 900]": {
+          "estranei": 8,
+          "estranei_accettati": 2,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[1448, 1086]": {
+          "estranei": 2,
+          "estranei_accettati": 0,
+          "pef": 5,
+          "pef_riconosciute": 5,
+          "identita_giusta": 5,
+          "pagina_sbagliata": 0
+        },
+        "[1536, 1024]": {
+          "estranei": 4,
+          "estranei_accettati": 1,
+          "pef": 4,
+          "pef_riconosciute": 4,
+          "identita_giusta": 4,
+          "pagina_sbagliata": 0
+        },
+        "[1536, 960]": {
+          "estranei": 10,
+          "estranei_accettati": 2,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[1600, 1280]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1600, 900]": {
+          "estranei": 6,
+          "estranei_accettati": 2,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[1632, 918]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 1
+        },
+        "[1640, 922]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 1
+        },
+        "[1672, 941]": {
+          "estranei": 6,
+          "estranei_accettati": 0,
+          "pef": 8,
+          "pef_riconosciute": 8,
+          "identita_giusta": 8,
+          "pagina_sbagliata": 0
+        },
+        "[1680, 1050]": {
+          "estranei": 6,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[1712, 1142]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1744, 1308]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1744, 980]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1904, 1428]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1920, 1080]": {
+          "estranei": 8,
+          "estranei_accettati": 1,
+          "pef": 2,
+          "pef_riconosciute": 2,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 1
+        },
+        "[1920, 1200]": {
+          "estranei": 7,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[2016, 1260]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 1
+        },
+        "[2048, 1152]": {
+          "estranei": 10,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[2088, 1304]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 1
+        },
+        "[2136, 1202]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[2200, 1650]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 1
+        },
+        "[2456, 1536]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 1
+        },
+        "[2560, 1080]": {
+          "estranei": 12,
+          "estranei_accettati": 1,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[3096, 1326]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 1
+        },
+        "[3352, 1436]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        }
+      }
+    },
+    "screen-head": {
+      "tutti": {
+        "estranei": 134,
+        "estranei_accettati": 2,
+        "pef": 66,
+        "pef_riconosciute": 65,
+        "identita_giusta": 65,
+        "pagina_sbagliata": 0
+      },
+      "finestra": {
+        "empty": {
+          "estranei": 2,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "free": {
+          "estranei": 69,
+          "estranei_accettati": 0,
+          "pef": 25,
+          "pef_riconosciute": 24,
+          "identita_giusta": 24,
+          "pagina_sbagliata": 0
+        },
+        "maximized": {
+          "estranei": 45,
+          "estranei_accettati": 2,
+          "pef": 35,
+          "pef_riconosciute": 35,
+          "identita_giusta": 35,
+          "pagina_sbagliata": 0
+        },
+        "tile": {
+          "estranei": 18,
+          "estranei_accettati": 0,
+          "pef": 6,
+          "pef_riconosciute": 6,
+          "identita_giusta": 6,
+          "pagina_sbagliata": 0
+        }
+      },
+      "contenitore": {
+        "IBM i Access Client Solutions": {
+          "estranei": 6,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "Mocha TN5250": {
+          "estranei": 6,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "Personal Communications": {
+          "estranei": 6,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "acrobat": {
+          "estranei": 3,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "acs_5250": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "app_desktop": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 2,
+          "pef_riconosciute": 2,
+          "identita_giusta": 2,
+          "pagina_sbagliata": 0
+        },
+        "browser": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 9,
+          "pef_riconosciute": 9,
+          "identita_giusta": 9,
+          "pagina_sbagliata": 0
+        },
+        "chrome": {
+          "estranei": 2,
+          "estranei_accettati": 0,
+          "pef": 7,
+          "pef_riconosciute": 7,
+          "identita_giusta": 7,
+          "pagina_sbagliata": 0
+        },
+        "citrix_workspace": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 7,
+          "pef_riconosciute": 7,
+          "identita_giusta": 7,
+          "pagina_sbagliata": 0
+        },
+        "desktop": {
+          "estranei": 62,
+          "estranei_accettati": 2,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "desktop_vuoto": {
+          "estranei": 2,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "edge": {
+          "estranei": 2,
+          "estranei_accettati": 0,
+          "pef": 7,
+          "pef_riconosciute": 7,
+          "identita_giusta": 7,
+          "pagina_sbagliata": 0
+        },
+        "edge_ie_mode": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 7,
+          "pef_riconosciute": 7,
+          "identita_giusta": 7,
+          "pagina_sbagliata": 0
+        },
+        "edge_pdf": {
+          "estranei": 2,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "esplora_file": {
+          "estranei": 3,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "excel": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "firefox": {
+          "estranei": 1,
+          "estranei_accettati": 0,
+          "pef": 7,
+          "pef_riconosciute": 7,
+          "identita_giusta": 7,
+          "pagina_sbagliata": 0
+        },
+        "mocha_tn5250": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "outlook": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "pannello_laterale": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 6,
+          "pef_riconosciute": 6,
+          "identita_giusta": 6,
+          "pagina_sbagliata": 0
+        },
+        "pcomm_5250": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "pwa_app": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 5,
+          "pef_riconosciute": 5,
+          "identita_giusta": 5,
+          "pagina_sbagliata": 0
+        },
+        "rdp": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 9,
+          "pef_riconosciute": 8,
+          "identita_giusta": 8,
+          "pagina_sbagliata": 0
+        },
+        "tn5250j": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "web_5250": {
+          "estranei": 4,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "word": {
+          "estranei": 5,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        }
+      },
+      "monitor": {
+        "[1152, 864]": {
+          "estranei": 9,
+          "estranei_accettati": 0,
+          "pef": 4,
+          "pef_riconosciute": 4,
+          "identita_giusta": 4,
+          "pagina_sbagliata": 0
+        },
+        "[1248, 832]": {
+          "estranei": 7,
+          "estranei_accettati": 0,
+          "pef": 5,
+          "pef_riconosciute": 4,
+          "identita_giusta": 4,
+          "pagina_sbagliata": 0
+        },
+        "[1264, 712]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1280, 1024]": {
+          "estranei": 6,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[1328, 748]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1328, 886]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1344, 756]": {
+          "estranei": 26,
+          "estranei_accettati": 0,
+          "pef": 20,
+          "pef_riconosciute": 20,
+          "identita_giusta": 20,
+          "pagina_sbagliata": 0
+        },
+        "[1366, 768]": {
+          "estranei": 7,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[1416, 1062]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1440, 900]": {
+          "estranei": 8,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[1448, 1086]": {
+          "estranei": 2,
+          "estranei_accettati": 0,
+          "pef": 5,
+          "pef_riconosciute": 5,
+          "identita_giusta": 5,
+          "pagina_sbagliata": 0
+        },
+        "[1536, 1024]": {
+          "estranei": 4,
+          "estranei_accettati": 0,
+          "pef": 4,
+          "pef_riconosciute": 4,
+          "identita_giusta": 4,
+          "pagina_sbagliata": 0
+        },
+        "[1536, 960]": {
+          "estranei": 10,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[1600, 1280]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1600, 900]": {
+          "estranei": 6,
+          "estranei_accettati": 1,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[1632, 918]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1640, 922]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1672, 941]": {
+          "estranei": 6,
+          "estranei_accettati": 0,
+          "pef": 8,
+          "pef_riconosciute": 8,
+          "identita_giusta": 8,
+          "pagina_sbagliata": 0
+        },
+        "[1680, 1050]": {
+          "estranei": 6,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[1712, 1142]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1744, 1308]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1744, 980]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1904, 1428]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[1920, 1080]": {
+          "estranei": 8,
+          "estranei_accettati": 1,
+          "pef": 2,
+          "pef_riconosciute": 2,
+          "identita_giusta": 2,
+          "pagina_sbagliata": 0
+        },
+        "[1920, 1200]": {
+          "estranei": 7,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[2016, 1260]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[2048, 1152]": {
+          "estranei": 10,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[2088, 1304]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[2136, 1202]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[2200, 1650]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[2456, 1536]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[2560, 1080]": {
+          "estranei": 12,
+          "estranei_accettati": 0,
+          "pef": 0,
+          "pef_riconosciute": 0,
+          "identita_giusta": 0,
+          "pagina_sbagliata": 0
+        },
+        "[3096, 1326]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        },
+        "[3352, 1436]": {
+          "estranei": 0,
+          "estranei_accettati": 0,
+          "pef": 1,
+          "pef_riconosciute": 1,
+          "identita_giusta": 1,
+          "pagina_sbagliata": 0
+        }
+      }
+    }
+  },
+  "linux": {
+    "versione_script": "b8590e8",
+    "monitor": [
+      1920,
+      1080
+    ],
+    "desktop": "Xvfb + Xfce",
+    "browser": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+    "lettore": "oracolo",
+    "fps_configurati": 3,
+    "threads_omp": 2,
+    "condizioni": "Una prova per geometria e modello dopo il fit. Test Python concorrenti durante parte delle prove. Cambio pratica con un solo thread OMP, in concomitanza con le misure sui corpus.",
+    "cambio_pratica": {
+      "scenario": "careful-wide",
+      "pratiche": [
+        "sim-018",
+        "sim-006"
+      ],
+      "finestra": "reference",
+      "dimensioni_effettive": [
+        1280,
+        1025
+      ],
+      "rapporto_pixel": 1.1,
+      "sosta_ms": 5000,
+      "fotogrammi": 124,
+      "parziali": 0,
+      "motivi": {
+        "SCARTO-fuori-processo": 14,
+        "pagina": 110
+      },
+      "blocco": "Pratica diversa",
+      "sintesi": {
+        "right": 7,
+        "wrong": 0,
+        "missed": 5,
+        "short": 4,
+        "false_adoptions": 0,
+        "clean": 15,
+        "duplicates": 0,
+        "fast_violations": 0,
+        "family_right": 7,
+        "missed_no_label": 0,
+        "missed_timing": 5,
+        "adoptions": 7,
+        "unattributed_adoptions": 0,
+        "latency_median_s": 3.897,
+        "latency_p90_s": 5.327,
+        "latency_max_s": 5.327,
+        "blocked": 4
+      },
+      "per_pagina": {
+        "screen 1": {
+          "dwells": 2,
+          "right": 0,
+          "wrong": 0,
+          "missed": 2,
+          "short": 0,
+          "adopted_as": {},
+          "median_latency_s": null
+        },
+        "screen 2": {
+          "dwells": 4,
+          "right": 1,
+          "wrong": 0,
+          "missed": 1,
+          "short": 2,
+          "adopted_as": {
+            "screen 1": 1
+          },
+          "median_latency_s": 5.327
+        },
+        "screen 3": {
+          "dwells": 2,
+          "right": 1,
+          "wrong": 0,
+          "missed": 1,
+          "short": 0,
+          "adopted_as": {
+            "screen 1": 1
+          },
+          "median_latency_s": 3.566
+        },
+        "screen 4": {
+          "dwells": 2,
+          "right": 2,
+          "wrong": 0,
+          "missed": 0,
+          "short": 0,
+          "adopted_as": {
+            "screen 4": 2
+          },
+          "median_latency_s": 3.429
+        },
+        "screen 5": {
+          "dwells": 4,
+          "right": 0,
+          "wrong": 0,
+          "missed": 1,
+          "short": 2,
+          "adopted_as": {},
+          "blocked": 1,
+          "median_latency_s": null
+        },
+        "screen 6": {
+          "dwells": 2,
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "short": 0,
+          "adopted_as": {
+            "screen 6": 1
+          },
+          "blocked": 1,
+          "median_latency_s": 4.815
+        },
+        "screen 8": {
+          "dwells": 2,
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "short": 0,
+          "adopted_as": {
+            "screen 8": 1
+          },
+          "blocked": 1,
+          "median_latency_s": 3.994
+        },
+        "screen 9": {
+          "dwells": 2,
+          "right": 1,
+          "wrong": 0,
+          "missed": 0,
+          "short": 0,
+          "adopted_as": {
+            "screen 9": 1
+          },
+          "blocked": 1,
+          "median_latency_s": 3.123
+        }
+      },
+      "soste": [
+        {
+          "pagina": "screen 1",
+          "esito": "missed",
+          "fotogrammi": 7,
+          "acquisite": [],
+          "durata_s": 6.432,
+          "parziali": 0,
+          "decisioni": {
+            "screen 1": 7
+          },
+          "quota_patch_min": 0.58333,
+          "quota_patch_max": 0.58507
+        },
+        {
+          "pagina": "screen 2",
+          "esito": "missed",
+          "fotogrammi": 8,
+          "acquisite": [],
+          "durata_s": 5.478,
+          "parziali": 0,
+          "decisioni": {
+            "screen 1": 8
+          },
+          "quota_patch_min": 0.58333,
+          "quota_patch_max": 0.58333
+        },
+        {
+          "pagina": "screen 3",
+          "esito": "right",
+          "fotogrammi": 8,
+          "acquisite": [
+            "screen 1"
+          ],
+          "durata_s": 5.381,
+          "parziali": 0,
+          "decisioni": {
+            "screen 1": 8
+          },
+          "quota_patch_min": 0.58333,
+          "quota_patch_max": 0.58333
+        },
+        {
+          "pagina": "screen 2",
+          "esito": "short",
+          "fotogrammi": 1,
+          "acquisite": [],
+          "durata_s": 0.436,
+          "parziali": 0,
+          "decisioni": {
+            "screen 1": 1
+          },
+          "quota_patch_min": 0.58333,
+          "quota_patch_max": 0.58333
+        },
+        {
+          "pagina": "screen 4",
+          "esito": "right",
+          "fotogrammi": 10,
+          "acquisite": [
+            "screen 4"
+          ],
+          "durata_s": 5.38,
+          "parziali": 0,
+          "decisioni": {
+            "screen 4": 10
+          },
+          "quota_patch_min": 0.55729,
+          "quota_patch_max": 0.55729
+        },
+        {
+          "pagina": "screen 5",
+          "esito": "missed",
+          "fotogrammi": 6,
+          "acquisite": [],
+          "durata_s": 5.415,
+          "parziali": 0,
+          "decisioni": {
+            "screen 5": 6
+          },
+          "quota_patch_min": 0.5,
+          "quota_patch_max": 0.5
+        },
+        {
+          "pagina": "screen 6",
+          "esito": "right",
+          "fotogrammi": 8,
+          "acquisite": [
+            "screen 6"
+          ],
+          "durata_s": 5.454,
+          "parziali": 0,
+          "decisioni": {
+            "screen 5": 8
+          },
+          "quota_patch_min": 0.50174,
+          "quota_patch_max": 0.50174
+        },
+        {
+          "pagina": "screen 8",
+          "esito": "right",
+          "fotogrammi": 9,
+          "acquisite": [
+            "screen 8"
+          ],
+          "durata_s": 5.127,
+          "parziali": 0,
+          "decisioni": {
+            "screen 5": 9
+          },
+          "quota_patch_min": 0.50521,
+          "quota_patch_max": 0.50521
+        },
+        {
+          "pagina": "screen 5",
+          "esito": "short",
+          "fotogrammi": 1,
+          "acquisite": [],
+          "durata_s": 0.417,
+          "parziali": 0,
+          "decisioni": {
+            "screen 5": 1
+          },
+          "quota_patch_min": 0.5,
+          "quota_patch_max": 0.5
+        },
+        {
+          "pagina": "screen 9",
+          "esito": "right",
+          "fotogrammi": 12,
+          "acquisite": [
+            "screen 9"
+          ],
+          "durata_s": 5.489,
+          "parziali": 0,
+          "decisioni": {
+            "screen 9": 12
+          },
+          "quota_patch_min": 0.57639,
+          "quota_patch_max": 0.57639
+        },
+        {
+          "pagina": "screen 1",
+          "esito": "missed",
+          "fotogrammi": 8,
+          "acquisite": [],
+          "durata_s": 6.278,
+          "parziali": 0,
+          "decisioni": {
+            "screen 1": 8
+          },
+          "quota_patch_min": 0.57812,
+          "quota_patch_max": 0.57812
+        },
+        {
+          "pagina": "screen 2",
+          "esito": "right",
+          "fotogrammi": 8,
+          "acquisite": [
+            "screen 1"
+          ],
+          "durata_s": 5.349,
+          "parziali": 0,
+          "decisioni": {
+            "screen 1": 8
+          },
+          "quota_patch_min": 0.57812,
+          "quota_patch_max": 0.57812
+        },
+        {
+          "pagina": "screen 3",
+          "esito": "missed",
+          "fotogrammi": 8,
+          "acquisite": [],
+          "durata_s": 5.467,
+          "parziali": 0,
+          "decisioni": {
+            "screen 1": 8
+          },
+          "quota_patch_min": 0.57812,
+          "quota_patch_max": 0.57812
+        },
+        {
+          "pagina": "screen 2",
+          "esito": "short",
+          "fotogrammi": 0,
+          "acquisite": [],
+          "durata_s": 0.431,
+          "parziali": 0,
+          "decisioni": {}
+        },
+        {
+          "pagina": "screen 4",
+          "esito": "right",
+          "fotogrammi": 8,
+          "acquisite": [
+            "screen 4"
+          ],
+          "durata_s": 5.5,
+          "parziali": 0,
+          "decisioni": {
+            "screen 4": 8
+          },
+          "quota_patch_min": 0.55729,
+          "quota_patch_max": 0.55729
+        },
+        {
+          "pagina": "screen 5",
+          "esito": "blocked",
+          "fotogrammi": 0,
+          "acquisite": [],
+          "durata_s": 5.403,
+          "parziali": 0,
+          "decisioni": {}
+        },
+        {
+          "pagina": "screen 6",
+          "esito": "blocked",
+          "fotogrammi": 0,
+          "acquisite": [],
+          "durata_s": 5.461,
+          "parziali": 0,
+          "decisioni": {}
+        },
+        {
+          "pagina": "screen 8",
+          "esito": "blocked",
+          "fotogrammi": 0,
+          "acquisite": [],
+          "durata_s": 5.095,
+          "parziali": 0,
+          "decisioni": {}
+        },
+        {
+          "pagina": "screen 5",
+          "esito": "short",
+          "fotogrammi": 0,
+          "acquisite": [],
+          "durata_s": 0.458,
+          "parziali": 0,
+          "decisioni": {}
+        },
+        {
+          "pagina": "screen 9",
+          "esito": "blocked",
+          "fotogrammi": 0,
+          "acquisite": [],
+          "durata_s": 6.717,
+          "parziali": 0,
+          "decisioni": {}
+        }
+      ]
+    },
+    "screen-head": {
+      "wide": {
+        "scenario": "careful-wide",
+        "pratiche": [
+          "sim-018"
+        ],
+        "finestra": "wide",
+        "dimensioni_effettive": [
+          1912,
+          1030
+        ],
+        "rapporto_pixel": 0.9,
+        "sosta_ms": 3000,
+        "fotogrammi": 125,
+        "parziali": 0,
+        "motivi": {
+          "SCARTO-fuori-processo": 23,
+          "pagina": 102
+        },
+        "blocco": null,
+        "sintesi": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 1,
+          "short": 2,
+          "false_adoptions": 0,
+          "clean": 8,
+          "duplicates": 0,
+          "fast_violations": 0,
+          "family_right": 7,
+          "missed_no_label": 0,
+          "missed_timing": 1,
+          "adoptions": 7,
+          "unattributed_adoptions": 0,
+          "latency_median_s": 2.722,
+          "latency_p90_s": 3.044,
+          "latency_max_s": 3.044
+        },
+        "per_pagina": {
+          "screen 1": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 3.044
+          },
+          "screen 2": {
+            "dwells": 2,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 1,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 2.701
+          },
+          "screen 3": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 2.47
+          },
+          "screen 4": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 4": 1
+            },
+            "median_latency_s": 3.006
+          },
+          "screen 5": {
+            "dwells": 2,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 1,
+            "adopted_as": {
+              "screen 5": 1
+            },
+            "median_latency_s": 2.92
+          },
+          "screen 6": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 6": 1
+            },
+            "median_latency_s": 2.722
+          },
+          "screen 8": {
+            "dwells": 1,
+            "right": 0,
+            "wrong": 0,
+            "missed": 1,
+            "short": 0,
+            "adopted_as": {},
+            "median_latency_s": null
+          },
+          "screen 9": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 9": 1
+            },
+            "median_latency_s": 2.708
+          }
+        },
+        "soste": [
+          {
+            "pagina": "screen 1",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 3.562,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 9
+            },
+            "quota_patch_min": 0.93576,
+            "quota_patch_max": 0.93576
+          },
+          {
+            "pagina": "screen 2",
+            "esito": "right",
+            "fotogrammi": 10,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 3.445,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 10
+            },
+            "quota_patch_min": 0.94271,
+            "quota_patch_max": 0.94271
+          },
+          {
+            "pagina": "screen 3",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 3.377,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 9
+            },
+            "quota_patch_min": 0.94271,
+            "quota_patch_max": 0.94271
+          },
+          {
+            "pagina": "screen 2",
+            "esito": "short",
+            "fotogrammi": 1,
+            "acquisite": [],
+            "durata_s": 0.414,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 1
+            },
+            "quota_patch_min": 0.94271,
+            "quota_patch_max": 0.94271
+          },
+          {
+            "pagina": "screen 4",
+            "esito": "right",
+            "fotogrammi": 8,
+            "acquisite": [
+              "screen 4"
+            ],
+            "durata_s": 3.445,
+            "parziali": 0,
+            "decisioni": {
+              "screen 4": 8
+            },
+            "quota_patch_min": 0.88715,
+            "quota_patch_max": 0.88715
+          },
+          {
+            "pagina": "screen 5",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 5"
+            ],
+            "durata_s": 3.408,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 9
+            },
+            "quota_patch_min": 0.88542,
+            "quota_patch_max": 0.88542
+          },
+          {
+            "pagina": "screen 6",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 6"
+            ],
+            "durata_s": 3.452,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 9
+            },
+            "quota_patch_min": 0.88542,
+            "quota_patch_max": 0.88542
+          },
+          {
+            "pagina": "screen 8",
+            "esito": "missed",
+            "fotogrammi": 8,
+            "acquisite": [],
+            "durata_s": 2.98,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 8
+            },
+            "quota_patch_min": 0.88542,
+            "quota_patch_max": 0.88542
+          },
+          {
+            "pagina": "screen 5",
+            "esito": "short",
+            "fotogrammi": 0,
+            "acquisite": [],
+            "durata_s": 0.426,
+            "parziali": 0,
+            "decisioni": {}
+          },
+          {
+            "pagina": "screen 9",
+            "esito": "right",
+            "fotogrammi": 13,
+            "acquisite": [
+              "screen 9"
+            ],
+            "durata_s": 4.634,
+            "parziali": 0,
+            "decisioni": {
+              "screen 9": 13
+            },
+            "quota_patch_min": 0.87847,
+            "quota_patch_max": 0.87847
+          }
+        ]
+      },
+      "reference": {
+        "scenario": "careful-wide",
+        "pratiche": [
+          "sim-018"
+        ],
+        "finestra": "reference",
+        "dimensioni_effettive": [
+          1280,
+          1025
+        ],
+        "rapporto_pixel": 1.1,
+        "sosta_ms": 3000,
+        "fotogrammi": 134,
+        "parziali": 0,
+        "motivi": {
+          "SCARTO-fuori-processo": 24,
+          "pagina": 110
+        },
+        "blocco": null,
+        "sintesi": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "short": 2,
+          "false_adoptions": 0,
+          "clean": 8,
+          "duplicates": 0,
+          "fast_violations": 0,
+          "family_right": 8,
+          "missed_no_label": 0,
+          "missed_timing": 0,
+          "adoptions": 8,
+          "unattributed_adoptions": 0,
+          "latency_median_s": 2.619,
+          "latency_p90_s": 3.151,
+          "latency_max_s": 3.151
+        },
+        "per_pagina": {
+          "screen 1": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 3.151
+          },
+          "screen 2": {
+            "dwells": 2,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 1,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 2.46
+          },
+          "screen 3": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 2.743
+          },
+          "screen 4": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 4": 1
+            },
+            "median_latency_s": 2.981
+          },
+          "screen 5": {
+            "dwells": 2,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 1,
+            "adopted_as": {
+              "screen 5": 1
+            },
+            "median_latency_s": 3.016
+          },
+          "screen 6": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 6": 1
+            },
+            "median_latency_s": 2.422
+          },
+          "screen 8": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 8": 1
+            },
+            "median_latency_s": 2.494
+          },
+          "screen 9": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 9": 1
+            },
+            "median_latency_s": 2.445
+          }
+        },
+        "soste": [
+          {
+            "pagina": "screen 1",
+            "esito": "right",
+            "fotogrammi": 10,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 4.122,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 10
+            },
+            "quota_patch_min": 0.58507,
+            "quota_patch_max": 0.58681
+          },
+          {
+            "pagina": "screen 2",
+            "esito": "right",
+            "fotogrammi": 10,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 3.375,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 10
+            },
+            "quota_patch_min": 0.58507,
+            "quota_patch_max": 0.58507
+          },
+          {
+            "pagina": "screen 3",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 3.382,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 9
+            },
+            "quota_patch_min": 0.58507,
+            "quota_patch_max": 0.58507
+          },
+          {
+            "pagina": "screen 2",
+            "esito": "short",
+            "fotogrammi": 2,
+            "acquisite": [],
+            "durata_s": 0.422,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 2
+            },
+            "quota_patch_min": 0.5816,
+            "quota_patch_max": 0.58507
+          },
+          {
+            "pagina": "screen 4",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 4"
+            ],
+            "durata_s": 3.452,
+            "parziali": 0,
+            "decisioni": {
+              "screen 4": 9
+            },
+            "quota_patch_min": 0.55729,
+            "quota_patch_max": 0.55729
+          },
+          {
+            "pagina": "screen 5",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 5"
+            ],
+            "durata_s": 3.414,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 9
+            },
+            "quota_patch_min": 0.49826,
+            "quota_patch_max": 0.5
+          },
+          {
+            "pagina": "screen 6",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 6"
+            ],
+            "durata_s": 3.403,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 9
+            },
+            "quota_patch_min": 0.5,
+            "quota_patch_max": 0.5
+          },
+          {
+            "pagina": "screen 8",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 8"
+            ],
+            "durata_s": 3.069,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 9
+            },
+            "quota_patch_min": 0.50521,
+            "quota_patch_max": 0.50521
+          },
+          {
+            "pagina": "screen 5",
+            "esito": "short",
+            "fotogrammi": 1,
+            "acquisite": [],
+            "durata_s": 0.425,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 1
+            },
+            "quota_patch_min": 0.49826,
+            "quota_patch_max": 0.49826
+          },
+          {
+            "pagina": "screen 9",
+            "esito": "right",
+            "fotogrammi": 14,
+            "acquisite": [
+              "screen 9"
+            ],
+            "durata_s": 4.665,
+            "parziali": 0,
+            "decisioni": {
+              "screen 9": 14
+            },
+            "quota_patch_min": 0.57639,
+            "quota_patch_max": 0.57639
+          }
+        ]
+      },
+      "maximized": {
+        "scenario": "careful-wide",
+        "pratiche": [
+          "sim-018"
+        ],
+        "finestra": "maximized",
+        "dimensioni_effettive": [
+          1920,
+          1053
+        ],
+        "rapporto_pixel": 0.9,
+        "sosta_ms": 3000,
+        "fotogrammi": 133,
+        "parziali": 0,
+        "motivi": {
+          "SCARTO-fuori-processo": 27,
+          "pagina": 106
+        },
+        "blocco": null,
+        "sintesi": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 0,
+          "short": 2,
+          "false_adoptions": 0,
+          "clean": 8,
+          "duplicates": 0,
+          "fast_violations": 0,
+          "family_right": 7,
+          "missed_no_label": 0,
+          "missed_timing": 0,
+          "adoptions": 7,
+          "unattributed_adoptions": 0,
+          "latency_median_s": 2.737,
+          "latency_p90_s": 2.991,
+          "latency_max_s": 2.991
+        },
+        "per_pagina": {
+          "screen 1": {
+            "dwells": 2,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 1,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 2.696
+          },
+          "screen 3": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 2.872
+          },
+          "screen 4": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 4": 1
+            },
+            "median_latency_s": 2.569
+          },
+          "screen 5": {
+            "dwells": 2,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 1,
+            "adopted_as": {
+              "screen 5": 1
+            },
+            "median_latency_s": 2.991
+          },
+          "screen 6": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 6": 1
+            },
+            "median_latency_s": 2.757
+          },
+          "screen 8": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 8": 1
+            },
+            "median_latency_s": 2.468
+          },
+          "screen 9": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 9": 1
+            },
+            "median_latency_s": 2.737
+          }
+        },
+        "soste": [
+          {
+            "pagina": "screen 1",
+            "esito": "right",
+            "fotogrammi": 19,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 6.55,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 19
+            },
+            "quota_patch_min": 0.89236,
+            "quota_patch_max": 0.89236
+          },
+          {
+            "pagina": "screen 3",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 3.391,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 9
+            },
+            "quota_patch_min": 0.89236,
+            "quota_patch_max": 0.89236
+          },
+          {
+            "pagina": "screen 1",
+            "esito": "short",
+            "fotogrammi": 1,
+            "acquisite": [],
+            "durata_s": 0.419,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 1
+            },
+            "quota_patch_min": 0.89236,
+            "quota_patch_max": 0.89236
+          },
+          {
+            "pagina": "screen 4",
+            "esito": "right",
+            "fotogrammi": 10,
+            "acquisite": [
+              "screen 4"
+            ],
+            "durata_s": 3.478,
+            "parziali": 0,
+            "decisioni": {
+              "screen 4": 10
+            },
+            "quota_patch_min": 0.88889,
+            "quota_patch_max": 0.88889
+          },
+          {
+            "pagina": "screen 5",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 5"
+            ],
+            "durata_s": 3.434,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 9
+            },
+            "quota_patch_min": 0.88889,
+            "quota_patch_max": 0.88889
+          },
+          {
+            "pagina": "screen 6",
+            "esito": "right",
+            "fotogrammi": 10,
+            "acquisite": [
+              "screen 6"
+            ],
+            "durata_s": 3.466,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 10
+            },
+            "quota_patch_min": 0.88889,
+            "quota_patch_max": 0.88889
+          },
+          {
+            "pagina": "screen 8",
+            "esito": "right",
+            "fotogrammi": 8,
+            "acquisite": [
+              "screen 8"
+            ],
+            "durata_s": 2.982,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 8
+            },
+            "quota_patch_min": 0.88889,
+            "quota_patch_max": 0.88889
+          },
+          {
+            "pagina": "screen 5",
+            "esito": "short",
+            "fotogrammi": 1,
+            "acquisite": [],
+            "durata_s": 0.424,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 1
+            },
+            "quota_patch_min": 0.88889,
+            "quota_patch_max": 0.88889
+          },
+          {
+            "pagina": "screen 9",
+            "esito": "right",
+            "fotogrammi": 13,
+            "acquisite": [
+              "screen 9"
+            ],
+            "durata_s": 4.697,
+            "parziali": 0,
+            "decisioni": {
+              "screen 9": 13
+            },
+            "quota_patch_min": 0.88889,
+            "quota_patch_max": 0.88889
+          }
+        ]
+      },
+      "distractors": {
+        "frames": 69,
+        "adoptions": 0,
+        "scenes": {
+          "desktop": {
+            "frames": 13,
+            "adoptions": 0
+          },
+          "mousepad": {
+            "frames": 13,
+            "adoptions": 0
+          },
+          "xfce4-terminal": {
+            "frames": 11,
+            "adoptions": 0
+          },
+          "thunar": {
+            "frames": 10,
+            "adoptions": 0
+          },
+          "chromium": {
+            "frames": 12,
+            "adoptions": 0
+          }
+        }
+      }
+    },
+    "screen-head-patch": {
+      "wide": {
+        "scenario": "careful-wide",
+        "pratiche": [
+          "sim-018"
+        ],
+        "finestra": "wide",
+        "dimensioni_effettive": [
+          1912,
+          1030
+        ],
+        "rapporto_pixel": 0.9,
+        "sosta_ms": 3000,
+        "fotogrammi": 137,
+        "parziali": 0,
+        "motivi": {
+          "SCARTO-fuori-processo": 43,
+          "pagina": 94
+        },
+        "blocco": null,
+        "sintesi": {
+          "right": 8,
+          "wrong": 0,
+          "missed": 0,
+          "short": 2,
+          "false_adoptions": 0,
+          "clean": 8,
+          "duplicates": 0,
+          "fast_violations": 0,
+          "family_right": 8,
+          "missed_no_label": 0,
+          "missed_timing": 0,
+          "adoptions": 8,
+          "unattributed_adoptions": 0,
+          "latency_median_s": 2.652,
+          "latency_p90_s": 2.983,
+          "latency_max_s": 2.983
+        },
+        "per_pagina": {
+          "screen 1": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 2.983
+          },
+          "screen 2": {
+            "dwells": 2,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 1,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 2.504
+          },
+          "screen 3": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 2.529
+          },
+          "screen 4": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 4": 1
+            },
+            "median_latency_s": 2.68
+          },
+          "screen 5": {
+            "dwells": 2,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 1,
+            "adopted_as": {
+              "screen 5": 1
+            },
+            "median_latency_s": 2.961
+          },
+          "screen 6": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 6": 1
+            },
+            "median_latency_s": 2.762
+          },
+          "screen 8": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 8": 1
+            },
+            "median_latency_s": 2.545
+          },
+          "screen 9": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 9": 1
+            },
+            "median_latency_s": 2.624
+          }
+        },
+        "soste": [
+          {
+            "pagina": "screen 1",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 3.516,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 9
+            },
+            "quota_patch_min": 0.92188,
+            "quota_patch_max": 0.92188
+          },
+          {
+            "pagina": "screen 2",
+            "esito": "right",
+            "fotogrammi": 10,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 3.384,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 10
+            },
+            "quota_patch_min": 0.92361,
+            "quota_patch_max": 0.92361
+          },
+          {
+            "pagina": "screen 3",
+            "esito": "right",
+            "fotogrammi": 10,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 3.419,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 10
+            },
+            "quota_patch_min": 0.92188,
+            "quota_patch_max": 0.92188
+          },
+          {
+            "pagina": "screen 2",
+            "esito": "short",
+            "fotogrammi": 1,
+            "acquisite": [],
+            "durata_s": 0.413,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 1
+            },
+            "quota_patch_min": 0.92361,
+            "quota_patch_max": 0.92361
+          },
+          {
+            "pagina": "screen 4",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 4"
+            ],
+            "durata_s": 3.429,
+            "parziali": 0,
+            "decisioni": {
+              "screen 4": 9
+            },
+            "quota_patch_min": 0.91319,
+            "quota_patch_max": 0.91319
+          },
+          {
+            "pagina": "screen 5",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 5"
+            ],
+            "durata_s": 3.428,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 9
+            },
+            "quota_patch_min": 0.89931,
+            "quota_patch_max": 0.89931
+          },
+          {
+            "pagina": "screen 6",
+            "esito": "right",
+            "fotogrammi": 10,
+            "acquisite": [
+              "screen 6"
+            ],
+            "durata_s": 3.449,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 10
+            },
+            "quota_patch_min": 0.89931,
+            "quota_patch_max": 0.90799
+          },
+          {
+            "pagina": "screen 8",
+            "esito": "right",
+            "fotogrammi": 8,
+            "acquisite": [
+              "screen 8"
+            ],
+            "durata_s": 3.006,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 8
+            },
+            "quota_patch_min": 0.90799,
+            "quota_patch_max": 0.90799
+          },
+          {
+            "pagina": "screen 5",
+            "esito": "short",
+            "fotogrammi": 1,
+            "acquisite": [],
+            "durata_s": 0.417,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 1
+            },
+            "quota_patch_min": 0.89931,
+            "quota_patch_max": 0.89931
+          },
+          {
+            "pagina": "screen 9",
+            "esito": "right",
+            "fotogrammi": 13,
+            "acquisite": [
+              "screen 9"
+            ],
+            "durata_s": 4.76,
+            "parziali": 0,
+            "decisioni": {
+              "screen 9": 13
+            },
+            "quota_patch_min": 0.91319,
+            "quota_patch_max": 0.91319
+          }
+        ]
+      },
+      "reference": {
+        "scenario": "careful-wide",
+        "pratiche": [
+          "sim-018"
+        ],
+        "finestra": "reference",
+        "dimensioni_effettive": [
+          1280,
+          1025
+        ],
+        "rapporto_pixel": 1.1,
+        "sosta_ms": 3000,
+        "fotogrammi": 140,
+        "parziali": 0,
+        "motivi": {
+          "SCARTO-fuori-processo": 127,
+          "pagina": 13
+        },
+        "blocco": null,
+        "sintesi": {
+          "right": 1,
+          "wrong": 0,
+          "missed": 7,
+          "short": 2,
+          "false_adoptions": 0,
+          "clean": 8,
+          "duplicates": 0,
+          "fast_violations": 0,
+          "family_right": 1,
+          "missed_no_label": 7,
+          "missed_timing": 0,
+          "adoptions": 1,
+          "unattributed_adoptions": 0,
+          "latency_median_s": 2.978,
+          "latency_p90_s": 2.978,
+          "latency_max_s": 2.978
+        },
+        "per_pagina": {
+          "screen 1": {
+            "dwells": 1,
+            "right": 0,
+            "wrong": 0,
+            "missed": 1,
+            "short": 0,
+            "adopted_as": {},
+            "median_latency_s": null
+          },
+          "screen 2": {
+            "dwells": 2,
+            "right": 0,
+            "wrong": 0,
+            "missed": 1,
+            "short": 1,
+            "adopted_as": {},
+            "median_latency_s": null
+          },
+          "screen 3": {
+            "dwells": 1,
+            "right": 0,
+            "wrong": 0,
+            "missed": 1,
+            "short": 0,
+            "adopted_as": {},
+            "median_latency_s": null
+          },
+          "screen 4": {
+            "dwells": 1,
+            "right": 0,
+            "wrong": 0,
+            "missed": 1,
+            "short": 0,
+            "adopted_as": {},
+            "median_latency_s": null
+          },
+          "screen 5": {
+            "dwells": 2,
+            "right": 0,
+            "wrong": 0,
+            "missed": 1,
+            "short": 1,
+            "adopted_as": {},
+            "median_latency_s": null
+          },
+          "screen 6": {
+            "dwells": 1,
+            "right": 0,
+            "wrong": 0,
+            "missed": 1,
+            "short": 0,
+            "adopted_as": {},
+            "median_latency_s": null
+          },
+          "screen 8": {
+            "dwells": 1,
+            "right": 0,
+            "wrong": 0,
+            "missed": 1,
+            "short": 0,
+            "adopted_as": {},
+            "median_latency_s": null
+          },
+          "screen 9": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 9": 1
+            },
+            "median_latency_s": 2.978
+          }
+        },
+        "soste": [
+          {
+            "pagina": "screen 1",
+            "esito": "missed",
+            "fotogrammi": 10,
+            "acquisite": [],
+            "durata_s": 4.18,
+            "parziali": 0,
+            "decisioni": {
+              "SCARTO-fuori-processo": 10
+            },
+            "quota_patch_min": 0.62153,
+            "quota_patch_max": 0.625
+          },
+          {
+            "pagina": "screen 2",
+            "esito": "missed",
+            "fotogrammi": 8,
+            "acquisite": [],
+            "durata_s": 3.373,
+            "parziali": 0,
+            "decisioni": {
+              "SCARTO-fuori-processo": 8
+            },
+            "quota_patch_min": 0.62847,
+            "quota_patch_max": 0.62847
+          },
+          {
+            "pagina": "screen 3",
+            "esito": "missed",
+            "fotogrammi": 10,
+            "acquisite": [],
+            "durata_s": 3.385,
+            "parziali": 0,
+            "decisioni": {
+              "SCARTO-fuori-processo": 10
+            },
+            "quota_patch_min": 0.63194,
+            "quota_patch_max": 0.63194
+          },
+          {
+            "pagina": "screen 2",
+            "esito": "short",
+            "fotogrammi": 1,
+            "acquisite": [],
+            "durata_s": 0.421,
+            "parziali": 0,
+            "decisioni": {
+              "SCARTO-fuori-processo": 1
+            },
+            "quota_patch_min": 0.62847,
+            "quota_patch_max": 0.62847
+          },
+          {
+            "pagina": "screen 4",
+            "esito": "missed",
+            "fotogrammi": 10,
+            "acquisite": [],
+            "durata_s": 3.445,
+            "parziali": 0,
+            "decisioni": {
+              "SCARTO-fuori-processo": 10
+            },
+            "quota_patch_min": 0.62674,
+            "quota_patch_max": 0.62674
+          },
+          {
+            "pagina": "screen 5",
+            "esito": "missed",
+            "fotogrammi": 8,
+            "acquisite": [],
+            "durata_s": 3.42,
+            "parziali": 0,
+            "decisioni": {
+              "SCARTO-fuori-processo": 8
+            },
+            "quota_patch_min": 0.63021,
+            "quota_patch_max": 0.63021
+          },
+          {
+            "pagina": "screen 6",
+            "esito": "missed",
+            "fotogrammi": 9,
+            "acquisite": [],
+            "durata_s": 3.456,
+            "parziali": 0,
+            "decisioni": {
+              "SCARTO-fuori-processo": 9
+            },
+            "quota_patch_min": 0.62847,
+            "quota_patch_max": 0.62847
+          },
+          {
+            "pagina": "screen 8",
+            "esito": "missed",
+            "fotogrammi": 7,
+            "acquisite": [],
+            "durata_s": 2.997,
+            "parziali": 0,
+            "decisioni": {
+              "SCARTO-fuori-processo": 7
+            },
+            "quota_patch_min": 0.62674,
+            "quota_patch_max": 0.62674
+          },
+          {
+            "pagina": "screen 5",
+            "esito": "short",
+            "fotogrammi": 2,
+            "acquisite": [],
+            "durata_s": 0.417,
+            "parziali": 0,
+            "decisioni": {
+              "SCARTO-fuori-processo": 2
+            },
+            "quota_patch_min": 0.63021,
+            "quota_patch_max": 0.63021
+          },
+          {
+            "pagina": "screen 9",
+            "esito": "right",
+            "fotogrammi": 13,
+            "acquisite": [
+              "screen 9"
+            ],
+            "durata_s": 4.664,
+            "parziali": 0,
+            "decisioni": {
+              "screen 9": 13
+            },
+            "quota_patch_min": 0.63021,
+            "quota_patch_max": 0.63021
+          }
+        ]
+      },
+      "maximized": {
+        "scenario": "careful-wide",
+        "pratiche": [
+          "sim-018"
+        ],
+        "finestra": "maximized",
+        "dimensioni_effettive": [
+          1920,
+          1053
+        ],
+        "rapporto_pixel": 0.9,
+        "sosta_ms": 3000,
+        "fotogrammi": 140,
+        "parziali": 0,
+        "motivi": {
+          "SCARTO-fuori-processo": 45,
+          "pagina": 95
+        },
+        "blocco": null,
+        "sintesi": {
+          "right": 7,
+          "wrong": 0,
+          "missed": 0,
+          "short": 2,
+          "false_adoptions": 0,
+          "clean": 8,
+          "duplicates": 0,
+          "fast_violations": 0,
+          "family_right": 7,
+          "missed_no_label": 0,
+          "missed_timing": 0,
+          "adoptions": 7,
+          "unattributed_adoptions": 0,
+          "latency_median_s": 2.727,
+          "latency_p90_s": 2.991,
+          "latency_max_s": 2.991
+        },
+        "per_pagina": {
+          "screen 1": {
+            "dwells": 2,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 1,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 2.806
+          },
+          "screen 3": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 1": 1
+            },
+            "median_latency_s": 2.7
+          },
+          "screen 4": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 4": 1
+            },
+            "median_latency_s": 2.676
+          },
+          "screen 5": {
+            "dwells": 2,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 1,
+            "adopted_as": {
+              "screen 5": 1
+            },
+            "median_latency_s": 2.991
+          },
+          "screen 6": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 6": 1
+            },
+            "median_latency_s": 2.649
+          },
+          "screen 8": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 8": 1
+            },
+            "median_latency_s": 2.727
+          },
+          "screen 9": {
+            "dwells": 1,
+            "right": 1,
+            "wrong": 0,
+            "missed": 0,
+            "short": 0,
+            "adopted_as": {
+              "screen 9": 1
+            },
+            "median_latency_s": 2.866
+          }
+        },
+        "soste": [
+          {
+            "pagina": "screen 1",
+            "esito": "right",
+            "fotogrammi": 19,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 6.538,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 19
+            },
+            "quota_patch_min": 0.8941,
+            "quota_patch_max": 0.8941
+          },
+          {
+            "pagina": "screen 3",
+            "esito": "right",
+            "fotogrammi": 10,
+            "acquisite": [
+              "screen 1"
+            ],
+            "durata_s": 3.408,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 10
+            },
+            "quota_patch_min": 0.8941,
+            "quota_patch_max": 0.8941
+          },
+          {
+            "pagina": "screen 1",
+            "esito": "short",
+            "fotogrammi": 1,
+            "acquisite": [],
+            "durata_s": 0.413,
+            "parziali": 0,
+            "decisioni": {
+              "screen 1": 1
+            },
+            "quota_patch_min": 0.8941,
+            "quota_patch_max": 0.8941
+          },
+          {
+            "pagina": "screen 4",
+            "esito": "right",
+            "fotogrammi": 10,
+            "acquisite": [
+              "screen 4"
+            ],
+            "durata_s": 3.436,
+            "parziali": 0,
+            "decisioni": {
+              "screen 4": 10
+            },
+            "quota_patch_min": 0.92361,
+            "quota_patch_max": 0.92361
+          },
+          {
+            "pagina": "screen 5",
+            "esito": "right",
+            "fotogrammi": 8,
+            "acquisite": [
+              "screen 5"
+            ],
+            "durata_s": 3.399,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 8
+            },
+            "quota_patch_min": 0.91146,
+            "quota_patch_max": 0.91146
+          },
+          {
+            "pagina": "screen 6",
+            "esito": "right",
+            "fotogrammi": 9,
+            "acquisite": [
+              "screen 6"
+            ],
+            "durata_s": 3.361,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 9
+            },
+            "quota_patch_min": 0.90972,
+            "quota_patch_max": 0.90972
+          },
+          {
+            "pagina": "screen 8",
+            "esito": "right",
+            "fotogrammi": 8,
+            "acquisite": [
+              "screen 8"
+            ],
+            "durata_s": 3.0,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 8
+            },
+            "quota_patch_min": 0.91667,
+            "quota_patch_max": 0.91667
+          },
+          {
+            "pagina": "screen 5",
+            "esito": "short",
+            "fotogrammi": 1,
+            "acquisite": [],
+            "durata_s": 0.412,
+            "parziali": 0,
+            "decisioni": {
+              "screen 5": 1
+            },
+            "quota_patch_min": 0.91146,
+            "quota_patch_max": 0.91146
+          },
+          {
+            "pagina": "screen 9",
+            "esito": "right",
+            "fotogrammi": 13,
+            "acquisite": [
+              "screen 9"
+            ],
+            "durata_s": 4.617,
+            "parziali": 0,
+            "decisioni": {
+              "screen 9": 13
+            },
+            "quota_patch_min": 0.93403,
+            "quota_patch_max": 0.93403
+          }
+        ]
+      },
+      "distractors": {
+        "frames": 80,
+        "adoptions": 0,
+        "scenes": {
+          "desktop": {
+            "frames": 13,
+            "adoptions": 0
+          },
+          "mousepad": {
+            "frames": 14,
+            "adoptions": 0
+          },
+          "xfce4-terminal": {
+            "frames": 14,
+            "adoptions": 0
+          },
+          "thunar": {
+            "frames": 14,
+            "adoptions": 0
+          },
+          "chromium": {
+            "frames": 14,
+            "adoptions": 0
+          }
+        }
+      }
+    }
+  }
+}

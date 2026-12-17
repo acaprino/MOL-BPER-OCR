@@ -4,6 +4,8 @@
 
 Aprire `indice.html` in Chromium o Firefox aggiornato mantenendo la struttura del repository. La galleria funziona da file locale. Il pannello iniziale contiene il confronto prima e dopo. Si può cercare per ID, selezionare un preset e combinare i filtri. Frecce destra e sinistra per sfogliare, Esc per chiudere. Il comando dei riquadri alterna geometrie, campi e immagine libera. La vista 1:1 usa i pixel del PNG. I dettagli compressi sono incorporati nell’HTML, la decodifica richiede DecompressionStream. Le miniature sono solo anteprime del browser.
 
+Le [misure DINOv3 del 17 dicembre](../../docs/riconoscimento-schermo-intero.md#prova-desktop-multiapp-del-17-dicembre-2026) riguardano il piano da 3.165 esempi e i 200 monitor di robustezza. Il controllo interno è stato letto a candidati fissati. Per una successiva decisione indipendente serviranno nuovi casi riservati. I 200 monitor del controllo precedente restano separati.
+
 ## Perimetro e split
 
 Il [manifest](manifest.jsonl) è l’inventario unico di **4.165 schermate**, tutte in `immagini/`. Per aprire una schermata usare `file`, relativo a questa cartella. Per unire audit, esempi e riferimenti usare `id`. Il [navigatore del processo](../processo-mutui/indice.html) legge gli stessi record e gli stessi PNG. L’atlante si apre su **Tutte**. Il filtro **Utilizzo** distingue gli esempi d’addestramento dai casi riservati, anche quando lo split di origine coincide.

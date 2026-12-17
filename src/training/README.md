@@ -4,6 +4,8 @@
 
 [Contratto](../../data/desktop-multiapp/README.md) · [Decisione](../../docs/adr/0077-desktop-multiapp.md) · [Copertura e audit](../../data/desktop-multiapp/README.md#copertura-e-audit) · [Grafo](../../data/processo-mutui/README.md)
 
+Le [due teste sperimentali](../../models/desktop-multiapp/) corrispondono al piano da 3.165 esempi. La [prova del 17 dicembre](../../docs/riconoscimento-schermo-intero.md#prova-desktop-multiapp-del-17-dicembre-2026) ha già letto il controllo interno una volta. Le correzioni successive si valutano su un nuovo controllo indipendente.
+
 La radice unica è `data/desktop-multiapp`. Il trainer legge `examples.jsonl` e verifica le impronte del manifest e degli esempi rispetto a `rapporto.json`. Le 3.165 schermate ammesse hanno 96 chiavi sintetiche. Il modulo `tools.screen_head_corpus` apre l’intero monitor. Gli esempi `native_desktop` contengono già i negativi. Usare la stessa radice per `--corpus` e `--extraneous` e una directory di token vuota.
 
 ```bash

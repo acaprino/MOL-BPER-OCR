@@ -12,6 +12,45 @@ Guida tecnica alla parte del desktop che guarda **tutto il monitor** dell'operat
 
 DINOv3 resta il modello di riferimento (scelta del proprietario, 16 dicembre 2026); un altro modello si valuta in futuro con i passi di [«Cambiare modello»](#cambiare-modello).
 
+## Prova desktop-multiapp del 17 dicembre 2026
+
+Resta in uso la testa distribuita. Nella prova di robustezza la nuova testa a patch sbaglia la pagina in 15 casi e attribuisce alla PEF 14 schermate estranee. Le [due candidate](../models/desktop-multiapp/) restano disponibili per ripetere le prove. Nessun peso viene caricato dal client da quella cartella.
+
+Sul [dataset](../data/desktop-multiapp/README.md) della revisione `42f8145` sono stati usati 1.621 monitor per l’addestramento e 772 per la validazione. Solo quest’ultima ha determinato le soglie. Fra le tre alternative la regola sceglie la lineare, che attribuisce alla PEF due estranei su 390. Il confronto per vicinanza e la rete a patch ne attribuiscono tre ciascuno. Solo la rete a patch localizza anche il contenuto. I pesi delle due reti sono stati fissati prima di aprire il controllo interno di 772 immagini. I [risultati per finestra, dimensioni e pagina](../models/desktop-multiapp/metrics.json) includono le impronte degli ingressi e delle teste.
+
+| Insieme | Modello | Identità PEF corrette | Estranei classificati PEF | Intersezione su unione mediana del riquadro |
+|---|---|---:|---:|---:|
+| Validazione | Distribuita | 260/382 | 19/390 | 0,953 |
+| Validazione | Lineare | 351/382 | 2/390 | — |
+| Validazione | Patch candidata | 352/382 | 3/390 | 0,958 |
+| Controllo interno | Distribuita | 257/382 | 21/390 | 0,951 |
+| Controllo interno | Lineare | 345/382 | 2/390 | — |
+| Controllo interno | Patch candidata | 348/382 | 5/390 | 0,958 |
+| Robustezza separata | Distribuita | 65/66 | 2/134 | — |
+| Robustezza separata | Patch candidata | 51/66 | 14/134 | — |
+
+**Come leggere il guadagno interno.** Delle 91 identificazioni corrette in più sul controllo, 90 riguardano `pef_altra`, cioè pagine PEF sulle quali astenersi dallo scatto. Sulle quattro famiglie da acquisire si passa da 244 a 245 su 250. Elenco scende da 69 a 66 su 69, Soggetti sale da 27 a 29 su 29, Fidi da 93 a 95 su 95 e Note rimane a 55 su 57. Un estraneo classificato PEF non implica automaticamente uno scatto. Il client richiede anche pagina di catalogo, inquadratura accettabile, visibilità e stabilità.
+
+**Limite riscontrato.** Nei 200 monitor separati il calo maggiore riguarda le finestre libere, con 15 identità corrette su 25 contro 24. Sulle massimizzate si passa da 35 a 33 su 35 e sulle affiancate da 6 a 3 su 6. Per una prossima iterazione servono esempi nativi con altre cornici e un nuovo controllo indipendente. Le soglie di questa prova restano quelle scelte in validazione. I 200 monitor del controllo precedente e le 600 immagini di consultazione sono rimasti fuori dalla misura.
+
+### Prova sul monitor Linux
+
+[Procedura ripetibile](../bper-emulator/live_test_README.md#monitor-linux-isolato) con `BPERCaptureWorker`, monitor Xvfb 1920 × 1080, Xfce e Chromium. Un passaggio per combinazione su `sim-018`, scenario `careful-wide` con le soste predefinite da tre secondi. Il lettore usa la verità sintetica del simulatore. La misura riguarda la cattura. L’OCR e il pacchetto Windows richiedono prove separate.
+
+| Finestra effettiva | Distribuita, soste giuste | Latenza mediana | Patch candidata, soste giuste | Latenza mediana |
+|---|---:|---:|---:|---:|
+| Larga 1912 × 1030 | 7/8 | 2,72 s | 8/8 | 2,65 s |
+| Libera 1280 × 1025 | 8/8 | 2,62 s | 1/8 | 2,98 s |
+| Massimizzata 1920 × 1053 | 7/7 | 2,74 s | 7/7 | 2,73 s |
+
+In totale la distribuita acquisisce correttamente 22 soste su 23 e la candidata 16 su 23. Nessuna adozione con pagina errata o fuori catalogo. La prova separata su desktop, Mousepad, terminale, Thunar e impostazioni di Chromium dà zero scatti su 69 fotogrammi per la distribuita e su 80 per la candidata. Il conteggio comprende le transizioni.
+
+Con la testa distribuita manca il tooltip Ipoteca della finestra larga. Gli otto fotogrammi della sosta nominano la famiglia Fidi e la sosta termina prima dello scatto. La durata del campionamento dipende anche dal carico della macchina. Durante parte della prova era attiva la suite Python. La mediana della candidata su finestra libera si riferisce all’unico scatto, la Nota.
+
+Nelle sette soste perse dalla candidata in finestra libera tutti i 62 fotogrammi risultano interi. La quota di patch PEF è compresa tra 0,621 e 0,632, sopra la soglia 0,307. Con queste classi il motivo `SCARTO-fuori-processo` indica qui la scelta `pef_altra`, senza pagina acquisibile. Abbassare la soglia non cambia la classe vincente. La prossima verifica riguarda la confusione fra viste da acquisire e viste PEF escluse a zoom 110% con sfondo visibile.
+
+Con `--both --dwell 5000` il blocco «Pratica diversa» ferma il client dopo Soggetti della seconda pratica. Nel passaggio strumentato, sotto carico, si contano 7 soste giuste, 5 mancate per stabilità e 4 interamente bloccate senza fotogrammi. Il blocco resta attivo. La separazione dei conteggi modifica solo la valutazione.
+
 ## Parole usate
 
 | Parola | Significato |

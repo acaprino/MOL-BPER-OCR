@@ -1,5 +1,14 @@
 # Modelli riaddestrati
 
+## Teste DINOv3 del 17 dicembre 2026
+
+I file in [desktop-multiapp](desktop-multiapp/) sono candidati sperimentali e rimangono fuori dal pacchetto del client. La testa attiva è ancora [screen-head.json](../src/edge-agent/assets/templates/bper/screen-head.json), impronta `7f0730d5…`. Il [confronto](../docs/riconoscimento-schermo-intero.md#prova-desktop-multiapp-del-17-dicembre-2026) motiva la decisione. Le [misure](desktop-multiapp/metrics.json) includono le impronte complete, i risultati per forma di finestra, le soglie e la prova sul monitor Linux.
+
+| File | Uso |
+|---|---|
+| [screen-head-lineare.json](desktop-multiapp/screen-head-lineare.json) | Classificazione globale. Scelta dalla regola di validazione, senza coordinate per lo scatto. |
+| [screen-head-patch.json](desktop-multiapp/screen-head-patch.json) | Classificazione e riquadro. Compatibile con `live_linux.py --head`, peggiora sul test di robustezza. |
+
 Qui sono documentati i modelli locali e i checkpoint riaddestrati. A ogni nuovo candidato si
 sostituiscono i file e si aggiorna questa pagina. Lo storico delle corse di estrazione è in
 `outputs/ocria-nano-bench/PROVENIENZA.md`, in `outputs/synth-retrain-20261201/` (cartelle non versionate) e
