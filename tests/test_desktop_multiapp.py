@@ -1,5 +1,7 @@
 """Contract of the single desktop corpus (ADR 0077)."""
 
+from pathlib import Path
+
 import pytest
 
 from tools.desktop_multiapp import LOT, audit_release, load, examples
@@ -77,9 +79,9 @@ def test_beta_fit_covers_all_pef_fields_with_native_visibility():
 
 def test_one_namespace_with_immutable_holdouts():
     rows = load(LOT / "manifest.jsonl")
-    assert len(rows) == len({r["sha256"] for r in rows}) == 4485
-    assert {r["id"] for r in rows} == {f"desktop-{i:06}" for i in range(1,4486)}
-    additions = [r for r in rows if r["id"] > "desktop-004165"]
+    assert len(rows) == len({r["sha256"] for r in rows}) == 4905
+    assert {r["id"] for r in rows} == {f"desktop-{i:06}" for i in range(1,4906)}
+    additions = [r for r in rows if "desktop-004165" < r["id"] <= "desktop-004485"]
     assert len(additions) == 320
     assert all(r["uso"] == r["split"] == "addestramento" and r["ammesso_trainer"] for r in additions)
     assert len({r["caso_generatore"] for r in additions}) == 26
@@ -87,7 +89,7 @@ def test_one_namespace_with_immutable_holdouts():
     assert {r["step"] for r in blocked} == {1, 2, 3, 4}
     assert all(r["file"] == f"immagini/{r['id']}.png" and "lotto" not in r for r in rows)
     assert {p.name for p in LOT.iterdir() if p.is_dir()} == {"immagini"}
-    assert len(list(examples(rows))) == 3485
+    assert len(list(examples(rows))) == 3905
     assert all(r["corpus"] == "desktop-multiapp" for r in examples(rows))
     assert sum(r["uso"] == "controllo_congelato" for r in rows) == 200
     robust = [r for r in rows if r["split"] == "robustezza"]
@@ -163,3 +165,99 @@ def test_fit_extension_rejects_missing_rows_and_split_changes(tmp_path):
     (tmp_path/"rows"/(last["id"]+".json")).write_text(json.dumps(last))
     with pytest.raises(ValueError,match="addestramento"):
         extend_fit(tmp_path, earlier)
+
+
+def test_compact_windows_include_all_families_and_negatives_in_disjoint_splits() -> None:
+    from tools.desktop_multiapp import CASES, plan
+    from tools.screen_head_corpus import STEP_PAGE
+
+    jobs = [j for j in plan(list(CASES.values())) if j.get("supplement") == "compact"]
+    groups = []
+    for split, expected in (("addestramento", 360), ("validazione", 60)):
+        subset = [j for j in jobs if CASES[j["case"]]["flow"]["split"] == split]
+        assert len(subset) == expected
+        groups.append({j[field] for j in subset for field in ("case", "peer")})
+        small = set()
+        for job in subset:
+            if "window" in job:
+                x, y, right, bottom = job["window"]
+                w, h = job["size"]
+                assert 0 < x < right < w and 0 < y < bottom < h-44
+                assert (right-x)*(bottom-y) < 0.45*w*h
+                small.add(job["key"])
+        assert {f"p{i}" for i in STEP_PAGE if isinstance(i, int)} <= small
+        assert {"word_case", "qcase", "otherhost", "home", "search", "instruction", "note_open"} <= small
+    assert groups[0].isdisjoint(groups[1])
+    assert len(jobs) == 420
+
+
+def test_new_validation_scenes_cannot_be_published_as_fit(tmp_path: Path) -> None:
+    import json
+    from tools.desktop_multiapp import extend_fit
+    rows = load(LOT / "manifest.jsonl")
+    held = next(r for r in rows if r["id"] == "desktop-004846")
+    (tmp_path/"rows").mkdir()
+    (tmp_path/"rows"/(held["id"]+".json")).write_text(json.dumps(held))
+    with pytest.raises(ValueError, match="addestramento"):
+        extend_fit(tmp_path, [r for r in rows if r["id"] != held["id"]])
+
+
+def test_synthetic_spreadsheets_have_a_portfolio_in_the_same_split() -> None:
+    from tools.desktop_multiapp import CASES, plan
+    splits = {p["ndg"]: p["flow"]["split"] for p in CASES.values()}
+    for job in plan(list(CASES.values())):
+        if job["key"] == "sheet":
+            flow = CASES[job["case"]]["flow"]
+            assert flow.get("portfolio"), job["id"]
+            assert all(splits[entry["ndg"]] == flow["split"] for entry in flow["portfolio"])
+
+
+def test_compact_evaluation_uses_new_identities_and_includes_both_note_states() -> None:
+    from capture_probe import profiles, jobs
+    from tools.desktop_multiapp import CASES, identity_keys
+    previous = list(CASES.values()) + [p for session in (True, False) for p, *_ in profiles(session)]
+    known = {key for practice in previous for key in identity_keys(practice)}
+    small = 0
+    for profile in profiles(compact_check=True):
+        p, mode, size, _, box = profile
+        assert p["flow"]["split"] == "test"
+        assert not known.intersection(identity_keys(p))
+        known.update(identity_keys(p))
+        if box:
+            x, y, right, bottom = box
+            assert mode == "free" and (right-x)*(bottom-y) < 0.45*size[0]*size[1]
+            small += 1
+        assert {"p1", "p4", "p9", "note_open", "qcase"} <= {j["key"] for j in jobs(profile, compact_check=True)}
+    assert small >= 3
+
+
+def test_compact_extension_keeps_the_old_projection_and_adds_real_small_pages() -> None:
+    from hashlib import sha256
+    from tools.screen_head_corpus import PAGES
+
+    lines = (LOT / "examples.jsonl").read_bytes().splitlines(keepends=True)
+    assert sha256(b"".join(lines[:3485])).hexdigest() == "b767e7533475b9a2ffcb96350902a14a54bbb3ef8fe5515058788b110766a741"
+    additions = load(LOT / "examples.jsonl")[3485:]
+    assert len(additions) == 420
+    owners = []
+    for split, count in (("addestramento", 360), ("validazione", 60)):
+        subset = [r for r in additions if r["split"] == split]
+        assert len(subset) == count
+        labels = set()
+        for row in subset:
+            if row["window_state"] == "free":
+                x, y, right, bottom = row["viewport_box"]
+                width, height = row["monitor"]
+                assert (right-x)*(bottom-y) < 0.45*width*height
+                labels.add(row["label"])
+        assert set(PAGES) <= labels
+        owners.append({r["group"] for r in subset})
+    assert owners[0].isdisjoint(owners[1])
+
+
+def test_wide_benchmark_does_not_count_an_already_visible_date_twice() -> None:
+    from capture_probe import profiles, jobs
+
+    wide = next(p for p in profiles(compact_check=True) if p[1] == "maximized")
+    keys = [j["key"] for j in jobs(wide, compact_check=True)]
+    assert "p1" in keys and "p2" not in keys

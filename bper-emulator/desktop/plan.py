@@ -1,4 +1,5 @@
 """One independent dossier per split and family replica. No legacy inputs or frames."""
+from collections.abc import Iterator
 import json
 import random
 from pathlib import Path
@@ -226,4 +227,47 @@ def plan(cases):
             jobs.append(dict(id=f"desktop-{len(jobs)+1001:06}", key=k, case=p["key"], mode=mode,
                              size=[w,h], other="word", peer=p["key"], seed=rng.randrange(2**30),
                              zoom=90 if (i+index)%3 == 0 else 100, supplement="beta", type_hover=hover))
+    jobs.extend(compact_scenes(cases + beta, len(jobs)+1001))
     return jobs
+
+
+def compact_scenes(cases: list[dict], start: int) -> Iterator[dict]:
+    """Native small windows and matched distractors. Never use a control identity."""
+    rng = random.Random(2026121706)
+    # Ten screens per positive family, then navigation, other apps and occlusions.
+    keys = (["p1"]*5 + ["p2"]*3 + ["p3"]*2 + ["p4"]*10
+            + ["p5"]*3 + ["p6"]*2 + ["p7"]*2 + ["p8"]*3 + ["p9"]*4 + ["note_open"]*6
+            + ["home", "search", "instruction", "instruction", "menu", "empty",
+               "qcase", "qcase", "word_case", "otherhost", "qdocs", "office_mail",
+               "sheet", "finance", "f11", "files", "p1", "p4", "p5", "p9"])
+    # Width and height are those of the outer window before the application draws its own bars.
+    sizes = [(2240, 1400, 1280, 1010), (2560, 1440, 1440, 1100), (2880, 1620, 1536, 1160),
+             (3200, 1800, 1440, 1010), (3440, 1440, 1600, 1100), (3840, 2160, 1920, 1210)]
+    for block in range(7):
+        split = SPLITS[0] if block < 6 else SPLITS[1]
+        pool = [p for p in cases if p["flow"]["split"] == split]
+        for i, key in enumerate(keys):
+            p = rng.choice([c for c in pool if eligible(c, key)])
+            # A spreadsheet needs the synthetic portfolio. Keep the seed
+            # stream and select another owner from the same split.
+            peer = rng.choice([c for c in pool if c != p])
+            if key == "sheet" and not p["flow"].get("portfolio"):
+                owners = [c for c in pool if c["flow"].get("portfolio") and c != peer]
+                p = owners[block % len(owners)]
+            mode = "free"
+            extra = {}
+            if i >= 56:
+                mode = "overlap" if (i+block) % 2 else "outside"
+                w, h = rng.choice(SIZES[3:])
+            elif i < 40 and (i+block) % 5 == 0 and key not in ("p2", "p3"):
+                mode = rng.choice(["maximized", "panel", "maximized"])
+                w, h = rng.choice(SIZES[3:7])
+            else:
+                w, h, width, height = sizes[(i+block) % len(sizes)]
+                if key == "p2":
+                    width = 1280
+                x, y = rng.randrange(20,w-width-20), rng.randrange(18,h-height-60)
+                extra["window"] = [x, y, x+width, y+height]
+            yield dict(id=f"desktop-{start+60*block+i:06}", key=key, case=p["key"], peer=peer["key"],
+                       size=[w,h], mode=mode, seed=rng.randrange(2**30), zoom=90 if (i+block)%3 == 0 else 100,
+                       other=rng.choice(["qcase","files","word"]), supplement="compact", **extra)

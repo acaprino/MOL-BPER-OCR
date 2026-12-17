@@ -1,0 +1,188 @@
+{
+  "head": "f9181fa4e30a63ebb8c62f7ffece143afef54d6535116c24a8aa8fdd5cc764d5",
+  "reference": "7f0730d588894d73c85f23250c039f64ee02625989402afbab2cfd4fcf76bb24",
+  "manifest": "70a1fe48c59bfc29e35b9f36b6fcf3595a64a88c0cd843b4a8c61d0a5139ea29",
+  "route": "monitor",
+  "scope": "All 15 positive viewports smaller than 45% of monitor area and all 64 negative frames.",
+  "thresholds": {
+    "candidate": 0.45338541666666665,
+    "same_weights_deployed_threshold": 0.16276041666666669,
+    "no_minimum": 1e-08
+  },
+  "outcomes": {
+    "candidate": {
+      "raw": {
+        "reject": 56,
+        "false_capture": 8,
+        "miss": 15
+      },
+      "checked": {
+        "reject": 64,
+        "miss": 15
+      }
+    },
+    "same_weights_deployed_threshold": {
+      "raw": {
+        "reject": 56,
+        "false_capture": 8,
+        "miss": 7,
+        "correct": 8
+      },
+      "checked": {
+        "reject": 64,
+        "miss": 7,
+        "correct": 8
+      }
+    },
+    "no_minimum": {
+      "raw": {
+        "reject": 56,
+        "false_capture": 8,
+        "miss": 7,
+        "correct": 8
+      },
+      "checked": {
+        "reject": 64,
+        "miss": 7,
+        "correct": 8
+      }
+    }
+  },
+  "positives": [
+    {
+      "id": "verifica-pef-05-p1",
+      "expected": "screen 1",
+      "viewport_share": 0.32881944444444444,
+      "vote_share": 0.3385416666666667,
+      "below_threshold": true,
+      "without_minimum": "pef_altra",
+      "at_deployed_threshold": "miss"
+    },
+    {
+      "id": "verifica-pef-05-p2",
+      "expected": "screen 1",
+      "viewport_share": 0.32881944444444444,
+      "vote_share": 0.3385416666666667,
+      "below_threshold": true,
+      "without_minimum": "pef_altra",
+      "at_deployed_threshold": "miss"
+    },
+    {
+      "id": "verifica-pef-05-p4",
+      "expected": "screen 4",
+      "viewport_share": 0.32881944444444444,
+      "vote_share": 0.3454861111111111,
+      "below_threshold": true,
+      "without_minimum": "pef_altra",
+      "at_deployed_threshold": "miss"
+    },
+    {
+      "id": "verifica-pef-05-p5",
+      "expected": "screen 5",
+      "viewport_share": 0.32881944444444444,
+      "vote_share": 0.34375,
+      "below_threshold": true,
+      "without_minimum": "screen 5",
+      "at_deployed_threshold": "correct"
+    },
+    {
+      "id": "verifica-pef-05-p6",
+      "expected": "screen 5",
+      "viewport_share": 0.32881944444444444,
+      "vote_share": 0.34375,
+      "below_threshold": true,
+      "without_minimum": "screen 5",
+      "at_deployed_threshold": "correct"
+    },
+    {
+      "id": "verifica-pef-05-p7",
+      "expected": "screen 5",
+      "viewport_share": 0.32881944444444444,
+      "vote_share": 0.34375,
+      "below_threshold": true,
+      "without_minimum": "screen 5",
+      "at_deployed_threshold": "correct"
+    },
+    {
+      "id": "verifica-pef-05-p8",
+      "expected": "screen 5",
+      "viewport_share": 0.32881944444444444,
+      "vote_share": 0.34375,
+      "below_threshold": true,
+      "without_minimum": "screen 5",
+      "at_deployed_threshold": "correct"
+    },
+    {
+      "id": "verifica-pef-05-note_open",
+      "expected": "screen 9",
+      "viewport_share": 0.32881944444444444,
+      "vote_share": 0.3385416666666667,
+      "below_threshold": true,
+      "without_minimum": "screen 9",
+      "at_deployed_threshold": "correct"
+    },
+    {
+      "id": "verifica-pef-06-p1",
+      "expected": "screen 1",
+      "viewport_share": 0.3331687242798354,
+      "vote_share": 0.3107638888888889,
+      "below_threshold": true,
+      "without_minimum": "pef_altra",
+      "at_deployed_threshold": "miss"
+    },
+    {
+      "id": "verifica-pef-06-p2",
+      "expected": "screen 1",
+      "viewport_share": 0.3331687242798354,
+      "vote_share": 0.3142361111111111,
+      "below_threshold": true,
+      "without_minimum": "pef_altra",
+      "at_deployed_threshold": "miss"
+    },
+    {
+      "id": "verifica-pef-06-p4",
+      "expected": "screen 4",
+      "viewport_share": 0.3331687242798354,
+      "vote_share": 0.3402777777777778,
+      "below_threshold": true,
+      "without_minimum": "pef_altra",
+      "at_deployed_threshold": "miss"
+    },
+    {
+      "id": "verifica-pef-06-p5",
+      "expected": "screen 5",
+      "viewport_share": 0.3331687242798354,
+      "vote_share": 0.3472222222222222,
+      "below_threshold": true,
+      "without_minimum": "screen 5",
+      "at_deployed_threshold": "correct"
+    },
+    {
+      "id": "verifica-pef-06-p6",
+      "expected": "screen 5",
+      "viewport_share": 0.3331687242798354,
+      "vote_share": 0.3454861111111111,
+      "below_threshold": true,
+      "without_minimum": "screen 5",
+      "at_deployed_threshold": "correct"
+    },
+    {
+      "id": "verifica-pef-06-p8",
+      "expected": "screen 5",
+      "viewport_share": 0.3331687242798354,
+      "vote_share": 0.3454861111111111,
+      "below_threshold": true,
+      "without_minimum": "screen 5",
+      "at_deployed_threshold": "correct"
+    },
+    {
+      "id": "verifica-pef-06-note_open",
+      "expected": "screen 9",
+      "viewport_share": 0.3331687242798354,
+      "vote_share": 0.3298611111111111,
+      "below_threshold": true,
+      "without_minimum": "pef_altra",
+      "at_deployed_threshold": "miss"
+    }
+  ]
+}

@@ -211,6 +211,7 @@ def audit_release(all_rows, folder, stage=None, *, additions=False):
         if (r["provenienza"] != "emulatore_mutui_desktop" or r["uso"] != ("test" if split=="controllo" else split) or r["step"] != step
                 or r["file"] != f"immagini/{name}.png" or r["dimensione"] != j["size"] or r["split"] != split
                 or r["caso_generatore"] != j["case"] or r["vista"] != k or r["variante"] != j["mode"]
+                or ("window" in j and r["window_original"] != j["window"])
                 or r["seed"] != j["seed"] or ("zoom" in j and r["zoom"] != j["zoom"]) or r["step_grafo"] != node(k) or not eligible(p,k)
                 or len(r["sha256"]) != 64 or r["sha256"] in hashes or r["qualita"]["pixel_sha256"] in pixels):
             raise ValueError(f"{name}: piano, provenienza o impronta")
@@ -291,19 +292,23 @@ def audit_release(all_rows, folder, stage=None, *, additions=False):
                 raise ValueError(f"{path}: formato")
 
 
-def extend_fit(stage, published):
-    """Only append the next planned fit scenes. Keep all existing IDs and split assignments."""
+def extend_fit(stage: Path, published: list[dict], *, include_validation: bool = False) -> list[dict]:
+    """Append planned fit scenes and, only on explicit request, planned validation scenes."""
     old = {r["id"] for r in published}
-    expected = {j["id"] for j in plan(list(CASES.values())) if j.get("supplement") and j["id"] not in old}
+    expected = {j["id"]: j for j in plan(list(CASES.values())) if j.get("supplement") and j["id"] not in old}
     paths = sorted((stage/"rows").glob("*.json"))
-    if not expected or {path.stem for path in paths} != expected:
+    if not expected or {path.stem for path in paths} != set(expected):
         raise ValueError("Estensione incompleta o già pubblicata")
     new = []
     for path in paths:
         r = annotate(json.loads(path.read_text(encoding="utf-8")))
+        job = expected[path.stem]
+        split = CASES[job["case"]]["flow"]["split"]
+        allowed = SPLITS[:2] if include_validation else SPLITS[:1]
         if (r["id"] != path.stem or r["file"] != f"immagini/{path.stem}.png"
-                or r["split"] != SPLITS[0] or not r["ammesso_trainer"] or r["uso"] != SPLITS[0]):
-            raise ValueError(f"{path}: ammessi solo nuovi esempi di addestramento")
+                or split not in allowed or r["caso_generatore"] != job["case"]
+                or r["split"] != split or not r["ammesso_trainer"] or r["uso"] != split):
+            raise ValueError(f"{path}: esempio fuori dal piano di {', '.join(allowed)}")
         r.update(origine=dict(id=r["id"], file="data/desktop-multiapp/"+r["file"], pratica=r["caso_generatore"]),
                  azione="inclusa")
         new.append(r)
@@ -431,17 +436,22 @@ def gallery(rows, report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", type=Path, nargs="?", help="complete replay of the native capture plan")
-    parser.add_argument("--extend-fit", action="store_true", help="append new fit rows only from stage")
+    extension = parser.add_mutually_exclusive_group()
+    extension.add_argument("--extend-planned", action="store_true", help="append scheduled fit and validation scenes")
+    extension.add_argument("--extend-fit", action="store_true", help="append new fit rows only from stage")
     parser.add_argument("--cache", type=Path, help="inspection records indexed by PNG SHA-256")
     args = parser.parse_args()
     known = identities()
     rows = load(LOT/"manifest.jsonl")
-    if args.extend_fit and not args.stage:
-        parser.error("--extend-fit richiede la cartella di cattura")
-    if args.stage:
-        rows = (extend_fit if args.extend_fit else read_capture)(args.stage, rows)
-    audit = review(rows, args.cache, args.stage, additions=args.extend_fit)
-    audit_release(rows, LOT, args.stage, additions=args.extend_fit)
+    additions = args.extend_fit or args.extend_planned
+    if additions:
+        if not args.stage:
+            parser.error("L'estensione richiede la cartella di cattura")
+        rows = extend_fit(args.stage, rows, include_validation=args.extend_planned)
+    elif args.stage:
+        rows = read_capture(args.stage, rows)
+    audit = review(rows, args.cache, args.stage, additions=additions)
+    audit_release(rows, LOT, args.stage, additions=additions)
     targets = list(examples(rows))
     profiles = {p["key"]:p for p in synthetic_practices()+[case(i) for i in range(48)]}
     profiles.update(CASES)

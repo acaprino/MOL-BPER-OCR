@@ -1,13 +1,11 @@
 """Generate an independent synthetic capture test. No fitting or tuning on these cases."""
 import argparse
+from collections.abc import Iterator
 import json
 from pathlib import Path
 import threading
 from http.server import ThreadingHTTPServer
 
-from playwright.sync_api import sync_playwright
-
-import capture
 from desktop_cases import case
 from plan import SCREENS, eligible
 
@@ -25,7 +23,27 @@ PROFILES = (
 )
 
 
-def profiles(session_check=False):
+Profile = tuple[dict, str, tuple[int, int], int, tuple[int, int, int, int] | None]
+
+
+def profiles(session_check: bool = False, compact_check: bool = False) -> Iterator[Profile]:
+    if compact_check:
+        shots = (
+            (1, "reference", (1920, 1080), 723, None),
+            (3, "maximized", (2560, 1440), 944, None),
+            (5, "panel", (1920, 1200), 867, None),
+            (0, "free", (2160, 1280), 528, (570, 92, 1850, 1052)),
+            (4, "free", (2720, 1530), 603, (97, 190, 1597, 1260)),
+            (7, "free", (3200, 1800), 767, (1346, 285, 2766, 1295)),
+        )
+        for i, (kind, mode, size, seed, window) in enumerate(shots):
+            practice = case(840 + kind, split="test")
+            practice.update(key=f"compact-pef-{i+1:02d}", number=str(87969200+i))
+            practice["name"] = practice["subjects"][0]["name"] = (
+                "ORTENZI VILLABIANCA FONTANESI PELLEGATTI ALESSANDRI LUCCHETTI".split()[i] + " "
+                + "LISA DANIELE LAURA SERGIO EMMA SILVIA".split()[i])
+            yield practice, mode, size, seed, window
+        return
     if session_check:
         # Separate identities for fullscreen hosts. Pair each visible list
         # with an occlusion and an off-screen application on the same desktop.
@@ -47,9 +65,13 @@ def profiles(session_check=False):
         yield practice, mode, size, seed, window
 
 
-def jobs(profile):
+def jobs(profile: Profile, *, compact_check: bool = False) -> Iterator[dict]:
     p, mode, size, seed, window = profile
-    screens = [k for k in SCREENS if k != "p9" and eligible(p, k)]
+    screens = [k for k in SCREENS if (k != "p9" or compact_check) and eligible(p, k)]
+    # The creation date already fits at this width. A horizontal scroll
+    # would produce exactly the same pixels as p1, counted a second time.
+    if compact_check and mode == "maximized" and size[0] >= 2560:
+        screens = [k for k in screens if k != "p2"]
     for key in screens + ["home", "search", "instruction", "word_case", "otherhost", "qcase"]:
         job = dict(id=p["key"]+"-"+key, case=p["key"], key=key, mode=mode, seed=seed, size=list(size),
                    peer=p["key"], other="word", zoom=100)
@@ -61,9 +83,12 @@ def jobs(profile):
                 yield dict(job, id=job["id"]+"-"+state, mode=state)
 
 
-def render(out, chromium, session_check=False):
+def render(out: Path, chromium: str, session_check: bool = False, compact_check: bool = False) -> None:
+    from playwright.sync_api import sync_playwright
+    import capture
+
     out.mkdir(parents=True, exist_ok=True)
-    cases = [p for p, *_ in profiles(session_check)]
+    cases = [p for p, *_ in profiles(session_check, compact_check)]
     capture.CASES.update({p["key"]: p for p in cases})
     capture.LocalSite.assets = capture.capture_assets(out)
     capture.LocalSite.assets["/api/mutui.json"] = (
@@ -79,8 +104,8 @@ def render(out, chromium, session_check=False):
             page = browser.new_page(locale="it-IT", device_scale_factor=1)
             page.set_default_timeout(10000)
             page.goto(capture.BASE + "/?percorso=home&fermo=1")
-            for profile in profiles(session_check):
-                for job in jobs(profile):
+            for profile in profiles(session_check, compact_check):
+                for job in jobs(profile, compact_check=compact_check):
                     if session_check and job["key"] != "p1":
                         continue
                     uid = job["id"]
@@ -107,6 +132,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--chromium", default="/usr/bin/chromium")
-    parser.add_argument("--session-check", action="store_true", help="Render only the independent fullscreen host checks")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--compact-check", action="store_true", help="Render the separate small-window benchmark")
+    group.add_argument("--session-check", action="store_true", help="Render only the independent fullscreen host checks")
     args = parser.parse_args()
-    render(args.out, args.chromium, args.session_check)
+    render(args.out, args.chromium, args.session_check, args.compact_check)

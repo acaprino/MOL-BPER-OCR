@@ -40,40 +40,40 @@
     }
   },
   "inventario": {
-    "n": 4485,
-    "acquisizioni": 1862,
-    "dimensioni": 42,
+    "n": 4905,
+    "acquisizioni": 2142,
+    "dimensioni": 47,
     "classi": {
-      "estraneo": 2047,
-      "pef_altra": 576,
-      "elenco_pratiche": 531,
-      "elenco_soggetti": 248,
-      "gestione_fidi": 659,
-      "note_da_richiesta": 424
+      "estraneo": 2117,
+      "pef_altra": 646,
+      "elenco_pratiche": 601,
+      "elenco_soggetti": 318,
+      "gestione_fidi": 729,
+      "note_da_richiesta": 494
     },
     "pratiche": 216,
     "split": {
-      "addestramento": 2340,
-      "validazione": 973,
+      "addestramento": 2700,
+      "validazione": 1033,
       "controllo": 972,
       "robustezza": 200
     }
   },
   "viste_inventario": 132,
   "usi": {
-    "addestramento": 1941,
-    "validazione": 772,
+    "addestramento": 2301,
+    "validazione": 832,
     "test": 772,
     "test_robustezza": 200,
     "consultazione": 600,
     "controllo_congelato": 200
   },
   "regressioni": 4,
-  "audit": 4489,
-  "con_segnali": 1533,
+  "audit": 4909,
+  "con_segnali": 1604,
   "segnali": {
-    "area_chiara_estesa": 721,
-    "aspetto_ripetuto": 549,
+    "area_chiara_estesa": 784,
+    "aspetto_ripetuto": 565,
     "cornice_generata": 40,
     "finestra_non_annotata": 100,
     "testo_ridisegnato": 6,
@@ -97,172 +97,172 @@
     "dettaglio_tagliato_intenzionale": 3
   },
   "azioni": {
-    "inclusa": 3485,
+    "inclusa": 3905,
     "conserva_test": 404,
     "sostituita": 316,
     "conserva": 284
   },
   "profili_storici": 198,
   "dopo": {
-    "n": 3485,
-    "acquisizioni": 1516,
-    "dimensioni": 11,
+    "n": 3905,
+    "acquisizioni": 1796,
+    "dimensioni": 16,
     "classi": {
-      "estraneo": 1485,
-      "pef_altra": 484,
-      "elenco_pratiche": 450,
-      "elenco_soggetti": 188,
-      "gestione_fidi": 563,
-      "note_da_richiesta": 315
+      "estraneo": 1555,
+      "pef_altra": 554,
+      "elenco_pratiche": 520,
+      "elenco_soggetti": 258,
+      "gestione_fidi": 633,
+      "note_da_richiesta": 385
     },
     "pratiche": 122,
     "split": {
-      "addestramento": 1941,
-      "validazione": 772,
+      "addestramento": 2301,
+      "validazione": 832,
       "controllo": 772
     }
   },
   "viste": 129,
   "nodi": 81,
-  "campi": 235591,
-  "multi_pratica": 807,
+  "campi": 268898,
+  "multi_pratica": 823,
   "controlli_vuoti": 9,
-  "simili": 549,
-  "impronte_distinte": 4485,
-  "pixel_distinti": 4485,
+  "simili": 565,
+  "impronte_distinte": 4905,
+  "pixel_distinti": 4905,
   "hash_archivi": {
     "data/processo-mutui/grafo.json": "b56bd0684baabf3fdbb25e790e8b69fa1d4174cbe845326fd76cf2cb328c2f14",
-    "data/desktop-multiapp/manifest.jsonl": "ea6bab30684a35de687a7d80470492c673ac95291f9ac51fb524160c33b7f7f7",
-    "data/desktop-multiapp/examples.jsonl": "b767e7533475b9a2ffcb96350902a14a54bbb3ef8fe5515058788b110766a741",
-    "data/desktop-multiapp/audit.jsonl": "6e489515126df56073b30a9482e730dd439498d22b18b6a867af74ade3e692c7",
+    "data/desktop-multiapp/manifest.jsonl": "e519335ec9de5978d0257fd9724dd74a2d0af8719f0c3d6a652b9aa06e0a1174",
+    "data/desktop-multiapp/examples.jsonl": "280a701008190efd7daa1e9ce708c553714373a58f1a963300b83aa0a37af364",
+    "data/desktop-multiapp/audit.jsonl": "4a9974afe957528d96fdddbdf599fe2e6b84d40171f5d903096bc87aec02fb91",
     "data/desktop-multiapp/pratiche.jsonl": "e2524de96ca2eef4c682527e88f5e01bae123af311587ff5c48f2f8658a6108d"
   },
   "fuori_archivio": "Corpus Modal assenti. Dati reali e fotogrammi esclusi.",
   "ripartizione": {
     "addestramento": {
-      "n": 1941,
-      "acquisizioni": 1016,
-      "dimensioni": 11,
+      "n": 2301,
+      "acquisizioni": 1256,
+      "dimensioni": 16,
       "classi": {
-        "estraneo": 705,
-        "pef_altra": 220,
-        "elenco_pratiche": 312,
-        "elenco_soggetti": 130,
-        "gestione_fidi": 373,
-        "note_da_richiesta": 201
+        "estraneo": 765,
+        "pef_altra": 280,
+        "elenco_pratiche": 372,
+        "elenco_soggetti": 190,
+        "gestione_fidi": 433,
+        "note_da_richiesta": 261
       },
       "pratiche": 74,
       "split": {
-        "addestramento": 1941
+        "addestramento": 2301
       },
-      "pulite_positive": 920,
+      "pulite_positive": 1150,
       "per_step": {
         "1": {
-          "pulite": 144,
-          "positive": 153,
-          "negative": 3
+          "pulite": 171,
+          "positive": 183,
+          "negative": 9
         },
         "2": {
-          "pulite": 92,
-          "positive": 101,
+          "pulite": 110,
+          "positive": 119,
           "negative": 3
         },
         "3": {
-          "pulite": 49,
-          "positive": 58,
+          "pulite": 61,
+          "positive": 70,
           "negative": 3
         },
         "4": {
-          "pulite": 118,
-          "positive": 130,
-          "negative": 3
+          "pulite": 177,
+          "positive": 190,
+          "negative": 9
         },
         "5": {
-          "pulite": 114,
-          "positive": 123,
-          "negative": 3
+          "pulite": 131,
+          "positive": 141,
+          "negative": 9
         },
         "6": {
-          "pulite": 90,
-          "positive": 99,
+          "pulite": 100,
+          "positive": 111,
           "negative": 3
         },
         "7": {
-          "pulite": 43,
-          "positive": 52,
+          "pulite": 55,
+          "positive": 64,
           "negative": 3
         },
         "8": {
-          "pulite": 90,
-          "positive": 99,
+          "pulite": 108,
+          "positive": 117,
           "negative": 3
         },
         "9": {
-          "pulite": 180,
-          "positive": 201,
-          "negative": 6
+          "pulite": 237,
+          "positive": 261,
+          "negative": 12
         }
       },
       "difficolta": {
-        "pulita": 1267,
-        "operativa": 356,
-        "limite": 318
+        "pulita": 1587,
+        "operativa": 366,
+        "limite": 348
       },
       "variante": {
-        "maximized": 566,
-        "free": 722,
+        "maximized": 598,
+        "free": 1016,
         "behind": 166,
-        "overlap": 128,
+        "overlap": 140,
         "tile": 148,
-        "outside": 138,
+        "outside": 150,
         "chromium": 38,
-        "panel": 26,
+        "panel": 36,
         "reference": 4,
         "empty": 5
       },
       "riscontro": {
-        "pagina_video": 1121,
-        "contesto": 504,
-        "simulazione": 189,
-        "documentazione": 127
+        "pagina_video": 1391,
+        "contesto": 552,
+        "simulazione": 225,
+        "documentazione": 133
       },
       "ruolo": {
-        "operativo": 1532,
-        "supporto": 159,
-        "successivo": 120,
-        "esterno": 130
+        "operativo": 1850,
+        "supporto": 177,
+        "successivo": 126,
+        "esterno": 148
       },
       "zoom": {
         "110": 363,
-        "100": 1034,
-        "90": 544
+        "100": 1274,
+        "90": 664
       },
       "applicativo_esatto": {
-        "Q-Task": 260,
+        "Q-Task": 278,
         "BSpace": 8,
-        "PEF 3.0": 433,
-        "PEF 2.0": 788,
+        "PEF 3.0": 523,
+        "PEF 2.0": 998,
         "Gestione documentale": 15,
         "DeskWorkflow": 15,
         "PriceLab": 43,
-        "OneDrive / SharePoint": 15,
-        "Excel": 34,
+        "OneDrive / SharePoint": 21,
+        "Excel": 46,
         "Adobe Acrobat": 14,
         "Calcolatrice": 14,
         "Agenzia delle Entrate": 15,
         "Bing": 15,
         "Google": 16,
-        "FICS": 69,
+        "FICS": 75,
         "Scheda Privati": 21,
         "Scheda Immobile": 15,
         "Gestione GEP": 15,
-        "Word": 20,
+        "Word": 26,
         "Manuale operativo": 7,
         "Listini": 7,
-        "Outlook": 14,
+        "Outlook": 20,
         "Esplora File": 21,
         "Note Windows": 7,
-        "AS/400": 13,
+        "AS/400": 19,
         "Tesoreria": 7,
         "Intranet": 7,
         "Terminale": 7,
@@ -272,14 +272,14 @@
         "PowerPoint": 7
       },
       "motivo_no": {
-        "fuori_catalogo": 472,
-        "finestra_coperta": 128,
-        "fuori_monitor": 138,
-        "navigazione": 6,
-        "ricerca": 6,
-        "nessun_risultato": 6,
+        "fuori_catalogo": 532,
+        "finestra_coperta": 140,
+        "fuori_monitor": 150,
+        "navigazione": 12,
+        "ricerca": 12,
+        "nessun_risultato": 12,
         "caricamento": 26,
-        "fuori_processo": 98,
+        "fuori_processo": 116,
         "errore_accesso": 5,
         "blocco_pratica": 5,
         "conferma_uscita": 5,
@@ -291,129 +291,129 @@
       }
     },
     "validazione": {
-      "n": 772,
-      "acquisizioni": 250,
-      "dimensioni": 11,
+      "n": 832,
+      "acquisizioni": 290,
+      "dimensioni": 16,
       "classi": {
-        "estraneo": 390,
-        "pef_altra": 132,
-        "elenco_pratiche": 69,
-        "elenco_soggetti": 29,
-        "gestione_fidi": 95,
-        "note_da_richiesta": 57
+        "estraneo": 400,
+        "pef_altra": 142,
+        "elenco_pratiche": 79,
+        "elenco_soggetti": 39,
+        "gestione_fidi": 105,
+        "note_da_richiesta": 67
       },
       "pratiche": 24,
       "split": {
-        "validazione": 772
+        "validazione": 832
       },
-      "pulite_positive": 208,
+      "pulite_positive": 248,
       "per_step": {
         "1": {
-          "pulite": 24,
-          "positive": 28,
-          "negative": 2
+          "pulite": 29,
+          "positive": 33,
+          "negative": 3
         },
         "2": {
-          "pulite": 24,
-          "positive": 28,
+          "pulite": 27,
+          "positive": 31,
           "negative": 2
         },
         "3": {
+          "pulite": 11,
+          "positive": 15,
+          "negative": 2
+        },
+        "4": {
+          "pulite": 34,
+          "positive": 39,
+          "negative": 3
+        },
+        "5": {
+          "pulite": 27,
+          "positive": 31,
+          "negative": 3
+        },
+        "6": {
+          "pulite": 26,
+          "positive": 30,
+          "negative": 2
+        },
+        "7": {
           "pulite": 9,
           "positive": 13,
           "negative": 2
         },
-        "4": {
-          "pulite": 24,
-          "positive": 29,
-          "negative": 2
-        },
-        "5": {
-          "pulite": 24,
-          "positive": 28,
-          "negative": 2
-        },
-        "6": {
-          "pulite": 24,
-          "positive": 28,
-          "negative": 2
-        },
-        "7": {
-          "pulite": 7,
-          "positive": 11,
-          "negative": 2
-        },
         "8": {
-          "pulite": 24,
-          "positive": 28,
+          "pulite": 27,
+          "positive": 31,
           "negative": 2
         },
         "9": {
-          "pulite": 48,
-          "positive": 57,
-          "negative": 4
+          "pulite": 58,
+          "positive": 67,
+          "negative": 5
         }
       },
       "difficolta": {
-        "pulita": 426,
+        "pulita": 481,
         "operativa": 176,
-        "limite": 170
+        "limite": 175
       },
       "variante": {
-        "maximized": 220,
-        "free": 220,
+        "maximized": 227,
+        "free": 269,
         "behind": 138,
-        "overlap": 128,
+        "overlap": 130,
         "chromium": 38,
         "tile": 10,
-        "outside": 10,
+        "outside": 12,
         "reference": 4,
         "panel": 2,
         "empty": 2
       },
       "riscontro": {
-        "pagina_video": 384,
-        "contesto": 216,
-        "simulazione": 102,
-        "documentazione": 70
+        "pagina_video": 429,
+        "contesto": 224,
+        "simulazione": 108,
+        "documentazione": 71
       },
       "ruolo": {
-        "operativo": 549,
-        "supporto": 90,
-        "successivo": 66,
-        "esterno": 67
+        "operativo": 602,
+        "supporto": 93,
+        "successivo": 67,
+        "esterno": 70
       },
       "zoom": {
-        "100": 411,
+        "100": 451,
         "110": 162,
-        "90": 199
+        "90": 219
       },
       "applicativo_esatto": {
-        "Q-Task": 146,
+        "Q-Task": 149,
         "BSpace": 5,
-        "PEF 3.0": 142,
-        "PEF 2.0": 231,
+        "PEF 3.0": 157,
+        "PEF 2.0": 266,
         "Gestione documentale": 9,
         "DeskWorkflow": 9,
         "PriceLab": 25,
-        "OneDrive / SharePoint": 9,
-        "Excel": 16,
+        "OneDrive / SharePoint": 10,
+        "Excel": 18,
         "Adobe Acrobat": 8,
         "Calcolatrice": 8,
         "Agenzia delle Entrate": 9,
         "Bing": 9,
         "Google": 10,
-        "FICS": 36,
+        "FICS": 37,
         "Scheda Privati": 12,
         "Scheda Immobile": 9,
         "Gestione GEP": 9,
-        "Word": 8,
+        "Word": 9,
         "Manuale operativo": 4,
         "Listini": 4,
-        "Outlook": 8,
+        "Outlook": 9,
         "Esplora File": 12,
         "Note Windows": 4,
-        "AS/400": 4,
+        "AS/400": 5,
         "Tesoreria": 4,
         "Intranet": 4,
         "Terminale": 4,
@@ -423,14 +423,14 @@
         "PowerPoint": 4
       },
       "motivo_no": {
-        "fuori_catalogo": 278,
-        "finestra_coperta": 128,
-        "navigazione": 4,
-        "ricerca": 4,
-        "nessun_risultato": 4,
+        "fuori_catalogo": 288,
+        "finestra_coperta": 130,
+        "navigazione": 5,
+        "ricerca": 5,
+        "nessun_risultato": 5,
         "caricamento": 16,
-        "fuori_monitor": 10,
-        "fuori_processo": 51,
+        "fuori_monitor": 12,
+        "fuori_processo": 54,
         "errore_accesso": 3,
         "blocco_pratica": 3,
         "conferma_uscita": 3,

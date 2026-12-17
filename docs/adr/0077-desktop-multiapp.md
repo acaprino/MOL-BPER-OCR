@@ -5,11 +5,11 @@ Consolida 0068 e 0069 accettate. Sostituisce la separazione fisica delle raccolt
 
 ## Problema e contratto
 
-Uno split originario può indicare addestramento anche per un’immagine riservata alla robustezza. Le vecchie annotazioni non dimostrano retroattivamente visibilità di testo e tooltip. Il [manifest](../../data/desktop-multiapp/manifest.jsonl) governa ID, `file`, origine e uso di 4.485 PNG. [Tracciabilità](../../data/desktop-multiapp/tracciabilita.csv) conserva le chiavi precedenti.
+Uno split originario può indicare addestramento anche per un’immagine riservata alla robustezza. Le vecchie annotazioni non dimostrano retroattivamente visibilità di testo e tooltip. Il [manifest](../../data/desktop-multiapp/manifest.jsonl) governa ID, `file`, origine e uso di 4.905 PNG. [Tracciabilità](../../data/desktop-multiapp/tracciabilita.csv) conserva le chiavi precedenti.
 
 | Popolazione | Uso ammesso |
 |---|---|
-| Piano nativo, 122 pratiche `schermo-*` | Solo le 3.485 righe con `ammesso_trainer=true` in `examples.jsonl`. Fit 1.941, validazione 772, test interno 772 (split `controllo`). |
+| Piano nativo, 122 pratiche `schermo-*` | Solo le 3.905 righe con `ammesso_trainer=true` in `examples.jsonl`. Fit 2.301, validazione 832, test interno 772 (split `controllo`). |
 | Ex `mutui-desktop`, 48 chiavi della guida | 600 per consultazione e 200 per controllo congelato. Nessuna entra nell’ingresso del trainer. |
 | Ex `genai-desktop-v1` e serie v2 | 100 + 100 per `test_robustezza` dopo il congelamento. Le 46 pratiche PEF del primo lotto sono già note all’emulatore. Nessun fit, selezione, calibrazione, riferimento dei vicini, misura di fase o verità OCR. |
 
@@ -22,6 +22,14 @@ Le 216 aggiunte sono riservate al fit. Per ciascuno dei nove step PEF sono dispo
 Con i pesi delle candidate già fissati, la [prova del 17 dicembre](../riconoscimento-schermo-intero.md#prova-desktop-multiapp-del-17-dicembre-2026) ha usato il controllo interno di 772 immagini. Per valutare modifiche successive serve un nuovo lotto indipendente.
 
 La successiva estensione PEF aggiunge 26 pratiche sintetiche alle 96 iniziali e 320 immagini alle 3.165 righe di quella prova. Entra soltanto nel fit. Le prime 256 coprono i testi del Tipo in Elenco, le righe 3–4 dei soggetti e i fidi con garanzie in ordine variabile. Le ultime 64 completano i confronti per configurazione e stato della beta. Per i casi bloccati all'elenco soggetti la generazione si ferma a p4. Le metriche ottenute prima dell’estensione restano riferite al manifest precedente. Per LiLT occorrono ancora allineamento e verifica dei campi sul corpus nativo.
+
+### Finestre piccole
+
+Prima dell’estensione, la pagina più piccola fra le acquisizioni attese occupava il 45,2% del monitor nel fit e il 48,5% in validazione. Queste percentuali misurano il rettangolo annotato. La testa decide invece in base alla quota di patch che attribuisce al processo. Sul [lotto della prova 0078](0078-verifica-cattura-pef.md) l’abbassamento della soglia recupera otto delle quindici finestre piccole. Sulle altre sette prevale la classe PEF fuori catalogo. Il [riscontro per fotogramma](../../models/pef-beta/compact/diagnosis.json) fissa la diagnosi prima dell’addestramento.
+
+Le 420 immagini aggiuntive sono renderizzate in Chromium a dimensione nativa. Ogni classe riceve 60 esempi di addestramento e 10 di validazione. I negativi comprendono anche pratiche tagliate o coperte, altre viste PEF e applicazioni come Word e Q-Task. Il piano estende la validazione per misurare le finestre piccole senza ricavare soglie da un test. Le 3.485 righe precedenti conservano la stessa impronta. Il comando `--extend-planned` accetta solo i nuovi ID assegnati dal piano e impedisce di trasferire una pratica fra partizioni. L’opzione `--extend-fit` continua a rifiutare i lotti misti.
+
+Il [trainer dedicato](../../tools/train_pef_patch.py) usa il backbone congelato e lo stesso campione di patch per tre inizializzazioni. Per ciascuna usa la regola di calibrazione del trainer ordinario. La validazione confronta le decisioni dopo il controllo dei bordi e della scheda. Hanno priorità, in ordine, meno regressioni puntuali rispetto alla testa distribuita, meno scatti impropri o incompleti, meno mancate acquisizioni sui formati obbligatori, meno mancate acquisizioni totali. A parità prevale il primo seme. La selezione produce un artefatto separato. Per la sostituzione nel client valgono tutti i controlli della decisione 0078.
 
 ## Invarianti del trainer
 
