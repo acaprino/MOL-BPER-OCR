@@ -57,7 +57,7 @@ def measure_worker(folder, rows, route, candidate):
     outputs = []
     for i, row in enumerate(rows):
         frame, window, viewport, meta = sample(folder, row, "monitor")
-        bounds = None
+        bounds = (0, 0, *frame.size) if route == "session" else None
         if route == "window" and window:
             bounds = row.get("window_original") or window
             _, window, viewport, meta = sample(folder, row, route)

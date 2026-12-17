@@ -51,3 +51,33 @@ def test_a_new_lot_cannot_reuse_a_practice_or_an_image_even_with_renamed_files()
     for key in old:
         with pytest.raises(ValueError):
             ensure_independent([{**fresh, key: old[key]}], [old])
+
+
+def test_summary_separates_dark_bars_and_preserves_a_shared_unsafe_capture():
+    obs = dict(raw="false_capture", after="false_capture", result="false_capture", page="screen 5")
+    row = dict(id="negative", expected=None, share=.8, reference=False, state="maximized",
+               size="1600x900", theme="scuro", bar="dock", installed=obs, candidate=obs)
+    report = summary([row])
+    assert report["unsafe"] == ["negative"]
+    assert report["counts"]["bar:dock/scuro"]["candidate"]["result_false_capture"] == 1
+
+
+def test_even_one_new_missed_validation_page_blocks_an_otherwise_clean_independent_run():
+    from tools.capture_gate import gate_passes
+    runs = {route+"_"+stage: {"passed": True} for route in ("monitor", "window")
+            for stage in ("locator", "heads", "worker")}
+    assert not gate_passes(runs)
+    runs.update(validation_locator={"passed": True}, validation_heads={"regressions": ["lost"]},
+                holdout_monitor={"regressions": []}, holdout_window={"regressions": []})
+    assert not gate_passes(runs)
+    runs["validation_heads"]["regressions"] = []
+    assert gate_passes(runs)
+
+
+def test_a_known_holdout_regression_also_blocks_promotion():
+    from tools.capture_gate import gate_passes
+    runs = {route+"_"+stage: {"passed": True} for route in ("monitor", "window")
+            for stage in ("locator", "heads", "worker")}
+    runs.update(validation_locator={"passed": True}, validation_heads={"regressions": []},
+                holdout_monitor={"regressions": []}, holdout_window={"regressions": ["lost"]})
+    assert not gate_passes(runs)

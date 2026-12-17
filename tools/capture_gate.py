@@ -82,6 +82,7 @@ def summary(rows):
     groups = defaultdict(lambda: defaultdict(Counter))
     for row in rows:
         for group in ("total", row["state"], row["size"], "theme:"+row["theme"],
+                      "bar:"+row.get("bar", "unknown")+"/"+row["theme"],
                       row["expected"] or "negative", "small" if row["share"] < .45 else "large"):
             for name in ("installed", "candidate"):
                 for step in ("raw", "after", "result"):
@@ -121,6 +122,7 @@ def records(source, fresh):
             for entry in map(json.loads, file):
                 if entry["id"] in by_id:
                     by_id[entry["id"]]["window_original"] = entry.get("window_original")
+                    by_id[entry["id"]]["bar"] = entry.get("barra", "unknown")
         return CORPUS, rows
     folder = HOLDOUT if source == "holdout" else fresh
     if not folder:
@@ -151,7 +153,7 @@ def sample(folder, row, route):
         page = tuple(v-window[i%2] for i,v in enumerate(page)) if page else None
         window = (0, 0, *image.size)
     size = (page[2]-page[0], page[3]-page[1]) if page else (0, 0)
-    meta = dict(clipped=clipped, id=row["id"], state=row["window_state"], theme=row["theme"], view=row["page"],
+    meta = dict(clipped=clipped, bar=row.get("bar", "unknown"), id=row["id"], state=row["window_state"], theme=row["theme"], view=row["page"],
                 monitor=row["monitor"], size=f"{size[0]}x{size[1]}", reference=size == (1912,1012),
                 expected=PAGE_KEY.get(row["label"]), share=size[0]*size[1]/float(np.prod(row["monitor"])))
     return image, window, page, meta
@@ -163,7 +165,8 @@ def observe(image, reading, expected, viewport, window, route, clipped=()):
     page = None
     if raw and reading.box:
         box = box_to_pixels(reading.box, image.size)
-        rect, visibility = frame_window_in_work_area(image, box, within_os_window=route == "window" and bool(window))
+        within_os = route == "session" or (route == "window" and bool(window))
+        rect, visibility = frame_window_in_work_area(image, box, within_os_window=within_os)
         decision = decide_page(image, reading, rect)
         reason = decision.reason or ("partial" if visibility.partial or clipped else "visible")
         page = None if visibility.partial or clipped else decision.page
@@ -209,6 +212,8 @@ def measure(folder, rows, route, lane, candidate, tokens=None):
                  (("installed", INSTALLED), ("candidate", candidate))}
         embedder = None if tokens else Embedder()
     for i, row in enumerate(rows):
+        if i % 50 == 0:
+            print(route, lane, i+1, "/", len(rows), flush=True)
         if lane == "locator" and row["label"] not in PAGE_KEY and not (
                 row["window_state"] in ("outside", "overlap") and row["label"] == "pef_altra"
                 and isinstance(row["page"], int) and row["page"] in STEP_PAGE):
@@ -230,15 +235,26 @@ def measure(folder, rows, route, lane, candidate, tokens=None):
     return dict(**stats, rows=outputs)
 
 
+def gate_passes(runs):
+    """Require paired validation as well as both paths on the independent cases."""
+    expected = {route+"_"+stage for route in ("monitor", "window") for stage in ("locator", "heads", "worker")}
+    expected.add("validation_locator")
+    return (all(runs.get(key, {}).get("passed") for key in expected)
+            and all(runs.get(key, {}).get("regressions") == []
+                    for key in ("validation_heads", "holdout_monitor", "holdout_window")))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", choices=("validation","holdout","fresh"), default="validation")
     parser.add_argument("--fresh", type=Path)
-    parser.add_argument("--route", choices=("monitor","window","both"), default="both")
-    parser.add_argument("--mode", choices=("locator","heads","worker","gate"), default="gate")
+    parser.add_argument("--route", choices=("monitor","window","session","both"), default="both")
+    parser.add_argument("--mode", choices=("locator","heads","worker","gate"), default="locator")
     parser.add_argument("--candidate", type=Path, default=CANDIDATE)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    if args.mode == "gate" and (args.source != "fresh" or args.route != "both"):
+        parser.error("Use --source fresh --fresh DIR and both routes for the promotion gate")
     folder, rows = records(args.source, args.fresh)
     routes = ("monitor", "window") if args.route == "both" else (args.route,)
     lanes = ("locator", "heads", "worker") if args.mode == "gate" else (args.mode,)
@@ -246,14 +262,20 @@ def main():
     for route in routes:
         for lane in lanes:
             runs[route+"_"+lane] = measure(folder, rows, route, lane, args.candidate)
-    eligible = args.mode == "gate" and args.route == "both" and args.source == "fresh"
-    passed = eligible and all(run["passed"] for run in runs.values())
+    if args.mode == "gate":
+        holdout, probes = records("holdout", None)
+        for route in routes:
+            runs["holdout_"+route] = measure(holdout, probes, route, "heads", args.candidate)
+        validation, examples = records("validation", None)
+        for lane in ("locator", "heads"):
+            runs["validation_"+lane] = measure(validation, examples, "monitor", lane, args.candidate)
+    passed = args.mode == "gate" and gate_passes(runs)
     result = dict(source=args.source, installed=digest(INSTALLED), candidate=digest(args.candidate),
                   manifest=digest(folder / ("examples.jsonl" if folder == CORPUS else "manifest.jsonl")),
                   passed=passed, runs=runs)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=1, ensure_ascii=False)+"\n", encoding="utf-8")
-    print("PASS" if passed else "BLOCKED", args.out)
+    print(("PASS" if passed else "BLOCKED") if args.mode == "gate" else "MEASURED", args.out)
     if args.mode == "gate" and not passed:
         raise SystemExit(1)
 

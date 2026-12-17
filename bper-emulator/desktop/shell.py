@@ -87,6 +87,10 @@ def desktop(job, app, other_app, date):
         cut=int(w*rng.uniform(.49,.61))
         primary=[0,0,cut,bottom]
         secondary=[cut,0,w,bottom]
+    if mode == "free" and "window" in job:
+        primary = list(job["window"])
+        if not (0 <= primary[0] < primary[2] <= w and 0 <= primary[1] < primary[3] <= bottom):
+            raise ValueError("The requested free window does not fit on this desktop")
     windows=[]
     markup=[]
     if mode!="empty":
