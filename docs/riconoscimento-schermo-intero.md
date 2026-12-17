@@ -145,7 +145,15 @@ Contenitore cloud a 4 core, 16 dicembre 2026. «Giuste» vuol dire applicativo e
 | Lotto 01 (100 desktop sintetici, non cieco) | 0 / 54 | 45 / 46 | 45 / 46 | 0,946 |
 | Lotto 02 (15 pratiche `controllo`, scala 100/125/150%, 1.594 estranei nuovi) | 0 / 1.594 | 1.440 / 1.440 | 1.410 / 1.440 | 0,952 |
 
-Confronto sul lotto 02: gli esempi del pacchetto 4 estranei accettati e 1.111 pagine giuste; la testa lineare 1 e 1.367.
+Sul lotto 02 i due metodi di classificazione dello schermo intero presenti nel client hanno ottenuto i risultati seguenti. La terza riga riporta separatamente il candidato sperimentale.
+
+| Metodo | Ruolo nel client | Pagine corrette su 1.440 | Estranei accettati su 1.594 |
+|---|---|---:|---:|
+| Testa DINOv3 sulle patch | Metodo ufficiale e primario | 1.410 | 0 |
+| Confronto per esempi | Secondo per qualità fra i due metodi del client, solo diagnostico | 1.111 | 4 |
+| Testa lineare sul vettore globale | Candidato sperimentale escluso dal client | 1.367 | 1 |
+
+Gli estranei accettati in questa tabella sono schermate che il singolo metodo ha classificato come PEF. Il voto degli esempi viene registrato nel log e non provoca acquisizioni.
 
 Col client vero (`_grab_raw` e `_detect_page`, router del pacchetto, nessuna finestra di sistema) su 150 schermi PEF e 150 di altri programmi del lotto 02 (ADR 0071):
 
