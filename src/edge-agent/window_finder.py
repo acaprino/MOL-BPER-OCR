@@ -275,8 +275,8 @@ def work_area(image: Image.Image) -> Rect:
 
     A panel ends at a line across the whole width of the monitor, from one side to the other, near its edge; a
     window docked against it or maximized under it starts there. Of such lines the one nearest the edge is the
-    panel's. A window narrower than the monitor draws no such line, but a maximized window's own bars do: the
-    caller reads the work area only when the whole monitor makes a window look cut.
+    panel's. The caller uses content geometry and the walls of other
+    windows to distinguish the application's own bars from desktop panels.
     """
     pixels = np.asarray(image.convert("RGB"), dtype=np.uint8)
     height, width = pixels.shape[:2]
@@ -330,7 +330,7 @@ def _walls(image: Image.Image, content: Rect) -> dict[int, tuple[int, int]] | No
     return walls
 
 
-def _paired_edges(image: Image.Image, content: Rect, rect: Rect) -> Rect | None:
+def _paired_edges(image: Image.Image, content: Rect, rect: Rect, area: Rect) -> Rect | None:
     """Recover a bezel the region filter dropped, only with two matching, continuous vertical edges.
 
     A free window must close on all four sides. A snapped pane can share its bottom with the taskbar: then
@@ -340,7 +340,16 @@ def _paired_edges(image: Image.Image, content: Rect, rect: Rect) -> Rect | None:
     walls = _walls(image, content)
     if walls is None:
         return None
-    height = image.size[1]
+    width, height = image.size
+    # Tiled applications can share a single divider. It must terminate
+    # precisely at both work-area edges and agree with the named pane.
+    if area[3] < height and rect[1] > 0 and (rect[0] == 0) != (rect[2] == width):
+        for x, ends in walls.items():
+            if ends != (0, area[3]) or min(x, width-x) < width // 4:
+                continue
+            pane = (0, 0, x, area[3]) if rect[0] == 0 else (x, 0, width, area[3])
+            if iou(pane, content) >= BEZEL_AGREE and contains_content(pane, content):
+                return pane
 
     # A status bar or panel can extend past the page. A flush window can
     # instead have just an inset frame, a few pixels inside the desktop.
@@ -356,6 +365,12 @@ def _paired_edges(image: Image.Image, content: Rect, rect: Rect) -> Rect | None:
             upper, lower = sorted((top, ends[0]))
             if (left == rect[0] and right <= rect[2] and ends[1] == bottom and upper > 0
                     and lower - upper <= COVER_PROBE_LEN and lower < content[1] + WORK_AREA_MARGIN):
+                # With ambiguous upper corners an interrupted internal
+                # toolbar is not an independent confirmation of the seam.
+                if (upper != lower and rect[1] > 0 and
+                        _strip_coverage(image, (left, rect[1]-1, right, rect[1]+1),
+                                        vertical=False) < WORK_AREA_COVER):
+                    continue
                 candidate = left, upper, right, bottom
                 if (iou(candidate, content) >= BEZEL_AGREE and contains_content(candidate, content)
                         and _strip_coverage(image, (left, bottom-1, right, bottom+1), vertical=False) >= WORK_AREA_COVER
@@ -471,7 +486,7 @@ def frame_window_in_work_area(image: Image.Image, content: Rect, *, within_os_wi
         return maximized
     rect, visibility = _frame_with_panel(image, content, area)
     if visibility.partial or (rect[1] == 0 and 0 < rect[0] < rect[2] < image.width):
-        recovered = _paired_edges(image, content, rect)
+        recovered = _paired_edges(image, content, rect, area)
         if recovered is not None:
             return recovered, WindowVisibility(partial=False)
     else:

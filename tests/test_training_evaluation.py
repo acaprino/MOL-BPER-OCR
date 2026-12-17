@@ -660,3 +660,13 @@ def test_scrolled_header_without_denom_does_not_inherit_the_later_empty_table():
     words = first + [_word("LAV", 350, 60)] + second
     labels = ["O"] * len(first) + ["stato"] + ["O"] * len(second)
     assert decode_fields({"words": words}, labels) == {"stato": "LAV"}
+
+
+def test_unconfirmed_type_and_state_are_not_silently_admitted_or_corrected():
+    words = [_word(w, x, 50) for w, x in LIST_HEADER]
+    words += [_word("BMI", 250, 90), _word("RESP", 350, 90), _word("VEP", 450, 90)]
+    review = set()
+    values = decode_fields({"words": words}, ["O"] * len(LIST_HEADER) + ["tipo", "stato", "fase"],
+                           review=review)
+    assert values == {"fase": "VEP"}
+    assert review == {"tipo", "stato"}

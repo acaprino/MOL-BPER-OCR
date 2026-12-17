@@ -267,8 +267,8 @@ def _under(word: dict[str, Any], header: dict[str, Any], margin: float) -> bool:
 # Only abbreviations identified for Elenco. Descriptions of detail pages
 # and business categories without a documented abbreviation are not codes.
 LIST_CODES = {
-    "tipo": frozenset({"BMB", "BMS", "BMM", "BMI"}),
-    "stato": frozenset({"LAV", "ATT", "SOS", "SOSP", "RESP", "APP", "ABB"}),
+    "tipo": frozenset({"BMB", "BMS", "BMM"}),
+    "stato": frozenset({"LAV", "ATT", "SOS", "SOSP", "APP", "ABB"}),
     "fase": frozenset({"VEP", "RIC", "IST", "PRO", "PAR", "DEL"}),
 }
 

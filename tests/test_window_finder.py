@@ -535,3 +535,22 @@ def test_a_background_application_does_not_extend_the_foreground_capture():
         frame, window, page, _ = sample(root, next(r for r in rows if r["id"].endswith(suffix)), "monitor")
         rect, visibility = frame_window_in_work_area(frame, patch_boxes(frame.size, page)[0])
         assert not visibility.partial and crop_complete(rect, page, window), (suffix, rect)
+
+
+def test_a_broken_internal_bar_cannot_confirm_misaligned_corners():
+    from tools.capture_gate import records, sample
+    root, rows = records("validation", None)
+    frame, *_ = sample(root, next(r for r in rows if r["id"] == "desktop-001602"), "monitor")
+    _, visibility = frame_window_in_work_area(frame, (60, 120, 1620, 1020))
+    assert visibility.partial
+
+
+def test_a_tiled_page_stops_at_the_divider_after_vertical_patch_jitter():
+    from tools.capture_gate import records, sample
+    root, rows = records("validation", None)
+    frame, window, *_ = sample(root, next(r for r in rows if r["id"] == "desktop-001863"), "monitor")
+    rect, visibility = frame_window_in_work_area(frame, (0, 128, 1216, 1088))
+    assert not visibility.partial and rect == tuple(window)
+    # A head spanning the neighbouring application must still be rejected.
+    _, visibility = frame_window_in_work_area(frame, (0, 0, 2048, 1088))
+    assert visibility.partial
