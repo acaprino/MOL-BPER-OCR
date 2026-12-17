@@ -1,6 +1,6 @@
 # Atlante del processo mutui
 
-**[Matrice delle verifiche aperte](matrice-lacune.csv)** · [Perimetro del primo confronto con MOL](#primo-confronto-con-mol) · [Copertura P0 in Excel](copertura-P0.xlsx)
+**[Verifica interna della beta PEF](#verifica-interna-della-beta-pef)** · [24 casi a video](casi-pef-beta.csv) · [32 campi](riscontri-pef-beta.csv) · [Matrice delle verifiche](matrice-lacune.csv) · [Copertura P0 in Excel](copertura-P0.xlsx)
 
 **Il [percorso operativo](../../docs/processo-operativo-data-entry.md) comprende 104 nodi e 857 archi.** Il simulatore e il registro espandono la sezione `execution` con `workflow(operational=True)`. L’atlante e il manifest di cattura mantengono la proiezione originaria a 81 nodi e 233 archi. Le quantità relative all’atlante riportate sotto si riferiscono a quella proiezione.
 
@@ -30,17 +30,57 @@ Apri [indice.html](indice.html) dalla copia locale del repository. Servono anche
 | [schermate.csv](schermate.csv) | Proiezione delle 4.165 righe del [manifest unico](../desktop-multiapp/manifest.jsonl). Percorsi relativi a questa directory. L’[atlante desktop](../desktop-multiapp/indice.html) offre filtri, annotazioni e campi. |
 | [Registro](../recordings-index/README.md) | 12 schede (`V01`–`V12`), 155 riscontri puntuali, identificativi pseudonimi, chiavi di sezione, elenco applicativi, passaggi e indici per fotogramma. |
 
-## Primo confronto con MOL
+## Verifica interna della beta PEF
 
-Per Rita filtrare la [matrice interna](matrice-lacune.csv) su **Perimetro = Rita · ora**. Ci interessano soltanto le schermate di Nuova PEF 3.0 e del dettaglio PEF 2.0 delle pratiche già incontrate. Partire da una prima casa standard o CONSAP già vista. Per le differenze di canale bastano le righe dell’elenco già disponibili. Usare esempi oscurati e fermarsi a **Note da Richiesta**.
+**17 dicembre 2026 · Nessuna nuova richiesta a Rita per avviare le prove interne.** Il perimetro va da Ricerca Pratica in Nuova PEF 3.0 a **Note da Richiesta** in PEF 2.0 per le tipologie già osservate. La [risposta del 27 novembre e i 31 allegati](../fonti/2026-11-27-referente/README.md) chiariscono già l’accesso e la scheda da usare. In Checklist si usa di solito **Avvia lavorazione**, che assegna la pratica all’operatore. **Visualizza Pratica** apre in sola lettura. Le risposte A1, A2, A4 e C11 delimitano questa fase. Gli altri applicativi, l’inoltro e la delibera restano nel registro delle fasi successive.
 
-| ID | Schermata | Che cosa confermare |
+| Verifica | Esito documentale | Prossima prova interna |
 |---|---|---|
-| PEF-01 | Elenco pratiche | Dove leggere tipo, evidenza, stato e fase. Distinguere BMB con evidenza BM da BMM. |
-| PEF-02 | Elenco soggetti | Quale riga identifica ciascun richiedente, la cointestazione e l’eventuale Fondo. |
-| PEF-03 | Gestione Fidi e Garanzie, Note da Richiesta | Come associare la garanzia alla linea corretta e visualizzare descrizioni e nota per intero. |
+| PEF-01 · Elenco | Confermati posizione delle colonne, due tabelle e significato dei testi a comparsa. | Riconciliare i tre esempi di V06 e controllare il testo BMB nel file esportato. |
+| PEF-02 · Soggetti | Confermate righe e ruoli, compresi due cointestati distinti nella stessa pratica. | Riprodurre terza e quarta riga e distinguere le due filiali. |
+| PEF-03 · Fidi e nota | Documentati i sei campi del fido, i tre testi estesi e la nota corretta. Rimane parziale la scelta fra più linee compatibili. | Invertire le garanzie e provare due fidi. Se la linea resta ambigua, richiedere verifica manuale prima di usare il dato. |
 
-Prepariamo noi i riferimenti. In questa fase nessuna ricerca di nuove tipologie, richiesta di registrazioni integrali o verifica di altri applicativi, inoltro o delibera. Il questionario esteso rimane disponibile per le fasi successive.
+### Cosa mostrano i 24 casi
+
+Il [confronto per caso](casi-pef-beta.csv) contiene **25 letture** con nome del file, tempo, tabella e codici a video. Comprende un momento per ciascuno dei 23 casi C01–C23 e per la sessione PEF di V12, più una rilettura di C20. Le sigle dei casi e le varianti descrivono il contesto temporale del [registro](../recordings-index/README.md) e degli [esercizi](pratiche-pef.csv). L’abbinamento non certifica l’identità bancaria della singola riga. I tempi indicano posizioni nel video, anche quando il numero di fotogrammi al secondo differisce dall’indice.
+
+Per **21 casi su 24** coincidono Tipo, presenza di B/BM/BC, Stato e Fase dell’osservazione iniziale e dell’esercizio corrispondente. Il trattino nella colonna delle evidenze indica che nessuno dei tre codici è visibile. Possono esserci icone, altri codici o il badge 2.0. «Vuota» significa che la cella Fase è visibile e priva di testo. In V08 la stessa pratica passa dalla tabella inferiore con ATT e IST a 00:00:46.625 a quella superiore con LAV e IST a 00:16:58.312. Questa seconda lettura è un cambio di stato.
+
+| Contesto V06 | Tempo | Tipo ed evidenza a video | Esercizio attuale | Stato e fase a video |
+|---|---|---|---|---|
+| C16 | 00:21:36.500 | BMB · B, con «BPI Mutui Origination Bstore» | `pef-016` · 0848 · BM | ATT · IST |
+| C17 | 00:30:00.625 | BMB · B | `pef-017` · BMB · BM | ATT · IST |
+| C18 | 00:38:05.125 | BMB · B | `pef-018` · BMB · BM | ABB · IST |
+
+Per la beta usare la lettura del video. La dicitura 0848 del [catalogo multimodale](../recordings-index/catalogo-unificato.json) per il quarto caso di V06 è in conflitto con la cella Tipo. Il riscontro riguarda quella riga e lascia aperto l’eventuale uso del codice altrove. Prima di derivarne esempi rivedere anche le varianti degli esercizi. La fotografia P0 conserva i valori originali. Per un vero esempio di **BMB con BM** usare V04 a 00:00:36.500 e il passaggio sul simbolo a 00:00:56.000.
+
+### Dove leggere i dati
+
+Il [registro per campo](riscontri-pef-beta.csv) collega ciascuna chiave alla vista, al nodo di origine nel grafo, alle trascrizioni storiche, a un ritaglio oscurato, ai tempi e alla prova da eseguire. Il [percorso del client](../../src/edge-agent/assets/workflow.json) prevede 31 chiavi in nove viste. I passi p3 e p6–p8 sono facoltativi. La colonna `required_fields` descrive il singolo passo del client. L’obbligatorietà bancaria dei campi segue regole separate. La trentaduesima chiave è il testo esteso del tipo BMB, senza vista dedicata.
+
+| Passo | Dove guardare | Riscontro da ripetere |
+|---|---|---|
+| Ricerca e p1 | V12 00:01:57.500, V02 00:00:34.250, V11 00:01:02.562 | Cercare per numero e controllare entrambe le tabelle. Mantenere sulla stessa riga identità, Tipo, Stato e Fase. Confrontare [BMB](../../docs/img/guida-pef/tooltip-tipo-bmb.png), [BMS](../../docs/img/guida-pef/tooltip-tipo-bms.png) e [BMM](../../docs/img/guida-pef/tooltip-tipo-bmm.png). |
+| p2 | V04 00:00:40.125 e 00:00:47.875, V10 00:01:03.625 | Scorrere le [colonne della tabella](../../docs/img/guida-pef/colonne-estese.png) e tenere distinte Creazione e Data Ass./Del. |
+| p3 | V01 00:01:36.875, V04 00:00:56.000, allegati 16, 18 e 19 | V01 mostra la cella con B e 2.0. Per il testo della [B isolata](../../docs/img/guida-pef/tooltip-evidenze-b.png) usare il ritaglio. [BM](../../docs/img/guida-pef/tooltip-evidenze-bm.png) e [BC](../../docs/img/guida-pef/tooltip-evidenze-bc.png) sono codici interi. [V](../../docs/img/guida-pef/tooltip-evidenze-v.png) ha un proprio testo. |
+| p4 | V01 00:02:06.000 e V10 00:01:20.000 | Leggere [NDG, denominazione e ruolo](../../docs/img/guida-pef/elenco-soggetti-dieci-colonne.png) per riga. V01 mostra Fondo e cointestazione. In V10 seguono al richiedente un garante/datore di pegno e due righe «Cointestato». Conservare entrambe. |
+| p5 | V01 00:04:12.000, V03 00:01:24.000, allegati 20–23 | Nella [tabella Fidi](../../docs/img/guida-pef/gestione-fidi-non-bstore.png) leggere numero, rapporto, descrizione, scadenza, importo e Tipo Op. sulla stessa linea. Escludere i totali. |
+| p6 | [Fido M. CONSAP](../../docs/img/guida-pef/tooltip-fido-m-consap.png) | Verificare che il testo appartenga al fido puntato. Solo 15 immagini positive P0 riportano la chiave esatta, su 75 della vista. |
+| p7 | [Garanzia CONSAP DR BIS](../../docs/img/guida-pef/tooltip-garanzia-consap-dr-bis.png) | Cercare «DR SOSTEGNI BIS» anche quando cambia la posizione della garanzia. |
+| p8 | [Garanzia ipotecaria](../../docs/img/guida-pef/tooltip-garanzia-ipoteca.png) | Verificare il primo grado nella descrizione. Per p6–p8 i tempi di p5 documentano la tabella. I ritagli e le trascrizioni documentano i testi aperti. |
+| p9 e `note_open` | V01 00:06:24.000, V07 00:07:12.000, V12 00:00:05.000 e 00:00:14.000 | Acquisire [Note da Richiesta](../../docs/img/guida-pef/note-da-richiesta.png) con la scheda attiva e il testo completo. Escludere [Note a Istruttoria](../../docs/img/guida-pef/note-a-istruttoria.png). [Ripetere la lettura](../../docs/navigazione-edge.md#se-la-nota-è-incompleta) se manca il fondo del testo. |
+
+**L’ultimo filmato è incluso.** V12 dura 2 min 57,833 s e mostra il dettaglio PEF 2.0 sia aperto direttamente sia dentro Nuova PEF 3.0, poi l’elenco e la ricerca. A 00:01:08.812 si legge BMB · B · ABB · IST. Il [resoconto V26 del 26 novembre](../../docs/registrazione-pef-2026-11-26.md) descrive una registrazione di 19 min 40,033 s. Il clic che espande la nota a 09:58.700–10:00.667 è documentato solo da quella fonte in questo confronto.
+
+### Controlli prima di consegnare la beta
+
+1. **Allineare l’origine di due campi.** Per `tooltip_descrizione_bmb` le quattro trascrizioni provengono dall’elenco, mentre [grafo](grafo.json) e [definizione](../../src/extraction/field_definitions.py) rimandano a p6 e Fidi. Verificare il valore esportato anche con le nove viste complete. Per `filiale_relazione` le 60 trascrizioni provengono dal dettaglio e il client la attende in p4. Il grafo rimanda a p2 e la definizione a Risultato ricerca. Usare un esempio sintetico con valori diversi per «Filiale» e «Filiale relazione». Distinguere l’origine a video dal raggruppamento in Excel.
+2. **Colmare sette lacune nelle annotazioni desktop.** P0 contiene positivi con chiave esatta per 25 campi su 32. Mancano il testo BMB e le tre chiavi di ciascuna delle righe soggetto 3 e 4. In archivio ogni chiave della terza riga compare in otto schermate e ogni chiave della quarta in sei. Preparare esempi nativi con identità sintetiche e dimensioni diverse. Le righe condividono tre ruoli LiLT. Lo zero su una chiave posizionale non misura l’accuratezza del modello.
+3. **Provare le alternative.** Il [simulatore](../../bper-emulator/bper_simulator_truth.py) legge il primo fido. Verificare il riferimento di linea con due fidi, garanzie invertite, una nota troncata e una seconda lettura integra. Se due linee restano indistinguibili in un caso da consegnare, sottoporre a MOL solo quel dubbio con un esempio oscurato. Fino alla conferma evitare una scelta automatica arbitraria.
+
+**Base della verifica.** Sulla revisione `33a7705` sono state confrontate le impronte dei 12 MP4 (7 h 27 min 59,595 s), dei 31 allegati e delle 133 schermate storiche di addestramento. Dei 4.478 intervalli indicizzati, 696 riguardano PEF. La rilettura mirata con OCR locale delle etichette ha usato 132 istanti, compresi i 68 [riscontri PEF](../recordings-index/riscontri.csv), con ulteriori ispezioni delle colonne a video. La verifica si basa sull’indice esistente e su questi campioni. Non comprende un nuovo ascolto integrale o un collaudo del software.
+
+Escluse cinque schermate di Scheda Privati, **128 schermate di 18 pratiche** danno 952 coppie schermata–chiave per le 32 chiavi, con esito `TRASCRITTO` e valore presente. Sono conteggi di disponibilità delle fonti. Per le immagini desktop il registro riprende [P0](copertura-p0.json), con le sole annotazioni positive di addestramento ammesse e deduplicate per immagine. Le registrazioni, le immagini storiche e gli allegati restano fonti documentali, esclusi dall’addestramento dei nuovi modelli.
 
 ### Come aggiornare le verifiche aperte
 

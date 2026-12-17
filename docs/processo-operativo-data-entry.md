@@ -4,7 +4,7 @@ Questa guida segue una pratica dall’incarico al completamento del data entry, 
 
 [Percorso ordinario](#percorso-ordinario) · [Chiusura](#ripetere-la-chiusura) · [Eccezioni e ripresa](#eccezioni-rientro-e-condizioni-di-arresto) · [Punti aperti](#verifica-delle-fonti-e-punti-aperti) · [Confronto con le registrazioni](#confronto-con-le-registrazioni) · [Confronto locale](#rigenerare-e-navigare-il-confronto-locale)
 
-**Primo confronto con Rita** · Seguire le [tre verifiche PEF sulle pratiche già note](../data/processo-mutui/README.md#primo-confronto-con-mol), dall’elenco alle Note da Richiesta. La [matrice interna](../data/processo-mutui/matrice-lacune.csv) conserva anche le lacune sulle tipologie, sul flusso completo e sugli altri applicativi per le fasi successive.
+**Beta PEF** · Per le pratiche già note, dalla ricerca a Note da Richiesta, usare la [verifica interna delle fonti](../data/processo-mutui/README.md#verifica-interna-della-beta-pef). I [24 casi](../data/processo-mutui/casi-pef-beta.csv) e i [32 campi](../data/processo-mutui/riscontri-pef-beta.csv) consentono di iniziare le prove senza chiedere altre registrazioni. La [matrice interna](../data/processo-mutui/matrice-lacune.csv) conserva i punti aperti sulle tipologie, sul flusso completo e sugli altri applicativi.
 
 Per gli approfondimenti successivi usare il [questionario per MOL](Mutui-BPER-evidenze-e-questionario-MOL.docx). In M02 e M03 annotare separatamente lo stato e la fase PEF, il macrostato e lo stato Q-Task. In M08 riportare la decisione sui dodici casi di anomalia.
 

@@ -4,6 +4,8 @@ Questa pagina raccoglie in un solo posto ciò che sappiamo dell’applicativo de
 
 La guida integra la risposta della referente del data entry (**[O]**) e la registrazione del 26/11/2026 (**[V26]**). Le istruzioni per la raccolta dei dati sono nel [capitolo 7](#7-uso-con-ledge-agent).
 
+Per la **beta PEF** consulta i [riscontri per campo](../data/processo-mutui/riscontri-pef-beta.csv) e la [verifica delle fonti](../data/processo-mutui/README.md#verifica-interna-della-beta-pef). V12 nel registro e V26 in questa guida hanno durate e tempi diversi. Per i casi di V06 con evidenza B usa le [letture delle singole righe](../data/processo-mutui/casi-pef-beta.csv).
+
 La [guida operativa al data entry](processo-operativo-data-entry.md) descrive i controlli, gli esiti e le prove video. Per seguire un incarico su più applicativi usa [Dall’incarico alla matrice dati](processo-mutui.md). Contiene dodici esercizi, i passaggi tra le applicazioni e i casi in cui lo stato della pratica differisce da quello dell’incarico. L’[atlante locale](../data/processo-mutui/indice.html) collega le pagine ai tempi dei video e al simulatore.
 
 ## Come leggere questa guida
@@ -277,9 +279,9 @@ Ruoli osservati in Elenco Soggetti **[A]**, come appaiono a video:
 | Richiedente | sempre la prima riga |
 | Nuovo Garante/nuovo Datore Di Pegno (anche «…Datore di Pegno») | righe 2-4; spesso è il Fondo di garanzia |
 | Cointestazione | righe 3-4 |
-| Cointestato | riga 4 |
+| Cointestato | riga 4 nell’archivio **[A]**. In V10 a 00:01:20.000 compare sia in riga 3 sia in riga 4 **[REG]**. |
 
-Una pratica ha da uno a quattro soggetti nelle schermate viste; i campi ne coprono quattro.
+Le schermate osservate mostrano da uno a quattro soggetti. Conservare separatamente tutte le righe anche se due riportano lo stesso ruolo. In V01 a 00:02:06.000 la terza riga riporta «Cointestazione», mentre in V10 a 00:01:20.000 riporta «Cointestato» **[REG]**.
 
 ### 2.7 Fidi e garanzie
 
