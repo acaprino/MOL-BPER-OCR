@@ -691,6 +691,7 @@ def build_extraction_result(
     model_name: str = MODEL_LABEL,
     status: str | None = None,
     note_from_ocr: bool = False,
+    code_review: set[str] | None = None,
 ) -> dict[str, Any]:
     """Format decoded LiLT fields into the exact dict contract expected by LocalExtractionClient."""
     fields: dict[str, dict[str, Any]] = {}
@@ -715,6 +716,10 @@ def build_extraction_result(
         }
 
     apply_pef_coherence(fields)
+    # A rejected OCR code must not be re-created by coherence or exported.
+    for key in code_review or ():
+        fields[key].update(value=None, confidence=0.0, section=None)
+        field_sources.pop(key, None)
     if is_nullish(fields["tooltip_descrizione_bmb"]["value"]):
         field_sources.pop("tooltip_descrizione_bmb", None)
     for key in ("evidenze", "tipo"):
@@ -734,6 +739,8 @@ def build_extraction_result(
         "fields": fields,
         "canonical_fields": build_canonical_field_entries(fields),
         "_status": resolved_status,
+        **({"_code_review": sorted(code_review), "_missing_required_fields": sorted(code_review)}
+           if code_review else {}),
         "_practice_number": practice_number,
         "_practice_number_source": practice_source,
         "_practice_identity_unverified": practice_number is None,
@@ -993,7 +1000,8 @@ class OfflineExtractionPipeline:
             predicted_roles, probabilities = lilt_predict(
                 self._lilt_model, self._tokenizer, example, self._roles
             )
-            decoded = decode_fields(example, predicted_roles, probabilities)
+            code_review: set[str] = set()
+            decoded = decode_fields(example, predicted_roles, probabilities, review=code_review)
             for key in unverified_credit_tips(lines, decoded):
                 decoded.pop(key)
             lilt_ms = round((time.perf_counter() - lilt_started) * 1000)
@@ -1023,6 +1031,7 @@ class OfflineExtractionPipeline:
             lilt_ms=lilt_ms,
             model_name=self._model_name,
             note_from_ocr=note_from_ocr,
+            code_review=code_review,
         )
         # The application, page and phase the text shows (ADR 0050); the client reads each view only for a frame
         # of that page (ADR 0050).

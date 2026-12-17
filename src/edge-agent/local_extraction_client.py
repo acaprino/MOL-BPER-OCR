@@ -1032,7 +1032,8 @@ class LocalExtractionClient(QtCore.QObject):
             if stamp.view_requirements and result.get("_status") not in {"ERROR", "NOT_BPER"}:
                 required = next((fields for key, fields in stamp.view_requirements
                                  if not view_from_text or key == view), ())
-                result["_missing_required_fields"] = missing_required_fields(result, required)
+                missing = missing_required_fields(result, required)
+                result["_missing_required_fields"] = list(dict.fromkeys((*missing, *result.get("_code_review", ()))))
 
         try:
             _log_extraction(job_id, result)

@@ -899,3 +899,15 @@ def test_edge_agent_spec_bundles_offline_runtime_and_excludes_remote_sdks() -> N
     ):
         assert required in text, f"missing in edge_agent.spec: {required}"
     assert 'collect_submodules("training")' not in text
+
+
+def test_invalid_list_code_is_reviewed_even_when_identity_is_known():
+    from local_extraction_client import LocalExtractionClient
+
+    result = oe.build_extraction_result("elenco", {"ndg": "12345678", "denominazione": "Prova",
+                                                  "tooltip_descrizione_bmb": "BStore"}, {},
+                                        code_review={"stato", "tipo"})
+    assert result["fields"]["tipo"]["value"] is None
+    assert result["fields"]["stato"]["value"] is None
+    assert result["_missing_required_fields"] == ["stato", "tipo"]
+    assert LocalExtractionClient._assigned_state(result) == "incomplete"

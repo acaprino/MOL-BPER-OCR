@@ -1,0 +1,664 @@
+{
+  "metric": "strict-v7-list-headers-and-codes",
+  "val": {
+    "passed": true,
+    "pages": 48,
+    "counts": {
+      "total": {
+        "before_correct": 365,
+        "after_correct": 375,
+        "before_missing": 13,
+        "before_wrong": 2,
+        "after_wrong": 2,
+        "after_missing": 3
+      },
+      "1912x1012": {
+        "before_correct": 86,
+        "after_correct": 86
+      },
+      "p1": {
+        "before_correct": 53,
+        "after_correct": 61,
+        "before_missing": 10,
+        "after_missing": 2
+      },
+      "field:ndg": {
+        "before_correct": 48,
+        "after_correct": 48
+      },
+      "field:denominazione": {
+        "before_correct": 47,
+        "after_correct": 47,
+        "before_wrong": 1,
+        "after_wrong": 1
+      },
+      "field:tipo": {
+        "before_correct": 7,
+        "after_correct": 9,
+        "before_missing": 2
+      },
+      "field:stato": {
+        "before_correct": 12,
+        "after_correct": 14,
+        "before_missing": 2
+      },
+      "field:fase": {
+        "before_correct": 12,
+        "after_correct": 15,
+        "before_missing": 4,
+        "after_missing": 1
+      },
+      "field:creazione": {
+        "before_correct": 13,
+        "after_correct": 16,
+        "before_missing": 3
+      },
+      "field:evidenze": {
+        "before_correct": 9,
+        "after_correct": 9,
+        "before_missing": 2,
+        "after_missing": 2
+      },
+      "field:tooltip_descrizione_bmb": {
+        "before_correct": 3,
+        "after_correct": 3
+      },
+      "note_open": {
+        "before_correct": 23,
+        "after_correct": 23,
+        "before_wrong": 1,
+        "after_wrong": 1
+      },
+      "field:filiale_relazione": {
+        "before_correct": 32,
+        "after_correct": 32
+      },
+      "field:note_della_richiesta": {
+        "before_correct": 5,
+        "after_correct": 5,
+        "before_wrong": 1,
+        "after_wrong": 1
+      },
+      "p2": {
+        "before_correct": 22,
+        "after_correct": 24,
+        "before_missing": 3,
+        "before_wrong": 1,
+        "after_wrong": 1,
+        "after_missing": 1
+      },
+      "p3": {
+        "before_correct": 14,
+        "after_correct": 14
+      },
+      "field:tooltip_evidenze_b": {
+        "before_correct": 2,
+        "after_correct": 2
+      },
+      "p4": {
+        "before_correct": 63,
+        "after_correct": 63
+      },
+      "field:ndg_1": {
+        "before_correct": 6,
+        "after_correct": 6
+      },
+      "field:denominazione_1": {
+        "before_correct": 6,
+        "after_correct": 6
+      },
+      "field:ruolo_1": {
+        "before_correct": 6,
+        "after_correct": 6
+      },
+      "field:ndg_2": {
+        "before_correct": 4,
+        "after_correct": 4
+      },
+      "field:denominazione_2": {
+        "before_correct": 4,
+        "after_correct": 4
+      },
+      "field:ruolo_2": {
+        "before_correct": 4,
+        "after_correct": 4
+      },
+      "field:ndg_3": {
+        "before_correct": 3,
+        "after_correct": 3
+      },
+      "field:denominazione_3": {
+        "before_correct": 3,
+        "after_correct": 3
+      },
+      "field:ruolo_3": {
+        "before_correct": 3,
+        "after_correct": 3
+      },
+      "field:ndg_4": {
+        "before_correct": 2,
+        "after_correct": 2
+      },
+      "field:denominazione_4": {
+        "before_correct": 2,
+        "after_correct": 2
+      },
+      "field:ruolo_4": {
+        "before_correct": 2,
+        "after_correct": 2
+      },
+      "p5": {
+        "before_correct": 54,
+        "after_correct": 54
+      },
+      "field:n_fido": {
+        "before_correct": 20,
+        "after_correct": 20
+      },
+      "field:rapporto": {
+        "before_correct": 20,
+        "after_correct": 20
+      },
+      "field:descrizione": {
+        "before_correct": 20,
+        "after_correct": 20
+      },
+      "field:scadenza": {
+        "before_correct": 20,
+        "after_correct": 20
+      },
+      "field:importo_euro": {
+        "before_correct": 20,
+        "after_correct": 20
+      },
+      "field:tipo_op": {
+        "before_correct": 20,
+        "after_correct": 20
+      },
+      "p6": {
+        "before_correct": 56,
+        "after_correct": 56
+      },
+      "field:tooltip_descrizione_m_consap": {
+        "before_correct": 2,
+        "after_correct": 2
+      },
+      "p7": {
+        "before_correct": 20,
+        "after_correct": 20
+      },
+      "field:tooltip_descrizione_consap_dr_bis": {
+        "before_correct": 2,
+        "after_correct": 2
+      },
+      "p8": {
+        "before_correct": 60,
+        "after_correct": 60
+      },
+      "field:tooltip_descrizione_ipoteca": {
+        "before_correct": 6,
+        "after_correct": 6
+      },
+      "1280x1025": {
+        "before_correct": 51,
+        "after_correct": 57,
+        "before_missing": 6
+      },
+      "1920x1053": {
+        "before_correct": 66,
+        "after_correct": 66
+      },
+      "1912x1030": {
+        "before_correct": 58,
+        "after_correct": 62,
+        "before_wrong": 1,
+        "after_wrong": 1,
+        "before_missing": 4
+      },
+      "2160x1200": {
+        "before_correct": 50,
+        "after_correct": 50
+      },
+      "1536x940": {
+        "before_correct": 54,
+        "after_correct": 54,
+        "before_missing": 3,
+        "after_missing": 3,
+        "before_wrong": 1,
+        "after_wrong": 1
+      }
+    },
+    "changes": [
+      {
+        "id": "val-probe-02-p1",
+        "field": "tipo",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "val-probe-02-p1",
+        "field": "stato",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "val-probe-02-p1",
+        "field": "fase",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "val-probe-02-p1",
+        "field": "creazione",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "val-probe-02-p2",
+        "field": "fase",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "val-probe-02-p2",
+        "field": "creazione",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "val-probe-04-p1",
+        "field": "tipo",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "val-probe-04-p1",
+        "field": "stato",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "val-probe-04-p1",
+        "field": "fase",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "val-probe-04-p1",
+        "field": "creazione",
+        "before": "missing",
+        "after": "correct"
+      }
+    ],
+    "review": {},
+    "samples_sha256": "d5d6e350afc52a1cc8a04732966bbf288aaad87a6a85f6421d222e0cf4dc5651"
+  },
+  "test": {
+    "passed": true,
+    "pages": 62,
+    "counts": {
+      "total": {
+        "before_correct": 450,
+        "after_correct": 465,
+        "before_wrong": 14,
+        "after_wrong": 14,
+        "before_missing": 21,
+        "after_missing": 6
+      },
+      "1912x1012": {
+        "before_correct": 84,
+        "after_correct": 84,
+        "before_wrong": 2,
+        "after_wrong": 2
+      },
+      "p1": {
+        "before_correct": 72,
+        "after_correct": 84,
+        "before_missing": 12
+      },
+      "field:ndg": {
+        "before_correct": 58,
+        "after_correct": 58,
+        "before_wrong": 4,
+        "after_wrong": 4
+      },
+      "field:denominazione": {
+        "before_correct": 59,
+        "after_correct": 59,
+        "before_wrong": 3,
+        "after_wrong": 3
+      },
+      "field:tipo": {
+        "before_correct": 10,
+        "after_correct": 13,
+        "before_missing": 3
+      },
+      "field:stato": {
+        "before_correct": 14,
+        "after_correct": 17,
+        "before_missing": 4,
+        "after_missing": 1
+      },
+      "field:fase": {
+        "before_correct": 14,
+        "after_correct": 19,
+        "before_missing": 6,
+        "after_missing": 1
+      },
+      "field:creazione": {
+        "before_correct": 16,
+        "after_correct": 20,
+        "before_missing": 4
+      },
+      "field:evidenze": {
+        "before_correct": 14,
+        "after_correct": 14
+      },
+      "field:tooltip_descrizione_bmb": {
+        "before_correct": 4,
+        "after_correct": 4
+      },
+      "note_open": {
+        "before_correct": 30,
+        "after_correct": 30,
+        "before_wrong": 2,
+        "after_wrong": 2
+      },
+      "field:filiale_relazione": {
+        "before_correct": 39,
+        "after_correct": 39,
+        "before_wrong": 3,
+        "after_wrong": 3
+      },
+      "field:note_della_richiesta": {
+        "before_correct": 6,
+        "after_correct": 6,
+        "before_wrong": 2,
+        "after_wrong": 2
+      },
+      "p2": {
+        "before_correct": 19,
+        "after_correct": 22,
+        "before_wrong": 2,
+        "after_wrong": 2,
+        "before_missing": 5,
+        "after_missing": 2
+      },
+      "p3": {
+        "before_correct": 21,
+        "after_correct": 21,
+        "before_wrong": 1,
+        "after_wrong": 1
+      },
+      "field:tooltip_evidenze_b": {
+        "before_correct": 3,
+        "after_correct": 3
+      },
+      "p4": {
+        "before_correct": 74,
+        "after_correct": 74,
+        "before_wrong": 1,
+        "after_wrong": 1
+      },
+      "field:ndg_1": {
+        "before_correct": 8,
+        "after_correct": 8
+      },
+      "field:denominazione_1": {
+        "before_correct": 8,
+        "after_correct": 8
+      },
+      "field:ruolo_1": {
+        "before_correct": 8,
+        "after_correct": 8
+      },
+      "field:ndg_2": {
+        "before_correct": 4,
+        "after_correct": 4
+      },
+      "field:denominazione_2": {
+        "before_correct": 4,
+        "after_correct": 4
+      },
+      "field:ruolo_2": {
+        "before_correct": 4,
+        "after_correct": 4
+      },
+      "field:ndg_3": {
+        "before_correct": 3,
+        "after_correct": 3
+      },
+      "field:denominazione_3": {
+        "before_correct": 3,
+        "after_correct": 3
+      },
+      "field:ruolo_3": {
+        "before_correct": 3,
+        "after_correct": 3
+      },
+      "field:ndg_4": {
+        "before_correct": 2,
+        "after_correct": 2
+      },
+      "field:denominazione_4": {
+        "before_correct": 2,
+        "after_correct": 2
+      },
+      "field:ruolo_4": {
+        "before_correct": 2,
+        "after_correct": 2
+      },
+      "p5": {
+        "before_correct": 69,
+        "after_correct": 69,
+        "before_wrong": 3,
+        "after_wrong": 3
+      },
+      "field:n_fido": {
+        "before_correct": 26,
+        "after_correct": 26
+      },
+      "field:rapporto": {
+        "before_correct": 26,
+        "after_correct": 26
+      },
+      "field:descrizione": {
+        "before_correct": 25,
+        "after_correct": 25,
+        "before_missing": 1,
+        "after_missing": 1
+      },
+      "field:scadenza": {
+        "before_correct": 25,
+        "after_correct": 25,
+        "before_missing": 1,
+        "after_missing": 1
+      },
+      "field:importo_euro": {
+        "before_correct": 25,
+        "after_correct": 25,
+        "before_missing": 1,
+        "after_missing": 1
+      },
+      "field:tipo_op": {
+        "before_correct": 23,
+        "after_correct": 23,
+        "before_wrong": 2,
+        "after_wrong": 2,
+        "before_missing": 1,
+        "after_missing": 1
+      },
+      "p6": {
+        "before_correct": 68,
+        "after_correct": 68,
+        "before_missing": 4,
+        "after_missing": 4,
+        "before_wrong": 2,
+        "after_wrong": 2
+      },
+      "field:tooltip_descrizione_m_consap": {
+        "before_correct": 2,
+        "after_correct": 2
+      },
+      "p7": {
+        "before_correct": 20,
+        "after_correct": 20
+      },
+      "field:tooltip_descrizione_consap_dr_bis": {
+        "before_correct": 2,
+        "after_correct": 2
+      },
+      "p8": {
+        "before_correct": 77,
+        "after_correct": 77,
+        "before_wrong": 3,
+        "after_wrong": 3
+      },
+      "field:tooltip_descrizione_ipoteca": {
+        "before_correct": 8,
+        "after_correct": 8
+      },
+      "1280x1025": {
+        "before_correct": 51,
+        "after_correct": 57,
+        "before_missing": 6
+      },
+      "1920x1053": {
+        "before_correct": 66,
+        "after_correct": 66
+      },
+      "1912x1030": {
+        "before_correct": 57,
+        "after_correct": 62,
+        "before_missing": 6,
+        "after_missing": 1
+      },
+      "2160x1200": {
+        "before_correct": 50,
+        "after_correct": 50
+      },
+      "1536x940": {
+        "before_correct": 56,
+        "after_correct": 56,
+        "before_wrong": 1,
+        "after_wrong": 1,
+        "before_missing": 1,
+        "after_missing": 1
+      },
+      "2560x1440": {
+        "before_correct": 54,
+        "after_correct": 54,
+        "before_wrong": 3,
+        "after_wrong": 3,
+        "before_missing": 4,
+        "after_missing": 4
+      },
+      "2880x1620": {
+        "before_correct": 32,
+        "after_correct": 36,
+        "before_wrong": 8,
+        "after_wrong": 8,
+        "before_missing": 4
+      }
+    },
+    "changes": [
+      {
+        "id": "test-probe-08-p1",
+        "field": "tipo",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-08-p1",
+        "field": "stato",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-08-p1",
+        "field": "fase",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-08-p1",
+        "field": "creazione",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-08-p2",
+        "field": "fase",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-08-p2",
+        "field": "creazione",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-10-p1",
+        "field": "tipo",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-10-p1",
+        "field": "stato",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-10-p1",
+        "field": "fase",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-10-p1",
+        "field": "creazione",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-10-p2",
+        "field": "fase",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-14-p1",
+        "field": "tipo",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-14-p1",
+        "field": "stato",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-14-p1",
+        "field": "fase",
+        "before": "missing",
+        "after": "correct"
+      },
+      {
+        "id": "test-probe-14-p1",
+        "field": "creazione",
+        "before": "missing",
+        "after": "correct"
+      }
+    ],
+    "review": {
+      "test-probe-10-p2": [
+        "stato"
+      ]
+    },
+    "samples_sha256": "19e7fa31b6d095d320b1e7805d136168c5517227b8e61d917df6454c255b32cd"
+  },
+  "passed": true
+}

@@ -629,3 +629,34 @@ def test_column_rule_is_not_applied_outside_the_list_table() -> None:
 def test_evidence_column_pinned_on_the_right_keeps_its_word_when_its_header_was_misread() -> None:
     header = tuple(item for item in LIST_HEADER if item[0] != "Evidenze")
     assert _list_row([("BC", 700, "evidenze")], header)["evidenze"] == "BC"
+
+
+def test_list_columns_follow_the_nearest_table_even_after_horizontal_scroll():
+    first = [_word(w, x, 20) for w, x in LIST_HEADER]
+    # The second table has scrolled the Tipo column away. Stato occupies its old position.
+    second = [_word(w, x if x < 200 else x - 100, 120) for w, x in LIST_HEADER if w != "Tipo"]
+    words = first + second + [_word("BMB", 250, 150), _word("ATT", 250, 150), _word("IST", 350, 150)]
+    labels = ["O"] * (len(first) + len(second)) + ["tipo", "stato", "fase"]
+    assert decode_fields({"words": words}, labels) == {"stato": "ATT", "fase": "IST"}
+
+
+def test_list_codes_outside_the_dictionary_require_review_and_do_not_escape():
+    words = [_word(w, x, 50) for w, x in LIST_HEADER]
+    words += [_word("BMX", 250, 90), _word("ATTD", 350, 90), _word("IXT", 450, 90)]
+    review = set()
+    values = decode_fields({"words": words}, ["O"] * len(LIST_HEADER) + ["tipo", "stato", "fase"],
+                           review=review)
+    assert values == {}
+    assert review == {"tipo", "stato", "fase"}
+
+
+def test_detailed_type_descriptions_remain_unchanged():
+    assert decode_fields({"words": [_word("BPI Mutui", 200, 30)]}, ["tipo"]) == {"tipo": "BPI Mutui"}
+
+
+def test_scrolled_header_without_denom_does_not_inherit_the_later_empty_table():
+    first = [_word(w, x, 20) for w, x in LIST_HEADER if w != "Denom."]
+    second = [_word(w, x+110, 150) for w, x in LIST_HEADER]
+    words = first + [_word("LAV", 350, 60)] + second
+    labels = ["O"] * len(first) + ["stato"] + ["O"] * len(second)
+    assert decode_fields({"words": words}, labels) == {"stato": "LAV"}

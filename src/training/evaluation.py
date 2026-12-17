@@ -20,7 +20,7 @@ from training.schema import field_role, vocabulary
 IGNORED_LABELS = {"IGNORE", -100, None}
 SUBJECT_ROLES = {"sogg_ndg", "sogg_denominazione", "sogg_ruolo"}
 FIDI_ROLES = ("n_fido", "rapporto", "descrizione", "scadenza", "importo_euro", "tipo_op")
-METRIC_VERSION = "strict-v6-table-columns"
+METRIC_VERSION = "strict-v7-list-headers-and-codes"
 # How close a word must read to a table header. Lower, and "Importo" reads as "Tipo" (ADR 0028).
 HEADER_MATCH = 0.8
 # The Elenco columns the model's roles must stay in (cells within 0.6 word heights of their header), and the other
@@ -264,35 +264,49 @@ def _under(word: dict[str, Any], header: dict[str, Any], margin: float) -> bool:
     return _box(header)[0] - reach <= _center_x(word) <= _box(header)[2] + reach
 
 
-def _list_columns(words: list[dict[str, Any]], by_role: dict[str, list[dict[str, Any]]]) -> None:
-    """Keep the Elenco roles in their columns, on the table with "ABI" and "Denom." in its header (ADR 0028).
+# Only abbreviations identified for Elenco. Descriptions of detail pages
+# and business categories without a documented abbreviation are not codes.
+LIST_CODES = {
+    "tipo": frozenset({"BMB", "BMS", "BMM", "BMI"}),
+    "stato": frozenset({"LAV", "ATT", "SOS", "SOSP", "RESP", "APP", "ABB"}),
+    "fase": frozenset({"VEP", "RIC", "IST", "PRO", "PAR", "DEL"}),
+}
 
-    A column can be scrolled away, or its header misread: with no header of its own, a role only loses the words
-    standing under another header of the table.
-    """
-    line: list[dict[str, Any]] = []
-    for first in sorted((w for w in words if str(w["text"]).strip().casefold() == "abi"), key=_center_y):
+
+def _list_columns(words: list[dict[str, Any]], by_role: dict[str, list[dict[str, Any]]]) -> bool:
+    """Use the nearest table header above each cell, even when another table is empty."""
+    headers = []
+    for first in sorted((w for w in words if str(w["text"]).strip().casefold() == "abi"),
+                        key=_center_y, reverse=True):
         same = [w for w in words if abs(_center_y(w) - _center_y(first)) <= _height(first)]
-        if any(_is_header(w, "denom") for w in same):
-            line = same
-            break
-    if not line:
-        return
-    others = [w for w in line if any(_is_header(w, name) for name in (*LIST_OTHER_HEADERS, *LIST_ROLES))]
-    for role in LIST_ROLES:
-        if role not in by_role:
-            continue
+        # Denom. can be clipped by horizontal scrolling while the right
+        # columns are still readable. Require a coherent alternative header.
+        if (any(_is_header(w, "denom") for w in same) or
+                all(any(_is_header(w, name) for w in same) for name in ("stato", "fase", "creazione"))):
+            headers.append((_center_y(first), same))
+    if not headers:
+        return False
+
+    def in_column(word: dict[str, Any], role: str) -> bool:
+        line = next((line for y, line in headers if y < _center_y(word)), None)
+        if line is None:
+            return False
         own = [w for w in line if _is_header(w, role)]
         if own:
-            kept = [w for w in by_role[role] if any(_under(w, header, LIST_CELL_MARGIN) for header in own)]
-        elif role == LIST_PINNED_ROLE:
-            continue
-        else:
-            kept = [w for w in by_role[role] if not any(_under(w, header, LIST_OTHER_MARGIN) for header in others)]
-        if kept:
-            by_role[role] = kept
-        else:
-            del by_role[role]
+            return any(_under(word, header, LIST_CELL_MARGIN) for header in own)
+        if role == LIST_PINNED_ROLE:
+            return True
+        # A horizontal scroll can remove a column. Never borrow that column
+        # from a previous header, or accept a value under another column.
+        return not any(_under(word, w, LIST_OTHER_MARGIN) and
+                       any(_is_header(w, name) for name in (*LIST_OTHER_HEADERS, *LIST_ROLES)) for w in line)
+
+    for role in LIST_ROLES:
+        if role in by_role:
+            kept = [w for w in by_role.pop(role) if in_column(w, role)]
+            if kept:
+                by_role[role] = kept
+    return True
 
 
 def _subject_cells(words: list[dict[str, Any]], by_role: dict[str, list[dict[str, Any]]]) -> dict[str, str] | None:
@@ -348,7 +362,7 @@ def _header_line(words: list[dict[str, Any]], by_role: dict[str, list[dict[str, 
 
 def decode_fields(
     example: dict[str, Any], predicted_roles: list[str],
-    probabilities: list[float] | None = None,
+    probabilities: list[float] | None = None, *, review: set[str] | None = None,
 ) -> dict[str, str]:
     """Decode raw OCR text using predicted roles and the geometry of the tables.
 
@@ -367,8 +381,14 @@ def decode_fields(
     _first_fido_row(words, by_role)
     _fidi_cells(words, by_role)
     _header_line(words, by_role)
-    _list_columns(words, by_role)
+    is_list = _list_columns(words, by_role)
     fields = {role: _join(ws) for role, ws in by_role.items() if role not in SUBJECT_ROLES}
+    if is_list:
+        for role, allowed in LIST_CODES.items():
+            if role in fields and fields[role].upper() not in allowed:
+                del fields[role]
+                if review is not None:
+                    review.add(role)
     subjects = _subject_cells(words, by_role)
     if subjects is not None:
         return {**fields, **subjects}
