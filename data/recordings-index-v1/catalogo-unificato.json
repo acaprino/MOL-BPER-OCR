@@ -1,27 +1,32 @@
 {
   "meta": {
     "version": "unified-v1",
-    "generated_at": "2026-12-16T22:07:21",
-    "videos_count": 11,
-    "total_duration_exact": "07:25:01.762",
-    "total_seconds": 26701.762,
-    "total_frames_16fps": 427233,
-    "total_intervals_16fps": 4469,
-    "total_chunks_multimodal": 117,
+    "generated_at": "2026-12-17T10:18:23",
+    "videos_count": 12,
+    "total_duration_exact": "07:27:59.595",
+    "total_seconds": 26879.595,
+    "total_frames_16fps": 430078,
+    "total_intervals_16fps": 4478,
+    "total_chunks_multimodal": 118,
     "cases_c01_c23": 23,
     "batch_deferred_search_v05": "5 incarichi Mediatori Creditizi in RicercaIncarichi.aspx (V05 00:58:45-00:59:10)",
     "method": "Fusione dell'indicizzazione visuale a 16 fps + OCR locale (recordings-index-v1 e grafo processo-mutui-v1) con l'analisi multimodale continua (video 1 fps + audio integrale italiano/rumeno + verifica forense su fotogrammi nativi 1920x1080).",
-    "pii_policy": "Zero PII: nessun nominativo reale di clienti o operatori (eccetto il nome letterale su disco del file V07.mp4), nessun NDG privato, numero pratica/incarico/rapporto reale, CF, IBAN o email personale."
+    "pii_policy": "Zero PII: nessun nominativo reale di clienti o operatori (eccetto il nome letterale su disco del file V07.mp4), nessun NDG privato, numero pratica/incarico/rapporto reale, CF, IBAN o email personale.",
+    "pef_only_cases_without_qtask": "1 pratica PEF aperta in sola lettura in V12 (P_V12: Mutuo Sostituzione + Liquidità Tasso Fisso, BMB · ABB · IST)"
   },
   "canonical_urls_and_0s_systems_1080p": {
     "BSpace": [
       "https://intrawseal.gbbper.priv/blinkdue/host/profilo"
     ],
     "Nuova PEF 3.0": [
-      "https://intrawseal.gbbper.priv/npef/npefApp/#/dossiers-management"
+      "https://intrawseal.gbbper.priv/npef/npefApp/#/dossiers-management",
+      "https://intrawseal.gbbper.priv/npef0/npefApp/#/dossiers-management"
     ],
     "PEF 2.0 (inclusa Gestione Documentale)": [
-      "https://intrawseal.gbbper.priv/npef/npefApp/#/dossiers-management"
+      "https://intrawseal.gbbper.priv/npef/npefApp/#/dossiers-management",
+      "https://intrawseal.gbbper.priv/npef0/npefApp/#/dossiers-management",
+      "https://intrawseal.gbbper.priv/pefCtx/jsp/pef/login/loginPef.jspx",
+      "https://intrawseal.gbbper.priv/pefCtx/jsp/pef/richiesta/gestione_schede_fidi_garanzie.jspx?conversationId=<ID>#b"
     ],
     "DeskWorkflow / PriceLab": [
       "https://intrawseal.gbbper.priv/desk-workflow-web/portal/desk-workflow/ricercaproposte/SIM/Tutte",
@@ -72,12 +77,12 @@
     "exact_bucket_agreement_pct": 83.0,
     "pef_family_agreement_pct": 92.8,
     "verified_intervals_breakdown": {
-      "concordante": 2660,
+      "concordante": 2668,
       "micro_transizione_16fps": 637,
       "correzione_intra_pef": 627,
       "risolto_stabile_1080p": 84,
       "raffinamento_semantico": 283,
-      "transizione_applicativa": 26,
+      "transizione_applicativa": 27,
       "popup_o_overlay_sovrapposto": 152
     },
     "unmatched_501_duration_split": {
@@ -4328,6 +4333,75 @@
             "Desktop vuoto Windows 10 Enterprise VDI"
           ],
           "start_ts": "00:31:12"
+        }
+      ]
+    },
+    {
+      "video_id": "V12",
+      "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+      "sha256_lfs": "7b6717eea3835e94a797ef7d4091b5e82ac4252619c6af7baba28a8a87b499bc",
+      "contesto": "Zoom e layout PEF · sostituzione + liquidità",
+      "durata_esatta": "00:02:57.833",
+      "secondi": 177.8333,
+      "fotogrammi_16fps": 2845,
+      "campioni_16fps": 215,
+      "intervalli_16fps": 9,
+      "casi_codici": [],
+      "scopo_sessione": "Sessione di collaudo UI e zoom browser registrata il 26/11/2026 su postazione VDI Windows 11 (Pool01-VDI, Google Chrome) con la referente BPER (call Microsoft Teams 'Meeting per test POC'). Documenta: (1) PEF 2.0 v1.0.1592 aperta sia in scheda browser standalone diretta (pefCtx/jsp/pef/richiesta/gestione_schede_fidi_garanzie.jspx?conversationId=<ID>#b) sia dentro l'iframe di Nuova PEF 3.0 (npef0/npefApp/#/dossiers-management), con Chrome DevTools ancorato a destra (~35% finestra); (2) sweep completi di zoom browser da 25% a 500% su PEF 2.0 Note da Richiesta, PEF 3.0 Elenco Pratiche e PEF 3.0 Ricerca Pratica; (3) pratica anonimizzata di Mutuo Sostituzione + Liquidità Tasso Fisso (BMB · ABB · IST) con 4ª sotto-scheda 'Dettaglio BPI' e spalla sinistra a 16 Collegamenti Rapidi; (4) regole parlate di ricerca pratica per N° PRATICA.",
+      "pratiche_qtask_ancore_16fps": [],
+      "stati_pef_ancore_16fps": [
+        {
+          "id": "V12@00:01:08.812",
+          "tempo": "00:01:08.812",
+          "tipo": "BMB",
+          "stato": "ABB",
+          "fase": "IST",
+          "pratica": "",
+          "evidenza": "BMB · ABB · IST · fumetto abbandono, seconda tabella vuota"
+        }
+      ],
+      "riscontri_ancore_16fps_count": 6,
+      "pratiche_profilo_multimodale": [
+        {
+          "caso": "P_V12 (solo PEF, fuori Q-Task)",
+          "timeframe": "00:00:02-00:02:51",
+          "canale_e_prodotto": "Canale BStore (Tipo = BMB in Elenco Pratiche con evidenze graffetta allegati, B, 2.0; Tipo Pratica: BPI Mutui in PEF 2.0) · Mutuo Sostituzione + Liquidità Tasso Fisso (durata 20 anni; blocco BStore con Numero Finanziamento FICS 017/<COD>, Numero proposta DESK <COD>, Importo perizia, Valore immobile presunto, Immobile uso abitativo: Sì, IMPORTO INSERIMENTO PRE-VENDITA / IMPORTO PER PRIMA CASA / IMPORTO RICHIESTO, Codice immobile <COD>).",
+          "soggetti_e_immobili": "CO COINTESTAZIONE FRA PERSONE FISICHE (PF), Segmento FAIMP FAMILY A VALORE FOCUS IMPIEGHI, VERDE - BONIS, nucleo familiare madre + 2 figli dipendenti a tempo indeterminato (CaReN allegato su redditi di precedente lavoro, impegno rata leasing auto). Villetta unifamiliare di proprietà composta da 2 appartamenti (SUB 1 e SUB 2), 2 garage e giardino comune.",
+          "stati_ed_esito": "Nuova PEF 3.0 Elenco Pratiche: 1 risultato BMB · ABB · IST (D.R. MD-DIREG, Area RE-AREA), seconda tabella BStore vuota (0 risultati). PEF 2.0 aperta in sola lettura (Visualizza Pratica, icona occhio) su Istruttoria -> Gestione Fidi e Garanzie -> Note da Richiesta espansa + tab Dettaglio BPI."
+        }
+      ],
+      "sequenza_macro_fasi": [
+        {
+          "intervallo": "00:00:00-00:00:02",
+          "fase": "Avvio cattura su desktop VDI Windows 11 (Pool01-VDI + SSO Microsoft)"
+        },
+        {
+          "intervallo": "00:00:02-00:00:12",
+          "fase": "PEF 2.0 standalone fuori iframe (gestione_schede_fidi_garanzie.jspx) con Chrome DevTools e scheda Dettaglio BPI"
+        },
+        {
+          "intervallo": "00:00:12-00:00:24",
+          "fase": "Passaggio a Nuova PEF 3.0 (PEF 2.0 sola lettura in iframe) e chiusura DevTools"
+        },
+        {
+          "intervallo": "00:00:24-00:00:34",
+          "fase": "Ricondivisione intero schermo su Microsoft Teams (Meeting per test POC)"
+        },
+        {
+          "intervallo": "00:00:34-00:01:04",
+          "fase": "Sweep completo di zoom browser (100% -> 500% con menu hamburger -> 25% -> 100%) su PEF 2.0 Note da Richiesta"
+        },
+        {
+          "intervallo": "00:01:04-00:01:25",
+          "fase": "Verifica Elenco Pratiche (BMB · ABB · IST, colonne estese) e sweep di zoom (100% -> 500% -> 25% -> 100%)"
+        },
+        {
+          "intervallo": "00:01:25-00:02:52",
+          "fase": "Sweep di zoom (100% -> 400% -> 25% -> 100%) e regole operative parlate su Ricerca Pratica (N° PRATICA, filtri disabilitati, CERCA)"
+        },
+        {
+          "intervallo": "00:02:52-00:02:58",
+          "fase": "Chiusura condivisione schermo su Microsoft Teams e stop registrazione"
         }
       ]
     }
@@ -53152,6 +53226,84 @@
           "note": "Flusso completo: duplicazione Note Arad (00:30:58-00:31:31), export Report Server e upload Documenti (00:31:40-00:32:22), transizione Workflow e uscita dalla coda ricerca (00:32:23-00:32:50)"
         }
       ]
+    },
+    {
+      "video_id": "V12",
+      "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+      "titolo": "Accesso diretto a PEF 2.0 fuori dall'iframe di Nuova PEF 3.0 e coesistenza con Chrome DevTools",
+      "condizione": "Apertura della vista JSF di PEF 2.0 in una scheda browser autonoma ('PEF - Gruppo BPER') anziché nell'iframe di Nuova PEF 3.0, oppure con pannello DevTools laterale aperto.",
+      "azione_o_ramo": "PEF 2.0 espone l'URL diretto https://intrawseal.gbbper.priv/pefCtx/jsp/pef/richiesta/gestione_schede_fidi_garanzie.jspx?conversationId=<ID>#b (mentre l'iframe dentro Nuova PEF 3.0 punta a pefCtx/jsp/pef/login/loginPef.jspx). Con Chrome DevTools ancorato a destra (~35% finestra), il documento XHTML di PEF 2.0 si ridimensiona a ~966,4 px senza cornice PEF 3.0: il riconoscimento pagina non deve mai dipendere dalla barra tab di Nuova PEF 3.0.",
+      "applicativi": [
+        "PEF 2.0",
+        "Nuova PEF 3.0"
+      ],
+      "occorrenze": [
+        {
+          "video_id": "V12",
+          "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+          "start_ts": "00:00:02",
+          "end_ts": "00:00:18",
+          "note": "Confronto diretto tra PEF 2.0 standalone e PEF 2.0 in iframe con DevTools aperto."
+        }
+      ]
+    },
+    {
+      "video_id": "V12",
+      "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+      "titolo": "Quarta sotto-scheda 'Dettaglio BPI' e spalla sinistra completa a 16 Collegamenti Rapidi in PEF 2.0",
+      "condizione": "Pratica BPI Mutui (inclusa finalità Sostituzione + Liquidità) visualizzata in PEF 2.0 Istruttoria -> Gestione Fidi e Garanzie.",
+      "azione_o_ramo": "Accanto alle sotto-schede 'Gestione Fidi e Garanzie', 'Note a Istruttoria' e 'Note da Richiesta(...)' compare la quarta sotto-scheda 'Dettaglio BPI'. Nella spalla sinistra, sotto 'Funzioni' (Gestione Documentale, Stampe), 'Collegamenti Rapidi' elenca 16 collegamenti (Schede WEB, Bilanci, Rating, Gruppi Aziendali, Acros WEB, Web for Control Sistem, Cerved New, PRB - Pricing Risk Based, CRM, Titoli - PI.CO., CLM, RDB Reportistica, Condizioni, Adeguata verifica, Visure ipocatastali, Tool Allineamento Tassonomico).",
+      "applicativi": [
+        "PEF 2.0"
+      ],
+      "occorrenze": [
+        {
+          "video_id": "V12",
+          "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+          "start_ts": "00:00:02",
+          "end_ts": "00:00:24",
+          "note": "Sotto-scheda Dettaglio BPI e spalla sinistra integrale a 1080p."
+        }
+      ]
+    },
+    {
+      "video_id": "V12",
+      "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+      "titolo": "Disabilitazione automatica dei filtri secondari in Ricerca Pratica quando N° PRATICA è compilato",
+      "condizione": "Ricerca di una pratica in Nuova PEF 3.0 -> Ricerca Pratica valorizzando il campo 'N° PRATICA' (anche per pratiche in stato ABB Abbandonata).",
+      "azione_o_ramo": "Inserendo 'N° PRATICA', Nuova PEF 3.0 disabilita automaticamente tutti i filtri secondari di Ricerca Avanzata (OPERATORE, STATO — il cui default 'In Lavorazione; In Attesa; Sospesa; Respinta; Approvata' escluderebbe altrimenti ABB — EVIDENZE, TIPO PRATICA, PROVENIENZA, FASE, DATA CREAZIONE, DATA ABBANDONO / DELIBERA), lasciando attivo il solo selettore ARCHIVIO ('Archivio Corrente (Ultimi 36 mesi)'). L'invio avviene cliccando il pulsante verde 'CERCA' in fondo; 'RICERCA ANAGRAFICA' serve solo per NDG RICHIEDENTE e la scheda 'Unità Organizzativa' non è usata nel processo mutui.",
+      "applicativi": [
+        "Nuova PEF 3.0"
+      ],
+      "occorrenze": [
+        {
+          "video_id": "V12",
+          "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+          "start_ts": "00:01:41",
+          "end_ts": "00:02:14",
+          "note": "Verifica visiva a 1080p di Ricerca Avanzata e conferma vocale della referente BPER."
+        }
+      ]
+    },
+    {
+      "video_id": "V12",
+      "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+      "titolo": "Tipologia combinata Mutuo Sostituzione + Liquidità Tasso Fisso su cointestazione familiare",
+      "condizione": "Pratica BStore (BMB) con nota commerciale 'MUTUO SOSTITUZIONE+LIQUIDITA' TASSO FISSO' e blocco importi BStore con 'IMPORTO INSERIMENTO PRE-VENDITA'.",
+      "azione_o_ramo": "Documenta la combinazione di finalità sostituzione + liquidità (rientrante nel Codice fido Q-Task 'Standard (acquisto, ristrutt., sostituz., liquid.) - 340170') su cointestazione CO fra persone fisiche (madre + 2 figli) garantita da villetta unifamiliare divisa in due subalterni abitativi (SUB 1 e SUB 2) con 2 garage.",
+      "applicativi": [
+        "PEF 2.0",
+        "Nuova PEF 3.0"
+      ],
+      "occorrenze": [
+        {
+          "video_id": "V12",
+          "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+          "start_ts": "00:00:02",
+          "end_ts": "00:01:09",
+          "note": "Note da Richiesta espanse in PEF 2.0 e riga BMB · ABB · IST in Elenco Pratiche."
+        }
+      ]
     }
   ],
   "dinov3_head_signals": [
@@ -68352,6 +68504,102 @@
           "start_ts": "00:31:59",
           "end_ts": "00:32:00",
           "note": "Dialogo Apri sopra Q-Task PopupDocumento.aspx"
+        }
+      ]
+    },
+    {
+      "video_id": "V12",
+      "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+      "applicativo": "PEF 2.0 standalone + Chrome DevTools",
+      "schermata_o_classe": "PEF 2.0 fuori dall'iframe di Nuova PEF 3.0 con pannello Chrome DevTools (~35% destro)",
+      "ruolo_dinov3": "target_critico_contenitore",
+      "criticita_visive": "Dimostra in produzione sia l'assenza dell'involucro Nuova PEF 3.0 (tab browser diretto 'PEF - Gruppo BPER' su pefCtx/.../gestione_schede_fidi_garanzie.jspx) sia la compressione orizzontale della vista a 966 px per la presenza di Chrome DevTools (DOM HTML + box model colorato) sul terzo destro della finestra: la head patch-level deve circoscrivere il riquadro alla sola area PEF escludendo DevTools.",
+      "occorrenze": [
+        {
+          "video_id": "V12",
+          "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+          "start_ts": "00:00:02",
+          "end_ts": "00:00:18",
+          "note": "PEF 2.0 standalone + DevTools (00:02-00:12) e PEF 3.0/2.0 + DevTools (00:12-00:18)."
+        }
+      ]
+    },
+    {
+      "video_id": "V12",
+      "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+      "applicativo": "Nuova PEF 3.0 / PEF 2.0",
+      "schermata_o_classe": "Zoom browser estremo in ingrandimento (175% -> 400% -> 500%) con menu hamburger responsive",
+      "ruolo_dinov3": "stress_scala_e_reflow",
+      "criticita_visive": "Da 175%-200% di zoom l'intestazione Nuova PEF 3.0 sostituisce i dati operatore con l'icona menu hamburger '☰'; a 400%-500% compare un grande pulsante '☰' flottante sopra la barra tab con frecce di scorrimento '< >' e restano visibili solo il logo BPER: e una frazione della barra tab o 4-5 colonne di Elenco Pratiche, tagliando fuori dal viewport le ancore testuali inferiori.",
+      "occorrenze": [
+        {
+          "video_id": "V12",
+          "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+          "start_ts": "00:00:41",
+          "end_ts": "00:00:46",
+          "note": "Zoom 110% -> 500% su PEF 2.0 Note da Richiesta."
+        },
+        {
+          "video_id": "V12",
+          "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+          "start_ts": "00:01:09",
+          "end_ts": "00:01:15",
+          "note": "Zoom 110% -> 500% su PEF 3.0 Elenco Pratiche."
+        },
+        {
+          "video_id": "V12",
+          "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+          "start_ts": "00:01:27",
+          "end_ts": "00:01:31",
+          "note": "Zoom 110% -> 400% su PEF 3.0 Ricerca Pratica."
+        }
+      ]
+    },
+    {
+      "video_id": "V12",
+      "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+      "applicativo": "Nuova PEF 3.0 / PEF 2.0",
+      "schermata_o_classe": "Zoom browser estremo in riduzione (50% -> 33% -> 25%) con ~75% di viewport bianco vuoto",
+      "ruolo_dinov3": "stress_scala_minima",
+      "criticita_visive": "Al 25%-33% di zoom l'intero layout PEF 2.0 collassa in una miniatura nell'angolo superiore sinistro (~480 px reali) circondata per tre quarti da sfondo bianco vuoto, mentre in Elenco Pratiche tutte le 15 colonne diventano illeggibili (< 4 px di altezza carattere), segnando il limite fisico inferiore per OCR + LiLT.",
+      "occorrenze": [
+        {
+          "video_id": "V12",
+          "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+          "start_ts": "00:00:47",
+          "end_ts": "00:00:55",
+          "note": "Zoom 25%-67% su PEF 2.0 Note da Richiesta."
+        },
+        {
+          "video_id": "V12",
+          "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+          "start_ts": "00:01:15",
+          "end_ts": "00:01:23",
+          "note": "Zoom 25%-67% su PEF 3.0 Elenco Pratiche."
+        },
+        {
+          "video_id": "V12",
+          "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+          "start_ts": "00:01:31",
+          "end_ts": "00:01:39",
+          "note": "Zoom 25%-67% su PEF 3.0 Ricerca Pratica."
+        }
+      ]
+    },
+    {
+      "video_id": "V12",
+      "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+      "applicativo": "Desktop VDI Windows 11 (Pool01-VDI)",
+      "schermata_o_classe": "Barra flottante VDI 'Pool01-VDI', taskbar Windows 11 centrata e popup SSO Microsoft",
+      "ruolo_dinov3": "distrattore_e_cornice_os",
+      "criticita_visive": "A differenza di V01-V11 (Windows 10 con taskbar allineata a sinistra e Microsoft Edge), V12 usa Windows 11 con taskbar centrata, Google Chrome con barra di ricerca 'Cerca' e la barra flottante bianca 'Pool01-VDI' sovrapposta al bordo superiore della barra schede del browser: conferma il requisito di indipendenza da OS, browser e barra VDI (ADR 0065).",
+      "occorrenze": [
+        {
+          "video_id": "V12",
+          "filename": "Registrazione dello schermo 2026-11-26 122956.mp4",
+          "start_ts": "00:00:00",
+          "end_ts": "00:02:58",
+          "note": "Cornice VDI Windows 11 + Pool01-VDI persistente e popup iniziale SSO Microsoft (00:00-00:02)."
         }
       ]
     }

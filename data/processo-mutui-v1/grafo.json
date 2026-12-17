@@ -384,7 +384,8 @@
       "role": "operativo",
       "sources": [
         "V01@00:01:13.125",
-        "V03@00:00:25.188"
+        "V03@00:00:25.188",
+        "V12@00:01:57.500"
       ],
       "sections": [],
       "check": "Usare ABI e NDG oppure numero pratica, controllare i filtri.",
@@ -453,7 +454,8 @@
         "V10@00:00:57.438",
         "V11@00:01:02.562",
         "V11@00:01:07.812",
-        "V11@00:01:12.438"
+        "V11@00:01:12.438",
+        "V12@00:01:08.812"
       ],
       "sections": [
         "Elenco pratiche"
@@ -473,7 +475,8 @@
         "V04@00:00:47.875",
         "V05@00:37:47.875",
         "V09@00:00:52.625",
-        "V10@00:01:03.625"
+        "V10@00:01:03.625",
+        "V12@00:01:05.500"
       ],
       "sections": [
         "Elenco pratiche"
@@ -683,7 +686,9 @@
         "V01@00:08:48.000",
         "V05@00:21:12.000",
         "V07@00:07:12.000",
-        "V11@00:03:06.000"
+        "V11@00:03:06.000",
+        "V12@00:00:05.000",
+        "V12@00:00:14.000"
       ],
       "sections": [
         "Nota della richiesta"
@@ -1120,7 +1125,10 @@
         "V01@00:08:48.000",
         "V05@00:21:12.000",
         "V07@00:07:12.000",
-        "V11@00:03:06.000"
+        "V11@00:03:06.000",
+        "V12@00:00:05.000",
+        "V12@00:00:14.000",
+        "V12@00:00:44.500"
       ],
       "sections": [
         "Nota della richiesta"
@@ -4682,7 +4690,8 @@
     "V08": "Lavorazione Pratica BPIMutui - Acquisto prima casa CONSAP 80.mp4",
     "V09": "Lavorazione Pratica BPIMutui - Acquisto prima casa.mp4",
     "V10": "Lavorazione Pratica BPIMutui - Surroga.mp4",
-    "V11": "Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4"
+    "V11": "Lavorazione Pratica BSTORE - Acquisto seconda casa.mp4",
+    "V12": "Registrazione dello schermo 2026-11-26 122956.mp4"
   },
   "observations": {
     "V01@00:09:11.188": {
@@ -5839,6 +5848,36 @@
       "frame": 31346,
       "seconds": 1959.125,
       "text": "Istruttoria · Compilazione PEF"
+    },
+    "V12@00:00:05.000": {
+      "frame": 80,
+      "seconds": 5.0,
+      "text": "PEF 2.0 standalone fuori iframe con DevTools e scheda Dettaglio BPI"
+    },
+    "V12@00:00:14.000": {
+      "frame": 224,
+      "seconds": 14.0,
+      "text": "PEF 2.0 in sola lettura dentro Nuova PEF 3.0 con DevTools"
+    },
+    "V12@00:00:44.500": {
+      "frame": 712,
+      "seconds": 44.5,
+      "text": "Zoom 400% su Nuova PEF 3.0 con menu hamburger responsive"
+    },
+    "V12@00:01:05.500": {
+      "frame": 1048,
+      "seconds": 65.5,
+      "text": "Colonne estese D.R., Area, Filiale ed Evidenze B e 2.0"
+    },
+    "V12@00:01:08.812": {
+      "frame": 1101,
+      "seconds": 68.8125,
+      "text": "BMB · ABB · IST · fumetto abbandono, seconda tabella vuota"
+    },
+    "V12@00:01:57.500": {
+      "frame": 1880,
+      "seconds": 117.5,
+      "text": "Ricerca per N° Pratica con filtri secondari disabilitati e pulsante Cerca"
     }
   },
   "pef": [
@@ -6079,6 +6118,13 @@
       "tipo": "BMB",
       "stato": "LAV",
       "fase": "VEP"
+    },
+    {
+      "pratica": "",
+      "id": "V12@00:01:08.812",
+      "tipo": "BMB",
+      "stato": "ABB",
+      "fase": "IST"
     }
   ],
   "qtask": [

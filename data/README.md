@@ -1,8 +1,8 @@
-# Indice e architettura dei dati (`data/` · 2,12 GB)
+# Indice e architettura dei dati (`data/` · 2,31 GB)
 
 Per verificare DINOv3 dopo l'addestramento apri la raccolta unificata di [200 desktop multiapplicativi (v1 + v2)](desktop-multiapp/README.md).
 Per addestrare la testa del router e scegliere le soglie usa [`mutui-desktop-v1/examples.jsonl`](mutui-desktop-v1/README.md) e i [corpus nativi su Modal](#corpus-nativi-su-modal).
-Per il processo mutui completo (11 video, 23 pratiche, 16 applicativi, 269+295 campi, 70 regole) leggi [`docs/processo-mutui.md`](../docs/processo-mutui.md).
+Per il processo mutui completo (12 video, 23 pratiche con Q-Task + 1 solo PEF, 16 applicativi, 269+295 campi, 74 regole) leggi [`docs/processo-mutui.md`](../docs/processo-mutui.md).
 
 ---
 
@@ -14,7 +14,7 @@ Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 003
 
 | Cartella | Peso / File | Contenuto | Ruolo nel progetto | Vincoli rigidi |
 |---|---:|---|---|---|
-| [`recordings/`](recordings/) | `1.693,9 MB` · 11 `.mp4` *(Git LFS)* | 11 registrazioni integrali delle sessioni BPER / MOL (`V01`–`V11`, `07:25:01,762`, 1920 × 1080) | Fonte primaria per ricostruzione processo, regole operative e fedeltà di `bper-emulator` | Nessun fotogramma reale entra nei dataset o nei modelli |
+| [`recordings/`](recordings/) | `1.881,1 MB` · 12 `.mp4` *(Git LFS)* | 12 registrazioni integrali delle sessioni BPER / MOL (`V01`–`V12`, `07:27:59,595`, `1920 × 1080` / `1910 × 1076`) | Fonte primaria per ricostruzione processo, regole operative, zoom/layout e fedeltà di `bper-emulator` | Nessun fotogramma reale entra nei dataset o nei modelli |
 | [`dataset/`](#archivio-storico-delle-pratiche-in-datadataset) | `55,2 MB` · 240 `.png` + 3 `.csv` | Archivio storico CLI/VLM: 240 schermate reali di 33 pratiche (`18` addestramento, `2` controllo, `13` test) e verità `valori.csv` (`2.051` valori) | Benchmark CLI (`main.py`), storia misure OCR/LiLT e confronto locale con il simulatore | Vietato caricarlo su servizi esterni o su Modal ([avvio DINOv3](../docs/avvio-dinov3-desktop.md)); pratiche `test` sigillate |
 | [`fonti/`](fonti/2026-11-27-referente/README.md) | `4,8 MB` · 31 `.png` + testo + `sha256.csv` | Risposta della referente del data entry del 27/11/2026 con 31 schermate incollate non modificate | Documentazione di menu, filtri, icone e tooltip nella [guida PEF](../docs/guida-pef.md) | Uso documentale locale; escluso da `valori.csv`, dataset e prompt |
 
@@ -22,8 +22,8 @@ Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 003
 
 | Cartella | Peso / File | Contenuto | Ruolo nel progetto | Origine vs file derivati |
 |---|---:|---|---|---|
-| [`recordings-index-v1/`](recordings-index-v1/README.md) | `10,4 MB` · 35 file | Indice unificato (16 fps + audio + 1080p) di `V01`–`V11`: [`catalogo-unificato.json`](recordings-index-v1/catalogo-unificato.json), [`intervalli.csv`](recordings-index-v1/intervalli.csv) (`4.469` righe a 19 colonne: confini 16 fps + verifica multimodale), `video.csv`, `pratiche.csv` (`C01`–`C23`), `stati_pef.csv`, `riscontri.csv`, `campi.csv`, `riferimenti_campi.csv`, `passaggi.csv`, `marcatori_ocr.csv`, `fotogrammi/V01..V11.csv.gz`, `schede/V01..V11.md` e player `indice.html` | Sorgente primaria Zero-PII di tempi, pratiche, campi e verità semantica degli intervalli | **Sorgente primaria** letta da `tools/index_mutui.py` e `tests/test_mutui_workbench.py` |
-| [`processo-mutui-v1/`](processo-mutui-v1/README.md) | `4,5 MB` · 7 file | [`grafo.json`](processo-mutui-v1/grafo.json) (`81` nodi, `233` archi, `269` chiavi) + [atlante locale `indice.html`](processo-mutui-v1/indice.html), `cronologia.csv`, `riscontro-campi.csv`, `schermate.csv`, `manifest.jsonl` | Grafo eseguibile del simulatore (`bper-emulator/mutui.py`) e atlante incrociato video ↔ grafo ↔ 900 schermate | `grafo.json` è **sorgente**; gli altri 5 file sono **rigenerati** da `python -m tools.index_mutui` |
+| [`recordings-index-v1/`](recordings-index-v1/README.md) | `10,5 MB` · 37 file | Indice unificato (16 fps + audio + 1080p) di `V01`–`V12`: [`catalogo-unificato.json`](recordings-index-v1/catalogo-unificato.json), [`intervalli.csv`](recordings-index-v1/intervalli.csv) (`4.478` righe a 19 colonne: confini 16 fps + verifica multimodale), `video.csv`, `pratiche.csv` (`C01`–`C23`), `stati_pef.csv`, `riscontri.csv`, `campi.csv`, `riferimenti_campi.csv`, `passaggi.csv`, `marcatori_ocr.csv`, `fotogrammi/V01..V12.csv.gz`, `schede/V01..V12.md` e player `indice.html` | Sorgente primaria Zero-PII di tempi, pratiche, campi e verità semantica degli intervalli | **Sorgente primaria** letta da `tools/index_mutui.py` e `tests/test_mutui_workbench.py` |
+| [`processo-mutui-v1/`](processo-mutui-v1/README.md) | `4,5 MB` · 7 file | [`grafo.json`](processo-mutui-v1/grafo.json) (`81` nodi, `233` archi, `269` chiavi) + [navigatore lineare `indice.html`](processo-mutui-v1/indice.html), `cronologia.csv`, `riscontro-campi.csv`, `schermate.csv`, `manifest.jsonl` | Grafo eseguibile del simulatore (`bper-emulator/mutui.py`) e navigatore passo-passo video ↔ grafo ↔ 1.000 schermate | `grafo.json` è **sorgente**; gli altri 5 file sono **rigenerati** da `python -m tools.index_mutui` |
 
 ### 3. Corpus sintetici desktop per DINOv3 (Zero-PII, fisicamente separati per ruolo)
 
@@ -36,7 +36,7 @@ Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 003
 
 ```mermaid
 flowchart LR
-    REC["recordings/*.mp4 (11 video LFS)"] -.->|"estrazione 16 fps + audio + 1080p (Zero-PII)"| RIDX["recordings-index-v1/ (intervalli.csv, campi.csv, catalogo-unificato.json)"]
+    REC["recordings/*.mp4 (12 video LFS)"] -.->|"estrazione 16 fps + audio + 1080p (Zero-PII)"| RIDX["recordings-index-v1/ (intervalli.csv, campi.csv, catalogo-unificato.json)"]
     GRAF["processo-mutui-v1/grafo.json + bper-emulator/mutui.py"] --> IDX["python -m tools.index_mutui"]
     RIDX --> IDX
     MDESK["mutui-desktop-v1/manifest.jsonl (800 PNG)"] --> IDX

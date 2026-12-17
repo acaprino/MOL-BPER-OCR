@@ -1,156 +1,1203 @@
 <!doctype html>
-<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mutui · Atlante del processo</title>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BPER Mutui · Navigatore del processo di grabbing</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#15323a;background:#f1f5f5;font:15px/1.5 system-ui,sans-serif}
-header{background:#07383e;color:white;padding:24px max(4%,(100vw - 1500px)/2) 0}
-h1{font-size:clamp(23px,3vw,34px);line-height:1.15;letter-spacing:-.03em;margin:8px 0}
-header p{color:#c3dfdd;margin:7px 0 22px}header b,small{font-size:11px;letter-spacing:.1em;font-weight:700;text-transform:uppercase}
-header b{color:#77dbc8}nav{display:flex;gap:6px;flex-wrap:wrap}button,select,input{font:inherit;border:1px solid #c5d5d8;border-radius:6px;padding:8px 12px;color:#07383e;background:white;max-width:100%}button,select,a{cursor:pointer}button:hover,a:hover{color:#067873;background:#e6f4f3}nav button{background:transparent;color:#d0e7e8;border:none;border-bottom:4px solid transparent;border-radius:0;padding:10px 15px}
-nav button.active{border-color:#6bf1c9;color:white;font-weight:bold}
-main{width:92%;max-width:1500px;margin:22px auto 65px}
-.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:15px}.filters input{flex:1;min-width:180px}.filters select{max-width:min(100%,290px)}
-small{color:#4d6971}article,.card,.box{padding:18px;border:1px solid #d5e0e1;border-radius:10px;background:white}
-h2,h3,p{margin:6px 0 12px}h2{font-size:22px;line-height:1.2}h3{font-size:17px}
-.map{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:38px;align-items:start}
-.map aside button{display:block;width:100%;text-align:left;margin:0 0 8px;position:relative;font-size:14px}
-.map aside button span{display:block;color:#567278;font-size:13px}
-.in button:after,.out button:before{content:"⟶";position:absolute;color:#12847c;font-size:20px;top:calc(50% - 15px)}
-.in button:after{right:-31px}.out button:before{left:-31px}
-.map article{border-top:5px solid #0b8170}.map img,.card img{width:100%;height:auto;display:block;margin:10px 0;background:#e6eff1;object-fit:contain}
-.card img{aspect-ratio:16/10}.actions{display:flex;flex-wrap:wrap;gap:5px}.actions *{font-size:13px;overflow-wrap:anywhere}
-a{color:#006d69;font-weight:600;text-decoration:none}.tag{display:inline-block;background:#e4f3ef;border-radius:4px;color:#0c615b;font-size:13px;font-weight:600;padding:3px 7px;margin:2px}
-.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(345px,100%),1fr));gap:15px}
-.card{min-width:0}.card p{font-size:14px}.card h3{margin:5px 0}.card button{font-size:13px;padding:4px 8px}
-.scroll{overflow:auto;background:white}table{border-collapse:collapse;font-size:14px;width:100%}th,td{text-align:left;padding:9px 13px;border-bottom:1px solid #dae4e5;vertical-align:top}th{background:#daeae9}td button{font-size:13px;text-align:left;padding:3px 8px}
-details{margin-top:12px;overflow-wrap:anywhere;font-size:14px}summary{cursor:pointer;color:#27605d;font-weight:600}
-#pager{display:flex;align-items:center;gap:12px;margin:16px 0}
-dialog{border:none;border-radius:12px;padding:17px;max-width:94vw;background:#162c35;color:white}dialog::backdrop{background:#08191ed9}
-dialog img,video{max-width:90vw;max-height:78vh;display:block;margin-top:8px}dialog button{float:right}dialog a{color:#9ff4de}
-#source{padding:15px 0;border-top:1px solid #b5c8ca;margin-top:20px;font-size:13px}
-@media(max-width:850px){.map{grid-template-columns:1fr;gap:15px}.map article{grid-row:1}.in button:after,.out button:before{display:none}.filters>*{width:100%;max-width:none!important}header,main{font-size:14px}nav button{padding:6px}article{padding:12px}}
+:root {
+  --bg: #F3F6F8;
+  --surface: #FFFFFF;
+  --surface-alt: #EDF2F5;
+  --border: #D8E1E6;
+  --input-border: #819198;
+  --text: #132C3C;
+  --muted: #526775;
+  --primary: #006E60;
+  --primary-hover: #005A4F;
+  --on-primary: #FFFFFF;
+  --focus: #008576;
+  --sel-bg: #DFF4EE;
+  --sel-border: #006E60;
+  --warn-bg: #FEF3C7;
+  --warn-fg: #92400E;
+  --warn-border: #D97706;
+  --danger: #DC2626;
+  --radius-lg: 12px;
+  --radius-md: 8px;
+  --radius-sm: 6px;
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: hidden; max-width: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+a { color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+a:hover { color: var(--primary-hover); }
+button, select, input {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-md);
+  padding: 8px 13px;
+  max-width: 100%;
+}
+button, select { cursor: pointer; }
+button:hover:not(:disabled), select:hover { background: var(--surface-alt); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: 0.48; cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+/* Primary CTA — Von Restorff: sole high-fill accent action per screen */
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+  border: 1px solid var(--primary);
+  font-weight: 700;
+  font-size: 16px;
+  padding: 11px 20px;
+}
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+.btn-link {
+  background: transparent;
+  border: none;
+  color: var(--primary);
+  font-weight: 600;
+  padding: 4px 6px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.btn-link:hover:not(:disabled) { background: var(--sel-bg); color: var(--primary-hover); }
+
+/* Header & Top Mode Nav (Serial Position: Guided 1st, Archive 2nd, 9 Views 3rd) */
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 18px max(4%, calc((100vw - 1380px) / 2)) 0;
+}
+.topbar-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.topbar h1 { font-size: clamp(20px, 2.3vw, 27px); line-height: 1.2; margin: 0; letter-spacing: -0.02em; }
+.topbar p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.topnav { display: flex; gap: 6px; flex-wrap: wrap; }
+.topnav button {
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 10px 14px;
+}
+.topnav button:hover { color: var(--text); background: var(--surface-alt); }
+.topnav button.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  font-weight: 700;
+}
+
+main {
+  width: 94%;
+  max-width: 1380px;
+  margin: 20px auto 56px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px; /* Law of Proximity: >= 2x inner 8-10px gaps */
+}
+
+/* Panels (Common region: max 1 border level on --bg) */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px 18px;
+  min-width: 0;
+}
+
+/* Scenario selector strip */
+.scenario-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+.scenario-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-right: 2px;
+}
+.pill-choice {
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--input-border);
+}
+.pill-choice.selected {
+  background: var(--sel-bg);
+  border-color: var(--sel-border);
+  color: var(--text);
+  font-weight: 700;
+}
+.context-strip {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 13.5px;
+  color: var(--muted);
+  align-items: center;
+}
+.context-strip b { color: var(--text); }
+
+/* Progress & Connected Stepper (Goal-gradient + Uniform connectedness) */
+.progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.progress-meta { font-size: 14px; font-weight: 600; }
+.progress-bar-track {
+  width: 100%;
+  height: 7px;
+  background: var(--surface-alt);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: var(--primary);
+}
+.phase-rail {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  max-width: 100%;
+}
+.phase-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.phase-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.step-chain {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.step-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  white-space: nowrap;
+}
+.step-node.grab {
+  border-color: var(--sel-border);
+  font-weight: 600;
+}
+.step-node.done {
+  background: var(--surface-alt);
+}
+.step-node.current {
+  background: var(--sel-bg);
+  border: 2px solid var(--primary);
+  font-weight: 700;
+}
+.step-line {
+  width: 10px;
+  height: 2px;
+  background: var(--border);
+  display: inline-block;
+}
+.step-line.filled { background: var(--primary); }
+
+/* Non-interactive status badges (Law of similarity: distinct from buttons) */
+.verdict-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.verdict-grab {
+  background: var(--sel-bg);
+  color: #004D43;
+  border-left: 4px solid var(--primary);
+}
+.verdict-trap {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  border-left: 4px solid var(--warn-border);
+}
+.verdict-context {
+  background: var(--surface-alt);
+  color: var(--text);
+  border-left: 4px solid var(--input-border);
+}
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--surface-alt);
+  color: var(--text);
+}
+.badge-grab { background: var(--sel-bg); color: #004D43; }
+.badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
+
+/* Main Guided Step Layout */
+.step-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+.preview-frame {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-alt);
+}
+.preview-frame.is-grab { border: 2px solid var(--primary); }
+.preview-frame img {
+  width: 100%;
+  height: auto;
+  max-height: 400px;
+  object-fit: contain;
+  display: block;
+  background: #0F172A;
+}
+.preview-caption {
+  padding: 9px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.step-body h2 {
+  margin: 2px 0 0;
+  font-size: 23px;
+  line-height: 1.22;
+}
+.explain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.explain-list li {
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+.explain-list li b { display: block; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+
+.fields-flat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.field-chip {
+  background: var(--surface-alt);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* Peak-End Completion Box */
+.completion-box {
+  background: var(--sel-bg);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+.completion-box h3 { margin: 0 0 6px; font-size: 17px; color: #004D43; }
+.completion-box p { margin: 0 0 10px; font-size: 14px; }
+
+/* Single-level disclosure (NEVER nested) */
+details.more-box {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  font-size: 13.5px;
+}
+details.more-box summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primary);
+}
+.disclosure-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Mode 3: 9 PEF Views Cheat-Sheet */
+.views9-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+}
+.view9-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.view9-card img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  background: #0F172A;
+  border-radius: var(--radius-sm);
+  display: block;
+}
+.view9-card h3 { margin: 0; font-size: 16.5px; }
+.view9-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+/* Mode 2: Archive Explorer */
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.subnav button.active {
+  background: var(--sel-bg);
+  border-color: var(--primary);
+  font-weight: 700;
+}
+.filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.filters-bar input[type="search"] { flex: 1; min-width: 200px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: var(--surface-alt); font-weight: 700; }
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+/* Modal Dialog */
+dialog {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  max-width: min(94vw, 1280px);
+  background: var(--surface);
+  color: var(--text);
+}
+dialog::backdrop { background: rgba(15, 23, 42, 0.72); }
+dialog img, dialog video {
+  max-width: 100%;
+  max-height: 76vh;
+  display: block;
+  margin: 10px auto 0;
+  background: #0F172A;
+  border-radius: var(--radius-sm);
+}
+.dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 920px) {
+  .step-grid { grid-template-columns: 1fr; gap: 18px; }
+  .nav-actions { flex-direction: column-reverse; align-items: stretch; }
+  .nav-actions button { width: 100%; text-align: center; }
+  .pill-choice { white-space: normal; text-align: left; }
+}
 </style>
-<header><b>BPER　 /　 laboratorio locale</b><h1>Atlante del processo mutui</h1><p id="stat"></p>
-<nav><button data-tab="flow">Grafo</button><button data-tab="edges">Tutti i passaggi</button><button data-tab="timeline">Cronologia video</button><button data-tab="cases">Pratiche osservate</button><button data-tab="screens">Schermate</button></nav>
-</header><main><div class="filters" id="filters"></div><div id="pager"></div><div id="content"></div>
-<div id="source">Per rivedere i riscontri scegli gli MP4 originali dal disco. I file restano nel browser.　
-<input id="videos" type="file" accept="video/mp4" multiple> <span id="feedback"></span><p>
-<a href="../recordings-index-v1/indice.html">Registro degli undici video</a>　·　<a href="schermate.csv">Schermate CSV</a>　·　<a href="riscontro-campi.csv">Riscontro dei campi CSV</a>　·　<a href="grafo.json">Grafo JSON</a></p></div></main>
-<dialog id="zoom"><button id="close">Chiudi</button><div id="media"></div></dialog>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-head">
+    <div>
+      <h1>Processo di Grabbing delle Pratiche Mutui</h1>
+      <p>Segui passo-passo il lavoro dell’operatore e le 9 viste PEF in cui l’Edge Agent scatta ed estrae i dati.</p>
+    </div>
+    <div id="top-links" style="font-size:13.5px">
+      <a href="../../docs/processo-mutui.md">Specifica completa</a> ·
+      <a href="../recordings-index-v1/indice.html">Player 11 video</a>
+    </div>
+  </div>
+  <nav class="topnav" aria-label="Modalità di navigazione">
+    <button type="button" data-mode="guided" class="active">1. Percorso guidato passo-passo</button>
+    <button type="button" data-mode="archive">2. Archivio completo (grafo, video, 1.000 PNG)</button>
+    <button type="button" data-mode="views9">3. Le 9 viste catturate da Edge Agent</button>
+  </nav>
+</header>
+
+<main id="app"></main>
+
+<dialog id="zoom">
+  <div class="dialog-head">
+    <strong id="zoom-title">Anteprima</strong>
+    <button type="button" id="zoom-close">Chiudi</button>
+  </div>
+  <div id="zoom-body"></div>
+</dialog>
+
+<input id="video-picker" type="file" accept="video/mp4" multiple hidden>
+
 <script>
-const {graph:g,rows,events,rules}=/*DATA*/;
-const $=id=>document.getElementById(id),keys=Object.keys(g.nodes),files=new Map();
-const esc=s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll('"',"&quot;");
-let tab="flow", current="qcase", page=0, activeURL;
-const node=k=>g.nodes[k];
-const link=(k,s)=>`<button data-node="${k}">${esc(s||node(k).title)}</button>`;
-const tag=s=>`<span class="tag">${esc(s)}</span>`;
-const opt=(k,s)=>`<option value="${esc(k)}">${esc(s)}</option>`;
-function select(id,title,list){return `<select id="${id}" aria-label="${esc(title)}">${opt("",title)+[...new Set(list.filter(Boolean))].sort().map(v=>opt(v,v)).join("")}</select>`;}
-function ref(id){
-  const [v,t]=id.split("@");
-  return t?`<button title="${esc(g.videos[v])} · ${esc(g.observations[id]?.text)}" data-video="${esc(id)}">${v} · ${t}</button>`:
-    `<a href="../../${esc(id)}">${esc(id.split("/").pop())}</a>`;
-}
-const edges=(k,dir)=>g.edges.filter(x=>x[dir]===k);
-const strip=(key,side)=>edges(key,side).map(x=>{
-  const k=side==="src"?x.dst:x.src;
-  return `<button data-node="${k}"><b>${esc(node(k).title)}</b><span>${esc(node(k).app)} · ${esc(x.action)}</span>
-    ${x.condition?tag(labels[x.condition]):""}${x.evidence!=="simulato"?tag({esiti_osservati:"Esiti osservati",stessa_pratica:"Stessa pratica",sequenza:"Sequenza documentata"}[x.evidence]):""}</button>`;
-}).join("")||"Nessun collegamento";
-const labels={bubble:"Fumetto presente",editable:"Lavorabile",bstore:"Evidenza B",checklist:"In Checklist",compiled:"Compilazione PEF",consap:"Linea CONSAP",surroga:"Surroga",sal:"Lavori"};
-const searchable=r=>Object.values(r).join(" ").toLowerCase();
-function thumb(r){return `<a href="${esc(r.file)}" data-img="${esc(r.id)}"><img loading="lazy" src="${esc(r.file)}" alt="${esc(r.titolo||r.pagina)}"></a>`;}
-function emulator(r){return r?.percorso?`<a href="http://127.0.0.1:8765${esc(r.percorso)}&amp;guida=1" target="_blank" rel="noopener">Apri nel simulatore locale ↗</a>`:"";}
-function reconcile(id,label){
-  const check=g.reconciliation[id],buttons=ids=>ids.map(k=>link(k,k)).join(" ");
-  return `<details><summary>${esc(label)}　<code>${esc(id)}</code></summary>
-    <p>Verifica proposta</p><div class="actions">${buttons(check.source)} → ${buttons(check.target)}</div>
-    <p>${esc(check.control)}</p></details>`;
-}
-function drawFlow(){
-  const n=node(current), images=rows.filter(r=>r.step_grafo===current), sample=images.find(r=>r.split==="addestramento")||images.at(-1);
-  $("content").innerHTML=`<div class="map"><aside class="in"><h3>Da dove si arriva</h3>${strip(current,"dst")}</aside>
-   <article><small>${esc(n.app)} · ${esc(current)}</small><h2>${esc(n.title)}</h2>
-   ${tag(n.role)}${tag(n.scope)}${tag(n.screen?"PEF · vista "+n.screen:"Fuori dalle 9 viste")}
-   <p>${esc(n.check)}</p>${sample?thumb(sample):""}
-   <div class="actions"><button id="times">Intervalli candidati</button><button id="related">${images.length} schermate</button>${emulator(sample)}</div>
-   <h3 style="margin-top:19px">Riscontri</h3><div class="actions">${n.sources.map(ref).join("")||"Variante sintetica"}</div>
-   ${n.sections.map(s=>`<details><summary>${esc(s)} · ${g.fields[s].length}</summary><p>${esc(rules[s].use)} · ${esc(rules[s].rule)}</p><div class="actions">${rules[s].sources.map(ref).join("")}</div>${g.fields[s].map(([id,f])=>reconcile(id,f)).join("")}</details>`).join("")}
-   </article><aside class="out"><h3>Scelte e ritorni</h3>${strip(current,"src")}</aside></div>
-   <p>Le frecce indicano percorsi del simulatore. I riscontri di contesto mostrano la sezione o la situazione. Il gesto preciso e l’obbligatorietà dei campi possono richiedere conferma.</p>`;
-}
-function table(header,list){return `<div class="scroll"><table><thead><tr>${header.split("|").map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${list.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;}
-function draw(){
-  $("pager").innerHTML="";
-  if(tab==="flow")return drawFlow();
-  const query=$("q").value.toLowerCase(), matches=r=>searchable(r).includes(query);
-  if(tab==="edges"){
-    const selected=g.edges.filter(x=>matches({...x,from:node(x.src).title,to:node(x.dst).title,app:node(x.src).app})&&(!$("app").value||node(x.src).app===$("app").value));
-    $("content").innerHTML=`<h3>${selected.length} passaggi</h3>`+table("Partenza|Azione|Condizione|Destinazione|Effetto|Evidenza",selected.map(x=>[link(x.src),esc(x.action),labels[x.condition]||"—",link(x.dst),esc(x.effect||"—"),esc(x.evidence)+" "+x.sources.map(ref).join("")]));
-  } else if(tab==="timeline"){
-    const selected=events.filter(r=>matches(r)&&(!$("video").value||r.video===$("video").value)
-      &&(!$("candidate").value||($("candidate").value==="?"?!r.candidati.length:r.candidati.includes($("candidate").value))));
-    $("pager").innerHTML=`<button data-move="-1" ${page?"":"disabled"}>‹</button> ${selected.length?page*40+1:0}–${Math.min(selected.length,(page+1)*40)} di ${selected.length}<button data-move="1" ${(page+1)*40>=selected.length?"disabled":""}>›</button>`;
-    $("content").innerHTML='<p>Intervalli a 16 fps arricchiti con verifica multimodale (audio + 1080p). Un cambio di finestra non implica un cambio di pratica. <a href="cronologia.csv">Scarica la cronologia</a></p>'+
-      table("Inizio|Fine esclusa|Pratica|Applicativo (16 fps)|Verifica (audio + 1080p)|Nodi candidati",selected.slice(page*40,page*40+40).map(r=>[
-        ref(r.video+"@"+r.inizio),r.fine_esclusa,esc(r.pratica||"—"),esc(r.applicativo+" · "+r.vista),esc((r.bucket_verificato||r.applicativo)+" · "+(r.schermata_verificata||r.vista))+(r.stato_verifica?` ${tag(r.stato_verifica)}`:""),r.candidati.map(k=>link(k,k)).join(" ")||"—"]));
-  } else if(tab==="cases"){
-    const rows=g.qtask.filter(r=>matches(r)&&(!$("video").value||r.video===$("video").value));
-    $("content").innerHTML=`<h3>${new Set(rows.map(r=>r.pratica)).size} pratiche · ${rows.length} gruppi di stato</h3>`+table("Pratica|Video|Macrostato e stato Q-Task|Primo e ultimo riscontro|Letture PEF associate",rows.map(r=>[r.pratica,r.video,esc(r.macrostato_stato),
-      [...new Set([r.primo_riscontro,r.ultimo_riscontro])].map(t=>ref(r.video+"@"+t)).join(" "),
-      g.pef.filter(s=>s.pratica===r.pratica).map(s=>`<div>${[s.tipo,s.stato,s.fase].filter(Boolean).join(" · ")}　${ref(s.id)}</div>`).join("")||"—"]));
+const {graph: g, rows, events, rules} = /*DATA*/;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
+const node = k => g.nodes[k];
+const videoFiles = new Map();
+let activeBlobUrl = null;
+let pendingVideoRef = null;
+
+/* Exact human documentation of the 9 Edge Agent PEF Grab Views */
+const GRAB_VIEWS = {
+  1: {
+    node: "p1", app: "PEF 3.0", name: "Vista 1 · Elenco pratiche (colonne iniziali)",
+    when: "Sempre obbligatoria (1ª o 2ª tabella BStore)",
+    cue: "Intestazione con N° Pratica, NDG, Denominazione, Tipo, Stato e Fase",
+    fields: ["Numero Pratica", "NDG", "Denominazione", "Codice Tipo (BMB/BMS/BMM)", "Stato (LAV/ATT/APP/ABB/SOS)", "Fase (VEP/IST/PRO/DEL)"],
+    op: "Cerca la pratica in PEF 3.0 (controllando anche la 2ª tabella inferiore BStore se la prima è vuota) e legge Tipo, Stato e Fase sulla riga attiva."
+  },
+  2: {
+    node: "p2", app: "PEF 3.0", name: "Vista 2 · Elenco pratiche (colonne estese a destra)",
+    when: "Sempre obbligatoria (dopo scroll orizzontale a destra)",
+    cue: "Tabella elenco scorsa a destra: Creazione, Filiale, Assegnata a, Evidenze",
+    fields: ["Data creazione", "Codice e nome Filiale", "Ufficio / Operatore assegnatario", "Icone colonna Evidenze (B, BM, BC, V, 2.0)"],
+    op: "Scorre orizzontalmente verso destra la riga dell’elenco fino a rendere visibili data di creazione, filiale, assegnatario ed evidenze."
+  },
+  3: {
+    node: "p3", app: "PEF 3.0", name: "Vista 3 · Tooltip Evidenza B (Origination BStore)",
+    when: "Solo pratiche canale BStore con icona B singola in Evidenze",
+    cue: "Fumetto scuro «Origination BSTORE» aperto sopra la lettera B",
+    fields: ["Tooltip Evidenza Origination BSTORE"],
+    op: "Porta il cursore sopra il badge B nella colonna Evidenze per far apparire il tooltip «Origination BSTORE» prima di aprire la pratica."
+  },
+  4: {
+    node: "p4", app: "PEF 2.0", name: "Vista 4 · Elenco Soggetti e testata pratica",
+    when: "Sempre obbligatoria all’apertura del dettaglio PEF 2.0",
+    cue: "Testata Pratica + Barra blu NDG + tabella Elenco Soggetti attiva",
+    fields: ["Numero Pratica (testata)", "NDG e Denominazione cointestazione", "Soggetti 1–4: NDG, Nome e Ruolo (Richiedente / Garante)"],
+    op: "Verifica la corrispondenza tra numero pratica in testata, barra blu NDG e ruoli dei soggetti (escludendo il Fondo Prima Casa dai richiedenti PF)."
+  },
+  5: {
+    node: "p5", app: "PEF 2.0", name: "Vista 5 · Gestione Fidi e Garanzie (tabelle e totali)",
+    when: "Sempre obbligatoria in fase Istruttoria",
+    cue: "Tabelle Fidi Proposti / In Essere e Garanzie Proposte con ID F1, G1…",
+    fields: ["ID Fido (F1), Rapporto, Forma tecnica, Scadenza, Importo richiesto", "ID Garanzia (G1/G2), Fido collegato, Importo ipoteca/Fondo, Totali"],
+    op: "Apre Istruttoria → Gestione Fidi e Garanzie, attende la fine del caricamento e confronta fido proposto (F1), garanzie collegate e totali."
+  },
+  6: {
+    node: "p6", app: "PEF 2.0", name: "Vista 6 · Tooltip descrizione Codice Fido",
+    when: "Sempre obbligatoria su Gestione Fidi",
+    cue: "Tooltip aperto sulla descrizione del fido (es. «340176 - MUTUO FOND…»)",
+    fields: ["Codice fido a 6 cifre e descrizione completa (es. 340170 / 340173 / 340176)"],
+    op: "Passa il mouse sulla cella Descrizione della riga F1 per mostrare il codice numerico a 6 cifre del prodotto mutuo."
+  },
+  7: {
+    node: "p7", app: "PEF 2.0", name: "Vista 7 · Tooltip garanzia Fondo Prima Casa CONSAP",
+    when: "Solo pratiche garantite dal Fondo Prima Casa CONSAP",
+    cue: "Tooltip aperto sulla riga garanzia CONSAP (es. «457-IMP. FID. F.DO 1 CASA…»)",
+    fields: ["Codice garanzia CONSAP (456 / 457 / 458) e descrizione ministeriale"],
+    op: "Passa il mouse sulla riga della garanzia pubblica CONSAP (collegata a NDG 11153238) per leggere il codice linea (457 Sostegni Bis / 456 / 458)."
+  },
+  8: {
+    node: "p8", app: "PEF 2.0", name: "Vista 8 · Tooltip garanzia Ipoteca",
+    when: "Sempre obbligatoria sulla riga ipotecaria",
+    cue: "Tooltip aperto sulla garanzia ipotecaria («55-IPOTECA DI PRIMO GRADO»)",
+    fields: ["Codice garanzia ipotecaria (55) e grado ipoteca"],
+    op: "Passa il mouse sulla riga IPOTECA I GR. per confermare codice 55, grado e importo ipotecario (es. 180% o 200% del fido)."
+  },
+  9: {
+    node: "note_open", app: "PEF 2.0", name: "Vista 9 · Note da Richiesta espansa integralmente",
+    when: "Sempre obbligatoria (pannello nota espanso fino all’ultima riga)",
+    cue: "Scheda Note da Richiesta aperta fino al bordo inferiore del testo",
+    fields: ["Testo integrale Nota da Richiesta (FICS, proposta DESK, importo, durata, finalità, perizia, redditi)"],
+    op: "Apre Note da Richiesta ed espande/scorre il riquadro fino all’ultima riga per evitare testi troncati (soggetta a verifica cifre in doppia lettura)."
+  }
+};
+
+/* Non-grab traps explicitly highlighted so users understand why Edge Agent ignores them */
+const NON_GRAB_REASONS = {
+  qcase: { trap: false, why: "È Q-Task (applicativo di destinazione data entry): Edge Agent cattura solo da PEF, mai da Q-Task." },
+  search: { trap: false, why: "È il form di ricerca PEF 3.0 prima dei risultati: contiene filtri vuoti, non i dati della riga pratica." },
+  reason: { trap: true, why: "Fumetto motivo ABB/SOS sopra l’elenco: utile all’operatore per capire l’abbandono, ma copre le celle della tabella." },
+  alerts: { trap: true, why: "Schermata PEF 2.0 fuori catalogo (Recupero Segnalazioni VEP): stessa cornice di PEF 2.0 ma nessun campo dei 45 da estrarre." },
+  offers: { trap: true, why: "Distrattore bancario (PriceLab / Proposta): contiene importi, tassi e NDG simili a PEF ma è un altro applicativo." },
+  tariffs: { trap: true, why: "Distrattore PDF/OneDrive (Listini condizioni): tabelle di tassi nello stesso browser di PEF, da ignorare allo scatto." },
+  viewer: { trap: true, why: "Trappola n°1 (35% del tempo): PDF aperto dentro la cornice di PEF 2.0 con sidebar Fidi ancora arancione. Non va mai acquisito come Fidi." },
+  loan: { trap: true, why: "Maschera Dati aggiuntivi Q-Task (spesso aperta in popup sopra i PDF di PEF): l’operatore trascrive qui ciò che ha letto." },
+  fund: { trap: false, why: "Sezione CONSAP di Q-Task: l’operatore compila priorità, % Fondo (80%) e ISEE verificati sui documenti." },
+  sal: { trap: false, why: "Sezione SAL di Q-Task: l’operatore inserisce lavori, valore attuale, valore finale e mesi di preammortamento." },
+  transfer: { trap: false, why: "Sezione Surroga di Q-Task: l’operatore trascrive banca originaria, debito residuo, data e numeri di iscrizione." },
+  matrix: { trap: false, why: "Matrice Excel di riepilogo in Q-Task Report Server: controllo finale prima dell’upload in Documenti." },
+  compile: { trap: false, why: "Passaggio finale Workflow in Q-Task (Compilazione PEF): chiude la fase di Checklist." },
+  wait: { trap: false, why: "Stato Q-Task Attesa delibera (consultazione/riesame di pratica già lavorata)." },
+  archive: { trap: false, why: "Pratica Archiviata / Abbandonata in Q-Task: consultazione chiusa senza data entry." }
+};
+
+/* Primary 12 cases (mutui-001..mutui-012) */
+const FAMILIES = g.cases.slice(0, 12);
+const TOP5_KEYS = [
+  ["mutui-001", "Completo BStore + CONSAP (9/9 viste)"],
+  ["mutui-002", "Standard prima casa (7/9 viste)"],
+  ["mutui-003", "2 Richiedenti + Lavori SAL"],
+  ["mutui-006", "Surroga"],
+  ["mutui-008", "Pratica Abbandonata (ABB)"]
+];
+
+/* Build the clean linear step-by-step spine tailored to the chosen practice */
+function buildSpine(c) {
+  const steps = c.availableSteps || [];
+  const isAbb = c.state === "ABB";
+  const isVep = c.phase === "VEP";
+  const isBstore = c.typeCode === "BMB";
+  const list = [
+    { phase: "1. Ingresso", node: "qcase", short: "Incarico Q-Task", op: `Legge in Q-Task il numero pratica BPER (${c.number}) e lo stato iniziale (${node(c.flow.status).title}).` },
+    { phase: "1. Ingresso", node: "search", short: "Ricerca PEF 3.0", op: `Apre Nuova PEF 3.0 da BSpace e cerca il numero pratica ${c.number}.` },
+    { phase: "2. Elenco PEF 3.0", node: "p1", grab: 1, short: "Vista 1 · Elenco", op: GRAB_VIEWS[1].op },
+    { phase: "2. Elenco PEF 3.0", node: "p2", grab: 2, short: "Vista 2 · Colonne dx", op: GRAB_VIEWS[2].op }
+  ];
+  if (steps.includes(3)) {
+    list.push({ phase: "2. Elenco PEF 3.0", node: "p3", grab: 3, short: "Vista 3 · Tooltip B", op: GRAB_VIEWS[3].op });
+  }
+  if (isAbb || c.state === "SOS") {
+    list.push({ phase: "2. Elenco PEF 3.0", node: "reason", short: `Fumetto ${c.state}`, op: `Apre il fumetto dello stato ${c.state} sull’elenco per leggere il motivo registrato in banca.` });
+  }
+  list.push({ phase: "3. Dettaglio PEF 2.0", node: "p4", grab: 4, short: "Vista 4 · Soggetti", op: GRAB_VIEWS[4].op });
+  if (isVep) {
+    list.push({ phase: "3. Dettaglio PEF 2.0", node: "alerts", short: "Sblocco VEP", op: "In Verifica Preliminare clicca «Presa Visione» su tutti i soggetti per sbloccare il passaggio alla fase Istruttoria." });
+  }
+  list.push({ phase: "3. Dettaglio PEF 2.0", node: "p5", grab: 5, short: "Vista 5 · Fidi", op: GRAB_VIEWS[5].op });
+  list.push({ phase: "3. Dettaglio PEF 2.0", node: "p6", grab: 6, short: "Vista 6 · Tip Fido", op: GRAB_VIEWS[6].op });
+  if (steps.includes(7)) {
+    list.push({ phase: "3. Dettaglio PEF 2.0", node: "p7", grab: 7, short: "Vista 7 · Tip CONSAP", op: GRAB_VIEWS[7].op });
+  }
+  list.push({ phase: "3. Dettaglio PEF 2.0", node: "p8", grab: 8, short: "Vista 8 · Tip Ipoteca", op: GRAB_VIEWS[8].op });
+  list.push({ phase: "3. Dettaglio PEF 2.0", node: "note_open", grab: 9, short: "Vista 9 · Nota estesa", op: GRAB_VIEWS[9].op });
+
+  if (isAbb) {
+    list.push({ phase: "4. Verifica & Esito", node: "archive", short: "Esito Archivio", op: "Riscontra l’allineamento con Archiviata · Abbandonata in Q-Task e chiude la consultazione senza data entry." });
   } else {
-    const list=rows.filter(r=>matches(r)&&["split","step_grafo","applicativo_esatto","ruolo","stato","stato_vista"].every(k=>!$(k).value||$(k).value===r[k]));
-    $("pager").innerHTML=`<button data-move="-1" ${page?"":"disabled"}>‹</button> ${list.length?page*18+1:0}–${Math.min(list.length,(page+1)*18)} di ${list.length}<button data-move="1" ${(page+1)*18>=list.length?"disabled":""}>›</button>`;
-    $("content").innerHTML='<div class="gallery">'+list.slice(page*18,page*18+18).map(r=>`<div class="card">
-      <small>${esc(r.id)}　/　${esc(r.split)}</small><h3>${esc(r.applicativo_esatto)} · ${esc(r.titolo||r.pagina)}</h3>${thumb(r)}
-      ${tag(r.ruolo)}${tag(r.stato_vista)}${tag(r.dimensione.join(" × "))}
-      <p>${esc([r.pratica_emulatore,r.tipo,r.stato,r.fase,r.stato_qtask].filter(Boolean).join(" · ")||"Nessuna pratica associata")}</p>
-      ${r.step_grafo?link(r.step_grafo,"Grafo · "+r.step_grafo):""} ${emulator(r)}
-      <details><summary>Metadati e fonti</summary><p>${esc(r.container)} · ${esc(r.window_state)} · ${esc(r.classe_head||"test storico")}</p>
-      <p>${esc(r.campi_dom?.join(", "))}</p>${r.riferimenti.map(ref).join("")}<p>SHA-256　${r.sha256}</p></details></div>`).join("")+"</div>";
+    list.push({
+      phase: "4. Verifica & Esito",
+      node: isBstore ? "offers" : "tariffs",
+      short: isBstore ? "PriceLab Proposta" : "Listini OneDrive",
+      op: isBstore
+        ? "Verifica su PriceLab / DeskWorkflow la proposta DELIBERATA (tasso, spese istruttoria e incasso rata)."
+        : "Verifica sui listini PDF OneDrive del canale (validità trimestrale) tasso finito e soglia minima spese istruttoria."
+    });
+    list.push({ phase: "4. Verifica & Esito", node: "viewer", short: "PDF Documentale", op: "Scorre e controlla gli allegati PDF in Gestione Documentale (anagrafica, redditi/CaReN, visura, perizia, compromesso)." });
+    const varNode = c.flow.consap ? "fund" : c.flow.sal ? "sal" : c.flow.surroga ? "transfer" : "loan";
+    list.push({ phase: "4. Verifica & Esito", node: varNode, short: "Compila Q-Task", op: `Trascrive e riconcilia in Q-Task Persone, Immobile e Dati aggiuntivi (${node(varNode).title}).` });
+    list.push({ phase: "4. Verifica & Esito", node: "matrix", short: "Matrice & Chiusura", op: "Genera la Matrice Dati Checklist in Report Server, la carica in Documenti e avanza lo stato in Workflow." });
   }
+  return list;
 }
-function enter(t){
-  tab=t;page=0;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
-  const q='<input type="search" id="q" placeholder="Cerca pratica, pagina, video…" aria-label="Cerca">';
-  const all=keys.map(k=>node(k).app);
-  $("filters").innerHTML=tab==="flow"?`<select id="jump" aria-label="Nodo del grafo">${keys.map(k=>opt(k,node(k).app+" · "+node(k).title)).join("")}</select>`+
-    ["qsearch","p1","p4","p5","documents","data","matrix","f11"].map(k=>link(k)).join(""):
-    q+(tab==="edges"?select("app","Tutti gli applicativi",all):tab==="timeline"?select("video","Tutti i video",Object.keys(g.videos))+select("candidate","Tutti i nodi · ? senza corrispondenza",["?",...keys]):tab==="cases"?select("video","Tutti i video",Object.keys(g.videos)):
-      [["split","Tutti i lotti"],["applicativo_esatto","Applicativo"],["step_grafo","Passaggio"],["ruolo","Ruolo"],["stato","Stato PEF"],["stato_vista","Vista"]].map(([k,name])=>select(k,name,rows.map(r=>r[k]))).join(""));
-  if(tab==="flow")$("jump").value=current;
-  draw();
+
+/* Persistent state (Zeigarnik effect: remembers exact mode, scenario and step across sessions) */
+const STORAGE_KEY = "bper_grab_nav_v2";
+let state = { mode: "guided", caseKey: "mutui-001", stepIdx: 0, archTab: "screens", archNode: "p1", page: 0, q: "", fApp: "", fSplit: "", fVideo: "", fCand: "" };
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+  if (saved && g.cases.some(c => c.key === saved.caseKey)) Object.assign(state, saved);
+  const hp = new URLSearchParams(location.hash.slice(1));
+  if (hp.get("mode")) state.mode = hp.get("mode");
+  if (hp.get("case") && g.cases.some(c => c.key === hp.get("case"))) state.caseKey = hp.get("case");
+  if (hp.get("step") !== null && hp.get("step") !== "") state.stepIdx = Number(hp.get("step")) || 0;
+} catch (_) {}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ mode: state.mode, caseKey: state.caseKey, stepIdx: state.stepIdx, archTab: state.archTab, archNode: state.archNode })); } catch (_) {}
 }
-$("filters").oninput=()=>{page=0;if(tab==="flow")current=$("jump").value;draw();};
-$("videos").onchange=ev=>{for(const f of ev.target.files)files.set(f.name,f);$("feedback").textContent=files.size+" video selezionati";};
-document.addEventListener("click",ev=>{
-  const el=ev.target.closest("button,a");
-  if(!el)return;
-  const d=el.dataset;
-  if(d.tab)enter(d.tab);
-  if(d.node){current=d.node;enter("flow");window.scrollTo(0,0);}
-  if(el.id==="times"){enter("timeline");$("candidate").value=current;draw();}
-  if(el.id==="related"){enter("screens");$("step_grafo").value=current;draw();}
-  if(d.move){page+=Number(d.move);draw();window.scrollTo(0,0);}
-  if(d.img){
-    ev.preventDefault();const r=rows.find(x=>x.id===d.img);
-    $("media").innerHTML=`<a href="${esc(r.file)}" target="_blank">${esc(r.id+" · "+r.applicativo_esatto+" · "+(r.titolo||r.pagina))} ↗</a><img src="${esc(r.file)}">`;
+
+function currentCase() {
+  return g.cases.find(c => c.key === state.caseKey) || FAMILIES[0];
+}
+
+function sampleImageFor(nodeKey, caseKey, preferFull = false) {
+  const candidates = rows.filter(r => r.step_grafo === nodeKey);
+  if (!candidates.length) return null;
+  if (!preferFull) {
+    const exactMax = candidates.find(r => r.pratica_emulatore === caseKey && r.window_state === "maximized");
+    if (exactMax) return exactMax;
+    const exact = candidates.find(r => r.pratica_emulatore === caseKey);
+    if (exact) return exact;
+  }
+  return candidates.find(r => r.window_state === "maximized" && r.split === "addestramento")
+    || candidates.find(r => r.window_state === "maximized")
+    || candidates.find(r => r.split === "addestramento")
+    || candidates[0];
+}
+
+function videoChip(id) {
+  const [v, t] = id.split("@");
+  if (!t) return `<a href="../../${esc(id)}" target="_blank">${esc(id.split("/").pop())}</a>`;
+  const obs = g.observations[id]?.text || "";
+  return `<button type="button" data-video="${esc(id)}" title="${esc(g.videos[v] + (obs ? " · " + obs : ""))}">▶ ${esc(v)} · ${esc(t.slice(0, 8))}</button>`;
+}
+
+function emulatorLink(r) {
+  return r?.percorso ? `<a href="http://127.0.0.1:8765${esc(r.percorso)}&amp;guida=1" target="_blank" rel="noopener">Apri nel simulatore locale ↗</a>` : "";
+}
+
+/* ==================== MODE 1: GUIDED STEP-BY-STEP NAVIGATOR ==================== */
+function renderGuided() {
+  const c = currentCase();
+  const spine = buildSpine(c);
+  if (state.stepIdx >= spine.length) state.stepIdx = spine.length - 1;
+  if (state.stepIdx < 0) state.stepIdx = 0;
+
+  const step = spine[state.stepIdx];
+  const n = node(step.node);
+  const img = sampleImageFor(step.node, c.key);
+  const grabInfo = step.grab ? GRAB_VIEWS[step.grab] : null;
+  const nonGrab = NON_GRAB_REASONS[step.node] || { trap: false, why: "Schermata operativa di supporto fuori dalle 9 viste del catalogo PEF." };
+
+  const totalGrabs = spine.filter(s => s.grab).length;
+  const doneGrabs = spine.slice(0, state.stepIdx + 1).filter(s => s.grab).length;
+  const pct = Math.round(((state.stepIdx + 1) / spine.length) * 100);
+  const missingViews = [1,2,3,4,5,6,7,8,9].filter(v => !(c.availableSteps || []).includes(v));
+  const otherFamilies = FAMILIES.filter(f => !TOP5_KEYS.some(([k]) => k === f.key));
+  const inOther = otherFamilies.some(f => f.key === c.key);
+
+  /* Group spine by phase for connected stepper */
+  const phases = [];
+  for (let i = 0; i < spine.length; i++) {
+    const s = spine[i];
+    let pg = phases.find(p => p.name === s.phase);
+    if (!pg) { pg = { name: s.phase, items: [] }; phases.push(pg); }
+    pg.items.push({ ...s, idx: i });
+  }
+
+  /* Verdict banner */
+  let verdictHtml = "";
+  if (grabInfo) {
+    verdictHtml = `<div class="verdict-banner verdict-grab">
+      <span>● EDGE AGENT SCATTA QUI · VISTA ${step.grab} DI 9 (${esc(grabInfo.app)})</span>
+      <span>Acquisizione automatica attiva</span>
+    </div>`;
+  } else if (nonGrab.trap) {
+    verdictHtml = `<div class="verdict-banner verdict-trap">
+      <span>⊘ EDGE AGENT NON DEVE SCATTARE · ATTENZIONE TRAPPOLA VISIVA</span>
+      <span>Ignorata dalla testa DINOv3</span>
+    </div>`;
+  } else {
+    verdictHtml = `<div class="verdict-banner verdict-context">
+      <span>○ NESSUNO SCATTO EDGE AGENT · LAVORO OPERATORE</span>
+      <span>Fuori dal catalogo PEF</span>
+    </div>`;
+  }
+
+  /* Fields shown directly in plain Italian */
+  const sectionFields = [];
+  for (const sec of n.sections || []) {
+    for (const [fid, flabel] of (g.fields[sec] || [])) {
+      sectionFields.push({ id: fid, label: flabel, sec });
+    }
+  }
+  const primaryFields = grabInfo ? grabInfo.fields : sectionFields.slice(0, 8).map(f => f.label);
+  const nextStep = spine[state.stepIdx + 1];
+  const prevStep = spine[state.stepIdx - 1];
+  const isLast = state.stepIdx === spine.length - 1;
+
+  $("app").innerHTML = `
+    <section class="panel" aria-label="Scelta tipologia di pratica">
+      <div class="scenario-row">
+        <span class="scenario-label">Tipologia pratica:</span>
+        ${TOP5_KEYS.map(([k, label]) => `<button type="button" class="pill-choice ${c.key === k ? "selected" : ""}" data-case="${k}">${esc(label)}</button>`).join("")}
+        <select id="more-cases" aria-label="Altre varianti di pratica" class="pill-choice ${inOther ? "selected" : ""}" style="max-width:175px">
+          <option value="">Altre 7 varianti…</option>
+          ${otherFamilies.map(f => `<option value="${esc(f.key)}" ${c.key === f.key ? "selected" : ""}>${esc(f.scenario)} (${f.typeCode} · ${f.state}${f.phase ? "/" + f.phase : ""})</option>`).join("")}
+        </select>
+      </div>
+      <div class="context-strip">
+        <span>Scenario: <b>${esc(c.scenario)}</b></span>
+        <span>Canale PEF: <b>${esc(c.typeCode)}${c.evidence ? " (" + esc(c.evidence) + ")" : ""}</b></span>
+        <span>Stato PEF: <b>${esc(c.state)}${c.phase ? " / " + esc(c.phase) : ""}</b></span>
+        <span>Importo: <b>€ ${esc(c.creditTotal)}</b> (${c.flow.term} mesi)</span>
+        <span>Scatti PEF previsti: <b>${totalGrabs} su 9</b>${missingViews.length ? ` (non previste qui: Vista ${missingViews.join(", Vista ")})` : " (tutte le 9 viste)"}</span>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Avanzamento nel processo">
+      <div class="progress-head">
+        <div class="progress-meta">Passo ${state.stepIdx + 1} di ${spine.length} · ${esc(step.phase)}</div>
+        <div style="display:flex;align-items:center;gap:12px;font-size:13.5px;color:var(--muted)">
+          <span>Viste PEF catturate finora: <b style="color:var(--primary)">${doneGrabs} / ${totalGrabs}</b></span>
+          ${state.stepIdx > 0 ? `<button type="button" class="btn-link" id="reset-flow">Ricomincia dal passo 1</button>` : `<span>Tasti rapidi: ← / →</span>`}
+        </div>
+      </div>
+      <div class="progress-bar-track" role="progressbar" aria-valuenow="${pct}" aria-valuemin="1" aria-valuemax="100">
+        <div class="progress-bar-fill" style="width:${pct}%"></div>
+      </div>
+      <div class="phase-rail">
+        ${phases.map(pg => `<div class="phase-group">
+          <div class="phase-title">${esc(pg.name)}</div>
+          <div class="step-chain">
+            ${pg.items.map((it, j) => `${j > 0 ? `<span class="step-line ${it.idx <= state.stepIdx ? "filled" : ""}"></span>` : ""}
+              <button type="button" class="step-node ${it.grab ? "grab" : ""} ${it.idx < state.stepIdx ? "done" : ""} ${it.idx === state.stepIdx ? "current" : ""}" data-step="${it.idx}" title="${esc(it.short)}">
+                ${it.idx < state.stepIdx ? "✓" : it.grab ? "●" : "○"} ${esc(it.short)}
+              </button>`).join("")}
+          </div>
+        </div>`).join("")}
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Dettaglio del passo corrente">
+      <div class="step-grid">
+        <div>
+          <div class="preview-frame ${grabInfo ? "is-grab" : ""}">
+            ${img ? `<a href="${esc(img.file)}" data-zoom="${esc(img.id)}"><img src="${esc(img.file)}" alt="${esc(n.title)}"></a>` : `<div style="padding:48px;text-align:center;color:var(--muted)">Anteprima sintetica non disponibile</div>`}
+            <div class="preview-caption">
+              <span>${img ? `Clicca l’immagine per ingrandire (${img.dimensione.join(" × ")} px)` : ""}</span>
+              <span>${emulatorLink(img)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-body">
+          ${verdictHtml}
+          <div>
+            <div class="eyebrow">Applicativo: ${esc(n.app)} · Passo ${state.stepIdx + 1} di ${spine.length}</div>
+            <h2>${esc(grabInfo ? grabInfo.name : n.title)}</h2>
+          </div>
+
+          <ul class="explain-list">
+            <li>
+              <b>Cosa fa l’operatore</b>
+              ${esc(step.op)}
+            </li>
+            <li>
+              <b>${grabInfo ? "Cosa fa ed estrae Edge Agent" : "Perché Edge Agent ignora questa schermata"}</b>
+              ${grabInfo
+                ? `Riconosce <em>${esc(grabInfo.cue)}</em> e acquisisce automaticamente questi dati:`
+                : esc(nonGrab.why) + " " + esc(n.check)}
+              ${primaryFields.length ? `<div class="fields-flat">${primaryFields.map(f => `<span class="field-chip">${esc(f)}</span>`).join("")}</div>` : ""}
+            </li>
+          </ul>
+
+          ${isLast ? `<div class="completion-box">
+            <h3>✓ Percorso completato per «${esc(c.scenario)}»</h3>
+            <p>L’Edge Agent ha acquisito tutte le <b>${totalGrabs} viste PEF previste</b> (${spine.filter(s => s.grab).map(s => "V" + s.grab).join(", ")}) ignorando Q-Task, PDF e strumenti esterni. Stato finale: <b>${esc(node(c.flow.status).title)}</b>.</p>
+          </div>` : ""}
+
+          <div class="nav-actions">
+            <button type="button" id="prev-step" ${prevStep ? "" : "disabled"}>← ${prevStep ? esc(prevStep.short) : "Inizio"}</button>
+            ${nextStep
+              ? `<button type="button" class="btn-primary" id="next-step">Passo successivo: ${esc(nextStep.short)} →</button>`
+              : `<button type="button" class="btn-primary" id="go-views9">Rivedi la mappa delle 9 viste →</button>`}
+          </div>
+
+          <details class="more-box">
+            <summary>Riscontri nei video reali (${n.sources.length}) e dettagli tecnici (${sectionFields.length} voci)</summary>
+            <div class="disclosure-body">
+              <div>
+                <strong>Video reali (clicca per aprire il fotogramma MP4 locale):</strong>
+                <div class="fields-flat" style="margin-top:6px">
+                  ${n.sources.length ? n.sources.slice(0, 10).map(videoChip).join("") : "<span>Variante sintetica del simulatore</span>"}
+                </div>
+              </div>
+              <div>
+                <strong>Regola di controllo (${esc(n.title)}):</strong> ${esc(n.check)}
+              </div>
+              <div>
+                <button type="button" class="btn-link" data-jump-arch="${esc(step.node)}">Apri questo nodo nell’archivio completo (81 nodi / ${rows.filter(r => r.step_grafo === step.node).length} PNG) →</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+/* ==================== MODE 3: 1-PAGE CHEAT-SHEET OF THE 9 GRAB VIEWS ==================== */
+function renderViews9() {
+  const traps = [
+    ["1. Gestione Documentale e PDF inline (35% del tempo)", "Condivide l’URL #/dossiers-management, l’intestazione PEF 2.0 e persino la voce Gestione Fidi evidenziata in arancione nella sidebar, ma mostra l’elenco allegati o il viewer PDF scuro."],
+    ["2. Viste PEF fuori catalogo (Home, Ricerca, VEP Segnalazioni, Note a Istruttoria)", "Pagine vere di PEF 3.0 / 2.0 che non contengono i 45 campi target o precedono la selezione della pratica."],
+    ["3. Popup Q-Task sovrapposti ai PDF di PEF", "PopupImmobile.aspx o PopupPersona.aspx in primo piano mentre dietro resta visibile la Visura catastale in PEF 2.0."],
+    ["4. Distrattori con lessico bancario (Q-Task, PriceLab, Listini OneDrive, Excel Checklist)", "Mostrano etichette identiche a PEF (NDG, Importo, Codice fido, Ipoteca, Tasso) in altri applicativi o fogli."],
+    ["5. Stati transitori, spinner e Nota chiusa/troncata", "Overlay «Recupero Fidi e Garanzie in corso», spinner PDF o Note da Richiesta non espanse fino all’ultima riga."]
+  ];
+
+  $("app").innerHTML = `
+    <section class="panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+        <div>
+          <h2 style="margin:0 0 4px">Le 9 viste PEF catturate automaticamente da Edge Agent</h2>
+          <p style="margin:0;color:var(--muted)">7 viste sono comuni a tutte le pratiche; la <b>Vista 3</b> scatta solo su canale BStore (icona B) e la <b>Vista 7</b> solo in presenza del Fondo CONSAP.</p>
+        </div>
+        <button type="button" class="btn-primary" data-go-guided="0">Avvia il percorso guidato passo-passo →</button>
+      </div>
+    </section>
+
+    <section class="views9-grid" aria-label="Catalogo delle 9 viste">
+      ${Object.entries(GRAB_VIEWS).map(([num, v]) => {
+        const img = sampleImageFor(v.node, "mutui-001", true);
+        const optional = Number(num) === 3 || Number(num) === 7;
+        return `<article class="view9-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <span class="badge ${optional ? "badge-warn" : "badge-grab"}">${optional ? "Condizionale" : "Obbligatoria"} · ${esc(v.app)}</span>
+            <small style="color:var(--muted)">Vista ${num}/9</small>
+          </div>
+          <h3>${esc(v.name)}</h3>
+          ${img ? `<a href="${esc(img.file)}" data-zoom="${esc(img.id)}"><img loading="lazy" src="${esc(img.file)}" alt="${esc(v.name)}"></a>` : ""}
+          <p><strong style="color:var(--text)">Quando:</strong> ${esc(v.when)}</p>
+          <p><strong style="color:var(--text)">Segnale visivo:</strong> ${esc(v.cue)}</p>
+          <div class="fields-flat">${v.fields.map(f => `<span class="field-chip">${esc(f)}</span>`).join("")}</div>
+          <div style="margin-top:auto;padding-top:8px">
+            <button type="button" class="btn-link" data-open-grab="${num}">Apri nel percorso guidato →</button>
+          </div>
+        </article>`;
+      }).join("")}
+    </section>
+
+    <section class="panel" aria-label="Le 5 trappole visive ignorate">
+      <h3 style="margin:0 0 12px">Le 5 trappole visive dove Edge Agent NON deve scattare</h3>
+      <ul class="explain-list">
+        ${traps.map(([title, desc]) => `<li><b>${esc(title)}</b>${esc(desc)}</li>`).join("")}
+      </ul>
+    </section>
+  `;
+}
+
+/* ==================== MODE 2: FULL ARCHIVE EXPLORER (81 NODES, 4469 EVENTS, 1000 PNGs) ==================== */
+function renderArchive() {
+  const keys = Object.keys(g.nodes);
+  const q = state.q.toLowerCase();
+  const match = obj => !q || Object.values(obj).join(" ").toLowerCase().includes(q);
+  let bodyHtml = "";
+
+  if (state.archTab === "screens") {
+    const list = rows.filter(r => match(r) && (!state.fSplit || r.split === state.fSplit) && (!state.fApp || r.applicativo_esatto === state.fApp) && (!state.archNode || r.step_grafo === state.archNode));
+    const slice = list.slice(state.page * 18, (state.page + 1) * 18);
+    bodyHtml = `
+      <div class="filters-bar">
+        <input type="search" id="arch-q" value="${esc(state.q)}" placeholder="Filtra per applicativo, vista, pratica, container…">
+        <select id="f-split"><option value="">Tutti i lotti (${rows.length})</option>${[...new Set(rows.map(r => r.split))].sort().map(v => `<option value="${esc(v)}" ${state.fSplit === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+        <select id="f-app"><option value="">Tutti gli applicativi</option>${[...new Set(rows.map(r => r.applicativo_esatto))].sort().map(v => `<option value="${esc(v)}" ${state.fApp === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+        <select id="f-node"><option value="">Tutti i nodi grafo</option>${keys.map(k => `<option value="${esc(k)}" ${state.archNode === k ? "selected" : ""}>${esc(node(k).app + " · " + node(k).title)}</option>`).join("")}</select>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13.5px">
+        <span><b>${list.length}</b> schermate trovate (pagina ${state.page + 1} di ${Math.max(1, Math.ceil(list.length / 18))})</span>
+        <div>
+          <button type="button" data-page="-1" ${state.page ? "" : "disabled"}>‹ Precedenti</button>
+          <button type="button" data-page="1" ${(state.page + 1) * 18 >= list.length ? "" : "disabled"} style="display:none"></button>
+          <button type="button" data-page="1" ${(state.page + 1) * 18 >= list.length ? "disabled" : ""}>Successive ›</button>
+        </div>
+      </div>
+      <div class="gallery-grid">
+        ${slice.map(r => `<article class="view9-card">
+          <div style="display:flex;justify-content:space-between;gap:6px">
+            <span class="badge ${r.scatto_atteso ? "badge-grab" : ""}">${r.scatto_atteso ? "SCATTO PEF" : "NON SCATTA"} · ${esc(r.split)}</span>
+            <small style="color:var(--muted)">${r.dimensione.join("×")}</small>
+          </div>
+          <h3>${esc(r.applicativo_esatto)} · ${esc(r.titolo || r.pagina || r.id)}</h3>
+          <a href="${esc(r.file)}" data-zoom="${esc(r.id)}"><img loading="lazy" src="${esc(r.file)}" alt="${esc(r.titolo || r.id)}"></a>
+          <p>${esc([r.id, r.pratica_emulatore, r.container, r.window_state, r.classe_head].filter(Boolean).join(" · "))}</p>
+          <div>${emulatorLink(r)}</div>
+        </article>`).join("")}
+      </div>`;
+  } else if (state.archTab === "timeline") {
+    const list = events.filter(r => match(r) && (!state.fVideo || r.video === state.fVideo));
+    const slice = list.slice(state.page * 40, (state.page + 1) * 40);
+    bodyHtml = `
+      <div class="filters-bar">
+        <input type="search" id="arch-q" value="${esc(state.q)}" placeholder="Cerca applicativo, schermata verificata, pratica C01–C23…">
+        <select id="f-video"><option value="">Tutti gli 11 video (${events.length} intervalli)</option>${Object.keys(g.videos).map(v => `<option value="${esc(v)}" ${state.fVideo === v ? "selected" : ""}>${esc(v + " · " + g.videos[v].slice(0, 42))}</option>`).join("")}</select>
+        <a href="cronologia.csv">Scarica cronologia.csv</a>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13.5px">
+        <span><b>${list.length}</b> intervalli a 16 fps con verifica audio + 1080p</span>
+        <div>
+          <button type="button" data-page="-1" ${state.page ? "" : "disabled"}>‹ Precedenti</button>
+          <button type="button" data-page="1" ${(state.page + 1) * 40 >= list.length ? "disabled" : ""}>Successivi ›</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Video e inizio</th><th>Fine</th><th>Pratica</th><th>Stima 16 fps</th><th>Verifica audio + 1080p</th><th>Esito verifica</th></tr></thead>
+        <tbody>${slice.map(r => `<tr>
+          <td>${videoChip(r.video + "@" + r.inizio)}</td>
+          <td>${esc(r.fine_esclusa)}</td>
+          <td><b>${esc(r.pratica || "—")}</b></td>
+          <td>${esc(r.applicativo + " · " + r.vista)}</td>
+          <td><b>${esc(r.bucket_verificato || r.applicativo)}</b> · ${esc(r.schermata_verificata || r.vista)}</td>
+          <td><span class="badge">${esc(r.stato_verifica || "—")}</span></td>
+        </tr>`).join("")}</tbody>
+      </table></div>`;
+  } else if (state.archTab === "cases") {
+    const list = g.qtask.filter(r => match(r) && (!state.fVideo || r.video === state.fVideo));
+    bodyHtml = `
+      <div class="filters-bar">
+        <input type="search" id="arch-q" value="${esc(state.q)}" placeholder="Filtra pratica C01–C23 o stato…">
+        <select id="f-video"><option value="">Tutti i video</option>${Object.keys(g.videos).map(v => `<option value="${esc(v)}" ${state.fVideo === v ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Pratica</th><th>Video</th><th>Macrostato e stato Q-Task</th><th>Estremi temporali</th><th>Stati PEF letti sulla pratica</th></tr></thead>
+        <tbody>${list.map(r => `<tr>
+          <td><b>${esc(r.pratica)}</b></td>
+          <td>${esc(r.video)}</td>
+          <td>${esc(r.macrostato_stato)}</td>
+          <td>${[...new Set([r.primo_riscontro, r.ultimo_riscontro])].map(t => videoChip(r.video + "@" + t)).join(" ")}</td>
+          <td>${g.pef.filter(s => s.pratica === r.pratica).map(s => `<div><b>${esc([s.tipo, s.stato, s.fase].filter(Boolean).join(" · "))}</b> ${videoChip(s.id)}</div>`).join("") || "—"}</td>
+        </tr>`).join("")}</tbody>
+      </table></div>`;
+  } else {
+    const k = state.archNode || "p1";
+    const n = node(k);
+    const inc = g.edges.filter(e => e.dst === k);
+    const out = g.edges.filter(e => e.src === k);
+    const img = sampleImageFor(k, "mutui-001");
+    bodyHtml = `
+      <div class="filters-bar">
+        <label for="f-node-only"><strong>Nodo del grafo (81):</strong></label>
+        <select id="f-node-only">${keys.map(nk => `<option value="${esc(nk)}" ${nk === k ? "selected" : ""}>${esc(node(nk).app + " · " + node(nk).title + (node(nk).screen ? " [VISTA " + node(nk).screen + "]" : ""))}</option>`).join("")}</select>
+        <a href="grafo.json">grafo.json</a> · <a href="riscontro-campi.csv">riscontro-campi.csv (269 campi)</a> · <a href="schermate.csv">schermate.csv</a>
+      </div>
+      <div class="step-grid">
+        <div>
+          ${img ? `<div class="preview-frame ${n.screen ? "is-grab" : ""}"><a href="${esc(img.file)}" data-zoom="${esc(img.id)}"><img src="${esc(img.file)}" alt="${esc(n.title)}"></a></div>` : `<p style="color:var(--muted)">Nessun PNG associato a questo nodo.</p>`}
+          <p style="margin-top:10px;font-size:13.5px">${esc(n.check)}</p>
+          <div class="fields-flat">${n.sources.map(videoChip).join("")}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div><span class="badge ${n.screen ? "badge-grab" : ""}">${n.screen ? "SCATTO VISTA " + n.screen : "NON SCATTA (" + n.role + ")"}</span>
+          <h3 style="margin:6px 0 4px">${esc(n.app)} · ${esc(n.title)}</h3></div>
+          <div><strong>Passaggi entranti (${inc.length}):</strong>
+            <div class="fields-flat" style="margin-top:6px">${inc.map(e => `<button type="button" data-arch-node="${esc(e.src)}">← ${esc(node(e.src).app + ": " + node(e.src).title)}</button>`).join("") || " Ingresso iniziale"}</div>
+          </div>
+          <div><strong>Passaggi uscenti (${out.length}):</strong>
+            <div class="fields-flat" style="margin-top:6px">${out.map(e => `<button type="button" data-arch-node="${esc(e.dst)}">${esc(e.action)} → ${esc(node(e.dst).title)}</button>`).join("") || " Nodo terminale / esterno"}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  $("app").innerHTML = `
+    <section class="panel">
+      <div class="subnav" role="tablist">
+        <button type="button" data-arch-tab="screens" class="${state.archTab === "screens" ? "active" : ""}">Galleria 1.000 schermate</button>
+        <button type="button" data-arch-tab="timeline" class="${state.archTab === "timeline" ? "active" : ""}">Cronologia 11 video (4.469)</button>
+        <button type="button" data-arch-tab="cases" class="${state.archTab === "cases" ? "active" : ""}">23 Pratiche reali (C01–C23)</button>
+        <button type="button" data-arch-tab="graph" class="${state.archTab === "graph" ? "active" : ""}">Grafo completo (81 nodi)</button>
+      </div>
+      ${bodyHtml}
+    </section>
+  `;
+}
+
+function render() {
+  document.querySelectorAll(".topnav button").forEach(b => b.classList.toggle("active", b.dataset.mode === state.mode));
+  saveState();
+  if (state.mode === "guided") {
+    renderGuided();
+    document.querySelector(".step-node.current")?.scrollIntoView({ block: "nearest", inline: "center" });
+  }
+  else if (state.mode === "views9") renderViews9();
+  else renderArchive();
+}
+
+/* Event Delegation */
+document.addEventListener("click", ev => {
+  const el = ev.target.closest("button, a");
+  if (!el) return;
+  const d = el.dataset;
+
+  if (d.mode) { state.mode = d.mode; render(); window.scrollTo(0, 0); return; }
+  if (d.case) { state.caseKey = d.case; state.stepIdx = 0; render(); return; }
+  if (d.step !== undefined) { state.stepIdx = Number(d.step); render(); return; }
+  if (el.id === "prev-step") { state.stepIdx = Math.max(0, state.stepIdx - 1); render(); return; }
+  if (el.id === "next-step") { state.stepIdx += 1; render(); return; }
+  if (el.id === "reset-flow") { state.stepIdx = 0; render(); return; }
+  if (el.id === "go-views9") { state.mode = "views9"; render(); window.scrollTo(0, 0); return; }
+  if (d.goGuided !== undefined) { state.mode = "guided"; state.stepIdx = Number(d.goGuided); render(); window.scrollTo(0, 0); return; }
+  if (d.openGrab) {
+    const num = Number(d.openGrab);
+    if (!currentCase().availableSteps.includes(num)) state.caseKey = "mutui-001";
+    const sp = buildSpine(currentCase());
+    state.mode = "guided";
+    state.stepIdx = Math.max(0, sp.findIndex(s => s.grab === num));
+    render(); window.scrollTo(0, 0); return;
+  }
+  if (d.jumpArch) {
+    state.mode = "archive"; state.archTab = "graph"; state.archNode = d.jumpArch;
+    render(); window.scrollTo(0, 0); return;
+  }
+  if (d.archTab) { state.archTab = d.archTab; state.page = 0; render(); return; }
+  if (d.archNode) { state.archNode = d.archNode; render(); return; }
+  if (d.page) { state.page = Math.max(0, state.page + Number(d.page)); render(); window.scrollTo(0, 0); return; }
+
+  if (d.zoom) {
+    ev.preventDefault();
+    const r = rows.find(x => x.id === d.zoom);
+    if (!r) return;
+    $("zoom-title").textContent = `${r.applicativo_esatto} · ${r.titolo || r.pagina || r.id} (${r.dimensione.join(" × ")} px)`;
+    $("zoom-body").innerHTML = `<img src="${esc(r.file)}" alt="${esc(r.id)}">`;
     $("zoom").showModal();
+    return;
   }
-  if(d.video){
-    const [v,t]=d.video.split("@"),name=g.videos[v],file=files.get(name);
-    if(!file){$("feedback").textContent="Seleziona "+name+" e riapri il riscontro a "+t;$("source").scrollIntoView();return;}
-    activeURL=URL.createObjectURL(file);
-    $("media").innerHTML=esc(name+" · "+t)+'<video controls></video>';
-    const player=document.querySelector("video");
-    player.onloadedmetadata=()=>{player.currentTime=g.observations[d.video]?.seconds??t.split(":").reduce((n,x)=>60*n+Number(x),0);};
-    player.src=activeURL;$("zoom").showModal();
+
+  if (d.video) {
+    const [v, t] = d.video.split("@");
+    const fname = g.videos[v];
+    const file = videoFiles.get(fname);
+    if (!file) {
+      pendingVideoRef = d.video;
+      $("zoom-title").textContent = `Seleziona il file MP4 locale per ${v} (${t})`;
+      $("zoom-body").innerHTML = `<p>Per riprodurre <b>${esc(fname)}</b> al tempo <b>${esc(t)}</b>, seleziona una volta i file MP4 dalla cartella <code>data/recordings/</code> (restano solo nel browser).</p>
+        <button type="button" class="btn-primary" id="pick-mp4">Scegli MP4 da data/recordings/…</button>`;
+      $("zoom").showModal();
+      return;
+    }
+    openVideoAt(d.video, file);
+  }
+  if (el.id === "pick-mp4") { $("video-picker").click(); }
+  if (el.id === "zoom-close") { $("zoom").close(); }
+});
+
+function openVideoAt(refId, file) {
+  const [v, t] = refId.split("@");
+  if (activeBlobUrl) URL.revokeObjectURL(activeBlobUrl);
+  activeBlobUrl = URL.createObjectURL(file);
+  $("zoom-title").textContent = `${v} · ${g.videos[v]} @ ${t}`;
+  $("zoom-body").innerHTML = `<video controls autoplay></video>`;
+  const vid = $("zoom-body").querySelector("video");
+  vid.onloadedmetadata = () => {
+    vid.currentTime = g.observations[refId]?.seconds ?? t.split(":").reduce((acc, x) => 60 * acc + Number(x), 0);
+  };
+  vid.src = activeBlobUrl;
+  if (!$("zoom").open) $("zoom").showModal();
+}
+
+$("video-picker").addEventListener("change", ev => {
+  for (const f of ev.target.files) videoFiles.set(f.name, f);
+  if (pendingVideoRef) {
+    const [v] = pendingVideoRef.split("@");
+    const f = videoFiles.get(g.videos[v]);
+    if (f) openVideoAt(pendingVideoRef, f);
   }
 });
-$("close").onclick=()=>$("zoom").close();
-$("zoom").onclose=()=>{$("media").replaceChildren();if(activeURL)URL.revokeObjectURL(activeURL);};
-$("stat").textContent=keys.length+" nodi　/　"+g.edges.length+" passaggi　/　"+new Set(g.qtask.map(r=>r.pratica)).size+" pratiche osservate　/　"+rows.length+" schermate";
-enter("flow");
-</script></html>
+
+document.addEventListener("change", ev => {
+  const id = ev.target.id;
+  if (id === "more-cases" && ev.target.value) { state.caseKey = ev.target.value; state.stepIdx = 0; render(); }
+  if (id === "f-split") { state.fSplit = ev.target.value; state.page = 0; render(); }
+  if (id === "f-app") { state.fApp = ev.target.value; state.page = 0; render(); }
+  if (id === "f-node") { state.archNode = ev.target.value; state.page = 0; render(); }
+  if (id === "f-video") { state.fVideo = ev.target.value; state.page = 0; render(); }
+  if (id === "f-node-only") { state.archNode = ev.target.value; render(); }
+});
+
+document.addEventListener("input", ev => {
+  if (ev.target.id === "arch-q") {
+    state.q = ev.target.value;
+    state.page = 0;
+    const pos = ev.target.selectionStart;
+    render();
+    const inp = $("arch-q");
+    if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+  }
+});
+
+document.addEventListener("keydown", ev => {
+  if (state.mode !== "guided" || $("zoom").open || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+  const len = buildSpine(currentCase()).length;
+  if (ev.key === "ArrowRight" && state.stepIdx < len - 1) { state.stepIdx += 1; render(); }
+  if (ev.key === "ArrowLeft" && state.stepIdx > 0) { state.stepIdx -= 1; render(); }
+});
+
+$("zoom").addEventListener("close", () => {
+  $("zoom-body").replaceChildren();
+  if (activeBlobUrl) { URL.revokeObjectURL(activeBlobUrl); activeBlobUrl = null; }
+});
+
+render();
+</script>
+</body>
+</html>
