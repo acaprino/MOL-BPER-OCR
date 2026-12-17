@@ -2,6 +2,7 @@
 (() => {
   "use strict";
   const euro = n => n == null ? "" : n.toLocaleString("it-IT");
+  const fee=f=>f.fees ?? 750+10*f.serial;
   const percent = v => v.slice(0,1)+","+v.slice(1);
   function initial(p) {
     const f=p.flow, i=f.serial;
@@ -14,7 +15,7 @@
       da_04:p.creditTotal,da_05:f.term,da_06:f.sal?"Sì":"No",da_07:f.sal?6:"",da_10:p.branchName,da_11:p.branch,
       da_12:f.broker?"Rete Casa "+i:"",da_14:f.broker?89770000+i:"",da_15:f.broker?p.scenario:"",
       da_18:p.scenario,da_20:"F1",da_23:f.proposal,da_24:p.created,ta_01:p.scenario,ta_02:"FISSO",
-      ta_03:"T"+(201+i),ta_04:percent(f.rate),ta_07:750+10*i,ta_08:"2,75",ta_09:"Sì",
+      ta_03:"T"+(201+i),ta_04:percent(f.rate),ta_07:fee(f),ta_08:"2,75",ta_09:"Sì",
       ca_01:f.consap?"Sì":"No",ca_02:f.consap?"80%":"",ca_03:f.consap?"Da verificare":"",ca_10:"Sì",
       sa_01:f.property,sa_03:f.surroga || ["Ristrutturazione","Liquidità ipotecaria"].includes(p.scenario)?"":euro(f.value-4000),sa_04:euro(f.works),sa_06:euro(f.value),
       sa_07:f.sal?euro(f.value+f.works):"",sa_08:euro(f.value-12000),
@@ -29,17 +30,26 @@
       const flags=f.flags;
       const person=f.people[0];
       Object.assign(fields,{
-        da_04:f.amount,da_07:f.pre||"",da_12:f.network || fields.da_12,da_13:f.agreement,
-        da_15:f.broker?f.productName:"",da_18:f.purpose,da_19:flags.includes("wrongFund")?"94":"",
+        pr_10:person.birth || fields.pr_10,da_04:f.amount,da_07:f.pre||"",da_12:f.network || fields.da_12,da_13:f.agreement,
+        da_15:f.broker?f.productName:"",da_18:f.purpose,da_19:!f.generated && flags.includes("wrongFund")?"94":"",
         da_20:f.creditCode,ta_02:f.rateType,ta_03:f.rateCode,ta_05:flags.includes("cap")?"6,50%":"",
         ta_09:flags.includes("nonLand")?"No":"Sì",ca_02:f.fundShare?f.fundShare+"%":"",
         ca_10:f.mortgage===180?"Sì":"No",sa_02:f.assets[1]?.code||"",sa_03:f.purchase?euro(f.value-4000):"",
-        sa_08:f.voucher?"":fields.sa_08,su_03:f.surroga?f.amount:"",su_05:flags.includes("assigned")?"Sì":fields.su_05,
+        sa_08:f.voucher?"":fields.sa_08,su_03:f.surroga?(f.originalPrincipal || f.amount):"",su_05:flags.includes("assigned")?"Sì":fields.su_05,
         su_15:flags.includes("assigned")?"06/08/2021":"",su_16:flags.includes("assigned")?"01/09/2021":"",
         as_05:flags.includes("cpi")?"1.950":"",as_08:flags.includes("donation")?"520":"",
-        rd_01:person.ndg,rd_07:person.income,rd_05:f.people.filter(r=>r.role==="Richiedente").length,
+        rd_01:person.ndg,rd_07:person.income,rd_06:f.dependants||0,
+        rd_05:f.people.filter(r=>r.role==="Richiedente").length+(f.dependants||0),
         no_01:"",no_09:f.amount,no_11:f.pre,no_12:f.term-f.pre,no_17:flags.includes("green")?"A2":"",
       });
+      if(f.generated) {
+        const purpose=f.surroga?"Surroga":flags.includes("construction")?"Costruzione":
+          f.works?"Ristrutturazione":flags.includes("consolidate")?"Consolidamento":
+          f.purpose==="24"?"Liquidità":f.purpose==="21"?"Acquisto (Uso non residenziale)":"Acquisto";
+        Object.assign(fields,{im_15:f.size,ta_01:purpose,ta_07:euro(f.fees)});
+        if(f.residency==="Extra UE")Object.assign(fields,{pr_12:"ALBANESE",pr_13:"ALBANIA",pr_15:"ALBANESE"});
+        if(f.residency==="AIRE")Object.assign(fields,{co_03:"Residenza estera",co_04:"Via della Stazione 12, Lugano"});
+      }
       if(f.voucher)for(const id in fields)if(/^(im|ca|as|sa)_/.test(id))fields[id]="";
     }
     return fields;
@@ -47,7 +57,8 @@
   function render(ctx) {
     const {n,key,p,values:v,graph:g,btn,esc:e,statusNames,subject}=ctx;
     const f=p.flow, i=f.serial;
-    const [macro,state]=(statusNames[f.status]||"PEF · Consultazione").split(" · ");
+    const [macro,state]=(p.state==="RESP" && f.status==="archive"?"Archiviata · Respinta":
+      statusNames[f.status]||"PEF · Consultazione").split(" · ");
     const name=e(p.name), town=e(f.town);
     const bar = title=>`<div class="mu-bar">▾　${e(title)}</div>`;
     const grid=(titles,rows)=>`<table><thead><tr>${titles.split("|").map(h=>`<th>${e(h)}</th>`).join("")}</tr></thead>
@@ -57,7 +68,7 @@
     const sectionsFor=k=>g.nodes[k].sections.filter(s=>k!=="loan" ||
       !(f.sal && g.nodes.sal.sections.includes(s) || f.consap && g.nodes.fund.sections.includes(s)));
     const form=(section,edit=true)=>g.fields[section].map(([id,label])=>{
-      if (id.startsWith("sa_") && !f.sal && !["sa_01","sa_02","sa_03","sa_06","sa_08"].includes(id)) return "";
+      if (id.startsWith("sa_") && !f.works && !["sa_01","sa_02","sa_03","sa_06","sa_08"].includes(id)) return "";
       if (f.voucher && /^(ca|sa|as)_/.test(id)) return "";
       if (id==="sa_03" && (f.purchase===false || f.surroga || ["Ristrutturazione","Liquidità ipotecaria"].includes(p.scenario))) return "";
       if (id.startsWith("ca_") && !f.consap && ["ca_02","ca_03","ca_04","ca_05"].includes(id)) return "";
@@ -181,7 +192,7 @@
         <article>${offer?`<h4>Risultati</h4> Proposte in elenco　　Ordinamento　　　　　　Numero proposta ↓
         ${Array.from({length:6},(_,j)=>`<button data-proposal="${+f.proposal-j}" data-go="price"><div>Proposta ${+f.proposal-j} - Rev. 1.0<br>DESCRIZIONE　${e(p.scenario)}<br>MODELLO　MUTUI CASA<br>Data immissione　${p.created}<br>Stato　${j?"DELIBERATA":"IN VALUTAZIONE"}</div><div>NDG ${p.ndg}<br>${name}<br>Codice cliente　${p.ndg}<br>GRUPPO CONDIZIONI<br>ISTRUTTORIA E INCASSO</div><div>Inserita da ${e(p.operatorName)}<br>Unità　${p.branchName}<br>In carico a BPI MUTUI<br>Tipo proposta　Mutuo<br>Importo　${amount},00</div></button>`).join("")}`:
         `<h4 id="mut-price-title">ISTRUTTORIA E INCASSO</h4><div class="mu-offer">${["Dati contratto in essere","Dati contratto in proposta"].map((s,j)=>
-          `<article>${s}<br>Data decorrenza　${p.created}<br><h3>SPESE ISTRUTTORIA　MASSIMO</h3>IMPORTO　　 <b>${j?750+10*i:"1.800"},00</b><h3>SPESE INCASSO RATA</h3><b>${j?"2,75":"3,00"}</b></article>`).join("")}</div>`}</article></main>
+          `<article>${s}<br>Data decorrenza　${p.created}<br><h3>SPESE ISTRUTTORIA　MASSIMO</h3>IMPORTO　　 <b>${j?fee(f):"1.800"},00</b><h3>SPESE INCASSO RATA</h3><b>${j?"2,75":"3,00"}</b></article>`).join("")}</div>`}</article></main>
         <footer>${offer?"":btn("print","Stampa")}　　 ${btn(offer?"portal":"offers","Chiudi")}</footer></div>`;
     }
     if (["pdf","print","manual"].includes(key)) {
@@ -192,8 +203,8 @@
           <h3>${external?"Scheda di intervento":"Dati identificativi"}</h3><p>${external?"Sede di "+town+" · edificio "+i:name+"　　NDG "+p.ndg+"　　"+e(p.scenario)}</p>
           <h3>${external?"Scadenze programmate":"Dati di dettaglio"}</h3>
           ${grid("Voce|Descrizione|Riferimento",external?["Filtri","Quadri","Ascensori","Rilevatori","Uscite"].map((k,j)=>[k,"Controllo periodico","A-"+(i+j)]):
-            key==="print"?[["Prodotto",e(p.scenario),p.number],["Importo",amount,"€"],[f.rateType || "Tasso fisso",percent(f.rate),"%"],["Istruttoria",750+10*i,"€"],["Incasso","2,75","€"]]:
-            [["Comune",town,"Via delle Vigne "+i],["Catasto fabbricati",12+i,"Foglio"],["Particella",350+i,"Sub. "+(i%7+1)],["Superficie",75+i,"mq"],["Valore attuale",euro(f.value),"€"],["Valore a lavori ultimati",f.works?euro(f.value+f.works):"—","€"]])}
+            key==="print"?[["Prodotto",e(p.scenario),p.number],["Importo",amount,"€"],[f.rateType || "Tasso fisso",percent(f.rate),"%"],["Istruttoria",fee(f),"€"],["Incasso","2,75","€"]]:
+            [["Comune",town,"Via delle Vigne "+i],["Catasto fabbricati",12+i,"Foglio"],["Particella",350+i,"Sub. "+(f.assets?.[0]?.sub || i%7+1)],["Superficie",f.size || 75+i,"mq"],["Valore attuale",euro(f.value),"€"],["Valore a lavori ultimati",f.works?euro(f.value+f.works):"—","€"]])}
           <p>Il presente prospetto riepiloga gli elementi disponibili alla data indicata, secondo la documentazione acquisita. Eventuali rettifiche sono riportate nella scheda allegata.</p>
           <hr><p>${town}, ${p.created}　　　　　　　　　　　　　　　　　　Firma del responsabile</p></article></div>`;
     }
@@ -227,7 +238,7 @@
         <h2>${head}</h2><p>${book?"Schema di consultazione per il controllo della richiesta e degli allegati ricevuti.":"Riepilogo delle condizioni di riferimento per i finanziamenti in euro. Confrontare la proposta e la data di applicazione."}</p>
         <h3>${book?"Verifica del fascicolo":"Offerta a tasso fisso"}</h3>
         ${book?grid("Ambito|Riscontro|In caso di difformità",menu.map((t,j)=>[t,["Numero pratica, filiale e soggetti","Tipo, evidenze, mandato","Intestazione, data e validità","Mutuo originario e quietanza","Linea e documenti del Fondo"][j],["Controllare la ricerca","Confrontare la testata","Verificare il gruppo alternativo","Riscontrare le annotazioni","Verificare le garanzie"][j]])):
-          grid("Destinazione|Durata mesi|Tasso|Istruttoria|Incasso rata",menu.map((t,j)=>[t,f.term,percent(String(+f.rate+j*4))+" %",750+10*i+j*20+",00","2,75"]))}
+          grid("Destinazione|Durata mesi|Tasso|Istruttoria|Incasso rata",menu.map((t,j)=>[t,f.term,percent(String(+f.rate+j*4))+" %",fee(f)+j*20+",00","2,75"]))}
         <h3>${book?"Verifica della documentazione":"Condizioni di applicazione"}</h3>
         <p>${book?"Per ogni soggetto confrontare i dati anagrafici con i documenti del fascicolo. Verificare la corrispondenza tra richiesta, contratto e perizia.":"Consultare la versione in vigore alla data della proposta. Le spese sono indicate in euro. Controllare separatamente premi e costi delle coperture assicurative."}</p>
         <hr>Versione ${i%4+1}.${i%7}　　　　Documento a uso interno　　　　　　　　　${i%9+2}</article></div>`;
@@ -261,16 +272,18 @@
       const menu=["01 Ins. Richiesta di Finanziamento","02 Var. Dati del Richiedente","03 Var. Dati di Riconoscimento","04 Var. Dati di altri soggetti",
         "05 Var. Dati finanziamento","06 Var. Dati finanziari","07 Var. Dati assicurativi","08 Var. Dati garanzie","09 Var. Dati condizioni",
         "10 Var. Dati immobile","11 Gestione provvigioni","12 Foglio informativo","13 Simula finanziamento","14 Gestione spese","15 Gestione perizia","16 Gestione mutui"];
+      const rate=f.generated?String(f.tan).padStart(3,"0"):f.rate;
+      const rateType=f.generated?f.rateType.toUpperCase():"FISSO";
       const lines={
         f11:menu.map((s,j)=>s.padEnd(38)+["17 Ins./Var. Dati Perizia","18 Gestione condizioni","19 Variazione finanziamento","20 Variazione stipula","21 Estinzione","22 Recupero conteggi","23 Gestione scadenze","24 Gestione tassi","25 Estinzione anticipata","26 Gestione accredito","27 Gestione commissioni","28 Gestione costi","29 Gestione ipoteche","30 Gestione Prestipula","31 Gestione erogazione","32 Conto di addebito"][j]),
         f12:["N. Finanziamento "+f.fics+"                DIV. EUR","Finanziamento ORIGINARIO             Tipo FILIALE","Codice Mutuo   "+p.number+"           IMPORTO EURO "+amount+",00",
-          "N.D.G.   "+p.ndg+"    "+p.name,"Prodotto    MUTUO FONDIARIO ABITAZIONE","Perizia     "+f.property+"             Filiale "+p.branch,
-          "Durata mesi "+f.term+"        Tipo rata COSTANTE    PERIODICITA MENSILE","Tasso annuo "+percent(f.rate)+"         Tipo tasso FISSO","Operatore "+p.operatorId,"Convenzione       1108    AZIENDA     Cod. CASH TASSO FISSO"],
+          "N.D.G.   "+p.ndg+"    "+p.name,"Prodotto    "+(f.generated?f.productName.toUpperCase():"MUTUO FONDIARIO ABITAZIONE"),"Perizia     "+f.property+"             Filiale "+p.branch,
+          "Durata mesi "+f.term+"        Tipo rata COSTANTE    PERIODICITA MENSILE","Tasso annuo "+percent(rate)+"         Tipo tasso "+rateType,"Operatore "+p.operatorId,"Convenzione       1108    AZIENDA     Cod. CASH TASSO FISSO"],
         f14:["01 Inserimento Prestipula","02 Variazione Prestipula","03 Lettura Prestipula","","","Nr. Finanziamento "+f.fics+"                   Tipo inserimento  01"],
         f15:["N. Fin. "+f.fics+"   "+p.name,"Durata "+f.term+"    Tipo rata COSTANTE   Importo "+amount+",00","Perizia  "+f.property+" DEL "+p.created+"    Imp. "+euro(f.value)+",00",
-          "Rimborso   MENSILE      Rate "+f.term,"Prima rata         Scadenza "+p.fidi[0].due,"Banca "+p.abi+"    Filiale "+p.branch,"Tipo tasso FISSO      Periodo MESI","Tassi   Primo       %  "+percent(f.rate),"        Regime      %  "+percent(f.rate),"        Ammortamento%  "+percent(f.rate)],
-        f16:["TEG     "+percent(f.rate)+"        TAEG   "+percent(String(Number(f.rate)+28)),"Soglia di periodo       01","Condizioni TASSO FISSO","Oneri connessi all'operazione","Imposta sostitutiva     0,25 %","Spese istruttoria       "+(750+10*i)+",00       Incasso rata   2,75","Commissioni   0,00      Altre spese 0,00","Oneri accessori     NESSUNO"],
-        f17:["Cod.  Descrizione                                         Importo"," PG   POLIZZA INCENDIO SCOPPIO                            "+(190+i)+",00"," PP   POLIZZA INFORTUNI                                       0,00"," PB   POLIZZA CPI                                              0,00"," ME   MEDIATORI CREDITIZI                               "+(f.broker?"1.500,00":"    0,00")," CE   COMMISSIONI DI GARANZIA                                 0,00"],
+          "Rimborso   MENSILE      Rate "+f.term,(f.generated?"Ultima rata        Scadenza ":"Prima rata         Scadenza ")+p.fidi[0].due,"Banca "+p.abi+"    Filiale "+p.branch,"Tipo tasso "+rateType+"      Periodo MESI","Tassi   Primo       %  "+percent(rate),"        Regime      %  "+percent(rate),"        Ammortamento%  "+percent(rate)],
+        f16:["TEG     "+percent(rate)+"        TAEG   "+percent(String(Number(rate)+28)),"Soglia di periodo       01","Condizioni TASSO "+rateType,"Oneri connessi all'operazione","Imposta sostitutiva     0,25 %","Spese istruttoria       "+fee(f)+",00       Incasso rata   2,75","Commissioni   0,00      Altre spese 0,00","Oneri accessori     NESSUNO"],
+        f17:["Cod.  Descrizione                                         Importo"," PG   POLIZZA INCENDIO SCOPPIO                            "+(190+i)+",00"," PP   POLIZZA INFORTUNI                                       0,00"," PB   POLIZZA CPI                                          "+(f.flags?.includes("cpi")?"1.950,00":"    0,00")," ME   MEDIATORI CREDITIZI                               "+(f.broker?"1.500,00":"    0,00")," CE   COMMISSIONI DI GARANZIA                                 0,00"],
         f19:["Importo applicazione imposta    "+amount+",00","Cod.     Descrizione              Quota        Aliquota        Imposta","       CLIENTE AGEVOLATO          100,00          0,250     "+(Number(amount.replaceAll(".",""))*.0025).toFixed(2).replace(".",","),"","","Imposta totale a carico   Banca   0,00"]
       };
       lines.f13=lines.f11;
@@ -294,7 +307,7 @@
         <label>Cerca per codice immobile o NDG<input value="${f.property}" id="mut-find"></label>${btn("estate_detail","⌕")}
         <p>CODICE IMMOBILE　<input type="checkbox" id="mut-ndg" aria-label="Cerca per NDG">　NDG / RAGIONE SOCIALE</p>
         <p>Opzioni ricerca per immobili catastali</p></article>`:
-        `<h2>Scheda immobile　 ${f.property}</h2><p>${town}　 ·　 Via delle Vigne ${i}　　　Catasto fabbricati　　　Foglio　${i+12}　 Particella　${350+i}　 Sub.　${i%7+1}</p>
+        `<h2>Scheda immobile　 ${f.property}</h2><p>${town}　 ·　 Via delle Vigne ${i}　　　Catasto fabbricati　　　Foglio　${i+12}　 Particella　${350+i}　 Sub.　${f.assets?.[0]?.sub || i%7+1}</p>
          ${grid("NDG|Anagrafica|Tipo|Quota (%)|ATV",[[p.ndg,name,"PERSONA FISICA","100","ADERENTE"]])}
          <h3>CERTIFICAZIONE ENERGETICA</h3>${grid("Edificio|Punteggio|Data rilascio certificato",[["Intero edificio","—","—"],["Singola unità","—","—"]])}
          <h3>DATI AGGIUNTIVI PER FINANZIAMENTI EDILIZI</h3><p>Valore area　 ${euro(f.value)}　　Costo di costruzione　 ${euro(f.works)||"—"}</p>
@@ -320,14 +333,17 @@
     const pension=primary.profile==="pensione";
     const months=freelance?12:13;
     const office={user:p.operatorId+" "+p.operatorName,branch:p.branch+" "+p.branchName,bank:"05387 BPER Banca"};
-    return {ndg:p.ndg,name:p.name,schedaId:"00"+p.number,operator:{code:p.operatorId+" - "+p.officeCode,name:p.operatorName},
+    const others=f.people.slice(1).filter(s=>s.role==="Richiedente");
+    return {ndg:f.generated?primary.ndg:p.ndg,name:f.generated?primary.name:p.name,schedaId:"00"+p.number,operator:{code:p.operatorId+" - "+p.officeCode,name:p.operatorName},
       lastChange:{...office,when:p.created},lastValidation:office,
       fields:{professione_principale:primary.profession?.toUpperCase() || "IMPIEGATO IMPRESE PRIVATE",dal:"MARZO 2021",numero_mensilita:String(months),
         retribuzione_annua_netta:euro(months*(primary.income || 1880+13*f.serial)),
         tipo_contratto:freelance?"AUTONOMO":pension?"PENSIONE":"TEMPO INDETERMINATO",
         datore_di_lavoro_anagrafica:freelance?"":pension?"INPS":primary.profile==="pubblico"?"Comune di "+f.town:"Officine "+f.town+" Srl",rating_ufficiale:"N/D",score_cgs:"N/D",
-        nr_altri_componenti_nucleo:String(f.people.length-1),di_cui_percepiscono_reddito:"0",
-        importo_totale_annuo_nucleo:"0",note_scheda_privati:p.scenario+" – "+p.creditTotal+" EUR, "+f.term+" mesi.",
+        nr_altri_componenti_nucleo:String(f.generated?others.length+f.dependants:f.people.length-1),
+        di_cui_percepiscono_reddito:f.generated?String(others.length):"0",
+        importo_totale_annuo_nucleo:f.generated?euro(others.reduce((sum,r)=>sum+r.income*(
+          ["socio","autonomo","agricolo","forfettario"].includes(r.profile)?12:13),0)):"0",note_scheda_privati:p.scenario+" – "+p.creditTotal+" EUR, "+f.term+" mesi.",
         ultima_validazione_scheda:p.created},
       details:{employerNdg:"0",employerFrom:"MARZO 2021",employerTo:"--------- ----",employerRegistered:false,
         incomeChanneled:"SI",creditCardBalance:"NO",housing:"LOCAZIONE",housingFrom:"2021",outgoings:[]}};
@@ -359,7 +375,7 @@
         root.querySelector("#mut-price-title").textContent=t.textContent;
         root.querySelector(".mu-offer").innerHTML=["Dati contratto in essere","Dati contratto in proposta"].map((title,j)=>
           `<article>${title}<h3>${["SPESE ISTRUTTORIA E INCASSO","PERIODICITÀ",p.flow.rateType || "TASSO FISSO"][k]}</h3>
-          ${[j?(750+10*p.flow.serial)+",00 / 2,75":"1.800,00 / 3,00","MENSILE　"+p.flow.term+" mesi",percent(p.flow.rate)+" %"][k]}</article>`).join("");
+          ${[j?fee(p.flow)+",00 / 2,75":"1.800,00 / 3,00","MENSILE　"+p.flow.term+" mesi",percent(p.flow.rate)+" %"][k]}</article>`).join("");
       }
       if (t.hasAttribute("data-download")) {
         if (!root.querySelector(".mu-matrix")) {go("matrix");return;}

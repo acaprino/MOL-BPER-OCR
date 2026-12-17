@@ -12,7 +12,7 @@ Avvia `python bper-emulator/serve_bper_simulator.py` dalla radice del progetto. 
 
 - **F3** o **F4** mostra e nasconde la guida. Seleziona un caso e una pagina, oppure prosegui con le azioni disponibili. **Esc** chiude la guida o torna al passaggio precedente. Il selettore della pagina permette di studiare anche le alternative. I cambi di stato avvengono tramite le azioni del grafo. **Ripristina caso** ricomincia con i dati iniziali.
 - I parametri `caso=mutui-001` e `percorso=qsearch` identificano la pratica e il nodo. `guida=1` apre il pannello e `fermo=1` trattiene il caricamento per una cattura. L’[atlante](../data/processo-mutui/indice.html) contiene collegamenti diretti per tutti i nodi. La configurazione è disponibile in `/api/mutui.json`.
-- Le 48 pratiche `mutui-…` del corpus e le 48 pratiche `pef-…` per le esercitazioni sono sintetiche e in memoria. Cambiare pratica o ricaricare la pagina ripristina i dati iniziali. Le modifiche non alimentano SQLite, il catalogo OCR o servizi della banca. L’esportazione HTML include la guida e le viste. Per aprirla localmente usare **F3** dalla pagina iniziale.
+- Le 48 pratiche `mutui-…` del corpus e le 288 pratiche `pef-…` per le esercitazioni sono sintetiche e in memoria. Nella stessa scheda le esercitazioni PEF conservano le modifiche quando cambi caso. Ricaricando la pagina si riparte dai dati iniziali. Le modifiche non alimentano SQLite, il catalogo OCR o servizi della banca. L’esportazione HTML include la guida e le viste. Per aprirla localmente usare **F3** dalla pagina iniziale.
 - Per riprodurre [ATT → LAV](http://127.0.0.1:8765/?percorso=p1&caso=mutui-005) apri il menu della seconda tabella e scegli **Avvia Lavorazione**. Torna all’elenco per verificare la posizione della riga. Per [ABB](http://127.0.0.1:8765/?percorso=menu&caso=mutui-008) prova **Visualizza Pratica**. Per controllare una garanzia sulla seconda riga apri [CONSAP dopo l’ipoteca](http://127.0.0.1:8765/?percorso=p7&caso=mutui-013).
 - In [Inserimento immobile](http://127.0.0.1:8765/?percorso=property&caso=mutui-003) confronta la visura in secondo piano. Modifica il foglio e salva. Apri **Report Server → View Report** e confronta i dati catastali. La matrice è esportabile in CSV. Per il ritorno alle fonti usa la guida oppure le schede disponibili.
 - Nel [terminale FICS](http://127.0.0.1:8765/?percorso=f11&caso=mutui-012) usa **Invio** per proseguire, **F12** per tornare e **F3** per il menu iniziale. Alla seconda comparsa del menu la scelta della prestipula è **30**. **F4** apre la guida. Il percorso ricostruisce le nove viste di riferimento. Le altre funzioni elencate dal terminale non sono operazioni simulate singolarmente.
@@ -21,7 +21,7 @@ La [guida ai dodici esempi](../docs/processo-mutui.md) distingue riscontri, alte
 
 ## Nuove pratiche ricercabili da PEF
 
-Avviando il server con il database di prova predefinito, **Ricerca Pratica** comprende 78 pratiche della banca dati locale e 48 esercitazioni, numerate da `89000001` a `89000048`. **F3** apre una guida con ricerca per numero, canale, rete, prodotto, anomalia o video. Le sezioni **Dai video** e **Varianti di catalogo** distinguono le fonti. La sezione **Corpus desktop** mantiene le altre 48 pratiche `mutui-…` per ripetere le acquisizioni originali.
+Avviando il server con il database di prova predefinito, **Ricerca Pratica** comprende 78 pratiche della banca dati locale e 288 esercitazioni, numerate da `89000001` a `89000288`. **F3** apre una guida con ricerca per numero, canale, rete, prodotto, anomalia o video. Le sezioni **Dai video**, **Varianti di catalogo** e **Collaudo sintetico** distinguono le 24 ricostruzioni dai filmati, le 24 varianti curate e i 240 nuovi casi. La sezione **Corpus desktop** mantiene le altre 48 pratiche `mutui-…` per ripetere le acquisizioni originali.
 
 | Esempio | Come provarlo |
 |---|---|
@@ -33,7 +33,25 @@ Avviando il server con il database di prova predefinito, **Ricerca Pratica** com
 | [PEF 2.0 autonoma](http://127.0.0.1:8765/?percorso=note_open&caso=pef-024&standalone=1) | Verifica le note e il dettaglio BPI per la sostituzione con liquidità del video V12. La consultazione è in sola lettura e non ha un incarico Q-Task. |
 | [Due linee di credito](http://127.0.0.1:8765/?percorso=p5&caso=pef-040) | Confronta F1 e F2 con le rispettive garanzie. In **Note a Istruttoria** modifica il testo e conferma con **Procedi**. La nota originale resta invariata. |
 
-La [tabella delle pratiche](../data/processo-mutui/pratiche-pef.csv) indica le fonti e i controlli. Nei casi da video la guida mostra anche l’esito osservato, da confrontare con la propria sessione. Le sole modifiche locali si perdono al cambio di pratica o alla ricarica. Il menu della guida permette salti didattici. Per verificare la sequenza operativa usa i controlli delle pagine.
+La [tabella delle pratiche](../data/processo-mutui/pratiche-pef.csv) indica le fonti e i controlli. Nei casi da video la guida mostra anche l’esito osservato, da confrontare con la propria sessione. Per ricominciare solo l’esercizio corrente usa **Ripristina caso**. Il menu della guida permette salti didattici. Per verificare la sequenza operativa usa i controlli delle pagine.
+
+### Come provare i nuovi casi
+
+Apri [la guida di collaudo](http://127.0.0.1:8765/?percorso=p1&caso=pef-053&guida=1). Digita più termini, ad esempio `surroga cessione`, e seleziona un caso o usa **Estrai una pratica**. La selezione casuale riguarda solo i nuovi casi visibili con quei filtri. **Mostra controllo atteso** rivela la situazione iniziale e il riscontro da cercare. **Controlli di fine fase** verifica la situazione corrente.
+
+| Numero | Prova operativa |
+|---|---|
+| `89000051` | In **Gestione Fidi e Garanzie** apri G1. Confronta la linea 456 con la garanzia all’80% nella richiesta. Seleziona 457, salva e ripeti il controllo. |
+| `89000053` | In **Istruttoria** apri **Analisi Soggetti**, poi **Iter e Chiusura**. Trasmetti la proposta, richiedi il parere e prova una restituzione motivata. Ripercorri l’iter fino all’approvazione o al rifiuto. |
+| `89000058` | Scegli **Avvia Lavorazione**. Controlla l’assenza del SAL nei documenti. Simula la ricezione con **Registra integrazione documentale** e verifica di nuovo l’elenco. |
+| `89000059` | Apri F1, correggi l’importo secondo le note di richiesta e salva. **Ripristina situazione in essere** ricarica la proposta di partenza, compresa la discordanza. |
+| `89000175` | Correggi il collegamento di G2 a F2. Anche se i totali coincidono, la pratica resta bloccata finché il fido dei lavori è privo della sua ipoteca. |
+| `89000261` | Confronta il tipo di tasso, lo spread, il TAN indicativo, le spese e il riferimento del finanziamento in Q-Task, PriceLab e FICS. |
+| `89000281`, `89000282`, `89000285` | Confronta 29.999, 30.000 e 30.001 euro di lavori. Nel secondo caso manca il preventivo. Il terzo richiede il SAL. |
+
+Con **Prova trascrizione Q-Task** il simulatore svuota i campi selezionati della richiesta, delle condizioni e delle note. Per alcuni prodotti include anche SAL, Fondo o surroga. Consulta PEF e gli altri applicativi tramite F3. Usa **Salva** nelle finestre di Q-Task e riapri la guida per vedere il punteggio. Espandi il risultato per confrontare i valori errati o mancanti con quelli attesi. **Ripristina i campi precedenti** chiude la prova e ripristina solo i campi interessati.
+
+Il [registro JSONL](../data/processo-mutui/collaudo-pef.jsonl) contiene dati, verifiche e percorsi relativi per i test automatici. Le azioni e le delibere producono effetti solo nella scheda del simulatore. L’iter, le regole del collaudo e le ipotesi finanziarie sono descritti in [ADR 0075](../docs/adr/0075-collaudo-pef.md).
 
 ### Copertura rispetto alle registrazioni
 
@@ -44,7 +62,7 @@ I riferimenti puntuali sono nella [specifica del processo, sezioni 5.3–5.5](..
 | Home ed elenco, V02, V08, V12 | Ricerca per numero e NDG, criteri di stato, tipo, fase, provenienza e date, filtri di colonna, tooltip, coda ATT per una singola pratica, selezione e stampa locale simulata | Le ricerche multiple mostrano un elenco unico. Il contenuto di Unità Organizzativa e della coda stampe è dimostrativo. Restano statici ODL, Provenienza in Home e quattro filtri rapidi. |
 | Apertura e chiusura, V06–V08 | Lavorazione o visualizzazione, avvisi, monitoraggio, conferma di chiusura, sospensione e logout | Gli errori e le conferme sono associati agli esercizi. L’assegnazione opera solo in memoria. Mancano il blocco concorrente fra terminali e le autorizzazioni per ruolo. |
 | Verifica preliminare, V01, V04, V11 | Refresh, cambio soggetto, presa visione, prova motore con conferma, passaggio VEP → IST | Semafori e rating sono illustrativi. Il simulatore non interroga banche dati e non calcola il merito creditizio. |
-| Istruttoria, V03, V05, V06, V10, V12 | Rapporti e garanzie collegati, operazioni in essere, dettaglio BPI, note di richiesta e istruttoria, note alle politiche creditizie, pannelli espandibili | Restano parziali la modifica delle linee di credito, la gestione dei dati CR e i controlli di fine fase. Proposta, Parere e Delibera sono rappresentati come stati. L’iter autorizzativo a valle resta da implementare. |
+| Istruttoria, V03, V05, V06, V10, V12 | Rapporti e garanzie collegati, operazioni in essere, dettaglio BPI, note di richiesta e istruttoria, note alle politiche creditizie, pannelli espandibili | Il simulatore comprende modifiche degli importi e dei collegamenti, aggiunta di fido e omnibus, eliminazione delle righe aggiunte, controlli, proposta, parere, restituzione e delibera manuale. Queste estensioni sono didattiche. Restano fuori l’accesso alla Centrale dei Rischi, le deleghe e le regole autorizzative reali. |
 | Documenti, V03, V07, V09 | Ricerca, gruppi per soggetto, elenco per fido, anteprime sintetiche, documento mancante o senza firma, report CaReN tabellare | Il report riporta un esempio di quadro RG. Assenti la verifica della firma digitale e l’archiviazione bancaria degli allegati. |
 | Sistemi esterni | Si può confrontare la pratica con i dati in Q-Task e usare le viste di supporto presenti nel grafo | I collegamenti rapidi mai aperti nei video non hanno una procedura verificata. Le viste FICS derivano dai riferimenti separati del simulatore. |
 

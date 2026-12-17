@@ -188,7 +188,9 @@
 #mut-filter { display:block; font:inherit; width:100%; box-sizing:border-box; border:1px solid #aac2ca; padding:7px; margin:4px 0 12px }
 .pef-card { margin:8px 0; border-left:3px solid #006965; padding:10px 12px; background:#edf6f5 }
 .pef-card p { margin:8px 0; color:#344756 }
-.pef-card button { margin-top:10px }
+#mut-guide .pef-card button { display:block; margin-top:6px; width:100%; text-align:left }
+#mut-guide .pef-card button[data-go="trial"] { color:white; background:#006965 }
+#mut-guide .pef-card button[data-go="trial"]:hover { background:#004f52 }
 .pef-notice { padding:0; min-width:330px; max-width:540px; background:#f7f6f5; border:1px solid #073775; font:13px Arial,sans-serif; color:#23272d; box-shadow:1px 5px 16px #132a4760 }
 .pef-notice::backdrop { background:#1430563d }
 .pef-notice h3 { margin:0; padding:7px 12px; font-size:13px; color:white; background:linear-gradient(#074e96,#002665) }
@@ -212,3 +214,24 @@
 .gd-caren .pd-table { width:100%; margin:8px 0 }
 .gd-caren .pd-table td { text-align:left; height:15px; padding:2px 6px }
 .gd-caren .gd-indietro { position:static; float:none }
+
+/* Exercise-only controls inside the fixed reference work area. */
+#detail-view button.pef-line { color:#014f98; background:none; text-decoration:underline; padding:0; cursor:pointer }
+.pef-operation { margin:8px 0; font:10px/1.45 Arial,sans-serif; color:#273746 }
+.pef-operation h3 { background:#e9eff4; border-bottom:1px solid #93aac1; font-size:11px; padding:3px 6px }
+.pef-operation p { margin:8px 3px }
+.pef-operation table { width:100%; text-align:left; border-collapse:collapse; margin-bottom:9px }
+.pef-operation td,.pef-operation th { padding:4px; border:1px solid #c9d2dc; overflow-wrap:anywhere; max-width:180px }
+.pef-operation th { background:#e4e9ef; color:#164e78 }
+.pef-operation tbody tr:nth-child(even) { background:#f7f8f9 }
+.pef-operation pre { white-space:pre-wrap; font:10px/1.5 Arial,sans-serif }
+.pef-operation textarea { display:block; font:inherit; width:97%; resize:vertical; margin:4px; border:1px solid #aeb8c3 }
+#detail-view .pef-operation button { padding:4px 8px; background:linear-gradient(#0756a1,#003477); color:white; border-radius:3px; margin:4px 5px 5px 0; font:bold 10px Arial,sans-serif }
+#detail-view .pef-operation button:disabled,#detail-view button[data-finance]:disabled { filter:grayscale(1); opacity:.5; cursor:default }
+.pef-operation .pef-error { color:#9a260a; padding:5px 8px; background:#fff0df; border-left:3px solid #ca6923 }
+.pef-operation .pef-ok { color:#185f43; padding:5px 8px; background:#edf9ee; border-left:3px solid #39875f }
+.pef-editor fieldset { border:0; padding:15px 20px 4px }
+.pef-editor label { display:grid; grid-template-columns:145px 1fr; margin-top:10px; align-items:center }
+.pef-editor input,.pef-editor select { padding:4px; border:1px solid #9faabe; font:inherit }
+#pef-solution,#pef-score { margin:6px 0; padding:6px; background:#eef4f7; color:#143f56 }
+#pef-solution summary,#pef-score summary { cursor:pointer; font-weight:bold }

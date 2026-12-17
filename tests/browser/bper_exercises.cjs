@@ -119,7 +119,7 @@ test("real search includes every exercise and number bypasses dormant filters",a
   await p.click(".rp-clean");
   await p.click(".rp-submit");
   const numbers=await p.locator(".bl-kebab").evaluateAll(items=>items.map(i=>i.getAttribute("aria-label")));
-  assert.equal(numbers.filter(n=>n.includes("890000")).length,48);
+  assert.equal(numbers.filter(n=>/89000\d{3}/.test(n)).length,288);
 });
 test("confirmation of work and suspension keep the task independent",async t=>{
   const p=await open(t,"019","menu");
@@ -235,7 +235,7 @@ test("policy notes survive a tab change only after saving",async t=>{
 
 test("each exercise renders its available PEF screens and its applicable data entry views",async t=>{
   const p=await open(t,"001","p1","&guida=1");
-  const report=await p.evaluate(()=>{
+  const report=await p.evaluate(async()=>{
     function choose(selector,key) {
       const field=document.querySelector(selector);
       field.value=key;
@@ -245,6 +245,8 @@ test("each exercise renders its available PEF screens and its applicable data en
     const ids=Array.from(document.querySelector("#mut-case").options,o=>o.value).filter(k=>k.startsWith("pef-"));
     let count=0;
     for (const id of ids) {
+      // Let pending resize and cleanup callbacks drain between cases.
+      if(count)await new Promise(resolve=>setTimeout(resolve,0));
       choose("#mut-case",id);
       const x=window.BperMutui.snapshot().p;
       const views=[...x.availableSteps.map(i=>"p"+i),"alerts","documents","viewer","resolutions"];
@@ -267,6 +269,6 @@ test("each exercise renders its available PEF screens and its applicable data en
     }
     return {cases:ids.length,views:count};
   });
-  assert.equal(report.cases,48);
+  assert.equal(report.cases,288);
   t.diagnostic(report.views+" combinations checked");
 });

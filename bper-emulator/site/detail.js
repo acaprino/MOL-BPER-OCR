@@ -56,6 +56,7 @@
 
   // Istruttoria stops at nav.shape.until when set: the steps a practice still in it has reached.
   const itemsOf = group => {
+    if(group==="PAR" && practice.flow?.exercise)return [["parere","Parere"]];
     const items = GROUPS[group][1].filter(([key]) => key !== "restituzione" || nav.shape.returned);
     const end = group === "IST" && nav.shape.until ? items.findIndex(([key]) => key === nav.shape.until) + 1 : items.length;
     return items.slice(0, end);
@@ -193,20 +194,25 @@
   function financesPanel(p) {
     const creditHeads = ["N° Fido", "Rapporto", "Descrizione", "Scadenza", "Importo(€)", "Tipo Op."];
     const guaranteeHeads = ["N° Gar.", "Descrizione", "Fido", "NDG　Denominazione", "Imp. (€)/%", "Tipo Op."];
+    const line = (row,kind) => p.flow?.exercise
+      ? `<button type="button" class="pef-line" data-${kind}="${row.id}">${escapeText(row.id)}</button>`
+      : escapeText(row.id);
     const creditRows = p.fidi.map((row, i) => [
-      field(escapeText(row.id), "n_fido", i + 1), field(escapeText(row.account), "rapporto", i + 1),
+      field(line(row,"credit"), "n_fido", i + 1), field(escapeText(row.account), "rapporto", i + 1),
       field(tipButton(row, i === 0 ? 6 : 5), "descrizione", i + 1), field(escapeText(row.due), "scadenza", i + 1),
       field(escapeText(row.amount), "importo_euro", i + 1), field(escapeText(row.operation), "tipo_op", i + 1)
     ]);
     const guaranteeRows = p.guarantees.map(row => [
-      escapeText(row.id), tipButton(row, GUARANTEE_STEP[row.tooltipField] ?? 5),
+      line(row,"guarantee"), tipButton(row, GUARANTEE_STEP[row.tooltipField] ?? 5),
       escapeText(row.creditId), escapeText(row.ndgName), escapeText(row.amount), escapeText(row.operation)
     ]);
     // In visualizzazione the Refresh buttons are drawn greyed (MOL 05 06:53). The lower blocks (pef-extra.js) start
     // under the capture view, so that the reference states keep their pixels (detail.css, .pd-credit-main).
-    const refresh = label => `<span class="pd-bluebtn" role="button" aria-disabled="${viewOnly}">${label}</span>`;
+    const refresh = label => p.flow?.exercise
+      ? `<button type="button" class="pd-bluebtn" data-finance="${label}" ${viewOnly || p.phase!=="IST"?"disabled":""}>${label}</button>`
+      : `<span class="pd-bluebtn" role="button" aria-disabled="${viewOnly}">${label}</span>`;
     // A practice that passed through Richiesta can also restore its credit lines and add new ones (spec 10.2).
-    const request = nav.shape.request;
+    const request = nav.shape.request || p.flow?.exercise;
     return `<section class="pd-credit" data-panel="credit"><div class="pd-credit-main">
       <div class="pd-finances">
       <div class="pd-fin-actions">${refresh("Refresh Rapporti")} ${refresh("Refresh Immobili")}${request ? ` ${refresh("Ripristina situazione in essere")}` : ""}</div>
@@ -590,6 +596,7 @@
     window.BperDocs?.close();
     if (frame.dataset.page !== page) frame.scrollTo(0, 0);
     frame.dataset.page = page;
+    if(page!=="operation")delete frame.dataset.operation;
     root.querySelector("time").textContent = page === "subjects" ? "12:17" : page === "notes" ? "12:22"
       : page === "istruttoria" ? "12:24" : "12:20";
     root.querySelectorAll("[data-panel]").forEach(node => {
@@ -611,7 +618,7 @@
     if (frame.dataset.page === "docs") return;
     page.style.removeProperty("min-height");
     const nativeNote = frame.dataset.page === "notes" && root.querySelector(".pd-note-toggle");
-    if (!nativeNote && !["segnalazioni", "delibere", "logout"].includes(frame.dataset.page)) return;
+    if (!nativeNote && !["segnalazioni", "delibere", "logout", "operation"].includes(frame.dataset.page)) return;
     const bottom = [...root.querySelectorAll(".pd-work, .pd-sidebar")].filter(node => node.offsetParent)
       .reduce((most, node) => Math.max(most, node.offsetTop + node.offsetHeight), 0);
     if (bottom && (!nativeNote || bottom + 14 > page.offsetHeight)) page.style.minHeight = bottom + 14 + "px";
@@ -739,5 +746,24 @@
     popup.style.top = (y + 20 * device - box.top) / scale - cell.clientTop + "px";
   }
 
-  window.BperDetail = {render, show, logout:()=>showExtra("logout")};
+  function showOperation(key,html) {
+    if (!practice.flow?.exercise) return;
+    let pane=root.querySelector('[data-panel="operation"]');
+    if(!pane) {
+      pane=document.createElement("section");
+      pane.dataset.panel="operation";
+      pane.className="pef-operation";
+      root.querySelector(".pd-work").append(pane);
+    }
+    pane.innerHTML=html;
+    nav.expanded.add(key.split(".")[0]);
+    nav.callout=key;
+    renderSidebar();
+    const frame=root.querySelector(".pd-window");
+    frame.dataset.operation=key;
+    frame.scrollTo(0,0);
+    showExtra("operation");
+  }
+
+  window.BperDetail = {render, show, showOperation, logout:()=>showExtra("logout")};
 })();

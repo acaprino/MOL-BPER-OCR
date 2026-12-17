@@ -1,8 +1,10 @@
 """Structured local PEF exercises. They never enter either frozen capture catalogue."""
 import csv
+import json
 from pathlib import Path
 from typing import Any
 
+from pef_scenarios import annotate, euros as _money, scenarios, terms
 from bper_simulator_truth import available_steps
 from bper_synthetic_db import (BRANCHES, BROKER, CONS_KEY, FUND_KEY, FUND_NAME, FUND_NDG,
                                MORTGAGE_KEY, bstore_template, product_for)
@@ -23,10 +25,6 @@ FUND_PRODUCTS = {"456": "CONSAP L. BIL. 2024", "457": "CONSAP DR BIS", "458": "F
 PRODUCTS = {"340176": "M.CONSAP >=80%", "340174": "M.CONSAP 50%", "340177": "SURROGA CONSAP",
             "340173": "SURROGA ATTIVA", "340110": "NON FONDIARIO", "340175": "M.FRONTALIERI"}
 Record = dict[str, Any]
-
-
-def _money(amount: int) -> str:
-    return f"{amount:,}".replace(",", ".")
 
 
 def _members(i: int, labels: str, share: int) -> list[Record]:
@@ -65,6 +63,13 @@ def _exercise(row: dict[str, str]) -> Record:
     value = total + (23000 if share else 55000)
     capital = [total-31000,31000] if "dual" in options else [total]
     works = (31000 if "dual" in options else 35000 + 1000*i) if "sal" in options else None
+    numbers = terms(row, people) if "variant" in row else None
+    if numbers:
+        branch, office, town = numbers["branch"]
+        term, total, works, value = (numbers[k] for k in ("term", "total", "works", "value"))
+        capital = [total-works, works] if "dual" in options else [total]
+        created = numbers["created"].strftime("%d/%m/%Y")
+        due = numbers["assigned"].replace(day=28, year=year+term//12).strftime("%d/%m/%Y")
     categories = row["beni"].split("+") if row["beni"] else []
     # The first asset carries the balance, so the appraisal matches the sum of its parts.
     parts = [14000 if tag.startswith("C") else 35000 for tag in categories[1:]]
@@ -84,6 +89,8 @@ def _exercise(row: dict[str, str]) -> Record:
         title = description if j == 1 else "LAVORI A SAL"
         operation = {"ABB":"Abbandonata", "APP":"Attivo"}.get(row["stato"],
                     {4:"In Carico", 8:"Nuova Finanza", 20:"Richiesta"}.get(i, "In Lavoraz."))
+        if numbers and row["stato"] == "RESP":
+            operation = "Respinta"
         code = row["fido_pef"] or row["fido"]
         text = {"451": "IMP. MUTUO FONDIARIO PRIVATI", "3018": "MUTUI IPOT.ACQ.CASA AB.PRINC."}.get(code, title)
         fidi.append(dict(id=key, account=f"034 {branch} 0017 {97110000+10*i+j}",
@@ -99,6 +106,7 @@ def _exercise(row: dict[str, str]) -> Record:
         name = FUND_PRODUCTS[fund_code]
         guarantee("F1", name, total*share//100, f"{fund_code} - {name}",
                   FUND_KEY if fund_code == "457" else None, people[-1])
+        guarantees[-1]["fundCode"] = fund_code
         if i % 2:
             guarantees.reverse()
             for j, g in enumerate(guarantees, 1):
@@ -107,7 +115,7 @@ def _exercise(row: dict[str, str]) -> Record:
         if member["role"] == "Garante":
             guarantee("F1", "FID LIM INATTO", total//2, "49-FIDEJUSSIONE SOLIDALE LIMITATA IN ATTO", holder=member)
     existing = []
-    if options & {"transfer", "replace", "consolidate", "second", "assumption"}:
+    if options & {"transfer", "replace", "consolidate", "second", "assumption", "substitution"}:
         balances = [total-18000,18000] if "consolidate" in options else [
             total - 30000 if "replace" in options else 61000 if "second" in options else total]
         existing = [dict(id=f"E{n+1}", ndg=lead["ndg"], account=str(90600000+10*i+n),
@@ -117,9 +125,15 @@ def _exercise(row: dict[str, str]) -> Record:
         balances = []
     proposal = str(8940000+i)
     fics = f"017/{6930000+i}"
+    if numbers:
+        fics = "017/" + fidi[0]["account"][-7:]
     property_code = assets[0]["code"] if assets else ""
     rate = "290" if "green" in options and works else RATES.get(row["tasso"], "330")
+    if numbers:
+        rate = f"{numbers['spread'] or numbers['rate']:03}"
     rate_type = {"BCE":"Variabile BCE", "CAP":"Variabile con CAP"}.get(row["tasso"],"FISSO")
+    if "rateType" in row:
+        rate_type = row["rateType"]
     note = bstore_template(fics=fics, proposal=proposal, appraisal=_money(value)+",00 €",
                            property_cents=value*100, home="SECONDA" if row["finalita"] in {"94","33"} else "PRIMA",
                            requested_cents=total*100, property_code=property_code) if evidence else (
@@ -127,7 +141,7 @@ def _exercise(row: dict[str, str]) -> Record:
     product_name = row["variante"].split(" · ")[0]
     if i == 24:
         product_name = "Mutuo sostituzione + liquidità tasso fisso"
-    if "wrongFund" in options:
+    if "wrongFund" in options and not numbers:
         product_name = "Prima casa CONSAP Under 36"
     if "error" in options:
         product_name = "Surroga"
@@ -141,11 +155,13 @@ def _exercise(row: dict[str, str]) -> Record:
     if works:
         note += f"\nLavori € {_money(works)},00. Preammortamento {row['preamm']} mesi. Valore finale € {_money(value+works)}."
     if share:
-        note += f"\nFondo prima casa {share}%. Linea di garanzia {fund_code}."
+        note += f"\nFondo prima casa {share}%. Linea di garanzia {expected if numbers else fund_code}."
     if "transfer" in options:
         note += f"\nCapitale residuo € {_money(total)}. Richiesta portabilità."
     if "cpi" in options:
         note += "\nMUTUO ASSICURATO. CPI separata dalla polizza incendio."
+    if "substitution" in options:
+        note += f"\nEstinzione € {_money(total)} senza nuova liquidità."
     if "replace" in options:
         note += f"\nEstinzione € {_money(total-30000)}. Liquidità € 30.000."
     note += "\n" + " · ".join(f"{r['role']} {r['name']} ({r['profession']}), netto € {_money(r['income'])}"
@@ -167,16 +183,22 @@ def _exercise(row: dict[str, str]) -> Record:
              flow=dict(exercise=True, source=row["video"] or None, start=row["inizio"] or None, split=None,
                        end=row["fine"] or None, outcome=row["esito"] or None,
                        network=row["rete"], agreement=row["accordo"], productName=product_name,
-                       check=row["controllo"], flags=sorted(options), rateType=rate_type, rateCode=row["tasso"],
+                       check=row["controllo"], flags=sorted(options), rateType=rate_type, rateCode="" if "rateType" in row else row["tasso"],
                        rate=rate, broker=broker, serial=i+48, fics=fics, proposal=proposal, term=term, town=town,
                        amount=_money(total), assets=assets, property=property_code, value=value if assets else None,
-                       voucher="voucher" in options, works=works, pre=int(row["preamm"]), sal=bool(works),
+                       voucher="voucher" in options, works=works, pre=int(row["preamm"]), sal="sal" in options,
                        purchase=row["finalita"] in {"19","21","93","94"} and not options &
                            {"transfer","voucher","restore","assumption"},
                        purpose=row["finalita"], creditCode=row["fido"], mortgage=mortgage, fundShare=share,
                        fundCode=fund_code, expectedFund=expected, consap=bool(share), surroga="transfer" in options,
                        status=status, task=str(7930000+i) if status else None,
                        reason=row["esito"] if row["stato"] in {"ABB","SOS"} else ""))
+    if numbers:
+        operator_id, operator, desk = numbers["operator"]
+        p.update(operatorId=operator_id, assignee=operator_id, assigneeName=desk, operatorName=operator,
+                 noteAuthor=operator, assigned=numbers["assigned"].strftime("%d/%m/%Y"),
+                 decision=numbers["end"].strftime("%d/%m/%Y") if p["state"] in {"APP", "RESP", "ABB"} else "")
+        annotate(p, row, numbers)
     if "blocked" in options:
         p["pages"] = ["elenco","soggetti"]
     p["availableSteps"] = available_steps(p)
@@ -185,5 +207,36 @@ def _exercise(row: dict[str, str]) -> Record:
 
 def exercises() -> list[Record]:
     with SOURCE.open(encoding="utf-8-sig", newline="") as stream:
-        return [_exercise(row) for row in csv.DictReader(stream)]
+        rows = list(csv.DictReader(stream))
+    return [_exercise(row) for row in [*rows, *scenarios(rows)]]
+
+
+def export_catalogue() -> str:
+    """One reproducible machine-readable oracle per case, independent of browser session edits."""
+    records = []
+    for p in exercises():
+        f = p["flow"]
+        if not f.get("generated"):
+            continue
+        record = dict(id=p["key"], numero=p["number"], origine="simulata", modello=f["template"],
+                      percorso=f"/?percorso=p1&caso={p['key']}", canale=p["typeCode"], prodotto=p["scenario"],
+                      stato=p["state"], fase=p["phase"], incarico=f["status"], controllo=f["testCode"],
+                      atteso=f["check"], ndg=p["ndg"], soggetti=p["subjects"], immobili=f["assets"],
+                      richiesta=dict(fics=f["fics"], codice=f["creditCode"], finalita=f["purpose"],
+                                     importo=f["amount"], mesi=f["term"], preammortamento=f["pre"],
+                                     tipo_tasso=f["rateType"], tan_punti_base=f["tan"], spread_punti_base=f["spread"],
+                                     capitale_originario=f.get("originalPrincipal"),
+                                     spese_istruttoria=f["fees"], lavori=f["works"], sal=f["sal"], rata=f["payment"], reddito=f["income"],
+                                     impegni=f["debt"], rapporto_percentuale=f["burden"]),
+                      fidi_iniziali={c["id"]: c["amount"] for c in p["fidi"]},
+                      garanzie_iniziali=[{k: g[k] for k in ("id", "creditId", "description", "amount")}
+                                         for g in p["guarantees"]],
+                      fidi_attesi=f["proposalLines"], ipoteca_percentuale=f["mortgage"],
+                      fondo_atteso=f["expectedFund"], da_integrare=f.get("missingDocument"))
+        records.append(json.dumps(record, ensure_ascii=False, separators=(",", ":")))
+    return "\n".join(records) + "\n"
+
+
+if __name__ == "__main__":
+    SOURCE.with_name("collaudo-pef.jsonl").write_text(export_catalogue(), encoding="utf-8", newline="\n")
 

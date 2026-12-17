@@ -76,6 +76,12 @@
       done: false, until: null };
     const request = viaRequest(practice);
     const withRequest = groups => request ? [groups[0], "RIC", ...groups.slice(1)] : groups;
+    if (practice.flow?.exercise) {
+      const done=["APP","RESP"].includes(practice.state);
+      const groups=practice.flow.flags.includes("blocked")?["VEP","IST"]:plain.groups;
+      return {...plain,groups:withRequest(groups),request,done,phase:practice.phase || null,
+        returned:Boolean(practice.flow.returnNote)};
+    }
     if (!viewOnly) return request ? { ...plain, groups: withRequest(plain.groups), request } : plain;
     const phase = ["VEP", "IST", "PRO", "DEL"].includes(practice.phase) ? practice.phase : "IST";
     if (!invented(practice)) {

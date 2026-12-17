@@ -344,11 +344,11 @@
     location.assign(url.href);
   }
 
-  function showResults(found, filters) {
+  function showResults(found, filters, onExercise=launchExercise) {
     results = found;
     opened.add("list");
     window.BperList.render(list, null, {
-      results: found, filters, onExercise: launchExercise, openPractice: (p, mode) => openFromMenu(() => openFromResults(p, mode)), onState: () => {},
+      results: found, filters, onExercise, openPractice: (p, mode) => openFromMenu(() => openFromResults(p, mode)), onState: () => {},
     });
     showList();
   }
@@ -373,13 +373,13 @@
   }
 
   // The workbench owns the route. Reuse the production-size PEF DOM, never a bitmap.
-  function showNative(p, page, screen, navigate, viewOnly, exercises, choose) {
+  function showNative(p, page, screen, navigate, viewOnly, exercises, choose, openExercise) {
     practices = p.flow.exercise ? exercises.map(c => c.key === p.key ? p : c) : [p];
     window.BperHome.render(home, { onSearch: () => navigate("search"),
       onQuick:p.flow.exercise ? states=>{navigate("search");quickSearch(states);} : null });
-    window.BperSearch.render(search, practices, { onSubmit: (found, filters) => {
+    if (!p.flow.exercise || page==="search") window.BperSearch.render(search, practices, { onSubmit: (found, filters) => {
       if (!found.length) return navigate("empty");
-      if (found.length > 1) return showResults(found,filters);
+      if (found.length > 1) return showResults(found,filters,openExercise);
       if (found[0].key !== p.key) choose(found[0].key);
       navigate("p1");
     } });

@@ -17,6 +17,7 @@ Il [catalogo delle esercitazioni](pratiche-pef.csv) usa gli intervalli complessi
 
 | File | Significato |
 |---|---|
+| [collaudo-pef.jsonl](collaudo-pef.jsonl) | 240 casi sintetici `pef-049`–`pef-288`. Ogni riga riporta la variante di partenza, il percorso locale, i soggetti, le unità immobiliari, la richiesta, le linee attese, il controllo e il risultato previsto. Il modello identifica un esercizio, senza attribuzione a un video. |
 | [pratiche-pef.csv](pratiche-pef.csv) | 48 esercitazioni con profili, beni, fidi, garanzie, rete, stato iniziale PEF e stato dell’incarico. Dati personali e importi sono sintetici. Nessuna assegnazione alle partizioni DINOv3. |
 | [grafo.json](grafo.json) | 81 nodi, 233 archi, 21 sezioni, 269 chiavi, dizionario dei 12 filmati (`V01`–`V12`), riscontri e regole di confronto proposte. Il simulatore legge direttamente questo file. |
 | [cronologia.csv](cronologia.csv) | Tutti i 4.478 intervalli dei 12 video rigenerati da [`../recordings-index/intervalli.csv`](../recordings-index/intervalli.csv): unisce confini a 16 fps (`primo_frame`, `ultimo_frame`), nodi candidati del grafo (`3.683` con candidato, `795` transizioni/OS/incerti) e le 4 colonne di verifica multimodale audio + 1080p (`pratica`, `bucket_verificato`, `schermata_verificata`, `stato_verifica`). |
@@ -31,6 +32,8 @@ Ogni arco specifica origine, destinazione, azione, condizione, effetto ed eviden
 Le 31 righe `qtask` riguardano 23 pratiche riconoscibili, con più righe per i cambi di stato. `pef` raccoglie 35 letture (inclusa `V12`). Stati e fasi non documentati restano vuoti. Le [dodici famiglie di esempio](../../docs/processo-mutui.md) spiegano come esercitare il simulatore. Word è un caso esterno. Le nove pagine FICS derivano dai riferimenti storici 11–19.
 
 ## Rigenerazione
+
+Per aggiornare il collaudo, modifica `bper-emulator/pef_scenarios.py` e rigenera il registro dalla radice con `python bper-emulator/pef_exercises.py`. Per allineare l’atlante esegui `python -m tools.index_mutui`. Il generatore usa dati sintetici e mantiene il numero di ciascuna variante riproducibile.
 
 Aggiornare il grafo e, se serve, il catalogo sintetico in `bper-emulator/mutui.py`. Per variazioni dell’interfaccia rigenerare anche il [lotto](../mutui-desktop/README.md). Dalla radice del progetto `python -m tools.index_mutui` verifica i PNG, le geometrie, le etichette, la copertura e i gruppi, poi riscrive indici, CSV, pagina locale ed esempi del trainer. Il modello della pagina è `tools/mutui-index.html`. Il grafo e i due manifest di origine sono input, non sono rigenerati dal comando.
 

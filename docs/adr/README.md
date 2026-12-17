@@ -1,6 +1,6 @@
 # Decisioni architetturali
 
-L’indice include le decisioni fino alla [0074](0074-pratiche-pef.md) del 17 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati. Il [collaudo del pacchetto Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) verifica le funzioni presenti nell’eseguibile distribuito.
+L’indice include le decisioni fino alla [0075](0075-collaudo-pef.md) del 17 dicembre 2026. Le decisioni sul desktop descrivono il software versionato. I risultati sperimentali sono associati al corpus e al candidato misurati. Il [collaudo del pacchetto Windows](../playbook-edge-agent.md#collaudo-del-pacchetto-windows) verifica le funzioni presenti nell’eseguibile distribuito.
 
 | Domanda | Da dove partire |
 |---|---|
@@ -34,6 +34,7 @@ L’indice include le decisioni fino alla [0074](0074-pratiche-pef.md) del 17 di
 - [0071 · La testa dello schermo decide lo scatto automatico](0071-la-testa-decide-lo-scatto.md) · proposta
 - [0072 · Recuperare bordi concordi e distinguere i dettagli PEF](0072-bordi-e-dettagli-pef.md) · proposta
 - [0074 · Separare le esercitazioni PEF dai casi di acquisizione](0074-pratiche-pef.md) · proposta
+- [0075 · Verificare le pratiche simulate con dati e risultati attesi riproducibili](0075-collaudo-pef.md) · proposta
 - [0073 · Distinguere il processo mutui dalle viste da acquisire](0073-grafo-mutui-e-desktop.md) · proposta
 - [0051 · Verifica delle catture PEF](0051-verifica-delle-catture-pef.md)
 - [0052 · Verifica prima dell’export Excel](0052-verifica-prima-dell-export.md) · superata in parte dalla [0056](0056-export-per-pratica-tra-sessioni.md) e dalla [0058](0058-nessun-export-parziale.md)

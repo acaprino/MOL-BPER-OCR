@@ -6,7 +6,7 @@
 
 ## Esercitazioni aggiuntive
 
-La ricerca predefinita comprende anche i numeri `89000001`–`89000048`. L’[atlante](../data/processo-mutui/indice.html) permette di cercare il caso, scegliere il filmato al minuto indicato e aprire il simulatore. Il [catalogo delle esercitazioni](../data/processo-mutui/pratiche-pef.csv) riporta i codici di prodotto e i controlli per ogni variante.
+La ricerca predefinita comprende anche i numeri `89000001`–`89000288`. I primi 48 sono gli esercizi di riferimento. Dal numero `89000049` ci sono [240 casi di collaudo](../data/processo-mutui/collaudo-pef.jsonl) in gruppi di quattro. In ogni gruppo trovi una pratica regolare, una con un problema documentale, una con un errore nella proposta e una in una fase successiva, restituita, sospesa o conclusa. Apri la [guida alle prove operative](README.md#come-provare-i-nuovi-casi) per le istruzioni. L’[atlante](../data/processo-mutui/indice.html) permette di cercare il caso, scegliere il filmato al minuto indicato e aprire il simulatore. Il [catalogo delle esercitazioni](../data/processo-mutui/pratiche-pef.csv) riporta i codici di prodotto e i controlli per ogni variante.
 
 | Pratica | Situazione da verificare |
 |---|---|

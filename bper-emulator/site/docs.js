@@ -96,6 +96,55 @@
   }
 
   // [{ndg, name, role, groups: [{title, rows: [{category, type, code, group, tip, note, acquired, date}]}]}]
+  // Use one explicit dossier for the whole loan. Each person still has their own income documents.
+  function prepareChecklist(p, s, groups) {
+    const f=p.flow;
+    const first=p.subjects.find(r=>r.role==="Richiedente")===s;
+    const freelance=["agricolo","socio","forfettario","autonomo"].includes(s.profile);
+    const pension=s.profile==="pensione" || s.profile==="garantePensione";
+    const person=groups[0].rows;
+    if(freelance || pension || ["esente","datore"].includes(s.profile)) {
+      for(let j=person.length-1;j>=0;j--) if(person[j].category===INCOME) person.splice(j,1);
+    }
+    const add=(rows,type,category)=>rows.push({category,type,code:"O",group:"",tip:"",note:""});
+    const tax="Dichiarazione dei redditi con ricevuta di presentazione";
+    if(freelance || s.profile==="misto") {
+      const row=person.find(r=>r.type===tax);
+      if(row)row.code="O";
+      else add(person,tax,INCOME);
+    }
+    if(pension)add(person,"Cedolino pensione e modello ObisM",INCOME);
+    if(s.profile==="esente")add(person,"Certificazione dei redditi esenti",INCOME);
+    if(first) {
+      const rows=[];
+      for(const type of f.required) {
+        const present=groups.flatMap(g=>g.rows).filter(r=>r.type===type);
+        if(!present.length)add(rows,type,PRODUCT);
+        // A conditional item already in the generic checklist becomes mandatory for this product.
+        for(const row of present)row.code="O";
+      }
+      if(rows.length)groups.push({title:"Documentazione dell’operazione",rows});
+    }
+    for(const group of groups) {
+      const alternatives=new Set();
+      group.rows=group.rows.filter(r=>!(r.type.startsWith("Compromesso") && !f.purchase));
+      for(const r of group.rows) {
+        if(r.code==="OA") {
+          r.acquired=!alternatives.has(r.group);
+          alternatives.add(r.group);
+        }
+        if(r.code==="O")r.acquired=true;
+        if(!first || f.integrated) {
+          if(r.unsigned){delete r.unsigned;r.note="";}
+        } else if(r.type===f.missingDocument) {
+          r.acquired=false;
+          r.note="Da integrare";
+        }
+        r.date=r.acquired?p.created:"";
+      }
+    }
+  }
+
   function documentsOf(practice) {
     const next = random(practice.key + "|" + practice.number);
     const lastDay = Math.floor(next() * 3) + 1;
@@ -142,11 +191,11 @@
               add("Report BPER CaReN");
               documents.at(-1).caren=true;
             }
-            if (flow.sal) add("Stato avanzamento lavori",flow.flags.includes("missing"));
-            if (flow.surroga) add("Conteggio estintivo",flow.flags.includes("missing"));
+            if (flow.sal) add("Stato avanzamento lavori",!flow.integrated && flow.flags.includes("missing"));
+            if (flow.surroga) add("Conteggio estintivo",!flow.integrated && flow.flags.includes("missing"));
             if (flow.consap) add("Richiesta Fondo Prima Casa "+flow.fundShare+"%");
             if (flow.flags.includes("green")) add("Certificazione energetica APE");
-            if (flow.flags.includes("unsigned")) {
+            if (flow.flags.includes("unsigned") && !flow.integrated) {
               const row=documents.find(r=>r.type.includes("Richiesta di perizia"));
               Object.assign(row,{note:"Firma mancante",acquired:true,date:practice.created,unsigned:true});
             }
@@ -155,6 +204,7 @@
         }
         groups.push({ title: "Documenti ALTRO", rows: rows(OTHER) });
       }
+      if (practice.flow?.generated) prepareChecklist(practice, subject, groups);
       return { ndg: subject.ndg, name: subject.name, role: subject.role, groups };
     });
   }

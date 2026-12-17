@@ -737,10 +737,12 @@ function emulatorLink(r) {
 function practiceLibrary() {
   const cases=g.exercises;
   const observed=cases.filter(c=>c.flow.source).length;
+  const generated=cases.filter(c=>c.flow.generated).length;
   return `<details class="panel practice-library">
-    <summary>Pratiche PEF per esercitarsi · ${observed} dai video e ${cases.length-observed} varianti di catalogo</summary>
+    <summary>Pratiche PEF per esercitarsi · ${observed} dai video, ${cases.length-observed-generated} varianti e ${generated} di collaudo</summary>
     <p>Apri una pratica nel simulatore locale oppure seleziona il minuto di riferimento per confrontare il video.
-    Gli importi e le anagrafiche sono sintetici. Queste pratiche sono separate dalle schermate del percorso illustrato.</p>
+    Gli importi e le anagrafiche sono sintetici. Queste pratiche sono separate dalle schermate del percorso illustrato.
+    <a href="collaudo-pef.jsonl" download>Scarica i casi di collaudo con valori ed esiti attesi (JSONL)</a>.</p>
     <input type="search" id="exercise-filter" aria-label="Filtra le pratiche PEF" placeholder="Numero, stato, video, prodotto, anomalia…">
     <output id="exercise-count">${cases.length} pratiche</output>
     <div class="table-wrap"><table>
@@ -748,10 +750,10 @@ function practiceLibrary() {
     <tbody>${cases.map(c=>{
       const f=c.flow;
       const link=f.source==="V12"?"note_open&standalone=1":"p1";
-      return `<tr><td><b>${esc(c.number)}</b><br>${f.source?videoChip(f.source+"@"+f.start)+" – "+esc(f.end):"Solo catalogo"}</td>
-        <td>${esc(c.scenario)}<br><small>${esc(f.creditCode)} · ${esc(f.rateCode)} · ${f.term} mesi</small></td>
+      return `<tr><td><b>${esc(c.number)}</b> · ${esc(c.key)}<br>${f.generated?"Collaudo sintetico":f.source?videoChip(f.source+"@"+f.start)+" – "+esc(f.end):"Solo catalogo"}</td>
+        <td>${esc(c.scenario)}<br><small>${esc(f.creditCode)} · ${esc(f.rateCode)} · ${f.term} mesi<br>${esc(f.amount)} € · ${esc(c.name)}</small></td>
         <td>${esc([c.typeCode,c.evidence,c.state,c.phase].filter(Boolean).join(" / "))}<br>${esc(node(f.status)?.title || "Solo PEF")}</td>
-        <td>${esc(f.check)}${f.outcome?`<br><small>${esc(f.outcome)}</small>`:""}</td><td>${emulatorLink({percorso:"/?percorso="+link+"&caso="+c.key})}</td></tr>`;
+        <td>${f.generated?`<details><summary>Controllo atteso</summary><b>${esc(f.testCode)}</b> · ${esc(f.check)}</details>`:esc(f.check)}${f.outcome?`<br><small>${esc(f.outcome)}</small>`:""}</td><td>${emulatorLink({percorso:"/?percorso="+link+"&caso="+c.key})}</td></tr>`;
     }).join("")}</tbody></table></div>
   </details>`;
 }

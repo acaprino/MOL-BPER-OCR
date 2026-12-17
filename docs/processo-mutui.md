@@ -319,6 +319,21 @@ Apri [Ricerca Pratica](http://127.0.0.1:8765/#ricerca) e inserisci il numero, op
 | `89000024` · V12 | Confronta le note in PEF 2.0 autonoma e nella cornice PEF 3.0. Il modello BStore mantiene le etichette relative alla prima casa visibili nel filmato anche per la sostituzione con liquidità. Non è stato osservato un incarico Q-Task. |
 | `89000029` e `89000040` · catalogo | Confronta la matrice di un voucher privo di immobile con un acquisto con lavori, due unità, due fidi e garanzie distinte. Controlla la somma delle linee e l’associazione fra fido e ipoteca. |
 
+#### 2.8.1 Collaudo sintetico di una pratica
+
+Il [registro di collaudo](../data/processo-mutui/collaudo-pef.jsonl) copre altre 60 famiglie con quattro prove per ciascuna. Le 240 pratiche sono simulate. Ogni gruppo parte con un caso regolare, un documento assente o senza firma, una discordanza su importi o collegamenti e un quarto caso per la gestione degli stati. Le nove modalità di tasso comprendono le voci del menu riportato in `3. La presenza di un’opzione nei listini o nel menu non dimostra l’ammissibilità commerciale della combinazione.
+
+Nella [guida F3](http://127.0.0.1:8765/?percorso=p1&caso=pef-053&guida=1) scegli **Prova trascrizione Q-Task** per esercitarti nell’inserimento e **Controlli di fine fase** per verificare la proposta. Le due verifiche sono distinte. Il punteggio valuta solo i campi salvati. L’iter controlla i dati PEF e gli allegati.
+
+| Passaggio simulato | Verifica e alternativa |
+|---|---|
+| Presa in carico e VEP | Se lo stato è ATT avvia la lavorazione dall’elenco. Se la fase è VEP aggiorna e verifica tutti i soggetti. |
+| IST → PRO | Verifica i richiedenti e i rapporti in essere. Riconcilia gli importi F1 e F2 con la richiesta e le garanzie con il relativo fido. In presenza di documenti mancanti simula l’integrazione oppure sospendi motivando. |
+| PRO → PAR → DEL | Controlla il riepilogo, richiedi il parere e motivane l’esito. Da ogni fase successiva a IST puoi restituire la pratica con una nota. |
+| DEL → APP o RESP | L’operatore sceglie e motiva l’esito. La pratica conclusa si riapre in consultazione. Lo stato Q-Task è indipendente. |
+
+Questi passaggi si svolgono nel dettaglio PEF. L’[ADR 0075](adr/0075-collaudo-pef.md) distingue le simulazioni operative dalle schermate usate per i modelli.
+
 Il [simulatore](../bper-emulator/README.md) riproduce le interazioni principali. Pannelli di dettaglio, controlli avanzati, report e conferme ricostruiti hanno contenuto dimostrativo. La matrice dei nodi e le etichette DINOv3 dell’atlante restano quelle del lotto acquisito.
 
 <a id="1-identificare-la-tipologia-su-più-assi"></a>

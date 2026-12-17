@@ -88,7 +88,7 @@
       "Rating Review", "PEF a Banche", "Carte di Credito Privati", "Digital Imprese", "Digital Business"].map(l => [l, l]),
       p => [p.typeName]],
     Stato: ["Stato di lavorazione della Pratica", [["In Lavorazione", "LAV"], ["In Attesa", "ATT"], ["Sospesa", "SOSP"],
-      ["Respinta", null], ["Approvata", "APP"], ["Abbandonata", "ABB"]], p => [p.state === "SOS" ? "SOSP" : p.state]],
+      ["Respinta", "RESP"], ["Approvata", "APP"], ["Abbandonata", "ABB"]], p => [p.state === "SOS" ? "SOSP" : p.state]],
     Fase: ["Fase in cui è la Pratica", [["Verifica Preliminare", "VEP"], ["Richiesta", "RIC"], ["Preistruttoria", null],
       ["Istruttoria", "IST"], ["Proposta", "PRO"], ["Valutazione", null], ["Parere", "PAR"], ["Delibera", "DEL"],
       ["Completamento", null]], p => [p.phase]],
@@ -950,7 +950,7 @@
       menuFor = { kebab, practice: p };
       // The abandoned row in the 26 November recording (08:27) only offers viewing and monitoring.
       const limited = p.state === "ABB" || (p.flow?.exercise &&
-        (["APP","SOS"].includes(p.state) || p.flow.flags.includes("blocked")));
+        (["APP","SOS","RESP"].includes(p.state) || p.flow.flags.includes("blocked")));
       for (const item of items) item.hidden = limited && !abandonedMenuItems.has(item.textContent);
       const dots = kebab.getBoundingClientRect();
       const [x, y] = local(dots.left + dots.width / 2, dots.top + dots.height / 2);
