@@ -1,0 +1,50 @@
+"""Local comparison uses the register, never a post-hoc best matching screenshot."""
+import importlib.util
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+
+spec = importlib.util.spec_from_file_location("confronta", Path(__file__).parents[1] / "bper-emulator/confronta_mutui.py")
+audit = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(audit)
+
+
+def test_comparison_does_not_pick_a_different_page_to_minimise_error() -> None:
+    event = dict(video="V01", inizio="00:00:00.000", fine_esclusa="00:00:01.000",
+                 bucket_verificato="Q-Task", schermata_verificata="Tab Dati aggiuntivi",
+                 stato_verifica="concordante", candidati="data | loan", primo_frame="0", ultimo_frame="15")
+    frame = np.ones((90, 160, 3), dtype=np.uint8) * 255
+    pages = {"data": np.zeros((60, 96, 3), dtype=np.int16), "loan": np.ones((60, 96, 3), dtype=np.int16)*255}
+    result = audit.compare(event, frame, [8, 0, 0, 0], {}, pages)
+    assert result["vista_proposta"] == "data"
+    assert result["mae_prima"] == ""
+    assert result["mae_dopo"] == 255
+    assert audit.route("Nuova PEF 3.0", "Modale PDF viewer") == "viewer"
+    assert audit.route("PEF 2.0", "Chiusura pratica") == ""
+
+
+def test_reconcile_event_times_and_reject_unmatched_transitions() -> None:
+    timeline = [dict(video="V01", inizio="00:00:01.000")]
+    edge = dict(video="V01", tempo="00:00:01.000", da="A", a="B")
+    audit.annotate(timeline, [edge])
+    assert timeline[0]["passaggio"] == "A → B"
+    with pytest.raises(ValueError):
+        audit.annotate(timeline, [dict(edge, tempo="00:00:01.500")])
+
+def test_pdf_and_popup_match_the_foreground_without_guessing_a_specific_document() -> None:
+    assert audit.document("PEF - CaReN (pag. 2/3)") == "caren"
+    assert audit.document("Modale Visura catastale") == "visura"
+    assert audit.document("Preventivo MutuiOnline") == "preventivo"
+    assert audit.document("Certificazione Unica") == "generico"
+    assert audit.route("Q-Task", "PaginaIncarico (tab Dati aggiuntivi) -> Loading PopupDatiAggiuntivi") == "editall"
+    assert audit.route("Q-Task", "Loading") == ""
+    assert audit.route("PEF 2.0", "Pagina logout PEF -> Ricerca Pratica") == ""
+
+def test_distinguish_dialogs_and_errors_from_normal_dossier_access() -> None:
+    assert audit.route("PEF 2.0", "Popup modale PDCGPC0002A") == "busy"
+    assert audit.route("PEF 2.0", "Avvertenza PDCGPC0012A") == "exit_dialog"
+    assert audit.route("PEF 2.0", "Pagina logout PEF") == "logout"
+    assert audit.route("PEF Gestione Documentale / PDF", "Avviso errore PEF 2.0") == "access_error"
+    assert audit.route("PEF 2.0", "Checklist Finanziaria") == "documents"

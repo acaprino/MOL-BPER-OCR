@@ -41,12 +41,7 @@
 .mu-window { padding:6px; background:#f2f4f7; border-bottom:1px solid #ddd }
 .mu-address { padding:6px 12px; color:#474e52 }
 .mu-scroll { flex:1; overflow:auto }
-.mu-property { width:min(815px,95vw); height:min(460px,85vh); top:6% }
-.mu-property .mu-form { grid-template-columns:repeat(2,1fr); min-width:620px }
-.mu-wide { width:69vw; height:91vh; left:13%; top:5% }
 .mu-full { width:100%; height:100%; inset:0 }
-.mu-edit { padding:12px 0 18px; width:min(630px,100%); margin:auto }
-.mu-edit label { display:grid; grid-template-columns:40% 58%; text-align:right; gap:2%; margin-bottom:6px; align-items:center }
 .mu-edit textarea { min-height:100px }
 .mu-dataview { columns:3; column-gap:3%; padding:16px 3%; min-width:915px }
 .mu-dataview label { display:grid; grid-template-columns:55% 45%; break-inside:avoid; text-align:right; min-height:23px; padding:2px 0 }
@@ -92,9 +87,6 @@
 .mu-offer h3 { background:#e8e8e8; color:#458c3c; padding:15px; font-size:14px }
 .mu-reader { background:#555658; padding-bottom:40px; min-height:100%; font:15px Georgia }
 .mu-reader nav { background:#353638; color:white; padding:12px; font:14px Arial; position:sticky; top:0 }
-.mu-reader article { width:800px; min-height:1070px; padding:65px; margin:15px auto; background:white; box-shadow:1px 3px 6px #0006; line-height:1.65 }
-.mu-reader h3 { padding:6px; background:#e5edf3; font:600 16px Arial; color:#295876 }
-.mu-reader td { padding:11px }
 .mu-sheet { font:14px Calibri,Arial; color:#202520 }
 .mu-sheet nav,.mu-sheet>div,.mu-sheet section { padding:9px 16px; border-bottom:1px solid #ccc; background:#f5f5f5 }
 .mu-sheet nav { color:#08643b }
@@ -125,8 +117,7 @@
 .mu-calc button[data-calc] { background:white; border:1px solid #ddd; border-radius:5px; height:48px; font-size:18px }
 .mu-calc button:last-child[data-calc] { background:#006db2; color:white }
 .mu-host { background:#f3f3f3; font:14px Arial; display:flex; flex-direction:column; height:100% }
-.mu-host nav { padding:6px; line-height:1.7 }
-.mu-term { color:#00e635; background:black; flex:1; padding:5px 10px; font:clamp(14px,min(2.4vh,1.66vw),34px)/1.35 "Liberation Mono",monospace; white-space:nowrap; display:flex; flex-direction:column }
+.mu-term { background:black; flex:1; white-space:nowrap; display:flex; flex-direction:column }
 .mu-term strong { background:#24d9dc; color:black; align-self:center }
 .mu-term pre { margin:4px 0; font:inherit; flex:1 }
 .mu-term footer { background:#efd81b; color:black; padding:0; text-align:left }
@@ -136,7 +127,6 @@
 .mu-house { display:grid; grid-template-columns:220px auto; height:100%; font:14px Arial; color:#3e494c }
 .mu-house aside { padding:18px; background:linear-gradient(#01474b,#0d6367); color:white; line-height:2.5 }
 .mu-house aside h2 { font-size:26px }
-.mu-house section { padding:24px; background:#fbfbfa }
 .mu-house section p,.mu-house section details { background:white; padding:24px; border:1px solid #e8ebea }
 .mu-house article { text-align:center; margin:9% auto; max-width:760px }
 .mu-house article h1 { font-size:43px; margin:0; color:#004853 }
@@ -151,7 +141,6 @@
 .mu-gep input { border:1px solid #aaa; padding:9px }
 .mu-gep button { background:#087580; color:white; padding:9px 18px; text-decoration:none }
 .mu-gep section { display:grid; grid-template-columns:25% auto; gap:38px }
-.mu-gep aside { line-height:4; background:#edeeee; padding:14px }
 .mu-gep td { padding:12px; vertical-align:middle }
 .mu-gep tr:nth-child(odd) { background:#eee }
 @media (max-height:750px) {
@@ -175,9 +164,223 @@
 .mu-word h1 { font-size:30px; border-bottom:2px solid #3167ae; color:#1e355c }
 .mu-word h2 { font-size:21px; color:#32587c }
 .mu-word footer { padding:4px 10px; background:#f6f6f6; white-space:nowrap }
-.mu-reader .mu-conditions { width:850px; padding:55px; font:15px/1.5 Arial }
 .mu-conditions h2, .mu-conditions b { color:#00645e }
 .mu-conditions th { background:#085754; color:white; padding:12px }
-.mut-tariffs .mu-reader .mu-conditions { width:1000px }
 .mut-tariffs .mu-conditions td { text-align:right; padding:14px }
 .mut-tariffs .mu-conditions tr:nth-child(even) { background:#e0eae8 }
+
+/* Q-Task, V01 00:40 / 41:54 and V07 31:00. The work area scrolls under the toolbar. */
+.qt-header { position:sticky; top:0; z-index:1; background:white; min-width:820px }
+.qt-header .mu-meta { padding:5px 25px; font-weight:normal; line-height:20px; color:#152e54 }
+.qt-header .mu-meta span { margin-right:40px }
+.qt-header b { color:#080808 }
+.qt-header .mu-tools, .qt-header + .mu-tools { padding:1px 5px }
+.qt-header .mu-tools button::before,.mu-pop footer button::before {
+  content:""; display:inline-block; vertical-align:-1px; margin-right:4px;
+  width:10px; height:10px; border-radius:50%; background:radial-gradient(circle at 30% 30%,#fff,#41994e 60%,#236431)
+}
+.qt-header .mu-tools>button::before { border-radius:1px; background:linear-gradient(130deg,#fff,#e4ad27 55%,#7d94ad) }
+.mu-pop footer button+button::before { background:radial-gradient(circle at 30% 30%,#fff,#c34a3b 60%,#732a26) }
+.qt-header .mu-tabs button { padding:4px 10px; color:#1e426c }
+.qt-header .mu-tabs [aria-current=true] { border-top:2px solid #efbc6a; color:#10284b }
+.mu-pop { z-index:3; max-height:96%; min-width:min(360px,100%); box-shadow:1px 3px 8px #0003 }
+.mu-window { cursor:move; user-select:none; touch-action:none }
+.mu-window button { float:right; margin:-5px 0 }
+.mu-pop footer { padding:1px 0 }
+.mu-scroll,.mu-dataview,.mut { scrollbar-color:#888 #f7f7f7 }
+.mu-person { width:min(1040px,98vw); height:min(735px,94vh) }
+.mu-property { width:min(855px,98vw); height:min(465px,90vh); top:5% }
+.mu-property .mu-form { min-width:620px; grid-template-columns:42% 58%; padding:8px 40px 8px 8px }
+.mu-property label { grid-template-columns:50% 50%; min-height:24px }
+.mu-property label[data-key="im_16"] { align-items:start }
+.mu-person .mu-form { gap:4px 12px; padding:7px 40px 10px 12px }
+.mu-person .mu-form label { grid-template-columns:44% 56% }
+.mu-edit { margin:auto; display:grid; grid-template-columns:1fr 1fr; column-gap:22px; min-width:740px; width:95%; padding:10px 12px }
+.mu-edit label { display:grid; text-align:right; gap:2%; align-items:center; grid-template-columns:52% 46%; margin-bottom:4px }
+.mu-edit [data-key^="no_0"]:has(textarea) { grid-column:1/-1; grid-template-columns:38% 52% }
+.mu-edit input[readonly] { color:#163b97; background:#f7f8fb }
+.mu-wide { width:min(1190px,96vw); left:2%; top:1%; height:96vh }
+.mu-dataview { column-gap:2%; padding:5px 3%; column-fill:balance }
+.mu-dataview b { max-height:42px; overflow:hidden; font-weight:600; color:#15118a }
+.mu-matrix { font:12px Arial; width:685px; margin:17px 0 }
+.mu-matrix div { padding:3px 5px; overflow-wrap:anywhere }
+.mu-matrix strong { background:#437b29; padding:3px }
+.qt-popup { width:min(480px,98vw); height:min(365px,94vh); top:min(12%,75px) }
+.qt-upload { width:min(675px,98vw); height:min(545px,90vh) }
+.qt-producer { width:min(780px,98vw); height:min(620px,90vh) }
+.qt-popup .mu-scroll { padding:10px 5% }
+.qt-popup .mu-scroll>label, .qt-workflow label { display:grid; grid-template-columns:22% 74%; align-items:start; gap:7px; text-align:right; margin:4px }
+.qt-popup textarea { resize:vertical }
+.qt-flags { display:flex; gap:12px; margin:5px 0 12px 24% }
+.qt-flags input,.qt-workflow input { vertical-align:middle; min-height:0 }
+.qt-workflow { width:min(520px,96vw); margin:10px 0; color:#1e426c }
+.qt-workflow label { text-align:left }
+.qt-error { margin:8px; padding:6px; border:1px solid #c33; color:#9b1616; background:#fff3dd }
+.qt-text { max-width:790px; white-space:pre-wrap; overflow-wrap:anywhere }
+.mut-qnotes td:first-child { width:125px }
+.mut-qnotes td:nth-child(2) { width:145px }
+.mu-search { gap:7px 18px; padding:10px 20px 14px; min-width:850px }
+.mut-qsearch .mu-bar { padding:5px 8px; color:#11294a; cursor:pointer }
+.mut-qsearch .mu-search[hidden],.mut [hidden] { display:none !important }
+.mut-qsearch .mu-search label { grid-template-columns:35% minmax(0,1fr) }
+.mut-qsearch textarea { height:47px }
+.mut-qsearch select { min-width:0 }
+.mut-qsearch .mu-search input[type=checkbox] { justify-self:start }
+.mut-qsearch .mu-search { align-items:start }
+
+
+.mut-qsearch button.mu-bar { width:100%; text-align:left; font-weight:bold; background:#dce9f9; border:1px solid #c1d3e8 }
+.mut-qlist tr:nth-child(even) { background:#f7f7f7 }
+.mut-qlist table { width:auto; min-width:75% }
+.mut-qlist td { padding:2px 6px; border-color:#eee }
+#pef-compact { display:none }
+/* V12 00:05 standalone and 00:44 collapsed navigation. Breakpoint inferred. */
+#frame.pef-direct :is(.pef-header,.pef-nav,.pd-scroll) { display:none }
+#frame.pef-direct #detail-view { inset:0; width:100%; height:100% }
+#frame.pef-direct #detail-view .pd-window { inset:0; width:100%; height:100%; overflow:auto; scrollbar-width:auto }
+#frame.pef-direct { min-width:0; min-height:0 }
+#frame[data-node="loading"]:not(.opening) .bl-content::after {
+  content:""; position:absolute; inset:115px 28px 42px 29px; z-index:4;
+  background:linear-gradient(105deg,#e9e6e1,#faf9f7,#e9e6e1); background-size:200% 100%;
+  animation:pef-loading 1.6s linear infinite
+}
+@keyframes pef-loading { to { background-position:-200% 0 } }
+@media (max-width:740px) {
+  #frame.pef-shell { min-width:0; min-height:0; overflow:auto }
+  .pef-shell #application { min-width:704px; min-height:540px }
+  .pef-shell .pef-header { padding:0 12px; width:calc(100vw / var(--zoom)); justify-content:space-between }
+  .pef-shell .pef-header :is(.pef-section,.pef-user,.pef-menu-dots) { display:none }
+  .pef-shell #pef-compact { display:block; font-size:18px; color:#545652; background:none; border:1px solid #ccc; border-radius:5px }
+  .pef-shell .pef-nav { padding:0 8px; overflow:auto; width:calc(100vw / var(--zoom)); max-width:100% }
+  .pef-shell .pef-nav button { flex:none }
+  .pef-shell .pef-nav:not(.pef-expanded) button[aria-current=false]:not(#home-tab) { display:none }
+  .pef-shell .pef-expanded { position:absolute; z-index:7; height:auto; flex-direction:column; align-items:start; padding:6px; box-shadow:0 5px 8px #0003 }
+}
+
+
+.rs-no.rs-seen { background:#218531 }
+.rs-no.rs-seen::after { transform:rotate(-45deg); height:3px; top:2px; border-left:1.6px solid white; border-bottom:1.6px solid white; background:none }
+.qt-wait { position:absolute; inset:0; z-index:6; background:#7773; cursor:progress; display:grid; place-items:center }
+.qt-wait::before { content:""; border:4px solid white; border-left-color:#316cb9; background:#fff; width:45px; height:45px; border-radius:50%; animation:qt-wait .8s linear infinite }
+@keyframes qt-wait { to { transform:rotate(360deg) } }
+.mu-mail { display:grid; grid-template-columns:20% 27% auto; grid-template-rows:55px 1fr; min-height:100%; background:#f6f7f8; font:14px "Segoe UI",sans-serif }
+.mu-mail nav { grid-column:1/-1; background:#00615d; color:white; padding:9px 16px; font-size:17px }
+.mu-mail input { width:32%; padding:6px; border-radius:5px }
+.mu-mail aside,.mu-mail article,.mu-mail main { padding:24px; border-right:1px solid #ddd }
+.mu-mail article,.mu-mail main { margin:6px; background:white }
+.mu-mail main button { width:100%; padding:16px; text-align:left; border-bottom:1px solid #eee; line-height:1.8 }
+.mu-mail section { position:absolute; top:54px; left:0; width:350px; background:white; padding:35px; box-shadow:1px 5px 17px #0003 }
+.mu-explorer { width:91%; margin:4% auto; height:85%; border:1px solid #bbb; overflow:auto }
+.mu-explorer nav,.mu-explorer header { padding:10px; background:#f4f4f4 }
+.mu-explorer aside { width:17%; float:left; padding-left:20px }
+.mu-explorer section { margin-left:18% }
+.mu-sticky { position:absolute; top:40px; right:40px; background:#ffed88; padding:12px; box-shadow:0 6px 15px #0003 }
+.mu-sticky textarea { display:block; width:280px; height:215px; background:#fff5be; border:none; font:15px "Segoe UI",sans-serif }
+.mut-checklist .mu-sheet td:nth-child(2) { width:52%; background:#f2f8eb }
+.mut-checklist .mu-sheet tbody tr:first-child td { background:#cadaad; text-align:center; font-weight:bold }
+.mut-checklist .mu-sheet td { padding:5px; border-color:#999 }
+.mut-portal section { top:76px; right:14%; width:66%; padding:25px 42px }
+.mut-portal section button { color:#014744; font-size:12px }
+.mut-portal section button::first-letter { color:#00855a }
+.mu-desk main { grid-template-columns:25% 75%; margin:0 6.7%; min-width:850px }
+.mu-desk { background:#dfdfdf; font-size:12px }
+.mu-desk aside { padding:12px 19px }
+.mu-desk aside section { min-height:210px; font-size:11px }
+.mu-desk aside button { color:white }
+.mu-desk aside button[data-price] { display:block; color:#202520; background:white; width:100%; text-align:left; font-size:11px }
+.mu-desk aside button[data-price]:hover,.mu-desk aside button[aria-pressed=true] { background:#d5dda7 }
+.mu-desk [data-proposal] div { padding:9px; font-size:11px; line-height:1.55 }
+.mu-desk [data-proposal]:nth-child(even) { border-left-color:#dadfa5 }
+.mu-offer article { padding:10px; color:#437f42 }
+.mu-offer b { background:#dfedbf; color:#333; border:1px solid #549544; padding:2px 6px }
+.mu-host nav { font-size:13px; padding:3px 8px; line-height:1.55 }
+.mu-term { font:clamp(12px,min(3.35vh,1.98vw),38px)/1.07 "Liberation Mono",monospace; color:#39b54e; padding:0 1.2%; min-height:calc(26em + 12px) }
+.mu-term strong { align-self:center; font-weight:bold; text-align:center; width:90%; background:#42cdda }
+.mu-term b,.mu-status { color:#eee; font-weight:normal }
+.mu-term input { min-height:0; height:1em; outline:none; padding:0; color:white; background:#000; border-bottom:2px solid white }
+.mu-term pre { margin:1em 0 0 }
+.mu-term footer,.mu-term footer button { padding:0; min-height:0; border:none; font:inherit; line-height:1.04 }
+.mu-term footer { background:#ffe327 }
+.mu-status { font-size:.88em }
+.mu-house { grid-template-columns:clamp(180px,12.5vw,245px) minmax(0,1fr); font-family:"Lato",Arial,sans-serif }
+.mu-house aside { background:linear-gradient(#004149 18%,#0b6266 35%); overflow:auto; padding:12px; font-size:12px }
+.mu-house aside button { display:block; font-size:12px; text-align:left; color:#b5eee5; margin:4px 0 }
+.mu-house aside button:hover { color:white; background:#00585b }
+.mu-house section { overflow:auto; padding:22px; background:#fafafa }
+.mu-house h3 { font-size:13px; margin-top:42px; border-bottom:1px solid #086667; padding:12px 0 }
+.mu-house article { margin:12% auto }
+.mu-house article label { display:block; margin-top:15px }
+.mu-house summary { cursor:pointer; color:#167271; padding:7px }
+.mu-gep { padding:8px; border-top:4px solid #08837f; font:14px "Lato",Arial,sans-serif }
+.mu-gep header { border:none; padding:14px 12px; font-weight:bold }
+.mu-gep header span { float:none; display:block; background:#f0efed; margin:20px -8px 0; padding:15px; text-align:right; font-weight:400 }
+.mu-gep .mu-search label { display:block; text-align:left; padding:3px 8px }
+.mu-gep input { display:block; width:80%; padding:6px; margin-top:8px }
+.mu-gep section { grid-template-columns:24% 1fr; gap:18px }
+.mu-gep aside b { display:block; border-left:4px solid teal; padding:0 10px; background:#cfdadb }
+.mu-gep th { background:white; font-weight:bold }
+.mu-gep td { border:none; height:54px }
+.mu-gep td button { color:white; text-decoration:none; padding:6px 18px }
+
+
+/* Separate layouts for the printed proposal, pricing sheet and handbook. */
+.mu-reader nav { display:flex; align-items:center; gap:12px; z-index:1; min-width:max-content; background:#323336 }
+.mu-reader nav strong { flex:0 1 32%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.mu-reader nav input,.mu-reader nav output { background:#202124; color:white; padding:4px; border:none; text-align:center }
+.mu-reader nav button:disabled { opacity:.45 }
+.mu-reader main { display:flex; align-items:flex-start }
+.mu-reader aside { flex:none; width:240px; padding:30px 18px; font:14px/2 Arial }
+.mu-reader aside button { display:block }
+.mu-reader section { flex:auto; min-width:0 }
+.mu-reader article { background:white; box-shadow:1px 3px 6px #0006; margin:6px auto; width:100%; min-width:750px; max-width:1420px; min-height:135vw; padding:4% 6%; font:clamp(14px,1.3vw,23px)/1.3 Arial }
+.mu-reader table { color:#151515 }
+.mu-reader td,.mu-reader th { padding:3px 6px; border-color:#111 }
+.mu-reader h3 { padding:6px; margin:18px 0 0; background:#fff; color:#111; font:bold italic 1em Arial; border:1px solid; border-bottom:none }
+.mut-print .mu-reader h1 { font:bold italic 1.65em Arial; padding:6px; border:1px solid; text-align:center }
+.mut-print .mu-reader thead { display:none }
+.mut-print .mu-reader td:first-child { width:22% }
+.mut-print .mu-reader td:nth-child(2) { width:40% }
+.mut-handbook .mu-reader,.mut-handbook .mu-reader nav { background:#f6f7f8; color:#292929 }
+.mut-handbook .mu-reader aside { background:white; min-height:92vh }
+.mu-reader .mu-conditions,.mut-tariffs .mu-reader .mu-conditions { width:100%; padding:0; font:inherit }
+.mu-cover { text-align:center; font:bold 2em Arial; padding:25% 0 14% }
+.mu-cover h1 { color:#004955; font-size:2.6em; margin:0 }
+.mu-cover h2 { color:#0a9980; margin:0 }
+.mut-handbook article table { width:82%; margin:auto }
+.mut-handbook tbody tr:last-child td:last-child,.mut-tariffs .mu-conditions tbody tr:nth-child(even) td:nth-child(3) { background:yellow }
+.mut-tariffs .mu-conditions td { height:4em; border-color:#202020 }
+.mut-tariffs .mu-conditions th { background:#fff; font-weight:bold; color:#111 }
+.mut-tariffs .mu-conditions td:last-child { border:2px solid #009c69 }
+.mu-gep aside { color:#41474b; background:white; padding:0; border-right:1px solid #ccc; line-height:3 }
+.mu-gep aside p { padding:0 10px; margin:12px 12px 12px 32px; background:#e8e8e8 }
+.mu-gep aside p:first-of-type { background:#cfdadb; margin-left:12px }
+.mu-gep aside b { margin:12px 12px 12px 32px }
+.mu-gep select { width:80%; display:block; margin-top:8px; padding:5px }
+.mu-gep input[type=checkbox] { width:17px }
+.mu-gep section h2::after { content:"⌃"; float:right }
+.mu-gep section th:first-child { width:64% }
+.mu-term pre { white-space:pre; line-height:1 }
+@media print {
+  .mu-reader :is(aside,nav) { display:none }
+  .mu-reader article { display:block; break-after:page; box-shadow:none; min-height:auto; min-width:0 }
+  .mut:has(.mu-reader) { overflow:visible; position:static }
+}
+
+.pv-source { font:11px/1.35 Arial; margin:22px 4px; color:#111 }
+.pv-source b { color:#014858; font-size:17px }
+.pv-source h2,.pv-source h3 { background:#2d6cae; color:white; padding:6px; text-align:center; font-size:12px }
+.pv-source h2 { font-size:15px; padding:12px }
+.pv-source table { width:100%; border-collapse:collapse; font:inherit; text-align:left }
+.pv-source :is(th,td) { padding:7px; border-bottom:1px solid #bbb; width:50% }
+.pv-source.income tr:nth-child(even) { background:#dbe5f1 }
+.pv-source.income :is(td,th) { border:1px solid #888; height:36px }
+.pv-source.ratio :is(h2,h3) { background:#00585b }
+.pv-source.ratio td { background:#cee3ef; text-align:right }
+.pv-source.land h2 { background:white; color:#222; border-bottom:2px solid #a68e76 }
+.pv-source.land h3 { background:white; color:#396d90; text-align:left }
+.pv-source.land :is(th,td) { padding:2px; border:none }
+.pv-source.land th { color:#386489 }
+
+.pd-page.pef-access { min-height:0; width:auto; height:auto; padding:8px; color:#111; font:10px "Times New Roman",serif }
+.pef-access .pef-brand { color:#004c51; font:900 36px Lato,Arial,sans-serif }
+#frame[data-node="loading"]:not(.opening) .bl-content > :not(.bl-legend,.bl-filters) { visibility:hidden }

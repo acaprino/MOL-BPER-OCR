@@ -72,7 +72,27 @@ test("property on top of the original, save and review in the report",async t=>{
   await go(p,"reports");await go(p,"matrix");
   assert.match(await p.locator(".mu-matrix").innerText(),/123/);
   assert.equal((await state(p)).p.flow.status,"check");
-  await guide(p,"check");await go(p,"compile");
+  // V07 48:05–49:08. A report alone does not complete the operator's work.
+  await go(p,"qnotes");
+  await go(p,"noteform");
+  await p.fill("#qt-text",(await state(p)).values.no_01);
+  await p.click("[data-qt-save]");
+  await go(p,"reports");await go(p,"matrix");
+  const download=p.waitForEvent("download");
+  await p.click("[data-excel]");
+  const xlsx=await download;
+  assert.equal(xlsx.suggestedFilename(),"BPER Matrice Dati Checklist.xlsx");
+  await go(p,"qdocs");await go(p,"upload");
+  await p.click("[data-qt-save]");
+  assert.match(await p.getByRole("alert").innerText(),/required/);
+  const bytes=require("node:fs").readFileSync(await xlsx.path());
+  assert.ok(bytes.includes(Buffer.from("xl/worksheets/sheet1.xml")));
+  assert.ok(bytes.includes(Buffer.from("123 / ")));
+  await p.setInputFiles("#qt-file",{name:xlsx.suggestedFilename(),mimeType:"application/octet-stream",buffer:bytes});
+  await p.click("[data-qt-save]");
+  await p.waitForSelector(".mut-qdocs");
+  assert.match(await p.locator("#mut-content tbody").innerText(),/Matrice Dati Checklist/);
+  await go(p,"check");await go(p,"compile");
   assert.equal((await state(p)).p.flow.status,"compile");
   assert.equal((await state(p)).p.state,"ATT");
 });
@@ -163,4 +183,261 @@ test("the documented FICS choice 30 cannot be reached with an unrelated code",as
   await p.fill(".mu-term input","30");
   await p.keyboard.press("Enter");
   assert.equal((await state(p)).node,"f14");
+});
+
+test("the matrix alone cannot advance Checklist, even from the guide",async t=>{
+  const p=await open(t,"matrix");
+  await go(p,"check");
+  await go(p,"compile");
+  assert.equal((await state(p)).p.flow.status,"check");
+  assert.match(await p.getByRole("alert").innerText(),/Documenti/);
+  await guide(p,"compile");
+  assert.equal((await state(p)).p.flow.status,"check");
+});
+test("Q-Task tabs stay on the assignment and preserve a separate typed note",async t=>{
+  const p=await open(t,"qcase");
+  await p.getByRole("button",{name:"Note",exact:true}).click();
+  await p.getByRole("button",{name:"Inserisci",exact:true}).click();
+  await p.fill("#qt-text","Verifica <testo>");
+  await p.click("[data-qt-save]");
+  assert.match(await p.getByRole("alert").innerText(),/caratteri non permessi/);
+  await p.fill("#qt-text","Riesame pratica");
+  await p.click("[data-qt-save]");
+  await p.getByRole("button",{name:"Documenti",exact:true}).click();
+  assert.equal(await p.locator(".gd-file:visible").count(),0);
+  await p.getByRole("button",{name:"Note",exact:true}).click();
+  assert.match(await p.locator("#mut-content tbody").innerText(),/Riesame pratica/);
+  assert.notEqual((await state(p)).values.no_01,"Riesame pratica");
+});
+test("a rejected person remains editable and a valid one retains the role",async t=>{
+  const p=await open(t,"person");
+  assert.equal(await p.locator('[data-bind="pr_01"] option:text-is("Mutuatario datore")').count(),0);
+  await p.fill('[data-bind="pr_08"]',"");
+  await go(p,"contacts");
+  assert.equal((await state(p)).node,"person");
+  await p.fill('[data-bind="pr_08"]',"0");
+  await p.selectOption('[data-bind="pr_01"]',"Mutuatario");
+  await go(p,"contacts");
+  assert.equal((await state(p)).p.flow.people[0].role,"Mutuatario");
+});
+test("PEF document preview supports zoom and return without losing filters",async t=>{
+  const p=await open(t,"documents");
+  await p.locator(".gd-file").first().click();
+  await p.getByRole("button",{name:"Ingrandisci",exact:true}).click();
+  assert.match(await p.locator(".pv-zoom").innerText(),/125%/);
+  assert.equal(new URL(p.url()).searchParams.get("percorso"),"viewer");
+  await p.locator(".gd-indietro").click();
+  assert.equal((await state(p)).node,"documents");
+});
+test("DeskWorkflow filters, compares and prints the selected proposal",async t=>{
+  const p=await open(t,"offers");
+  await p.fill("#mut-price","8807100");
+  await p.click("[data-filter]");
+  assert.equal(await p.locator("[data-proposal]:visible").count(),1);
+  await p.click("[data-proposal]:visible");
+  await p.click('[data-price="2"]');
+  assert.match(await p.locator(".mu-offer").innerText(),/2,83/);
+  await go(p,"print");
+  assert.match(await p.locator(".mu-reader").innerText(),/8807100/);
+  await go(p,"price");await go(p,"offers");
+  assert.equal(await p.inputValue("#mut-price"),"8807100");
+});
+test("GEP returns from a selected attachment to the same appraisal",async t=>{
+  const p=await open(t,"gep_files");
+  await p.locator("tr",{hasText:"Visura"}).getByRole("button").click();
+  assert.match(await p.locator(".mu-reader").innerText(),/Visura/);
+  await go(p,"gep_files");
+  assert.equal((await state(p)).node,"gep_files");
+});
+test("loan entries recalculate the visible mortgage and preserve entered data",async t=>{
+  const p=await open(t,"loan");
+  await p.fill('[data-bind="da_04"]',"100.000,00");
+  await go(p,"data");
+  assert.match(await p.locator('[data-key="ca_10"]').innerText(),/180\.000/);
+  await go(p,"loan");
+  assert.equal(await p.inputValue('[data-bind="da_04"]'),"100.000,00");
+});
+
+test("PEF standalone keeps the scrollable PEF 2.0 page without the outer shell",async t=>{
+  const p=await open(t,"note_open");
+  await p.goto(base+"/?percorso=note_open&diretta=1");
+  await p.waitForSelector("#pd-request-note");
+  assert.equal(await p.locator(".pef-nav").isVisible(),false);
+  assert.ok((await p.locator(".pd-window").boundingBox()).x<5);
+});
+test("compact PEF navigation keeps the active tab accessible at high zoom",async t=>{
+  const p=await open(t,"p1");
+  await p.setViewportSize({width:430,height:475});
+  await p.locator("#pef-compact").click();
+  assert.ok(await p.locator("#search-tab").evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
+  await p.locator("#search-tab").click();
+  assert.equal((await state(p)).node,"search");
+});
+test("Q-Task filters archived tasks and searches by operator-entered status",async t=>{
+  const p=await open(t,"qsearch");
+  await p.selectOption("#qt-status","Abbandonata");
+  await go(p,"qlist");
+  assert.match(await p.locator(".mut-qlist").innerText(),/Nessun risultato/);
+});
+test("an estate search can open the cadastral criteria and navigate the long record",async t=>{
+  const p=await open(t,"estate");
+  await p.locator(".mu-house summary").click();
+  await p.fill("#estate-foglio","13");
+  await go(p,"estate_detail");
+  await p.locator('[data-estate="risk"]').click();
+  assert.ok(await p.locator("#risk").evaluate(el=>el.getBoundingClientRect().top<innerHeight));
+});
+test("FICS accepts function 30 on the opening menu and rejects unknown functions",async t=>{
+  const p=await open(t,"f11");
+  await p.fill(".mu-term input","99");
+  await p.keyboard.press("Enter");
+  assert.equal((await state(p)).node,"f11");
+  await p.fill(".mu-term input","30");
+  await p.keyboard.press("Enter");
+  assert.equal((await state(p)).node,"f14");
+});
+
+test("FICS prestipula shows four choices but only simulates insertion",async t=>{
+  const p=await open(t,"f14");
+  assert.match(await p.locator(".mu-term").innerText(),/04 Lettura/);
+  await p.fill(".mu-term input","03");
+  await p.keyboard.press("Enter");
+  assert.equal((await state(p)).node,"f14");
+  await p.fill(".mu-term input","01");
+  await p.keyboard.press("Enter");
+  assert.equal((await state(p)).node,"f15");
+});
+test("GEP checks the property owner and resets search criteria",async t=>{
+  const p=await open(t,"gep");
+  await p.getByLabel("NDG proprietario").fill("12345");
+  await go(p,"gep_files");
+  assert.equal((await state(p)).node,"gep");
+  await p.click("[data-clear]");
+  await p.getByLabel("NDG proprietario").fill((await state(p)).p.ndg);
+  await go(p,"gep_files");
+  assert.equal((await state(p)).node,"gep_files");
+});
+test("the proposal and the manual have separate, paginated viewers",async t=>{
+  const p=await open(t,"print");
+  assert.match(await p.locator(".mu-reader").innerText(),/MUTUI E FINANZIAMENTI/);
+  await p.click('[data-reader="plus"]');
+  assert.equal(await p.locator(".mu-reader output").textContent(),"125%");
+  await p.click('[data-reader="next"]');
+  assert.equal(await p.locator("article:visible").count(),1);
+  assert.match(await p.locator("article:visible").innerText(),/CONDIZIONI/);
+  await p.goto(base+"/?percorso=handbook");
+  assert.match(await p.locator("article:visible").innerText(),/Manuale di processo/);
+});
+test("document pages reset on return and show a loading phase on interactive open",async t=>{
+  const p=await open(t,"documents");
+  await p.locator(".gd-file").first().click();
+  assert.ok(await p.locator(".pv-view[data-empty]").count());
+  await p.waitForSelector(".pv-view:not([data-empty])");
+  await p.fill(".pv-pages input","2");
+  await p.press(".pv-pages input","Enter");
+  assert.match(await p.locator(".pv-sheet").innerText(),/Pagina 2/);
+  await p.click(".gd-indietro");
+  await p.locator(".gd-file").first().click();
+  assert.equal(await p.inputValue(".pv-pages input"),"1");
+});
+test("VEP requires review of each subject before the next step",async t=>{
+  const p=await open(t,"alerts");
+  assert.equal((await state(p)).p.phase,"VEP");
+  await p.click('[data-rs="next"]');
+  assert.equal((await state(p)).node,"alerts");
+  const count=await p.locator("#rs-soggetto option").count();
+  for(let index=0;index<count;index++){
+    await p.selectOption("#rs-soggetto",{index});
+    await p.click('[data-rs="review"]');
+  }
+  assert.equal((await state(p)).p.flow.reviewed,true);
+  await p.click('[data-rs="next"]');
+  assert.equal((await state(p)).node,"p4");
+});
+
+test("the viewer offers different synthetic CaReN, quote and cadastral sheets for the same case",async t=>{
+  const p=await open(t,"viewer");
+  assert.match(await p.locator(".pv-sheet").innerText(),/PREVENTIVO MUTUIONLINE/);
+  assert.match(await p.locator(".pv-pages").innerText(),/4/);
+  await p.click(".gd-indietro");
+  for (const [type,text] of [["CaReN","Redditi"],["Visura catastale","Foglio"],["Simulazione della rata","Rapporto rata"]]) {
+    const file=p.locator(".gd-file[aria-label*='"+type+"']").first();
+    assert.equal(await file.count(),1);
+    await file.click();
+    await p.waitForSelector(".pv-view:not([data-empty])");
+    assert.ok((await p.locator(".pv-sheet").innerText()).includes(text));
+    await p.click(".gd-indietro");
+  }
+});
+test("changes to the assignment invalidate the uploaded matrix and altered workbooks are refused",async t=>{
+  const p=await open(t,"matrix");
+  const download=p.waitForEvent("download");
+  await p.click("[data-excel]");
+  const xlsx=await download;
+  const bytes=require("node:fs").readFileSync(await xlsx.path());
+  await go(p,"qdocs");await go(p,"upload");
+  const upload=async buffer=>{
+    await p.setInputFiles("#qt-file",{name:xlsx.suggestedFilename(),mimeType:"application/octet-stream",buffer});
+    await p.click("[data-qt-save]");
+  };
+  const altered=Buffer.from(bytes);
+  altered[0]^=1;
+  await upload(altered);
+  assert.match(await p.getByRole("alert").innerText(),/non corrisponde/);
+  await upload(bytes);
+  await p.waitForSelector(".mut-qdocs");
+  assert.equal((await state(p)).p.flow.currentMatrix,true);
+  await go(p,"data");await go(p,"editall");
+  await p.fill('[data-bind="da_04"]',"180.000");
+  await p.getByRole("button",{name:"Salva",exact:true}).click();
+  assert.equal((await state(p)).values.da_04,"180.000");
+  assert.equal((await state(p)).p.flow.currentMatrix,false);
+});
+
+test("F3 acknowledges the PDCGPC0002A dialog before opening the dossier",async t=>{
+  const p=await open(t,"p4");
+  await p.goto(base+"/?percorso=p4&modal=1");
+  await p.locator(".pm-buttons button").last().click();
+  assert.equal(await p.locator(".pm-veil").isVisible(),false);
+  assert.equal((await state(p)).node,"p4");
+});
+test("the access error in V06 can be dismissed by closing the practice tab",async t=>{
+  const p=await open(t,"p1");
+  await p.goto(base+"/?percorso=access_error");
+  assert.match(await p.locator("#stage").innerText(),/java\.lang\.NullPointerException/);
+  await p.click("#practice-tab i");
+  assert.equal((await state(p)).node,"p1");
+});
+test("the native exit dialog supports cancellation and logout from the workflow",async t=>{
+  const p=await open(t,"documents");
+  await p.click('[data-action="exit"]');
+  await p.click('[data-alert="cancel"]');
+  assert.equal(await p.locator(".pd-logout").isVisible(),false);
+  await p.click('[data-action="exit"]');
+  await p.click('[data-alert="confirm"]');
+  assert.ok(await p.locator(".pd-logout").isVisible());
+  await p.click("#practice-tab i");
+  assert.equal((await state(p)).node,"p1");
+});
+
+test("producer selection carries the new code into the report",async t=>{
+  const p=await open(t,"producer");
+  await p.fill("#qt-code","89770006");
+  await p.click("[data-qt-find]");
+  await p.locator(".qt-producer tr:visible input[type=radio]").check();
+  await p.click("[data-qt-save]");
+  await go(p,"reports");await go(p,"matrix");
+  assert.match(await p.locator(".mu-matrix").innerText(),/89770006/);
+});
+test("person search keeps the criteria until the operator clears them",async t=>{
+  const p=await open(t,"qsearch");
+  await p.getByLabel("Cognome",{exact:true}).fill("ASSENTE");
+  await go(p,"qlist");
+  assert.match(await p.locator(".mut-qlist").innerText(),/Nessun risultato/);
+  await p.getByRole("button",{name:/Modifica parametri/}).click();
+  assert.equal(await p.getByLabel("Cognome",{exact:true}).inputValue(),"ASSENTE");
+  await p.click("[data-clear]");
+  await p.getByLabel("Cognome",{exact:true}).fill("lucenti");
+  await go(p,"qlist");
+  assert.ok(await p.locator('tbody [data-go="qcase"]').count());
 });

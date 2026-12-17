@@ -211,7 +211,7 @@
       `<tr><td>${escapeText(name)}</td><td data-value class="${className}">${escapeText(value)}</td></tr>`).join("");
     const [[bank, group], [usedBank, usedGroup]] = data.granted;
     return `<div class="rs-subject"><label for="rs-soggetto">Soggetto corrente:</label>
-      <span class="rs-select"><i class="rs-no" aria-hidden="true"></i><select id="rs-soggetto">${options}</select></span></div>
+      <span class="rs-select"><i class="rs-no${practice.flow?.seen?.has(index)?" rs-seen":""}" aria-hidden="true"></i><select id="rs-soggetto">${options}</select></span></div>
       <div class="pd-date">Situazione al ${escapeText(practice.created)}<span class="pd-bluebtn" role="button">Refresh</span></div>
       <div class="rs-columns"><div>
       ${box("rs-internal", "Banche Dati Interne", `<table class="rs-table">${internal}</table>`)}

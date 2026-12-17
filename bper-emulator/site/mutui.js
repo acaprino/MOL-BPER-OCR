@@ -24,9 +24,61 @@
       abandon:"editable",suspend:"editable"}[key];
     return !constraint || guard(constraint);
   }
+  function updateAmounts() {
+    const number = value => Number(String(value ?? "").replaceAll(".","").replace(",","."));
+    const amount=number(values.da_04), price=number(values.sa_03), appraisal=number(values.sa_06);
+    const format = x => x.toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2});
+    const ratio = base => base>0 && amount>0 ? format(100*amount/base)+" %" : "";
+    values.ca_10=amount>0?format(1.8*amount):"";
+    values.ca_05=p.flow.consap?ratio(appraisal):"";
+    values.ltv=ratio(appraisal);
+    values.ltc=ratio(price);
+    if (p.flow.sal) {
+      values.sa_05=price>0 ? format(price+number(values.sa_04)) : "";
+      values.sa_10=ratio(appraisal);
+      values.sa_11=ratio(number(values.sa_07));
+    }
+  }
   // Manual jumps never write drafts or change the case. A state action is applied only on its edge.
   function follow(e) {
     if (!e || !guard(e.condition) || !eligible(e.dst)) return;
+    if (e.effect==="compile" && !window.QTask.canAdvance(root,p.flow)) return;
+    if (e.src === "person" && e.dst === "contacts") {
+      const field = id => root.querySelector('[data-bind="'+id+'"]');
+      for (const id of ["pr_01","pr_04","pr_03","pr_05","pr_08","pr_10"]) {
+        const input=field(id);
+        input.required=true;
+        if (!input.value.trim()) input.value="";
+        if (!input.reportValidity()) return;
+      }
+      const date=field("pr_10"), [d,m,y]=date.value.split("/").map(Number);
+      const parsed=new Date(y,m-1,d);
+      if (!/^\d{2}\/\d{2}\/\d{4}$/.test(date.value) || parsed.getDate()!==d || parsed.getMonth()!==m-1) {
+        date.setCustomValidity("Verificare la data di nascita (gg/mm/aaaa)");
+        date.oninput=()=>date.setCustomValidity("");
+        date.reportValidity();
+        return;
+      }
+    }
+    if (e.src==="f11" && e.dst==="f12") {
+      const field=root.querySelector(".mu-term input");
+      if (field.value==="30") return go("f14");
+      if (field.value && field.value!=="01") {
+        field.setCustomValidity("Funzione non disponibile in questa simulazione");
+        field.reportValidity();
+        field.oninput=()=>field.setCustomValidity("");
+        return;
+      }
+    }
+    if (e.src==="f14" && e.dst==="f15") {
+      const field=root.querySelector(".mu-term input");
+      if (field.value && field.value!=="01") {
+        field.setCustomValidity("La simulazione comprende la sola funzione 01 Inserimento Prestipula");
+        field.oninput=()=>field.setCustomValidity("");
+        field.reportValidity();
+        return;
+      }
+    }
     if (e.src === "f13" && e.dst === "f14") {
       const field = root.querySelector(".mu-term input");
       if (field.value.trim() !== "30") {
@@ -50,16 +102,21 @@
       viewOnly = true;
     } else if (["compile","wait"].includes(e.effect)) {
       p.flow.status = e.effect;
+      p.flow.history.unshift(e.effect);
     } else if (e.src === "menu" && e.dst === "p4") viewOnly = true;
     if (e.action.startsWith("Salva") || e.id === "save>p5") commit();
     go(e.dst);
   }
   function commit() {
+    const oldNote=values.no_01;
     root.querySelectorAll("[data-bind]").forEach(el => { values[el.dataset.bind] = el.value; });
+    if (values.no_01!==oldNote) p.flow.checkedNote=false;
+    updateAmounts();
+    window.QTask.invalidate(p.flow);
     if (node === "person") {
       const row = {name:[values.pr_04,values.pr_03].join(" ").trim(),ndg:values.pr_05,role:values.pr_01};
       if (row.name && row.ndg) {
-        const i = p.flow.people.findIndex(s => s.ndg === row.ndg);
+        const i = subject < p.flow.people.length ? subject : p.flow.people.findIndex(s => s.ndg === row.ndg);
         subject = i < 0 ? p.flow.people.length : i;
         p.flow.people[subject] = row;
       }
@@ -90,8 +147,13 @@
     if (!selected) throw Error("Caso sconosciuto");
     p = structuredClone(selected);
     p.flow.people = structuredClone(p.subjects.filter(s => !s.name.includes("FONDO DI GARANZIA")));
-    p.flow.contacts = [];
+    Object.assign(p.flow,{
+      contacts:[], journal:[{type:"Nota PEF",text:p.notes}], attachments:[], history:[p.flow.status],
+      producer:p.flow.broker?{name:"Rete Casa "+p.flow.serial,code:String(89770000+p.flow.serial)}:null
+    });
+    for (const person of p.flow.people) person.role=person.role==="Richiedente"?"Mutuatario":"Fideiussore";
     values = window.MutuiPages.initial(p);
+    updateAmounts();
     p.flow.contacts[0] = Object.fromEntries(Object.entries(values).filter(([k]) => /^(co|pr)_/.test(k)));
     p.flow.properties = [Object.fromEntries(Object.entries(values).filter(([k]) => k.startsWith("im_")))];
     selectRecord(true, 0);
@@ -121,8 +183,15 @@
   function nativePage(key, n) {
     const sub = {alerts:["VEP","segnalazioni"],resolutions:["IST","delibere"]}[key];
     const screen = n.screen || (["p9","instruction","save"].includes(key) ? 9 :
-      ["p4","alerts","resolutions","documents","viewer","person","property"].includes(key) ? 4 : 1);
+      ["p4","alerts","resolutions","documents","viewer","person","property","access_error"].includes(key) ? 4 : 1);
+    p.flow.opening=key==="loading" && trail.at(-2)==="menu";
     native(p, key, screen, go, viewOnly);
+    if (key==="access_error") {
+      const area=$(".pd-window");
+      area.innerHTML='<div class="pd-page pef-access"><strong class="pef-brand">BPER</strong>'+
+        '<p>Accesso applicazione PEF<br>Si è verificato un errore durante l’esecuzione dell’operazione: java.lang.NullPointerException</p></div>';
+      return;
+    }
     if (sub) {
       const group = $('[data-group="'+sub[0]+'"]');
       if (group?.getAttribute("aria-expanded") === "false") group.click();
@@ -130,7 +199,10 @@
     }
     if (["documents","viewer","person","property"].includes(key)) {
       $("[data-docs-link]").click();
-      if (key !== "documents") $(".gd-file")?.click();
+      if (key !== "documents") {
+        const type=key==="property"?"Visura catastale":key==="viewer"?"Preventivo MutuiOnline":"Documento di identità";
+        ($('.gd-file[aria-label*="'+type+'"]') || $(".gd-file"))?.click();
+      }
     }
     if (key === "instruction" || key === "save") $('[data-page="istruttoria"]').click();
     if (key === "menu") $(".bl-kebab").click();
@@ -139,21 +211,11 @@
       $(".bl-results tbody tr").scrollIntoView({block:"nearest"});
     }
     if (key === "reason") $(".bl-state-note").focus();
-    if (key === "property") {
-      const sheet = $(".pv-sheet");
-      if (sheet) sheet.innerHTML = `<h2>Visura attuale • Catasto fabbricati</h2><hr>
-        <h3>Immobile di catasto fabbricati</h3><p>Comune di ${esc(p.flow.town)}</p>
-        <p>Foglio ${12+p.flow.serial}　 Particella ${350+p.flow.serial}　 Subalterno ${p.flow.serial%7+1}</p>
-        <p>Via delle Vigne ${p.flow.serial}　 Superficie ${75+p.flow.serial} m²</p><hr>
-        <h3>Dati di classamento</h3><p>Categoria A/2 • abitazione di tipo civile</p>`;
-      const title=$(".pv-title");
-      if (title) title.textContent="Visura_catastale_"+p.flow.property+".pdf";
-    }
     if (n.screen >= 6 && n.screen <= 8) $(".pd-tooltip")?.scrollIntoView({block:"nearest"});
     if (key === "loading" && !params.has("fermo")) {
-      const ticket = trail.length;
+      const ticket = trail.length, owner=p;
       const dest = trail.at(-2) === "menu" ? "p4" : "p1";
-      setTimeout(() => { if (node === key && trail.length === ticket) go(dest); },1200);
+      setTimeout(() => { if (node === key && p===owner && trail.length === ticket) go(dest); },params.get("loading")==="off"?0:1200);
     }
   }
   function go(key, remember=true) {
@@ -170,12 +232,14 @@
     if (!root.hidden) {
       root.className = "mut mut-"+key+(under ? " mut-over" : "");
       root.innerHTML = window.MutuiPages.render({n,key,p,values,graph,btn,esc,statusNames,subject});
+      if (key==="qsearch" && p.flow.search) window.QTask.restoreSearch(root,p.flow);
       if (key === "private") {
         const child = $("#mut-sheet");
         child.mutuiSheet = window.MutuiPages.sheet(p);
         if (window.BperOffline) child.srcdoc = window.BperOffline.schedaPage;
         else child.src = "/schede/SchedaPrivati/";
         child.onload = () => {
+          child.contentDocument.querySelector(".sp-edit")?.addEventListener("click",()=>go("private_search"));
           child.contentDocument.addEventListener("keydown",ev=>{
             if (["F3","F4"].includes(ev.key)) { ev.preventDefault(); guideVisible(guide.hidden); }
           });
@@ -185,6 +249,7 @@
     }
     document.title = n.title+" – "+n.app;
     const frame = $("#frame");
+    frame.classList.toggle("opening",key==="loading" && p.flow.opening);
     frame.dataset.node = key;
     frame.dataset.case = p.key;
     frame.dataset.ready = "true";
@@ -209,6 +274,20 @@
       return;
     }
     if (t.dataset.proposal) p.flow.viewProposal = t.dataset.proposal;
+    if (key==="pdf") {
+      p.flow.attachment=t.dataset.attachment || "";
+      p.flow.fromExplorer=node==="explorer" || node==="sticky";
+    }
+    if (key==="private" && node==="private_search") {
+      const input=$("#mut-private");
+      if (![p.ndg,p.name].some(v=>v.includes(input.value.trim().toUpperCase())) || !input.value.trim()) {
+        input.setCustomValidity("Nessuna corrispondenza");
+        input.oninput=()=>input.setCustomValidity("");
+        input.reportValidity();
+        return;
+      }
+    }
+    if (key==="data" && node==="editall" && !t.hasAttribute("data-cancel")) commit();
     if (key === "matrix" && $("#mut-report") && $("#mut-report").value.trim() !== p.flow.task) {
       $("#mut-report").setCustomValidity("Verificare il numero di incarico");
       $("#mut-report").reportValidity();
@@ -217,10 +296,38 @@
     }
     if (key === "qlist" && node === "qsearch") {
       const text = $("#mut-query").value.trim();
+      const [macro,state]=statusNames[p.flow.status].split(" · ");
+      const byStatus=($("#qt-status").value && $("#qt-status").value!==state) ||
+        ($("#qt-macro").value && $("#qt-macro").value!==macro);
       const client = $("#mut-client").value.trim();
-      p.flow.miss = Boolean(client && client !== p.ndg) || Boolean(text && ![p.number,p.flow.task,p.ndg].includes(text)) || (p.flow.status === "archive" && !$("#mut-arch").checked);
+      const match = window.QTask.matchPerson(root,p);
+      p.flow.miss = !match || Boolean(byStatus || (client && !client.split(/[,;\s]+/).includes(p.ndg))) || Boolean(text && ![p.number,p.flow.task,p.ndg].includes(text)) || (p.flow.status === "archive" && !$("#mut-arch").checked);
     }
-    if (key === "estate_detail" || key === "gep_files") {
+    if (node==="estate" && key==="estate_detail") {
+      for (const [id,expected] of [["foglio",12+p.flow.serial],["particella",350+p.flow.serial],["sub",p.flow.serial%7+1]]) {
+        const input=$("#estate-"+id);
+        if (input.value && input.value.trim()!==String(expected)) {
+          input.closest("details").open=true;
+          input.setCustomValidity("Nessuna corrispondenza");
+          input.reportValidity();
+          input.oninput=()=>input.setCustomValidity("");
+          return;
+        }
+      }
+    }
+    if (node==="gep" && key==="gep_files") {
+      const inputs=[...root.querySelectorAll("[data-criterion]")];
+      const invalid=inputs.find(el=>el.value.trim() && el.value.trim()!==el.dataset.criterion);
+      if (invalid || !inputs.some(el=>el.value.trim())) {
+        const field=invalid || $("#mut-find");
+        field.setCustomValidity(invalid?"Nessuna corrispondenza":"Indicare un criterio di ricerca");
+        field.oninput=()=>field.setCustomValidity("");
+        field.reportValidity();
+        return;
+      }
+      p.flow.gepCriteria=inputs.map(el=>el.value);
+    }
+    if (key === "estate_detail") {
       const field = $("#mut-find");
       const code = $("#mut-ndg")?.checked ? p.ndg : p.flow.property;
       if (field && field.value.trim() !== code) {
@@ -235,9 +342,19 @@
       if (!input.reportValidity()) return;
       values.pr_06 = input.value;
     }
-    const e = out(node).find(edge=>edge.dst === key);
+    const source = key==="compile" && ["compile","archive","wait"].includes(node) ? "check" : node;
+    const e = out(source).find(edge=>edge.dst === key);
     if (e) follow(e);
     else if (eligible(key)) go(key);
+    if (!params.has("fermo") && params.get("loading")!=="off" && !root.hidden &&
+        ["qcase","editall","person","property","upload","matrix"].includes(key) && node===key) {
+      const spinner=document.createElement("div");
+      spinner.className="qt-wait";
+      spinner.setAttribute("role","status");
+      spinner.setAttribute("aria-label","Caricamento");
+      (root.querySelector(".mu-pop") || root).append(spinner);
+      setTimeout(()=>spinner.remove(),450);
+    }
     if (guide.contains(t) || !guide.hidden) guideVisible(false);
   }
   function nativeActions(event) {
@@ -255,14 +372,45 @@
     if (t.dataset.step) key="p"+t.dataset.step;
     if (t.dataset.page==="istruttoria") key="instruction";
     if (t.matches("[data-docs-link]")) key="documents";
-    if (t.matches(".gd-indietro")) key="documents";
-    if (t.matches('[data-action="exit"]')) key="p1";
+
+    // The PEF module owns Avvertenza, its cancel button and the logout page.
     if (t.matches(".pd-actions .pd-bluebtn") && node==="instruction") key="save";
+    if (t.matches('[data-action="next"]')) key=p.phase==="VEP" && !p.flow.reviewed?"alerts":"resolutions";
+    if (t.dataset.rs==="review") {
+      const current=$(".rs-page select");
+      if (current) {
+        (p.flow.seen ??= new Set()).add(current.selectedIndex);
+        p.flow.reviewed=p.flow.seen.size===current.options.length;
+      }
+    }
+    if (t.dataset.rs==="next") {
+      if (!p.flow.reviewed && p.phase==="VEP") {
+        event.preventDefault();
+        event.stopPropagation();
+        const review=$('[data-rs="review"]');
+        review.focus();
+        review.title="Completare la presa visione di tutti i soggetti";
+        return;
+      }
+      key="p4";
+    }
+    if (t.dataset.nd==="next") key="p5";
     if (t.dataset.nav) key=({soggetti:"p4",fidi:"p5",delibere:"resolutions",segnalazioni:"alerts",
       documenti:"documents"})[t.dataset.nav.split(".")[1]];
-    if (t.dataset.doc) {
-      node="viewer"; trail.push(node); $("#frame").dataset.node=node;
+    if (t.matches(".gd-print button:last-child")) key="explorer";
+    if (t.dataset.doc || t.matches(".gd-indietro")) {
+      // Let the document module keep its own selected subject, filters and scroll position.
+      node=t.dataset.doc?"viewer":"documents";
+      trail.push(node);
+      $("#frame").dataset.node=node;
+      document.title=graph.nodes[node].title+" – Gestione documentale";
+      if (location.protocol!=="file:") {
+        const url=new URL(location.href);
+        url.searchParams.set("percorso",node);
+        history.replaceState(null,"",url);
+      }
       if (!guide.hidden) populate();
+      return;
     }
     if (!key) return;
     event.preventDefault();
@@ -274,6 +422,15 @@
   async function start(model,showNative) {
     native=showNative;
     graph=model;
+    window.QTask.register(graph);
+    for (const [k,app,title,sources] of [
+      ["access_error","PEF 2.0","Errore accesso applicazione",["V06@00:38:39"]],
+      ["private_search","Scheda Privati","Ricerca per NDG o ragione sociale",graph.nodes.private.sources.slice(0,1)],
+      ["outlook","Outlook","Posta in arrivo",["V05@00:46:24","V07@00:43:14"]],
+      ["explorer","Esplora File","Allegati estratti",["V04@00:08:27"]],
+      ["sticky","Note Windows","Appunti operatore",["V04@00:08:32"]],
+      ["checklist","Excel","CHECK LIST Documenti Obbligatori",["V11@00:28:18"]]
+    ]) graph.nodes[k]={app,title,sources,scope:"pagina",check:"Contenuti e passaggi simulati.",sections:[]};
     choose(params.get("caso") || graph.cases[0].key);
     root=document.createElement("section");
     root.id="mut-content";
@@ -283,7 +440,9 @@
     document.body.append(root,guide);
     $("#stage").addEventListener("click",nativeActions,true);
     for (const el of [root,guide]) el.addEventListener("click",route);
-    window.MutuiPages.connect(root,go,()=>({p,node,values}));
+    const context=()=>({p,node,values});
+    window.MutuiPages.connect(root,go,context);
+    window.QTask.connect(root,go,context);
     guide.onchange=e=>{
       if (e.target.id==="mut-case") { choose(e.target.value); go(graph.entry); }
       if (e.target.id==="mut-page") go(e.target.value);
@@ -291,7 +450,7 @@
     document.addEventListener("keydown",e=>{
       if (e.key==="F3" && /^f\d+$/.test(node)) { e.preventDefault(); go("f11"); return; }
       if (e.key==="F3" || e.key==="F4") { e.preventDefault(); guideVisible(guide.hidden); }
-      if (e.key==="Escape") {
+      if (e.key==="Escape" && !e.defaultPrevented) {
         if (!guide.hidden) guideVisible(false);
         else if (trail.length>1) { trail.pop(); go(eligible(trail.at(-1)) ? trail.at(-1) : "p1",false); }
       }

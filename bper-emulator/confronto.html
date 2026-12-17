@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confronto locale · Data entry mutui</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f6;color:#183541;font:15px/1.45 system-ui,sans-serif}
+header{background:#053d48;color:white;padding:18px 3vw;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1{font-size:21px;margin:0}main{padding:1.6vw 3vw}nav,section{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+select,button,input{font:inherit;padding:6px;border:1px solid #aebfc2;border-radius:4px;background:white;color:#083e46;max-width:100%}
+button{cursor:pointer}button:enabled:hover{background:#d6f1ea}button:disabled{opacity:.5}
+#events,#functions{width:100%;margin:12px 0}#title{font-weight:600;font-size:17px}
+#status{min-height:44px;color:#425962}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(410px,100%),1fr));gap:18px}
+figure{margin:0;background:white;box-shadow:0 2px 6px #0001}figcaption{padding:9px 12px;font-weight:bold}
+video,img{width:100%;display:block}video{aspect-ratio:16/10;background:#162127}details{margin-top:24px;padding:12px 16px;background:white}
+summary{cursor:pointer;font-weight:600}small{display:block;color:#42606c;margin:18px 0}#occ{max-width:50%}a{color:#05716f}
+</style>
+<header><h1>Data entry mutui · Confronto locale</h1><label>Registrazioni MP4 <input id="files" type="file" accept="video/mp4" multiple></label></header>
+<main>
+<nav>
+<select id="video" aria-label="Video"><option value="">Tutti i video</option></select>
+<select id="app" aria-label="Applicativo"><option value="">Tutti gli applicativi</option></select>
+<select id="filter" aria-label="Insieme"><option value="">Tutti gli intervalli</option><option value="missing">Senza analogo</option>
+<option value="transitions">Con passaggio nel registro</option><option value="worse">Scarto aumentato</option></select>
+<button id="prev">← Precedente</button><button id="next">Successivo →</button><span id="count"></span>
+</nav>
+<select id="events" aria-label="Intervallo"></select>
+<div id="title"></div><p id="status"></p>
+<div id="grid">
+<figure><figcaption id="caption">Registrazione</figcaption><video id="film" controls muted playsinline></video></figure>
+<figure id="old"><figcaption>Simulazione precedente</figcaption><a target="_blank"><img alt="Prima"></a></figure>
+<figure id="new"><figcaption>Simulazione aggiornata</figcaption><a target="_blank"><img alt="Dopo"></a></figure>
+</div>
+<small>Seleziona i file originali per vedere la registrazione. Il lettore li apre sul computer in uso. Le immagini del simulatore mostrano pratiche sintetiche.
+La vista proposta deriva dal titolo o da un candidato unico del registro. Lo scarto RGB medio a bassa risoluzione risente di zoom, margini, sovrapposizioni e contenuti. Valori più bassi indicano colori più vicini.</small>
+<details open><summary>Funzioni e riscontri del catalogo</summary>
+<section><input type="search" id="query" placeholder="Cerca funzione o campo" aria-label="Cerca nel catalogo"><span id="hits"></span></section>
+<select id="functions" aria-label="Voce del catalogo"></select>
+<section><select id="occ" aria-label="Riscontro"></select><button id="jump">Apri intervallo</button></section>
+</details><small><a href="confronti.csv">Intervalli e scarti</a> · <a href="funzioni.csv">Catalogo e tempi</a></small>
+</main>
+<script>
+"use strict";
+const {rows,functions,videos}=/*DATA*/null;
+const el=id=>document.getElementById(id);
+const film=el("film"), files=new Map();
+let source="", current="", selected=[], entries=[];
+function options(id,items) {
+  el(id).replaceChildren(...items.map((label,i)=>new Option(label,i)));
+}
+const seconds=s=>s.split(":").reduce((n,x)=>n*60+Number(x),0);
+function show(seek) {
+  const pos=el("events").selectedIndex, row=selected[pos];
+  el("prev").disabled=pos<=0;
+  el("next").disabled=pos<0 || pos===selected.length-1;
+  el("count").textContent=(pos+1)+" / "+selected.length;
+  el("grid").hidden=!row;
+  el("grid").style.display=row?"grid":"none";
+  el("title").textContent=row?.titolo || "Nessun intervallo";
+  el("status").textContent="";
+  film.pause();
+  if (!row) return;
+  const key=row.vista_proposta;
+  el("status").textContent=[row.stato,row.passaggio,key?"Proposta · "+key+" "+row.modello+" ("+row.criterio+")":"Senza analogo",
+    key?"Scarto RGB · "+(row.mae_prima===""?"—":row.mae_prima)+" → "+row.mae_dopo:""].filter(Boolean).join("   ·   ");
+  const name=videos[row.video];
+  if (name!==current) {
+    if(source) URL.revokeObjectURL(source);
+    current=name;
+    source=files.has(name)?URL.createObjectURL(files.get(name)):"";
+    if(source) film.src=source;
+    else { film.removeAttribute("src"); film.load(); }
+  }
+  el("caption").textContent=row.video+" · "+row.inizio+(source?"":" · Seleziona il video");
+  if (source) film.currentTime=seek??((seconds(row.inizio)+seconds(row.fine))/2);
+  for (const [id,folder,visible] of [["old","prima",row.mae_prima!==""],["new","viste",Boolean(key)]]) {
+    const fig=el(id);
+    fig.hidden=!visible;
+    if (visible) fig.querySelector("a").href=fig.querySelector("img").src=folder+"/"+(id==="new"?row.cattura:key)+".png";
+  }
+}
+function filter() {
+  const mode=el("filter").value;
+  selected=rows.filter(r=>(!el("app").value||r.app===el("app").value)&&(!el("video").value||r.video===el("video").value)&&
+    (!mode||(mode==="missing"?!r.vista_proposta:mode==="transitions"?r.passaggio:r.mae_prima!==""&&r.mae_dopo>r.mae_prima)));
+  options("events",selected.map(r=>[r.video,r.inizio,r.app,r.titolo].join(" · ")));
+  show();
+}
+for(const v of Object.keys(videos)) el("video").add(new Option(v,v));
+for(const a of [...new Set(rows.map(r=>r.app))].sort()) el("app").add(new Option(a,a));
+for (const id of ["app","video","filter"]) el(id).onchange=filter;
+el("events").onchange=()=>show();
+el("prev").onclick=()=>{el("events").selectedIndex--;show()};
+el("next").onclick=()=>{el("events").selectedIndex++;show()};
+el("files").onchange=()=>{for(const f of el("files").files) files.set(f.name,f);current="";show()};
+function occurrences(){
+  const item=entries[el("functions").selectedIndex];
+  const refs=item?.riferimenti.split(" | ").filter(Boolean) || [];
+  options("occ",refs);
+  el("jump").disabled=!refs.length;
+}
+function search() {
+  const query=el("query").value.toLowerCase();
+  entries=functions.filter(f=>[f.tipo,f.app,f.voce].join(" ").toLowerCase().includes(query));
+  el("hits").textContent=entries.length+" voci";
+  options("functions",entries.map(f=>[f.tipo,f.app,f.voce].join(" · ")));
+  occurrences();
+}
+el("query").oninput=search;
+el("functions").onchange=occurrences;
+el("jump").onclick=()=>{
+  const [id,time]=el("occ").selectedOptions[0].text.split("@");
+  el("video").value=id;
+  el("app").value=el("filter").value="";
+  filter();
+  const t=seconds(time), n=selected.findIndex(r=>seconds(r.fine)>t);
+  el("events").selectedIndex=n<0?selected.length-1:n;
+  show(t);
+  window.scrollTo(0,0);
+};
+filter();
+search();
+</script>
+</html>

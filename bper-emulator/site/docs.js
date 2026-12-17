@@ -136,6 +136,19 @@
             rows: rows(/^M/i.test(credit.description) ? MORTGAGE : LOAN) });
         }
         groups.push({ title: "Documenti ALTRO", rows: rows(OTHER) });
+        if (practice.flow) {
+          // The F3 operator needs these four sources even when the seeded sample omitted a file.
+          const forms=[["CaReN",3],["Preventivo MutuiOnline",4],["Visura catastale",4],["Simulazione della rata",5]];
+          const files=groups.flatMap(group=>group.rows);
+          for (const [type,pages] of forms) {
+            let item=files.find(r=>r.type.startsWith(type));
+            if (!item) {
+              item={category:"Altro",type,code:"E",group:"",tip:"",note:""};
+              groups.at(-1).rows.push(item);
+            }
+            Object.assign(item,{pages,acquired:true,date:practice.created});
+          }
+        }
       }
       return { ndg: subject.ndg, name: subject.name, role: subject.role, groups };
     });
@@ -143,7 +156,7 @@
 
   // ---- loading: red line under the mast and a navy spinner over the frame, as on every PEF 2.0 request ----
   function later(ms, action) {
-    if (!DELAY) return action();
+    if (!ms) return action();
     const id = setTimeout(() => { timers = timers.filter(t => t !== id); action(); }, ms);
     timers.push(id);
   }
@@ -329,7 +342,7 @@
   // Toolbar controls at the centres measured on the recording (reference px from the toolbar's left edge; negative:
   // from its right edge, where Chrome keeps download, print and the menu).
   const at = x => x < 0 ? `right:${-x}px;transform:translate(50%,-50%)` : `left:${x}px`;
-  const tool = (name, label, x, attributes = "") => `<button type="button" class="pv-tool" aria-label="${label}"
+  const tool = (name, label, x, attributes = "") => `<button type="button" class="pv-tool" data-tool="${name}" title="${label}" aria-label="${label}"
     style="${at(x)}"${attributes}><svg viewBox="0 0 20 20" aria-hidden="true">${ICONS[name]}</svg></button>`;
   const separators = [203.4, 296.1, 357.2, 390.9].map(x => `<i class="pv-sep" style="left:${x}px"></i>`).join("");
 
@@ -381,36 +394,113 @@
     }).join("")}</article>`;
   }
 
-  function showViewer(row, subject) {
+  // V01 18:20 and 28:13, V02 17:57, V03 28:54. Synthetic values shared with Q-Task.
+  function sourcePage(row, subject, number) {
+    const p=ctx.practice, f=p.flow, i=f.serial;
+    const table=(title,fields)=>`<h3>${title}</h3><table>${fields.map(([name,value])=>
+      `<tr><th>${name}</th><td>${escapeText(value)}</td></tr>`).join("")}</table>`;
+    const identity=table("RICHIEDENTE", [["Intestatario",subject.name],["NDG",subject.ndg],["Pratica",p.number]]);
+    const amount=table("DATI MUTUO",[["Tipologia",p.scenario],["Importo richiesto",p.creditTotal+" EUR"],
+      ["Durata",f.term+" mesi"],["Tipo tasso","Fisso"],["Tasso",f.rate.slice(0,1)+","+f.rate.slice(1)+" %"],
+      ["Istruttoria",750+10*i+" EUR"],["Spese incasso rata","2,75 EUR"]]);
+    const address=table("Dati identificativi",[["Comune",f.town],["Foglio",12+i],["Particella",350+i],
+      ["Subalterno",i%7+1],["Indirizzo","Via delle Vigne "+i],["Superficie",75+i+" m²"],["Categoria","A/2"]]);
+    const income=table("Redditi da lavoro e assimilati",[["Reddito netto mensile",1880+13*i+" EUR"],
+      ["Mensilità",13],["Reddito annuo netto",(1880+13*i)*13+" EUR"],["Componenti nucleo",f.people.length]]);
+    const headings=["Dati del richiedente","Quadro economico","Riferimenti","Riepilogo immobile","Esito simulazione"];
+    let title,content,style;
+    if (row.type==="CaReN") {
+      style="income";
+      title="BPER CaReN · Redditi";
+      content=[identity+income,income+table("Imposta sostitutiva",[["Acconto","—"],["Compenso","—"]]),income+identity][number-1];
+    } else if (row.type.startsWith("Visura")) {
+      style="land";
+      title="Catasto fabbricati<br>Visura attuale per immobile";
+      content=[address+identity,identity+address,address+table("Classamento",[["Classe","1"],["Consistenza","5 vani"]]),address][number-1];
+    } else if (row.type.startsWith("Simulazione")) {
+      style="ratio";
+      title="Simulazione · Rapporto rata/reddito";
+      content=[identity+amount,amount+address,income+identity,income+amount,amount+income][number-1];
+    } else {
+      style="quote";
+      title="PREVENTIVO MUTUIONLINE.COM";
+      content=[identity+amount,amount+address,identity+income,address+amount][number-1];
+    }
+    return `<div class="pv-source ${style}"><b>BPER:</b>　　 ${escapeText(p.created)}　　
+      Pagina ${number} · ${headings[number-1]}<h2>${title}</h2>${content}</div>`;
+  }
+
+  function showViewer(row, subject, interactive) {
     const { section, practice } = ctx;
+    const delay = DELAY || (practice.flow && interactive && query.get("loading")!=="off" && !query.has("fermo")
+      ? {blank:700,toast:2200} : null);
+    const total = row.pages || (practice.flow ? 2 : 1);
     const file = `${practice.number} - ${row.type}`;
     hideTip();
-    section.dataset.phase = DELAY ? "viewer-blank" : "viewer";
+    if (practice.flow) {
+      ctx.list=Array.from(section.children);
+      ctx.listTop=ctx.root.querySelector(".pd-window").scrollTop;
+    }
+    section.dataset.phase = delay ? "viewer-blank" : "viewer";
     section.innerHTML = `<div class="pv-frame" role="region" aria-label="Visualizzatore PDF">
       <div class="pv-toolbar" role="toolbar" aria-label="${escapeText(file)}">
         ${tool("menu", "Menu", 22.7)}<span class="pv-title">${escapeText(file)}</span>
-        <span class="pv-pages"><input aria-label="Numero di pagina" value="1"><span>/</span><span>1</span></span>
+        <span class="pv-pages"><input aria-label="Numero di pagina" value="1"><span>/</span><span>${total}</span></span>
         ${tool("minus", "Riduci", 217.8)}<span class="pv-zoom">100%</span>${tool("plus", "Ingrandisci", 278.9)}
         ${tool("fit", "Adatta alla pagina", 314)}${tool("rotate", "Ruota", 337.3)}${tool("draw", "Disegna", 373.7)}
         ${tool("undo", "Annulla", 406.7, " disabled")}${tool("redo", "Ripeti", 430, " disabled")}${separators}
         ${tool("download", "Scarica", -74.2)}${tool("print", "Stampa", -48.1)}${tool("more", "Altre azioni", -21.3)}
       </div>
-      <div class="pv-view" tabindex="0" aria-label="Pagina del documento"${DELAY ? " data-empty" : ""}>${sheet(row, subject)}</div>
+      <div class="pv-view" tabindex="0" aria-label="Pagina del documento"${delay ? " data-empty" : ""}>${sheet(row, subject)}</div>
       <label class="pv-scroll"><input type="range" min="0" max="100" value="0" aria-label="Scorrimento del documento"></label>
       <div class="pv-toast" role="status" hidden><i></i>Estrazione del testo dal PDF in corso...</div></div>
       <div class="gd-back"><button type="button" class="pd-bluebtn gd-indietro">Indietro</button></div>`;
     const view = section.querySelector(".pv-view");
     const range = section.querySelector(".pv-scroll input");
+    const page=view.querySelector(".pv-sheet");
+    const updateThumb=()=>range.style.setProperty("--pv-thumb", Math.round(range.clientHeight * view.clientHeight / Math.max(view.scrollHeight,1))+"px");
+    let scale=100, rotation=0;
+    const pages=section.querySelector(".pv-pages input");
+    if (row.pages) page.innerHTML=sourcePage(row,subject,1);
+    const front=page.innerHTML;
+    const changePage=()=>{
+      pages.value=Math.min(total,Math.max(1,Math.trunc(pages.value)||1));
+      page.innerHTML=row.pages?sourcePage(row,subject,Number(pages.value)):pages.value==="1"?front:
+        `<h2 style="margin-top:42px">${escapeText(row.type)} · Pagina 2</h2><hr>
+        <h3>Dati del soggetto</h3><p>${escapeText(subject.name)}　　 NDG ${escapeText(subject.ndg)}</p>
+        <h3>Riferimenti della richiesta</h3><p>Pratica ${escapeText(practice.number)}　　 Data ${escapeText(practice.created)}</p>
+        <hr><p>Allegato alla dichiarazione　　 Firma ____________________</p>`;
+      view.scrollTop=0;
+      updateThumb();
+    };
+    pages.onchange=changePage;
+    pages.onkeydown=ev=>{if(ev.key==="Enter") changePage();};
+    section.querySelector(".pv-toolbar").onclick=event=>{
+      const tool=event.target.closest("[data-tool]")?.dataset.tool;
+      if (tool==="plus" || tool==="minus") scale=Math.min(500,Math.max(25,scale+(tool==="plus"?25:-25)));
+      else if (tool==="fit") scale=Math.round(100*Math.min((view.clientWidth-10)/page.offsetWidth, (view.clientHeight-10)/page.offsetHeight));
+      else if (tool==="rotate") rotation=(rotation+90)%360;
+      else if (tool==="print") { window.print(); return; }
+      else return;
+      const swapped=rotation%180!==0;
+      const offset=swapped?(page.offsetHeight-page.offsetWidth)/2:0;
+      page.style.transform="translate("+offset+"px,"+(-offset)+"px) rotate("+rotation+"deg)";
+      page.style.zoom=scale/100;
+      section.querySelector(".pv-zoom").textContent=scale+"%";
+      updateThumb();
+    };
     range.oninput = () => { view.scrollTop = Number(range.value) * (view.scrollHeight - view.clientHeight) / 100; };
     view.onscroll = () => { range.value = 100 * view.scrollTop / Math.max(1, view.scrollHeight - view.clientHeight); };
     // Chrome draws the empty viewer first, then the page, then reads its text for a few seconds.
-    later(DELAY?.blank, () => {
+    later(delay?.blank, () => {
+      if (!view.isConnected) return;
       delete view.dataset.empty;
-      range.style.setProperty("--pv-thumb", Math.round(range.clientHeight * view.clientHeight / view.scrollHeight) + "px");
-      if (!DELAY) return;
+      updateThumb();
+      if (!delay) return;
       section.dataset.phase = "viewer-text";
       section.querySelector(".pv-toast").hidden = false;
-      later(DELAY.toast, () => {
+      later(delay.toast, () => {
+        if (!view.isConnected) return;
         section.querySelector(".pv-toast").hidden = true;
         section.dataset.phase = "viewer";
       });
@@ -429,9 +519,16 @@
     } else if (button.dataset.doc) {
       const [s, g, r] = button.dataset.doc.split(".").map(Number);
       const subject = ctx.documents[s];
-      request(DELAY?.file, () => showViewer(subject.groups[g].rows[r], subject));
+      request(DELAY?.file, () => showViewer(subject.groups[g].rows[r], subject, event.isTrusted));
     } else if (button.classList.contains("gd-indietro")) {
-      request(DELAY?.page, showList);
+      request(DELAY?.page, () => {
+        if (!ctx.list) return showList();
+        ctx.section.replaceChildren(...ctx.list);
+        ctx.list=null;
+        ctx.section.dataset.phase="list";
+        fitPage();
+        ctx.root.querySelector(".pd-window").scrollTop=ctx.listTop;
+      });
     } else if (button.classList.contains("gd-apply")) {
       request(DELAY?.file, applyFilter);
     } else if (button.classList.contains("gd-reset")) {

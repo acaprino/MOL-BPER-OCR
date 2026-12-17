@@ -355,23 +355,45 @@
   function showNative(p, page, screen, navigate, viewOnly) {
     practices = [p];
     window.BperHome.render(home, { onSearch: () => navigate("search") });
-    window.BperSearch.render(search, practices, { onSubmit: found => navigate(found.length ? "p1" : "empty") });
+    const noWait = initial.searchParams.has("fermo") || initial.searchParams.get("loading")==="off" || capture;
+    window.BperSearch.render(search, practices, { onSubmit: (found,filters) => {
+      p.flow.filters=filters;
+      navigate(found.length ? (noWait ? "p1" : "loading") : "empty");
+    } });
+    const direct=initial.searchParams.get("diretta")==="1" && screen>=4;
+    frame.classList.toggle("pef-direct",direct);
+    frame.classList.toggle("pef-shell",!direct);
+    const nav=app.querySelector(".pef-nav");
+    let compact=byId("pef-compact");
+    if (!compact) {
+      compact=document.createElement("button");
+      compact.id="pef-compact";
+      compact.setAttribute("aria-label","Schede aperte");
+      compact.textContent="☰";
+      app.querySelector(".pef-header").append(compact);
+      compact.onclick=()=>compact.setAttribute("aria-expanded",String(nav.classList.toggle("pef-expanded")));
+    }
+    nav.classList.remove("pef-expanded");
+    compact.setAttribute("aria-expanded","false");
     tabs.home.onclick = () => navigate("home");
     tabs.search.onclick = () => navigate("search");
     tabs.list.onclick = () => navigate("p1");
     tabs.detail.onclick = e => navigate(e.target.closest("i") ? "p1" : "p4");
+    const [cancel,confirm]=veil.querySelectorAll("button");
+    cancel.onclick=()=>{ closeDialog(); navigate("p1"); };
+    confirm.onclick=closeDialog;
     if (page === "home" || page === "search") {
       startSession(page);
       if (page === "search") byId("rp-ndg").value = p.ndg;
       return;
     }
     openPractice(p, screen);
-    if (page === "empty") showResults([], [["NDG", "00000000"]]);
+    if (page === "empty") showResults([], p.flow.filters || []);
     if (viewOnly && screen >= 4) {
       renderDetail(p, "visualizzazione");
       showStep(screen);
     }
-    if (page === "loading") cover.hidden = false;
+    cover.hidden=!(page==="loading" && p.flow.opening);
   }
 
   async function start() {

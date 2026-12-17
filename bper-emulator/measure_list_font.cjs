@@ -34,6 +34,7 @@ async function main() {
             const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
             const ctx = document.createElement('canvas').getContext('2d');
             ctx.font = font;
+            ctx.textRendering = "geometricPrecision"; // as in BperList.nameFits
             const width = text => ctx.measureText(text).width;
             const round = value => Math.round(value * 10000) / 10000;
             const advance = Object.fromEntries(characters.map(c => [c, round(width(c))]));

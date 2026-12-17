@@ -234,6 +234,7 @@
   function nameFits(name) {
     pen ??= document.createElement("canvas").getContext("2d");
     pen.font = nameFont;
+    pen.textRendering = "geometricPrecision";
     return pen.measureText(name).width <= nameLimit;
   }
 
