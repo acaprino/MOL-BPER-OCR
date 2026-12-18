@@ -3,7 +3,7 @@
 Per seguire una pratica apri la [guida operativa](../docs/processo-operativo-data-entry.md) e il [registro locale](processo-mutui/registro.html). Le schede **Passi**, **Archi** e **Campi** collegano le azioni dell’operatore alle fonti. Per distinguere stati PEF e Q-Task, selezioni ed esiti confronta le [22 riletture](recordings-index/riletture.csv) con il [player](recordings-index/indice.html).
 
 Per la testa DINOv3 usa [desktop-multiapp](desktop-multiapp/README.md). L’[atlante](desktop-multiapp/indice.html) mostra tutte le 4.485 schermate. La sezione [Copertura e audit](desktop-multiapp/README.md#copertura-e-audit) descrive quali entrano nel trainer e perché.
-Per la [beta PEF](../models/pef-beta/README.md) sono disponibili i [campi LiLT su viste native](pef-beta/lilt/) e i [monitor della verifica separata](pef-beta/desktop/).
+Per la [beta PEF](../models/pef-beta/README.md) consulta le [pagine native a dimensioni e zoom diversi](pef-beta/lilt-layout-v2/README.md), il [corpus LiLT precedente](pef-beta/lilt/) e i [monitor della verifica separata](pef-beta/desktop/).
 Per il processo mutui completo (12 video, 23 pratiche con Q-Task + 1 solo PEF, 16 applicativi, 269 chiavi e 295 descrizioni di trasferimenti, 74 regole) leggi [`docs/processo-mutui.md`](../docs/processo-mutui.md).
 
 ---
@@ -31,7 +31,13 @@ Le cartelle di `data/` sono separate in **tre domini non mescolabili** ([ADR 002
 
 [`desktop-multiapp/`](desktop-multiapp/README.md) raccoglie 4.485 PNG in `immagini/`. Da [manifest.jsonl](desktop-multiapp/manifest.jsonl) si ricavano 3.485 [esempi](desktop-multiapp/examples.jsonl) su 122 pratiche, 1.941 per il fit, 772 per la validazione e 772 per il test. Le 600 schermate di consultazione, le 200 di controllo congelato e le 200 di robustezza sono escluse dagli esempi. La [decisione 0077](../docs/adr/0077-desktop-multiapp.md) definisce l’assegnazione e i controlli.
 
-La raccolta sintetica [`pef-beta/`](pef-beta/) resta separata dall’atlante. In `lilt/` ciascuna partizione ha PNG nativi, un manifest dei campi visibili e le parole OCR allineate in `samples.jsonl.gz`. Solo `lilt/train/` alimenta l’adattamento di LiLT. Le otto pratiche di `lilt/test/` e `desktop/` sono le stesse, viste rispettivamente nella pagina e sul monitor intero. I 111 monitor sono riservati alla misura dei candidati fissati. Escluderli da fit, scelta delle soglie e riferimenti.
+### Pagine e monitor della beta PEF
+
+La raccolta sintetica [`pef-beta/`](pef-beta/) resta separata dall’atlante.
+
+- [`lilt-layout-v2/`](pef-beta/lilt-layout-v2/README.md) comprende 2.803 PNG nativi distinti di 40 pratiche. Il [candidato P2](../models/pef-beta/lilt-layout-v2/README.md) usa i 1.211 PNG ammessi di 24 pratiche di addestramento. Otto pratiche servono alla validazione e otto al test indipendente, ancora riservato. I [cinque casi aggiuntivi con due linee](pef-beta/lilt-layout-v2/robustness/manifest.jsonl) sono esclusi da addestramento e selezione.
+- In [`lilt/`](pef-beta/lilt/) ciascuna partizione del corpus precedente ha PNG nativi, un manifest dei campi visibili e le parole OCR allineate in `samples.jsonl.gz`. P2 riutilizza otto schermate p7 di `lilt/train/` per mantenere la dicitura lunga della garanzia. Le 48 pagine di `lilt/val/` servono al confronto.
+- Le otto pratiche di `lilt/test/` e [`desktop/`](pef-beta/desktop/) sono le stesse, viste rispettivamente nella pagina e sul monitor intero. I 111 monitor sono riservati alla misura dei candidati fissati. Escluderli da addestramento, scelta delle soglie e riferimenti.
 
 ### Flusso di dipendenza e rigenerazione
 

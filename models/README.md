@@ -7,6 +7,10 @@ sui volumi Modal.
 
 Il [contratto per forma](../docs/adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) riguarda sia riconoscimento sia campi. I [confronti storici](#confronti-storici-dei-router) distinguono viewport, monitor e percorso del client. Un asset versionato non identifica lo ZIP in uso presso MOL.
 
+## Beta PEF del 18 dicembre 2026
+
+Il [classificatore LiLT P2](pef-beta/lilt-layout-v2/README.md) aggiorna cinque ruoli su 37 con l’encoder congelato. La validazione sulle pagine native passa da 932 a 944 valori corretti su 949. Con i filtri del client su Gestione Fidi rimane a 356 su 361. Il candidato è separato dai pesi attivi. Restano aperti il test su pratiche indipendenti e il collaudo Windows.
+
 ## Beta PEF del 17 dicembre 2026
 
 Il [confronto dei candidati PEF](pef-beta/README.md) riguarda la testa DINOv3 dopo 320 immagini aggiuntive e l’adattamento di LiLT su 26 pratiche sintetiche. Include i risultati per forma di finestra, gli errori sui valori e le istruzioni per ricostruire il candidato LiLT. I modelli del client rimangono invariati.

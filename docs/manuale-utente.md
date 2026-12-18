@@ -26,6 +26,8 @@ Guida operativa all'uso quotidiano del **BPER Edge Agent** (cattura dello scherm
    - [4.7 Blocco di sicurezza «Cattura in pausa»](#47-blocco-di-sicurezza-cattura-in-pausa)
    - [4.8 System tray di Windows, notifiche e tema scuro](#48-system-tray-di-windows-notifiche-e-tema-scuro)
 5. [Tutorial passo-passo: acquisire una pratica BPER dall'inizio all'Excel](#5-tutorial-passo-passo-acquisire-una-pratica-bper-dallinizio-allexcel)
+   - [Due fidi nella stessa pratica](#due-fidi-nella-stessa-pratica)
+   - [Numero illeggibile o garanzia da verificare](#numero-illeggibile-o-garanzia-da-verificare)
 6. [Esempi pratici e domande frequenti dell'operatore (FAQ)](#6-esempi-pratici-e-domande-frequenti-delloperatore-faq)
    - [6.1 Cinque situazioni tipiche di lavoro](#61-cinque-situazioni-tipiche-di-lavoro)
    - [6.2 Risoluzione dei problemi frequenti per l'operatore](#62-risoluzione-dei-problemi-frequenti-per-loperatore)
@@ -59,7 +61,7 @@ Per acquisire le pratiche dal vivo mentre lavori in BPER PEF bastano cinque pass
 1. **Apri l'Edge Agent e scrivi il tuo nome:** fai doppio clic sull'icona **Edge Agent** predisposta sulla postazione (oppure su `EdgeAgent.exe` nella cartella dell'applicazione). Nella finestra **EdgeAgent · Operatore** scrivi nome e cognome e premi **Inizia**.
 2. **Avvia la cattura:** clicca sul pulsante **Avvia** in alto a destra (oppure premi il tasto `F9`). Un bordo rosso sottile incornicia il monitor osservato per confermare che l'acquisizione è attiva.
 3. **Apri PEF sul monitor con il bordo rosso.** Per iniziare, massimizza il browser o la VDI e imposta lo zoom del browser al **100%**. Cerca la pratica in **Nuova PEF 3.0**. Da **Elenco Pratiche** in poi, lascia ferma ogni vista utile per circa 2 secondi. Segui la **Guida alla pratica** e [controlla quando puoi passare alla vista successiva](#21-buone-pratiche-per-la-cattura-in-pef).
-4. **Controlla la riga in Dati estratti.** Confronta **Numero pratica** e **NDG** con la testata PEF e la nota con il testo originale. Se **Coda** segnala **Nota · verifica cifre e segni**, [riacquisisci la nota](#doppia-lettura-della-nota). Per correggere una cella modificabile fai doppio clic e conferma con `Invio`.
+4. **Controlla la riga in Dati estratti.** Confronta **Numero pratica** e **NDG** con la testata PEF. Se vedi [due fidi nella stessa pratica](#due-fidi-nella-stessa-pratica), verifica insieme numero del fido, rapporto, importo e garanzie. Confronta la nota con l'originale. Se **Coda** segnala **Nota · verifica cifre e segni**, [riacquisisci la nota](#doppia-lettura-della-nota).
 5. **Esporta la pratica.** Controlla il numero sul pulsante **Esporta pratica N** prima di premerlo. Scegli la cartella aziendale. L'agent salva `pratica-N_v1.xlsx`, poi `_v2`, `_v3` a ogni nuova esportazione. Se manca qualcosa, la pratica resta in lavorazione.
 
 > **Hai aperto la pratica sbagliata?** Prima di proseguire, riapri il dettaglio corretto e confronta il numero in testata con la **Guida alla pratica**. Se vedi **Cattura in pausa**, premi prima **Verifica e riprendi**. Poi controlla **Coda → Mostra solo da verificare**. Trovi i passaggi nella [sezione 4.7](#47-blocco-di-sicurezza-cattura-in-pausa).
@@ -76,7 +78,7 @@ Per acquisire le pratiche dal vivo mentre lavori in BPER PEF bastano cinque pass
 |---|---|
 | Un monitor | Dopo **Avvia**, usa **Riduci in tray** per lasciare PEF in primo piano. La cattura continua. Puoi riaprire l'agent dall'icona accanto all'orologio per controllare la **Coda**. |
 | Due monitor | Tieni PEF sul monitor con il bordo rosso e la **Guida alla pratica** sull'altro. Evita di dividere la finestra PEF tra i due schermi. |
-| Desktop remoto (VDI) | Verifica che si vedano sia i bordi della sessione remota sia la pagina PEF al suo interno, compreso il numero pratica in testata. |
+| Desktop remoto (VDI) | Se puoi, apri la sessione a schermo intero e massimizza PEF al suo interno. Controlla che la barra della sessione lasci visibili la testata e il numero pratica. Dopo una riconnessione verifica di nuovo il monitor e la pratica. |
 | Monitor molto largo o 4K | Se la lettura è imprecisa, prova a restringere la finestra mantenendo leggibili la testata e i dati. Se invece manca l'ultima riga della nota, espandi la nota e allarga la finestra prima di ridurre lo zoom. |
 
 **Quando puoi cambiare vista?** Attendi che la pagina finisca di caricarsi. Sposta il puntatore fuori dai dati. Se devi acquisire un tooltip, lascia invece il puntatore sulla cella e il fumetto aperto fino allo scatto.
@@ -159,7 +161,7 @@ La scheda **Cattura** governa l'acquisizione dal monitor e ti accompagna scherma
 - **Nome dell'operatore a ogni cattura:** la prima cattura dopo l'apertura usa il nome appena scritto. Ogni avvio successivo chiede di nuovo il nome; senza nome la cattura non parte.
 - **Operatore non indicato:** se l'agent viene lanciato di nuovo mentre è aperto e alla domanda sul nome rispondi **Annulla**, l'intestazione mostra «Operatore: non indicato» e le pagine sono disattivate. Premi **Cambia operatore** e scrivi nome e cognome per riprendere: fino ad allora non si cattura, non si corregge, non si decide e non si esporta.
 
-> **Finestre molto larghe.** Da `2800 px` di larghezza l'agent adatta automaticamente la lettura di **Note da Richiesta**. Per le altre viste, se i caratteri vengono letti male, prova a restringere la finestra del browser o della VDI.
+> **Finestre molto larghe.** Se la lettura è imprecisa, prova prima lo zoom del browser al 100%. Se serve, restringi la finestra tenendo visibili la testata e le colonne che stai leggendo. Per le note controlla anche l'ultima riga.
 >
 > **Riavvio automatico.** Se il servizio interno di cattura si interrompe in modo imprevisto, l'agent tenta fino a 3 riavvii automatici (dopo 2, 5 e 10 secondi) e mostra un avviso nell'area di notifica.
 
@@ -204,7 +206,9 @@ La scheda **Dati estratti** presenta i valori raccolti come un foglio elettronic
 *La scheda **Dati estratti**: tre colonne bloccate a sinistra (`NDG`, `DENOMINAZIONE`, `Numero pratica`), fasce colorate per pagina di origine e cella corretta evidenziata con l'icona della matita.*
 
 #### Una riga = una pratica consolidata
-Anche se per completare una pratica visiti 5 o 9 schermate diverse, l'Edge Agent raccoglie automaticamente tutti i valori in un'unica riga identificata dal numero pratica PEF (e dall'NDG per gli archivi storici). Dentro una sessione, per ciascun campo vale la lettura valida con confidenza migliore. Se la stessa pratica è stata letta in più sessioni (per esempio ieri e oggi), la riga le unisce e per ogni campo vale la lettura più recente, perché in banca un valore può essere cambiato nel frattempo.
+L'Edge Agent raccoglie le viste in una riga identificata dal numero pratica PEF. Per gli archivi storici usa l'NDG. In generale, nella stessa sessione privilegia la lettura valida più affidabile di ciascun campo. Tra sessioni diverse privilegia il valore più recente.
+
+**I dati di un fido restano insieme.** Se due letture indicano numeri di fido o rapporti diversi, l'agent le tiene separate. Dopo una nuova acquisizione ricontrolla quale linea compare in **Dati estratti**. Una correzione manuale già confermata rimane valida anche quando ripeti lo scatto.
 
 Se stai guardando una sessione diversa da quella in cui la cattura sta scrivendo, sopra la tabella compare l'avviso *Stai consultando la Sessione 1. La cattura in corso scrive nella Sessione 3.* con il pulsante **Mostra la sessione di cattura**.
 
@@ -456,6 +460,8 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 
 *Vista 2: lo scorrimento a destra rende leggibili la data di `Creazione` e le icone/lettere della colonna `Evidenze`.*
 
+> **Controlla la stessa riga.** Se vedi già **Creazione** ed **Evidenze**, verifica nella guida quali viste mancano prima di scorrere. Distingui **Creazione** da **Data Ass./Del.**. Se una pratica in stato **APP** mostra **Fase** vuota, lascia il campo vuoto anche nei dati estratti. Se il nome è troncato, leggilo per intero nella testata del dettaglio.
+
 4. **Vista 3 (`Risultato ricerca - Tooltip mostrata`, *se presente*):** se nella colonna `Tipo` compare un codice con tooltip (es. `BMB`) o nella colonna `Evidenze` compare la lettera `B`, porta il puntatore del mouse sopra quel valore per far apparire il fumetto nero del tooltip e tienilo fermo 2 secondi. Se la pratica non ha tooltip rilevanti nell'elenco, puoi ignorarlo o segnarlo come **`Non applicabile`** nella *Guida alla pratica*. La vista 3 viene registrata quando il tooltip aperto è quello della lettera `B` in `Evidenze` («Origination BSTORE»): l'agent la riconosce dal testo del tooltip. Il tooltip sul codice `Tipo` non cambia la vista: lo scatto resta la vista 1 o 2 in cui compare.
 
 ![Esempio di tooltip sulla colonna Tipo (BMB)](img/guida-pef/tooltip-tipo-bmb.png)
@@ -478,22 +484,44 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 
 ### Passo 4: «Gestione Fidi e Garanzie» e relativi tooltip (viste 5, 6, 7 e 8)
 1. Nel **Navigatore** a sinistra clicca su **`Gestione Fidi e Garanzie`**.
-2. **Vista 5 (`Gestione Fidi e Garanzie`).** Riporta la tabella **FIDI** in alto, sposta il puntatore fuori dalle tabelle e lascia la prima riga visibile per circa 2 secondi. Controlla sulla stessa riga `N° Fido`, `Rapporto`, `Descrizione`, `Scadenza`, `Importo(€)` e `Tipo Op.`.
-
-> **Hai scorso la tabella per errore?** Confronta il numero del fido, il rapporto e l'importo in **Dati estratti** con la prima riga in PEF. L'agent tiene separati i dati di fidi con numeri o rapporti diversi. Se ha letto per prima la riga sbagliata, verifica e correggi i valori nella pratica giusta. Seleziona **Da riacquisire** nella guida per ripetere una vista incompleta.
+2. **Vista 5 (`Gestione Fidi e Garanzie`).** Riporta in alto il riquadro **FIDI**. Mostra le intestazioni e la prima riga dei **fidi proposti**, a sinistra. A destra trovi i fidi in essere. Sposta il puntatore fuori dalla tabella e attendi **In coda** o **Acquisita**. Controlla sulla stessa riga `N° Fido`, `Rapporto`, `Descrizione`, `Scadenza`, `Importo(€)` e `Tipo Op.`.
 
 ![Esempio sintetico di PEF 2.0: Gestione Fidi e Garanzie](img/manuale-utente/10-pef-fidi-sintetico.png)
 
 *Vista 5 (`Gestione Fidi e Garanzie`) su dati sintetici: in alto la testata blu con `NDG`, `Denominazione`, `Filiale relazione` e `N° Pratica`; al centro le schede interne e le tabelle `FIDI` e `GARANZIE`.*
 
-3. **Vista 6 (`Tooltip Descrizione Fidi`, *se presente*):** porta il puntatore del mouse sulla cella `Descrizione` della riga in tabella **FIDI**; se compare il riquadro giallo con la descrizione completa (es. `M.FOND.PRIVATI - CONSAP ...`), tienilo fermo 2 secondi.
-4. **Viste 7 e 8 (`Tooltip CONSAP DR BIS` e `Tooltip IPOTECA`, *se presenti*):** nella tabella **GARANZIE**, porta il puntatore sulla cella `Descrizione` della garanzia CONSAP DR Sostegni Bis (es. `FID LIM INATTO`) per 2 secondi, poi sulla garanzia ipotecaria (`IPOTECA`) per altri 2 secondi (ciascuna garanzia può trovarsi in qualunque riga della tabella).
+3. **Vista 6, descrizione del fido.** Porta il puntatore su **Descrizione** della prima riga proposta. Se compare il fumetto con il testo completo, tienilo aperto fino allo scatto. Poi sposta il puntatore fuori dalla cella.
+4. **Viste 7 e 8, garanzie CONSAP e ipoteca.** Nel riquadro **GARANZIE** cerca nella colonna **Fido** lo stesso codice letto sopra. Apri un fumetto alla volta sulla **Descrizione** di quella riga. Per la vista 7 cerca **CONSAP DR BIS**. Per la vista 8 cerca l'ipoteca di primo grado. Controlla che restino leggibili il fumetto, la descrizione breve e la colonna **Fido**.
 
 ![Esempio di tooltip sulla Descrizione Fidi](img/guida-pef/tooltip-fido-m-consap.png)
 
 *Vista 6: riquadro tooltip completo aperto sopra la colonna `Descrizione` della tabella `FIDI`.*
 
-> **Garanzie o tooltip assenti:** non serve fare nulla per esportare, perché i tooltip sono viste facoltative. Se vuoi che la *Guida alla pratica* non te li proponga più mentre lavori quel fascicolo, selezionali nel menu della guida e clicca **`Non applicabile`**.
+#### Due fidi nella stessa pratica
+
+**La prima linea proposta può essere F2.** Nella pratica sintetica `89001003` trovi F2 sopra F1. Leggi il rapporto per intero anche se occupa due righe nella cella.
+
+![Pratica sintetica con F2 sopra F1 e garanzie collegate a linee diverse](img/manuale-utente/14-due-fidi-proposti.png)
+
+| Dove guardare | Che cosa verificare nell'esempio |
+|---|---|
+| **FIDI**, prima riga | **F2**, rapporto `034 9112 0017 97120032`, descrizione **LAVORI A SAL**, importo **31.000 €**. |
+| **FIDI**, seconda riga | **F1** ha un altro rapporto e un importo di **126.000 €**. Questi dati appartengono alla seconda linea. |
+| **GARANZIE**, colonna **Fido** | L'ipoteca **G2** indica **F2**. Anche **G1** è un'ipoteca, ma riguarda **F1**. Scegli la riga in base alla colonna **Fido**, qualunque sia l'ordine delle garanzie. |
+
+#### Numero illeggibile o garanzia da verificare
+
+Nella pratica sintetica `89001025` il fumetto **457 - CONSAP DR BIS** appartiene a **F1**. La conferma è nella riga **G1**, accanto a **CONSAP DR BIS**. Il codice `457` descrive la garanzia.
+
+![Descrizione CONSAP DR BIS su due righe, colonna Fido con F1 e fumetto aperto sulla garanzia G1](img/manuale-utente/15-garanzia-consap.png)
+
+| Cosa osservi | Come procedere |
+|---|---|
+| Il numero della prima linea è vuoto, sembra una **E** o proviene dalla seconda riga. | Riporta **FIDI** in alto e ripeti la vista 5 con il pulsante del numero ben leggibile. Evita di dedurre il codice dalla posizione. Controlla l'esito in **Coda**. |
+| Il fumetto è visibile, ma la descrizione estesa manca o contiene parole della riga vicina. | Chiudi il fumetto. Se la vista risulta già acquisita, selezionala nella guida e premi **Da riacquisire**. Controlla la colonna **Fido** e riapri il fumetto tenendo visibile il codice della linea. |
+| PEF non mostra quella garanzia o non offre il fumetto. | La vista è facoltativa. Puoi scegliere **Non applicabile** nella guida. Se il fumetto esiste ma è illeggibile, ripeti lo scatto. |
+
+Prima di esportare, apri **Dati estratti → Vai al campo → Gestione Fidi e Garanzie**. Ricontrolla l'intera linea e le descrizioni associate. Se il collegamento resta incerto, lascia la pratica in lavorazione e chiedi una verifica. Usa **Accetta così** per una lettura incompleta solo se hai constatato che il campo è davvero vuoto in PEF.
 
 ---
 
@@ -511,7 +539,7 @@ Questo tutorial guida nell'acquisizione completa di una pratica in **Nuova PEF 3
 
 ### Passo 6: revisione finale ed esportazione Excel (`.xlsx`)
 1. Riapri la finestra dell'Edge Agent, premi **`Ferma`** (`F9`) se hai concluso le pratiche della sessione, e controlla in alto che il contatore indichi tutti i fotogrammi elaborati (es. `6 elaborati su 6`).
-2. In **Coda** controlla le letture da verificare. In **Dati estratti** seleziona la riga con il numero pratica e l'NDG attesi. Confronta **Stato** e **Fase** con la stessa riga dell'elenco PEF, i ruoli con i rispettivi soggetti, il rapporto con l'importo del primo fido e il testo delle note con l'originale. Correggi le celle modificabili con un doppio clic e `Invio`.
+2. In **Coda** controlla le letture da verificare. In **Dati estratti** seleziona la riga con il numero pratica e l'NDG attesi. Confronta **Stato** e **Fase** con la stessa riga dell'elenco PEF e i ruoli con i rispettivi soggetti. Verifica che numero del fido, rapporto, importo e garanzie appartengano alla [stessa linea proposta](#due-fidi-nella-stessa-pratica). Confronta la nota con l'originale. Correggi le celle modificabili con un doppio clic e `Invio`.
 3. Premi **`Esporta pratica N`** (`Ctrl+E`; per le righe senza numero PEF il pulsante è **`Esporta Excel`**):
    - Se la pratica è completa (viste obbligatorie acquisite o dichiarate non disponibili, nessuna lettura in sospeso o da verificare), scegli la cartella e l'agent salva `pratica-N_vK.xlsx`, con il messaggio *Pratica N esportata come versione K*.
    - La finestra **`Pratica non completa`** elenca cosa manca. La pratica resta in lavorazione senza creare un file parziale. Per un avviso sulle cifre della nota riprendi la sessione indicata in **Coda**. Per gli altri blocchi vedi [4.4](#44-esportare-una-pratica-versioni-pratica-non-completa-e-storico).

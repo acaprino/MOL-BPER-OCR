@@ -17,3 +17,5 @@ Schermate generate in modalità offscreen con soli dati sintetici per [`manuale-
 | `11-operatore.png` | Finestra **EdgeAgent · Operatore** con un nome sintetico (`Mario Rossi`) | Render Qt offscreen (`OperatorDialog`) |
 | `12-pratica-non-completa.png` | Finestra **Pratica non completa** della pratica sintetica `99000001` con due viste mancanti | Render Qt offscreen (`WorkbookExport`, archivio sintetico) |
 | `13-storico-versioni.png` | **Storico versioni** della pratica sintetica `99000001` con due versioni esportate | Render Qt offscreen (`VersionHistoryDialog`, archivio sintetico) |
+| `14-due-fidi-proposti.png` | F2 prima di F1 e due ipoteche collegate a linee diverse | [Esempio sintetico di robustezza](../../../data/pef-beta/lilt-layout-v2/robustness/pef-stress-F2.png) |
+| `15-garanzia-consap.png` | Fumetto CONSAP DR BIS con riferimento F1 leggibile nella riga G1 | [Schermata sintetica di validazione](../../../data/pef-beta/lilt-layout-v2/val/pef-1025-LAV-p7-1280x1025-100.png) |

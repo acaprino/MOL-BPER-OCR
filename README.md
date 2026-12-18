@@ -8,6 +8,7 @@ Il data entrista individua la pratica in Nuova PEF, apre soggetti, fidi, garanzi
 |---|---|
 | Capire il sistema attuale e le decisioni aperte | [Indice degli ADR](docs/adr/README.md) · [Client offline](docs/adr/0041-edge-agent-solo-offline.md) · [Processo e simulazione](docs/adr/0073-grafo-mutui-e-desktop.md) |
 | Seguire una pratica avanti e indietro e sapere cosa manca | [Passi dell’operatore](docs/guida-pef.md) · [Navigazione dell’edge-agent](docs/navigazione-edge.md) |
+| Acquisire una pratica in PEF e controllare i dati prima dell’Excel | [Manuale utente](docs/manuale-utente.md) · [Disposizione delle finestre](docs/manuale-utente.md#21-buone-pratiche-per-la-cattura-in-pef) · [Due fidi nella stessa pratica](docs/manuale-utente.md#due-fidi-nella-stessa-pratica) |
 | Risolvere l’avviso «Nota · verifica cifre e segni» | [Doppia lettura e nuovo scatto](docs/manuale-utente.md#doppia-lettura-della-nota) · [Prove con l’emulatore](docs/confronto-ocr-note.md#verifica-del-client-con-doppia-lettura) |
 | Riprendere il lavoro dopo un arresto o recuperare un backup | [Recupero ed esportazione delle sessioni](docs/recupero-sessioni.md) |
 | Mantenere RapidOCR + LiLT e OCRia-nano-1 di LlamaIndex + LiLT | [Stato dei due percorsi, risultati e ciclo di aggiornamento](docs/ocr-lilt.md) · [Comandi di training](src/training/README.md) |

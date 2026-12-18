@@ -10,6 +10,24 @@ L'edge-agent distribuisce il rilevatore PP-OCRv6 small, il riconoscitore latino 
 | Trovare e leggere il testo | Immagine → righe con testo, confidenza e quattro vertici in pixel | RapidOCR A1 o A0, oppure rilevatore PP-OCRv6 small + lettore latino Nano riaddestrato. Il Nano originale completo via LiteParse è un confronto OCR separato. |
 | Attribuire il testo ai campi | Parole e posizioni → ruolo per parola → valori dei 45 campi canonici | LiLT assegna i ruoli. `training.evaluation` ricostruisce i valori dalle parole osservate, anche per riga e colonna nelle tabelle. |
 
+## Beta PEF · lettura di elenchi, fidi e garanzie
+
+Il codice del 18 dicembre 2026 distingue la lettura delle parole, la ricostruzione delle celle e la verifica dei collegamenti. Il [candidato LiLT P2](../models/pef-beta/lilt-layout-v2/README.md) resta separato da `models/lilt`. I controlli descritti qui sono nei sorgenti. La loro presenza nello ZIP Windows in uso presso MOL va verificata sulla versione consegnata.
+
+| Passaggio | Controllo nel client | Riscontro in caso di dubbio |
+|---|---|---|
+| Rilevamento del testo | Su pagine larghe almeno 2800 px il [lettore offline](../src/edge-agent/offline_extraction.py) può alzare a 4096 px il limite del lato maggiore durante il rilevamento. Ripristina il limite dopo lo scatto. | Registrare separatamente dimensioni della finestra, zoom e dimensioni dell’immagine dopo i filtri. |
+| Elenco Pratiche | Il [decoder](../src/training/evaluation.py) usa le intestazioni sopra la riga per distinguere i codici e le date. Una fase vuota in APP rimane un controllo separato. | Verificare che **Creazione** non provenga dalla data di assegnazione o dalla scadenza del fido. |
+| Fidi proposti | L’OCR riprova a leggere il pulsante sotto l’intestazione del numero. Il decoder separa le sei celle della prima linea. Se rileva un codice illeggibile o ambiguo, lo segnala per verifica. | Ripetere la [prova con F2 sopra F1](manuale-utente.md#due-fidi-nella-stessa-pratica). Controllare anche la seconda parte del rapporto quando va a capo. |
+| Descrizione della garanzia | Per la forma breve `457 - CONSAP DR BIS`, [verify_credit_tips](../src/edge-agent/text_views.py) richiede il fumetto completo e un unico collegamento visibile al fido della riga. Vale anche quando LiLT propone già il campo. | Se la prova del collegamento manca, il testo resta fuori da quella lettura. Controllare separatamente il valore consolidato da eventuali scatti precedenti. |
+| Consolidamento | Il [consolidamento](../src/edge-agent/practice_consolidation.py) lega le sei celle e i tre tooltip della linea tramite numero del fido e rapporto. Occorre almeno un identificativo in comune e nessun conflitto. | Controllare quale linea è presente in **Dati estratti** e nell’Excel. Il tooltip BMB proviene dall’elenco ed è indipendente dalla linea di credito. |
+
+### Come interpretare la validazione del candidato
+
+Sulle 125 pagine native il candidato recupera 12 valori e mantiene i 932 corretti di P1. Sulle 37 pagine di Gestione Fidi rilette con i filtri del client mantiene **356 su 361**. I due gruppi si sovrappongono. Otto dei dodici recuperi riguardano la stessa garanzia in finestre diverse. I controlli del client recuperavano già sei descrizioni e lasciano vuoti due casi senza collegamento leggibile. Sul gruppo precedente si passa da 375 a 376 su 380.
+
+Il [riscontro per campo e dimensione](../models/pef-beta/lilt-layout-v2/validation.json) riguarda la lettura. Per la verifica indipendente restano riservate otto pratiche. Il collaudo dalla cattura del monitor al file Excel richiede anche il [percorso sul dispositivo Windows](playbook-edge-agent.md#controlli-ripetibili-per-la-beta-pef).
+
 ## Doppia lettura delle Note da Richiesta
 
 Per i nuovi scatti della **vista 9** RapidOCR individua le righe. **OCRia-nano legge due volte lo stesso scatto**, prima sull’immagine ingrandita con contrasto e nitidezza regolati, poi sull’originale in scala di grigi. Nel [confronto a parità di ritagli](confronto-ocr-note.md) i riconoscitori RapidOCR Small e Medium hanno prodotto più errori sulle cifre di Nano.
