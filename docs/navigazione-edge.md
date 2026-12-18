@@ -2,9 +2,64 @@
 
 La scheda **Cattura → Guida alla pratica** risponde a tre domande. Quale vista è sul monitor? Quale gesto conviene fare adesso? Quali viste mancano a questo fascicolo? La guida segue l’operatore anche quando passa direttamente alle note o riapre una pratica precedente. Per i gesti nel gestionale e i valori da copiare vedi la [guida al data entry](guida-pef.md).
 
-Apri **Mappa** per vedere i collegamenti tra le viste, la schermata sul monitor e la **Cronologia**. Ogni ritorno crea una visita. Se l’OCR identifica un tooltip di Gestione Fidi, oppure le colonne finali o il tooltip Evidenze dell’Elenco, aggiorna il nome della visita esistente. Accanto a un dettaglio verificato compaiono il numero pratica e gli ultimi stato e fase PEF disponibili.
+## I due grafi della pratica
 
-Per passare dall’incarico Q-Task alla matrice dati vedi il [processo mutui](processo-mutui.md). Il [grafo dell’esercitazione](../data/processo-mutui/README.md) comprende anche strumenti di consultazione, revisioni e rami successivi. La mappa del client continua a seguire le nove viste di `bper-p1`. In particolare, la comparsa di un documento o di una finestra di inserimento persona non completa una vista mancante.
+Il **grafo operativo** guida il programma nelle singole operazioni. La **mappa dell’operatore** ne riassume il percorso per aiutare chi lavora la pratica a orientarsi. Entrambi descrivono lo stesso lavoro. L’operatore può restare nella stessa tappa mentre il programma distingue più viste, controlla i campi e aggiorna la copertura.
+
+### Mappa per chi lavora in PEF
+
+```mermaid
+flowchart LR
+    E["Risultato ricerca"] <--> S["Elenco Soggetti"]
+    S <--> F["Gestione Fidi e Garanzie"]
+    F <--> N["Note da Richiesta"]
+```
+
+Le frecce indicano i passaggi tra le tappe, compresi i ritorni. In **Mappa** la schermata sul monitor indica la vista precisa. La **Cronologia** conserva ogni visita. Se l’OCR identifica un tooltip o le colonne finali, aggiorna il nome della stessa visita. Accanto a un dettaglio verificato compaiono il numero pratica e gli ultimi stato e fase PEF disponibili. Per decidere cosa mostrare adesso segui **Cattura → Guida alla pratica**.
+
+### Grafo operativo per il programma
+
+Il [grafo operativo completo](../data/processo-mutui/grafo.json) comprende i passaggi tra applicativi, con condizioni, azioni, esiti e ritorni. Il simulatore e il [registro consultabile](../data/processo-mutui/registro.html) espandono la sezione `execution` con `workflow(operational=True)`. Il grafo conta **104 nodi e 857 archi**. La scheda **Passi** del registro descrive i 97 nodi raggiungibili. Sette controlli esterni restano fuori dalla navigazione. **Archi** espone condizioni ed effetti di ogni passaggio. Il [percorso operativo](processo-operativo-data-entry.md#percorso-ordinario) riporta i riscontri a video. Le regole simulate restano da convalidare con MOL.
+
+Questo estratto mostra il tratto PEF del grafo operativo. Le caselle arrotondate sono operazioni di navigazione e di controllo che non richiedono uno scatto autonomo nella beta.
+
+```mermaid
+flowchart TD
+    R("Ricerca pratica") -->|Cerca| L("Attesa")
+    L -->|Risultati| P1["p1 · Elenco"]
+    P1 <-->|Scorri| P2["p2 · Colonne estese"]
+    P2 <-->|Se disponibile| P3["p3 · Evidenza B"]
+    P1 --> M("Azioni sulla riga")
+    P2 --> M
+    M -->|Annulla| P1
+    M -->|Avvia se modificabile| L
+    L -->|Apertura conclusa| P4["p4 · Soggetti"]
+    M -->|Visualizza| P4
+    P4 -->|Chiudi pratica| P1
+    P4 --> A("Segnalazioni")
+    A -->|Presa visione| P4
+    P4 <--> P5["p5 · Fidi e garanzie"]
+    P5 <--> P6["p6 · Descrizione fido"]
+    P5 <-->|Fondo| P7["p7 · CONSAP DR BIS"]
+    P5 <--> P8["p8 · Ipoteca"]
+    P5 <--> P9["p9 · Note da Richiesta"]
+    P9 <--> EX("Espandi o comprimi la nota")
+```
+
+### Dalla singola vista alla tappa
+
+Nella beta il motore di cattura esegue il [workflow PEF installato](../src/edge-agent/assets/workflow.json), limitato a nove viste. Il campo `screen` del grafo mutui collega un nodo alla vista numerata del client. Per esempio, `p9` e `note_open` corrispondono entrambi a `screen 9`. Il programma conserva il dettaglio dei singoli requisiti anche quando il diagramma li riunisce.
+
+| Tappa per l’operatore | Viste di base | Viste se presenti | Esempio di controllo del programma |
+|---|---|---|---|
+| Risultato ricerca | p1, p2 | p3 | La riga iniziale non basta a confermare la data di creazione delle colonne estese. |
+| Elenco Soggetti | p4 | — | Verificare pratica, NDG, denominazione e ruolo. |
+| Gestione Fidi e Garanzie | p5 | p6, p7, p8 | Distinguere fido, garanzia del Fondo e ipoteca. Un tooltip non sostituisce la tabella del fido. |
+| Note da Richiesta | p9 | — | Una nota troncata richiede di espandere il testo e ripetere la lettura della stessa vista. |
+
+**Esempio.** Dopo p5 apri la descrizione dell’ipoteca. La tappa rimane **Gestione Fidi e Garanzie**. Il lettore riconosce p8 e aggiorna la visita. Tornando alla tabella rivedi p5. Il passaggio a p9 resta possibile anche senza p8, che è facoltativa. Se invece manca p5, aver letto p8 lascia aperta la vista di base. La copertura e l’esportazione dipendono dalle letture valide attribuite alla pratica.
+
+Il grafo completo comprende anche Q-Task, consultazione di documenti e altri applicativi. La comparsa di una loro finestra non completa una vista PEF. Per le differenze fra incarico e pratica bancaria vedi il [processo mutui](processo-mutui.md).
 
 ## Se una lettura non compare nella pratica
 

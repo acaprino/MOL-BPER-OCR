@@ -350,7 +350,11 @@ Se l'avviso si ripete, lascia la pratica in lavorazione. Comunica all'assistenza
 
 ### 4.6 Scheda «Mappa»: diagramma del processo e cronologia
 
-La scheda **Mappa** rappresenta graficamente il percorso BPER PEF e la sequenza di pagine visitate.
+Leggi la **Mappa** come un percorso di quattro tappe. Puoi tornare su una tappa per completare una lettura.
+
+**Risultato ricerca ↔ Elenco Soggetti ↔ Gestione Fidi e Garanzie ↔ Note da Richiesta**
+
+Quando scorri fino alla colonna **Creazione** rimani in **Risultato ricerca**. Quando apri la descrizione dell’ipoteca rimani in **Gestione Fidi e Garanzie**. Il programma tiene il conto delle singole viste. Per sapere quale manca, guarda **Cattura → Guida alla pratica**.
 
 ![Scheda Mappa del processo con stato delle viste e cronologia oraria](img/manuale-utente/06-mappa-processo.png)
 
@@ -358,7 +362,9 @@ La scheda **Mappa** rappresenta graficamente il percorso BPER PEF e la sequenza 
 
 - **Schermata sul monitor:** mostra a caratteri grandi la vista riconosciuta in questo istante, accompagnata da `Pratica <N>`, stato della vista (`Acquisita`, `Da acquisire`, ecc.) e ultimi valori di `Stato PEF` e `Fase` rilevati.
 - **Diagramma BPER PEF:** raggruppa le viste di *Risultato ricerca* (colonna sinistra) e del dettaglio *Gestione Fidi e Garanzie / Soggetti / Note* (colonna destra). Il nodo attualmente a schermo è evidenziato con un bordo colorato. I pallini pieni indicano le viste già acquisite.
-- **Cronologia:** registra l'ora esatta di ogni passaggio tra le schermate. Ogni ritorno su una pagina già vista aggiunge una nuova riga cronologica; se apri un tooltip in *Gestione Fidi*, o scorri la tabella o apri il tooltip *Evidenze* in *Elenco Pratiche*, l'agent aggiorna la voce con il nome della vista riconosciuta dal testo.
+- **Cronologia** registra l’ora di ogni visita. Tornare su una pagina crea una nuova riga. Se la lettura del testo precisa la vista, per esempio riconoscendo un tooltip, il programma aggiorna la stessa riga.
+
+Per vedere come il programma distingue i passaggi all’interno di una tappa, consulta [la mappa e il grafo operativo della stessa pratica](navigazione-edge.md#i-due-grafi-della-pratica).
 
 ---
 

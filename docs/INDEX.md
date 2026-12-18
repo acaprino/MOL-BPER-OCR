@@ -14,7 +14,7 @@
 | Usare l'Edge Agent, la GUI Tkinter e la CLI con quickstart, screenshot, tutorial ed esempi | [Manuale utente](manuale-utente.md) · [Pratica sbagliata e ripresa](manuale-utente.md#47-blocco-di-sicurezza-cattura-in-pausa) |
 | Sbloccare «Nota · verifica cifre e segni» prima di esportare | [Esempi e nuova acquisizione](manuale-utente.md#doppia-lettura-della-nota) · [Doppia lettura OCR e limiti](adr/0064-doppia-lettura-nota.md) |
 | Capire PEF 3.0 e PEF 2.0, i tipi di pratica e le varianti, e raccogliere i 45 campi | [Guida a PEF: realtà di interesse e uso](guida-pef.md) · [Confronto con la registrazione del 26/11/2026](registrazione-pef-2026-11-26.md) |
-| Capire prossima vista, ritorni, errori e viste mancanti per pratica | [Navigazione dell’edge-agent](navigazione-edge.md) |
+| Orientarsi nella pratica e capire come il programma sceglie il prossimo passo | [Mappa dell’operatore](navigazione-edge.md#mappa-per-chi-lavora-in-pef) · [Grafo operativo](navigazione-edge.md#grafo-operativo-per-il-programma) · [Corrispondenza tra viste e tappe](navigazione-edge.md#dalla-singola-vista-alla-tappa) |
 | Riprendere una sessione, una bozza o una copia di sicurezza | [Recupero dopo un arresto](recupero-sessioni.md) |
 | Aggiornare e confrontare i due percorsi OCR con LiLT | [Modelli e ciclo di aggiornamento](ocr-lilt.md) · [Comandi](../src/training/README.md) |
 | Preparare training, validazione e test | [Corpus nativo](adr/0044-corpus-emulatore-hd.md) · [Misure del router](../models/README.md#confronti-storici-dei-router) · [Risoluzioni e finestre](adr/0049-qualsiasi-risoluzione-e-dimensione-di-finestra.md) |

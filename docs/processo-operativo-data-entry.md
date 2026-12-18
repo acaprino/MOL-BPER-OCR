@@ -8,6 +8,12 @@ Questa guida segue una pratica dall’incarico al completamento del data entry, 
 
 Per gli approfondimenti successivi usare il [questionario per MOL](Mutui-BPER-evidenze-e-questionario-MOL.docx). In M02 e M03 annotare separatamente lo stato e la fase PEF, il macrostato e lo stato Q-Task. In M08 riportare la decisione sui dodici casi di anomalia.
 
+## Dal grafo operativo alla mappa dell’operatore
+
+Per leggere i [due grafi della stessa pratica](navigazione-edge.md#i-due-grafi-della-pratica) affiancare il percorso sintetico alle singole operazioni. Il programma distingue, per esempio, **Visualizza pratica** e **Avvia lavorazione**. Entrambe portano da Risultato ricerca a Elenco Soggetti. Solo la seconda può cambiare lo stato nell’esercitazione. Dalla freccia che unisce le due tappe nella Mappa non si può dedurre quale comando sia stato eseguito. Per confermare l’effetto occorre rileggere lo stato PEF.
+
+Nel [registro completo](../data/processo-mutui/registro.html) cercare prima `Visualizza pratica` e poi `Avvia lavorazione` nella scheda **Archi**. Per le righe con partenza **Menu della riga**, confrontare le colonne **Condizione**, **PEF** e **Q-Task**. Nella [guida della beta](navigazione-edge.md#dalla-singola-vista-alla-tappa) individuare le viste che il client può effettivamente acquisire nelle due tappe.
+
 ## Usare il simulatore e verificare un passaggio
 
 Dalla radice del progetto avviare `python bper-emulator/serve_bper_simulator.py`. Aprire [Ricerca incarichi](http://127.0.0.1:8765/?percorso=qsearch&caso=mutui-005&guida=1). Con **F4** aprire la guida, leggere separatamente PEF e Q-Task e usare le azioni disponibili. **Esc** chiude la guida o torna alla vista precedente. Il selettore di pagina serve alla consultazione. La conferma di un’operazione passa per l’azione corrispondente. **Registro degli stati** mostra gli ultimi 20 passaggi del caso.
