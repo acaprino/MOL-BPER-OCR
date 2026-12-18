@@ -26,7 +26,28 @@ PROFILES = (
 Profile = tuple[dict, str, tuple[int, int], int, tuple[int, int, int, int] | None]
 
 
-def profiles(session_check: bool = False, compact_check: bool = False) -> Iterator[Profile]:
+def profiles(session_check: bool = False, compact_check: bool = False, *,
+             preserve_check: bool = False) -> Iterator[Profile]:
+    if preserve_check:
+        shots = (
+            (1, "reference", (1920, 1080), 991, None),
+            (2, "maximized", (2048, 1152), 1001, None),
+            (4, "free", (1920, 1200), 995, (52, 33, 1872, 1126)),
+            (5, "free", (2160, 1280), 996, (183, 92, 1783, 1132)),
+            (6, "panel", (1792, 1120), 994, None),
+            (8, "panel", (2048, 1152), 993, None),
+            (0, "free", (2560, 1440), 997, (770, 98, 2120, 1123)),
+            (3, "free", (2880, 1620), 1000, (205, 303, 1695, 1393)),
+            (7, "free", (3200, 1800), 1002, (1234, 420, 2534, 1445)),
+        )
+        for i, (kind, mode, size, seed, window) in enumerate(shots):
+            practice = case(960 + kind, split="test")
+            practice.update(key=f"preserve-pef-{i+1:02d}", number=str(87969300+i))
+            practice["name"] = practice["subjects"][0]["name"] = (
+                "PAGANELLI LUCARINI MAGNOLI CONTARINI RINALDUCCI BERTAGLIA FINARDI SARACINO FERRAZZI".split()[i]
+                + " " + "LUCA MAURO AGATA GINO EVA GIORGIO MANUELA MARIANNA MARCO".split()[i])
+            yield practice, mode, size, seed, window
+        return
     if compact_check:
         shots = (
             (1, "reference", (1920, 1080), 723, None),
@@ -65,13 +86,15 @@ def profiles(session_check: bool = False, compact_check: bool = False) -> Iterat
         yield practice, mode, size, seed, window
 
 
-def jobs(profile: Profile, *, compact_check: bool = False) -> Iterator[dict]:
+def jobs(profile: Profile, *, compact_check: bool = False, preserve_check: bool = False) -> Iterator[dict]:
     p, mode, size, seed, window = profile
-    screens = [k for k in SCREENS if (k != "p9" or compact_check) and eligible(p, k)]
+    screens = [k for k in SCREENS if (k != "p9" or compact_check or preserve_check) and eligible(p, k)]
     # The creation date already fits at this width. A horizontal scroll
     # would produce exactly the same pixels as p1, counted a second time.
-    if compact_check and mode == "maximized" and size[0] >= 2560:
+    if (compact_check or preserve_check) and mode == "maximized" and size[0] >= 2560:
         screens = [k for k in screens if k != "p2"]
+    if preserve_check:
+        screens.extend(["menu", "empty"])
     for key in screens + ["home", "search", "instruction", "word_case", "otherhost", "qcase"]:
         job = dict(id=p["key"]+"-"+key, case=p["key"], key=key, mode=mode, seed=seed, size=list(size),
                    peer=p["key"], other="word", zoom=100)
@@ -83,12 +106,13 @@ def jobs(profile: Profile, *, compact_check: bool = False) -> Iterator[dict]:
                 yield dict(job, id=job["id"]+"-"+state, mode=state)
 
 
-def render(out: Path, chromium: str, session_check: bool = False, compact_check: bool = False) -> None:
+def render(out: Path, chromium: str, session_check: bool = False, compact_check: bool = False,
+           *, preserve_check: bool = False) -> None:
     from playwright.sync_api import sync_playwright
     import capture
 
     out.mkdir(parents=True, exist_ok=True)
-    cases = [p for p, *_ in profiles(session_check, compact_check)]
+    cases = [p for p, *_ in profiles(session_check, compact_check, preserve_check=preserve_check)]
     capture.CASES.update({p["key"]: p for p in cases})
     capture.LocalSite.assets = capture.capture_assets(out)
     capture.LocalSite.assets["/api/mutui.json"] = (
@@ -104,8 +128,8 @@ def render(out: Path, chromium: str, session_check: bool = False, compact_check:
             page = browser.new_page(locale="it-IT", device_scale_factor=1)
             page.set_default_timeout(10000)
             page.goto(capture.BASE + "/?percorso=home&fermo=1")
-            for profile in profiles(session_check, compact_check):
-                for job in jobs(profile, compact_check=compact_check):
+            for profile in profiles(session_check, compact_check, preserve_check=preserve_check):
+                for job in jobs(profile, compact_check=compact_check, preserve_check=preserve_check):
                     if session_check and job["key"] != "p1":
                         continue
                     uid = job["id"]
@@ -135,5 +159,6 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--compact-check", action="store_true", help="Render the separate small-window benchmark")
     group.add_argument("--session-check", action="store_true", help="Render only the independent fullscreen host checks")
+    group.add_argument("--preserve-check", action="store_true", help="Render independent controls across window sizes")
     args = parser.parse_args()
-    render(args.out, args.chromium, args.session_check, args.compact_check)
+    render(args.out, args.chromium, args.session_check, args.compact_check, preserve_check=args.preserve_check)

@@ -261,3 +261,28 @@ def test_wide_benchmark_does_not_count_an_already_visible_date_twice() -> None:
     wide = next(p for p in profiles(compact_check=True) if p[1] == "maximized")
     keys = [j["key"] for j in jobs(wide, compact_check=True)]
     assert "p1" in keys and "p2" not in keys
+
+
+def test_preservation_probe_has_separate_practices_and_exercises_all_window_sizes() -> None:
+    from capture_probe import profiles, jobs
+    from tools.desktop_multiapp import CASES, identity_keys
+
+    previous = list(CASES.values()) + [
+        p for options in ({}, {"session_check": True}, {"compact_check": True}) for p, *_ in profiles(**options)]
+    known = {key for practice in previous for key in identity_keys(practice)}
+    shapes = set()
+    for profile in profiles(preserve_check=True):
+        practice, mode, (width, height), _, box = profile
+        assert practice["flow"]["split"] == "test"
+        assert not known.intersection(identity_keys(practice))
+        known.update(identity_keys(practice))
+        if box:
+            x, y, right, bottom = box
+            area = (right - x) * (bottom - y) / (width * height)
+            shapes.add("small" if area < .45 else "medium" if area < .75 else "large")
+        else:
+            shapes.add(mode)
+        scenes = list(jobs(profile, preserve_check=True))
+        assert {"p1", "p4", "p9", "empty", "menu", "word_case", "qcase"} <= {j["key"] for j in scenes}
+        assert {"outside", "overlap"} <= {j["mode"] for j in scenes}
+    assert {"reference", "panel", "maximized", "large", "medium", "small"} <= shapes
