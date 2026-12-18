@@ -554,3 +554,76 @@ def test_a_tiled_page_stops_at_the_divider_after_vertical_patch_jitter():
     # A head spanning the neighbouring application must still be rejected.
     _, visibility = frame_window_in_work_area(frame, (0, 0, 2048, 1088))
     assert visibility.partial
+
+
+def _blended_sidebar(divider: int = 132) -> Image.Image:
+    # The sidebar and taskbar share a colour. The top of the page has
+    # lower contrast with the sidebar than the table below it.
+    frame = Image.new("RGB", (1440, 960), (238, 243, 250))
+    frame.paste("white", (0, 36, 1440, 74))
+    frame.paste((246, 248, 250), (divider, 74, 1440, 150))
+    frame.paste("white", (divider, 150, 1440, 920))
+    return frame
+
+
+def test_a_blended_sidebar_keeps_the_entire_low_contrast_header() -> None:
+    for divider in (132, 194):
+        frame = _blended_sidebar(divider)
+        edge = round(divider / 45) * 45
+        for flipped in (False, True):
+            if flipped:
+                frame = frame.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            left, right = (0, 1440 - edge) if flipped else (edge, 1440)
+            rect, visibility = frame_window_in_work_area(frame, (left, 90, right, 914))
+            assert not visibility.partial
+            assert rect == ((0, 74, 1440 - divider, 920) if flipped else (divider, 74, 1440, 920))
+
+
+def test_a_second_window_over_a_blended_sidebar_layout_remains_partial() -> None:
+    frame = _blended_sidebar()
+    frame.paste((23, 40, 64), (902, 120, 1440, 920))
+    _, visibility = frame_window_in_work_area(frame, (135, 90, 1440, 914))
+    assert visibility.partial
+
+
+def test_a_wide_neighbour_is_not_a_blended_sidebar() -> None:
+    frame = _blended_sidebar(365)
+    _, visibility = frame_window_in_work_area(frame, (360, 90, 1440, 914))
+    assert visibility.partial
+
+
+def test_a_head_box_spanning_the_sidebar_does_not_authorize_a_cut_window() -> None:
+    # One patch into the desktop, still two patches away from the divider.
+    _, visibility = frame_window_in_work_area(_blended_sidebar(), (45, 90, 1440, 914))
+    assert visibility.partial
+
+
+def test_an_already_complete_frame_including_the_sidebar_is_preserved() -> None:
+    rect, visibility = frame_window_in_work_area(_blended_sidebar(), (0, 90, 1440, 914))
+    assert not visibility.partial
+    assert rect == (0, 74, 1440, 920)
+
+
+def test_a_dark_sidebar_continuous_from_the_common_toolbar_is_not_a_cover() -> None:
+    frame = Image.new("RGB", (1440, 960), (37, 41, 50))
+    frame.paste((53, 57, 62), (0, 36, 1440, 74))
+    frame.paste((246, 248, 250), (132, 74, 1440, 150))
+    frame.paste("white", (132, 150, 1440, 920))
+    rect, visibility = frame_window_in_work_area(frame, (135, 90, 1440, 914))
+    assert not visibility.partial
+    assert rect == (132, 74, 1440, 920)
+
+
+def test_a_detached_taskbar_icon_does_not_extend_the_sidebar() -> None:
+    frame = _blended_sidebar()
+    frame.paste("black", (132, 928, 142, 939))
+    rect, visibility = frame_window_in_work_area(frame, (135, 90, 1440, 914))
+    assert not visibility.partial
+    assert rect == (132, 74, 1440, 920)
+
+
+def test_sidebar_allows_one_patch_from_the_nearest_grid_line() -> None:
+    frame = _blended_sidebar(148)
+    rect, visibility = frame_window_in_work_area(frame, (90, 90, 1440, 914))
+    assert not visibility.partial
+    assert rect == (148, 74, 1440, 920)

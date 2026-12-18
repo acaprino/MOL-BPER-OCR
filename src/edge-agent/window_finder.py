@@ -474,6 +474,55 @@ def contains_content(rect: Rect, content: Rect) -> bool:
     return dx * dy >= BEZEL_AGREE * max(1, (right-left) * (bottom-top))
 
 
+def _blended_sidebar(image: Image.Image, content: Rect, rect: Rect, area: Rect,
+                     visibility: WindowVisibility) -> Rect | None:
+    """Recover a spanning pane when the sidebar blends into the taskbar.
+
+    The ordinary frame can start at the first table row if the header has
+    very little contrast with the sidebar. Trace only the known divider at
+    lower contrast. It must join a shared top bar and the foot of the page.
+    """
+    width, height = image.size
+    left, _, right, bottom = rect
+    if (area[3] != height or not 0 < height - bottom <= WORK_AREA_MARGIN
+            or (left == 0) == (right == width)):
+        return None
+    divider, clipped = (left, "right") if left else (right, "left")
+    patch = round(width / PATCH_COLUMNS)
+    # The head can point only to a grid line. Compare a one-patch
+    # displacement with the nearest line, not with a sub-patch border.
+    snapped = round(round(divider * PATCH_COLUMNS / width) * width / PATCH_COLUMNS)
+    estimate = content[0] if left else content[2]
+    outer_gap = width - content[2] if left else content[0]
+    if (visibility.clipped_sides != (clipped,) or not patch < min(divider, width-divider) < width // 6
+            or max(abs(estimate-snapped), outer_gap, abs(content[3]-bottom)) > patch):
+        return None
+    walls = _walls(image, content)
+    if not walls or set(walls) != {divider} or walls[divider][1] < bottom:
+        return None
+    strip = np.asarray(image.crop((divider-1, 0, divider+1, height)).convert("RGB"))
+    line = _channel_step(strip[:, 1:], strip[:, :1], 1)[:, 0]
+    # Do not bridge a gap into a taskbar icon. The divider must stop
+    # at the validated horizontal seam, with a clear break below it.
+    if not line[bottom-1] or line[bottom:bottom+BORDER_SNAP].any():
+        return None
+    top, end = _run_bounds(line[:bottom], bottom-1)
+    if (end != bottom or not 0 < top <= WORK_AREA_MARGIN or abs(top-content[1]) > patch
+            or line[top:bottom].mean() < WORK_AREA_COVER):
+        return None
+    # With a dark sidebar the common toolbar and divider overhang
+    # the pane. Only these two coincident seams can explain a cover.
+    inner = "left" if left else "right"
+    if visibility.covered_sides and not (
+            "top" in visibility.covered_sides and set(visibility.covered_sides) <= {inner, "top"}
+            and 0 < area[1] <= rect[1] == top == walls[divider][0]):
+        return None
+    if (_strip_coverage(image, (0, top-1, width, top+1), vertical=False) < WORK_AREA_COVER
+            or _strip_coverage(image, (left, bottom-1, right, bottom+1), vertical=False) < WORK_AREA_COVER):
+        return None
+    return left, top, right, bottom
+
+
 def frame_window_in_work_area(image: Image.Image, content: Rect, *, within_os_window: bool = False) -> tuple[Rect, WindowVisibility]:
     """Retry a partial framing only when the thin outer borders agree on both corners.
 
@@ -487,6 +536,8 @@ def frame_window_in_work_area(image: Image.Image, content: Rect, *, within_os_wi
     rect, visibility = _frame_with_panel(image, content, area)
     if visibility.partial or (rect[1] == 0 and 0 < rect[0] < rect[2] < image.width):
         recovered = _paired_edges(image, content, rect, area)
+        if recovered is None and visibility.partial:
+            recovered = _blended_sidebar(image, content, rect, area, visibility)
         if recovered is not None:
             return recovered, WindowVisibility(partial=False)
     else:

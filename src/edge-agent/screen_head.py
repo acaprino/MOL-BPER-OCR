@@ -56,6 +56,33 @@ class ScreenReading:
     box: Box | None  # where the page is; None for a screen outside the process
 
 
+# The evaluation bucket is open at 45%. Both the rectangle and the
+# patch vote must fit. A sparse mask on a large window is insufficient.
+COMPACT_LIMIT = 0.45
+
+
+def compact_box(box: Box) -> bool:
+    left, top, right, bottom = box
+    return round((right - left) * (bottom - top), 12) < COMPACT_LIMIT
+
+
+@dataclass(frozen=True)
+class CompactReadout:
+    """Optional linear scores on the mean process token, indexed in the head's own vocabulary."""
+
+    indices: tuple[int, ...]
+    weights: np.ndarray
+    bias: np.ndarray
+    min_score: float
+
+    def confirm(self, tokens: np.ndarray, runner: int) -> bool:
+        if runner not in self.indices:
+            return False
+        scores = self.weights @ tokens.mean(axis=0, dtype=np.float32) + self.bias
+        accepted = np.flatnonzero(scores >= self.min_score)
+        return len(accepted) == 1 and self.indices[int(accepted[0])] == runner
+
+
 @dataclass(frozen=True)
 class ScreenHead:
     """Per patch a class, what each class names (the first: a program outside the process), and the share of
@@ -64,6 +91,7 @@ class ScreenHead:
     classifier: Classifier
     identities: tuple[Identity, ...]
     min_share: float
+    compact: CompactReadout | None = None
 
     def read(self, patches: np.ndarray, grid: tuple[int, int]) -> ScreenReading:
         """What the screen shows from its patch tokens, rows by columns in reading order."""
@@ -72,9 +100,21 @@ class ScreenHead:
         share = float(on_page.mean())
         if share < self.min_share:
             return ScreenReading(ScreenIdentity(), share, None)
-        winner = 1 + int(probabilities[on_page, 1:].sum(axis=0).argmax())
+        votes = probabilities[on_page, 1:].sum(axis=0)
+        winner = 1 + int(votes.argmax())
         application, page = self.identities[winner]
-        return ScreenReading(ScreenIdentity(application, page), share, _box(on_page.reshape(grid)))
+        box = _box(on_page.reshape(grid))
+        if self.compact is not None and page is None and share < COMPACT_LIMIT and compact_box(box):
+            # A second trained decision can only confirm the unique next
+            # patch choice in the same application. Never relabel a page.
+            votes[winner-1] = 0
+            runner = 1 + int(votes.argmax())
+            other, proposal = self.identities[runner]
+            if (other == application and proposal is not None and votes[runner-1] > 0
+                    and np.count_nonzero(votes == votes[runner-1]) == 1
+                    and self.compact.confirm(patches[on_page], runner)):
+                page = proposal
+        return ScreenReading(ScreenIdentity(application, page), share, box)
 
 
 def _box(mask: np.ndarray) -> Box:
@@ -105,7 +145,7 @@ def _unpack(packed: Mapping[str, Any]) -> np.ndarray:
 
 def write_head(path: Path, head: ScreenHead, geometry: Mapping[str, Any], provenance: Mapping[str, Any]) -> None:
     classifier = head.classifier
-    path.write_text(json.dumps({
+    data = {
         "geometry": dict(geometry),
         "identities": [list(identity) for identity in head.identities],
         "min_share": head.min_share,
@@ -113,7 +153,12 @@ def write_head(path: Path, head: ScreenHead, geometry: Mapping[str, Any], proven
         "centre": _pack(classifier.centre),
         "layers": [{"weight": _pack(weight), "bias": _pack(bias)} for weight, bias in classifier.layers],
         "provenance": dict(provenance),
-    }), encoding="utf-8")
+    }
+    if head.compact is not None:
+        extra = head.compact
+        data["compact"] = dict(indices=extra.indices, weights=_pack(extra.weights),
+                               bias=_pack(extra.bias), min_score=extra.min_score)
+    path.write_text(json.dumps(data), encoding="utf-8")
 
 
 def _identities(values: Sequence[Any]) -> tuple[Identity, ...]:
@@ -131,6 +176,18 @@ def _identities(values: Sequence[Any]) -> tuple[Identity, ...]:
     if len(set(identities)) != len(identities):
         raise ValueError("two classes name the same screen")
     return tuple(identities)
+
+
+def _compact_readout(data: Mapping[str, Any], identities: tuple[Identity, ...], width: int) -> CompactReadout:
+    indices = tuple(data["indices"])
+    weights, bias = _unpack(data["weights"]), _unpack(data["bias"])
+    minimum = float(data["min_score"])
+    if (not indices or any(type(i) is not int or not 0 < i < len(identities) or identities[i][1] is None
+                           for i in indices) or len(set(indices)) != len(indices)
+            or weights.shape != (len(indices), width) or bias.shape != (len(indices),)
+            or not 0.5 <= minimum <= 1.0):
+        raise ValueError("invalid compact readout")
+    return CompactReadout(indices, weights, bias, minimum)
 
 
 def read_head(path: Path, geometry: Mapping[str, Any]) -> ScreenHead:
@@ -154,6 +211,7 @@ def read_head(path: Path, geometry: Mapping[str, Any]) -> ScreenHead:
             width = weight.shape[0]
         if not layers or width != len(identities):
             raise ValueError("not one output per class")
-        return ScreenHead(Classifier(centre, scale, layers), identities, min_share)
+        compact = _compact_readout(data["compact"], identities, centre.size) if "compact" in data else None
+        return ScreenHead(Classifier(centre, scale, layers), identities, min_share, compact)
     except (OSError, KeyError, TypeError, ValueError, binascii.Error) as exc:
         raise ValueError(f"Screen head not valid in {path}: {exc}") from exc

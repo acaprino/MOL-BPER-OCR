@@ -2,6 +2,7 @@
 
 import base64
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -115,3 +116,78 @@ def test_damaged_head_is_refused(tmp_path, change):
 def test_missing_head_is_refused(tmp_path):
     with pytest.raises(ValueError):
         read_head(tmp_path / "absent.json", GEOMETRY)
+
+
+def _compact_head() -> ScreenHead:
+    from dataclasses import replace
+    from screen_head import CompactReadout
+
+    weights = np.zeros((2, len(IDENTITIES)), dtype=np.float32)
+    weights[0, 3] = 1.0
+    return replace(_head(), compact=CompactReadout((1, 2), weights, np.zeros(2, np.float32), 0.55))
+
+
+def _ambiguous(label: int = 1, columns: slice = slice(4, 16)) -> np.ndarray:
+    tokens = _screen(3, columns=columns)
+    tokens.reshape(*GRID, -1)[2, columns] = np.eye(len(IDENTITIES), dtype=np.float32)[label]
+    return tokens
+
+
+def test_compact_readout_restores_an_ambiguous_list_without_moving_its_box(tmp_path: Path) -> None:
+    tokens = _ambiguous()
+    original = _head().read(tokens, GRID)
+    assert original.identity == ScreenIdentity("bper-pef")
+    path = tmp_path / "head.json"
+    write_head(path, _compact_head(), GEOMETRY, {})
+    result = read_head(path, GEOMETRY).read(tokens, GRID)
+    assert result.identity == ScreenIdentity("bper-pef", "screen 1")
+    assert result.box == original.box and result.share == original.share
+
+
+@pytest.mark.parametrize("columns", [slice(1, 16), slice(1, 19), slice(0, 20)])
+def test_at_or_above_45_percent_the_ambiguous_page_stays_unchanged(columns: slice) -> None:
+    tokens = _ambiguous(columns=columns)
+    assert _compact_head().read(tokens, GRID) == _head().read(tokens, GRID)
+
+
+def test_scattered_votes_cannot_reclassify_a_large_box_with_a_low_share() -> None:
+    tokens = _ambiguous(columns=slice(0, 20)).reshape(*GRID, -1)
+    tokens[3:8:2] = np.eye(len(IDENTITIES), dtype=np.float32)[0]
+    tokens = tokens.reshape(-1, len(IDENTITIES))
+    base = _head().read(tokens, GRID)
+    assert base.share < .45 and base.box == (0., .2, 1., .7)
+    assert _compact_head().read(tokens, GRID) == base
+
+
+def test_compact_readout_cannot_replace_a_named_page() -> None:
+    tokens = _screen(2)
+    assert _compact_head().read(tokens, GRID) == _head().read(tokens, GRID)
+
+
+def test_compact_readout_requires_agreement_with_the_next_patch_class() -> None:
+    assert _compact_head().read(_ambiguous(label=2), GRID).identity == ScreenIdentity("bper-pef")
+
+
+def test_compact_readout_cannot_admit_another_application() -> None:
+    tokens = _screen(4)
+    assert _compact_head().read(tokens, GRID) == _head().read(tokens, GRID)
+
+
+def test_compact_readout_does_not_override_low_support() -> None:
+    tokens = _ambiguous(columns=slice(5, 7))
+    assert _compact_head().read(tokens, GRID).identity == ScreenIdentity()
+
+
+@pytest.mark.parametrize("damage", [
+    {"indices": [0, 2]}, {"indices": [1, 1]}, {"indices": [1, 3]},
+    {"indices": [-1, 2]}, {"indices": [1, 9]}, {"min_score": -1},
+    {"bias": _packed(np.zeros(1))}, {"weights": _packed(np.zeros((2, 6)))},
+])
+def test_bad_compact_weights_disable_the_whole_artifact(tmp_path: Path, damage: dict) -> None:
+    path = tmp_path / "head.json"
+    write_head(path, _compact_head(), GEOMETRY, {})
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["compact"].update(damage)
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ValueError):
+        read_head(path, GEOMETRY)

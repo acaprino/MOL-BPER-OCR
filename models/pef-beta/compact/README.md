@@ -1,6 +1,8 @@
 # Verifica della testa DINOv3 sulle finestre PEF piccole
 
-**Decisione per la beta.** La [candidata](screen-head-patch.json) resta separata dagli asset del client. In validazione guadagna sette pagine, ma ne perde due che la testa distribuita accetta correttamente. Entrambe mostrano un riquadro riconoscibile e superano la soglia. La testa assegna il contenuto alla classe PEF fuori catalogo. Il vincolo di conservare ogni acquisizione valida impedisce la promozione.
+**Aggiornamento del 18 dicembre 2026.** La [verifica sulle finestre medie e grandi](#conservazione-delle-finestre-medie-e-grandi) documenta il recupero dei pannelli laterali e la seconda lettura sperimentale. Restano in uso i pesi distribuiti.
+
+**Decisione su `e05acf3`.** La [candidata](screen-head-patch.json) resta separata dagli asset del client. In validazione guadagna sette pagine, ma ne perde due che la testa distribuita accetta correttamente. Entrambe mostrano un riquadro riconoscibile e superano la soglia. La testa assegna il contenuto alla classe PEF fuori catalogo. Il vincolo di conservare ogni acquisizione valida impedisce la promozione.
 
 ## P0 · Soglia e riconoscimento
 
@@ -88,3 +90,71 @@ Per ripetere la sola misura si può sostituire il valore di `--candidate` con `m
 Per riprodurre le 100 immagini in una cartella separata si usa `python bper-emulator/desktop/capture_probe.py --compact-check --out outputs/compact-probe`. Quando la data è già visibile nell’Elenco massimizzato a 2560 pixel, lo scorrimento orizzontale darebbe lo stesso PNG. Il piano evita di conteggiarlo due volte. Rigenerare questi stessi casi non crea un nuovo test indipendente.
 
 **Limiti.** Le immagini provengono dal simulatore. Le prove usano il modello reale su fotogrammi statici e i controlli condivisi dal client. Non includono una sessione Windows dal vivo, l’accodamento, la continuità fra pratiche o la lettura OCR completa. Nessuna modifica ai pesi di LiLT o del client, nessuna beta Windows prodotta.
+
+## Conservazione delle finestre medie e grandi
+
+**Esito del 18 dicembre 2026.** Sui 1.426 fotogrammi del monitor intero le modifiche conservano ogni pagina già acquisita correttamente e il suo ritaglio. I pesi in uso restano invariati. Il codice del client recupera 39 pagine con pannello laterale. Solo la [candidata sperimentale](screen-head-preserve.json) usa anche una seconda lettura per le finestre piccole. La prova non autorizza la sostituzione del modello distribuito.
+
+### Risultati sul monitor intero
+
+Il [confronto per fotogramma](preservation.json) usa come punto di partenza [`e05acf3`](https://github.com/acaprino/MOL-BPER-OCR/commit/e05acf3e0982ecadffdccdb05f4362c1bdd807db). Ogni coppia confronta gli stessi pixel e le stesse etichette con la versione precedente della rispettiva testa. Una pagina vale come corretta solo se il ritaglio include tutto il contenuto atteso. Le fasce si riferiscono alla superficie annotata della pagina rispetto al monitor.
+
+| Pagine da acquisire | Totale | Pesi distribuiti, prima → dopo | Candidata, prima → dopo |
+|---|---:|---:|---:|
+| Riferimento 1912 × 1012 | 44 | 44 → 44 | 44 → 44 |
+| Massimizzate | 236 | 228 → 228 | 236 → 236 |
+| Con pannello laterale | 66 | 21 → 60 | 27 → 66 |
+| Grandi, almeno 75% | 394 | 341 → 380 | 355 → 394 |
+| Medie, da 45% a meno del 75% | 85 | 78 → 78 | 80 → 80 |
+| Piccole, meno del 45% | 116 | 113 → 113 | 110 → 116 |
+| Di cui Elenco piccolo | 36 | 35 → 35 | 31 → 36 |
+| **Totale delle tre fasce** | **595** | **532 → 571** | **545 → 590** |
+
+Riferimento, massimizzate e pannello sono controlli trasversali. Le 236 massimizzate comprendono il riferimento. Tra gli altri 831 fotogrammi da ignorare, i falsi scatti scendono da 80 a 44 con i pesi distribuiti e da 34 a 9 con la candidata. Sui 595 positivi restano rispettivamente due pagine errate e 22 mancate, zero errate e cinque mancate. La seconda lettura non ha modificato la classificazione di alcun fotogramma con area annotata dal 45% in su.
+
+| Origine dei fotogrammi | Positivi / negativi | Distribuita dopo, corrette / falsi | Candidata dopo, corrette / falsi |
+|---|---:|---:|---:|
+| Validazione desktop-multiapp | 290 / 542 | 278 / 44 | 285 / 9 |
+| [111 precedenti](../../../data/pef-beta/desktop/manifest.jsonl), [125 della diagnosi](../../../data/pef-beta/capture-probe/manifest.jsonl), [100 della prova precedente](../../../data/pef-beta/compact-probe/manifest.jsonl) | 176 / 160 | 164 / 0 | 176 / 0 |
+| [167 di conservazione](../../../data/pef-beta/preserve-probe/manifest.jsonl), [67 di conferma](../../../data/pef-beta/confirm-probe/manifest.jsonl), [24 con pannello](../../../data/pef-beta/panel-probe/manifest.jsonl) | 129 / 129 | 129 / 0 | 129 / 0 |
+
+I 258 nuovi fotogrammi coprono 20 pratiche sintetiche estranee all’addestramento. Gli errori osservati in questi tre lotti hanno guidato le correzioni al client, anche sul lotto denominato «conferma». Servono a verificare le regressioni. I fotogrammi di una pratica condividono impostazioni e contenuti.
+
+**Controllo finale separato.** Dopo aver fissato codice e pesi, su [altre quattro pratiche](../../../data/pef-beta/list-probe/manifest.jsonl) entrambe le teste acquisiscono gli otto Elenchi validi, prima e dopo lo scorrimento, e scartano gli otto con menu aperto o senza risultati. Prima entrambe ne acquisivano sei correttamente, con sei falsi scatti per la distribuita e tre per la candidata. I 16 monitor sono esclusi dai totali precedenti. Coprono riferimento, finestra media, pannello e finestra piccola, solo per Elenco.
+
+### Quale modifica produce il recupero
+
+- **Client con i pesi attuali.** Il [localizzatore](../../../src/edge-agent/window_finder.py) riprova dopo il rifiuto ordinario per un solo lato tagliato. Il divisore deve congiungere la barra comune e il fondo della pagina, con una separazione visibile dalla barra delle applicazioni. Su [compact-pef-03](../../../data/pef-beta/compact-probe/compact-pef-03-p1.png) il bordo superiore torna da 157 a 78 px e si recuperano tutte le otto pagine. Il [controllo dell’Elenco](../../../src/edge-agent/list_visibility.py) può solo fermare uno scatto. Richiede evidenza visiva di due tabelle vuote, del menu delle azioni oppure di un nome troncato nella vista iniziale. La data dopo lo scorrimento e il dettaglio al passaggio del mouse restano acquisibili.
+- **Candidata a pesi per patch invariati.** Con le sole modifiche del client passa da 545 a 584 su 595. La [lettura aggiuntiva](../../../tools/train_compact_readout.py) recupera altre sei pagine piccole, cinque Elenchi e una Gestione fidi. Sono compresi [Elenco](../../../data/pef-beta/compact-probe/compact-pef-05-p1.png) e [data](../../../data/pef-beta/compact-probe/compact-pef-05-p2.png) su cui la candidata precedente si asteneva. Propone anche due Elenchi vuoti nei 1.426 monitor e uno nel controllo separato. Il client li blocca tutti e tre.
+- **Limite della seconda lettura.** La prima decisione deve aver riconosciuto l’applicazione senza indicare una pagina. Sia la quota di patch del processo sia l’area stimata devono essere inferiori al 45%. Una seconda scelta univoca deve trovare conferma nel punteggio lineare, almeno 0,55 per una sola classe. L’area stimata può differire da quella annotata. La soglia generale resta invariata. Si riusano i token dello stesso passaggio DINOv3.
+- **Addestramento.** Su 2.301 immagini di addestramento in `examples.jsonl`, la testa di partenza ha individuato 274 riquadri piccoli, 54 Elenchi, 49 Gestioni fidi e 171 esempi delle altre classi. La regressione lineare usa la media dei token del processo e una penalizzazione pari a 0,1 volte la norma quadratica media dei vettori centrati. La scelta dei parametri usa la validazione. Controllo, robustezza e lotti di prova restano esclusi.
+
+### Perché la candidata resta separata
+
+Su monitor intero restano cinque finestre affiancate medie mancate in validazione, quattro per visibilità parziale e una per mancato riconoscimento. La candidata produce nove falsi scatti su tre causali, tre viste di Delibere, un menu e due avvisi. Su `desktop-001768` entrambe le teste scattano erroneamente su Delibere. Passando dai pesi distribuiti alla candidata la pagina assegnata cambia da Note a Soggetti. Il confronto diretto fra le teste segnala questa differenza.
+
+**Ingresso con sola finestra.** Sugli stessi 594 casi esterni alla validazione, con il rettangolo di finestra simulato, i pesi distribuiti ottengono 300/305 e 19 falsi su 289. La candidata ottiene 303/305 e zero falsi su 289. Scambia ancora Soggetti per Note su `holdout-probe-13-p4` e `verifica-pef-08-p4`, dove la distribuita si astiene. Rispetto alla propria versione precedente ciascuna testa conserva ogni ritaglio valido. Confrontando invece le due teste fra loro, quattro ritagli validi differiscono su questo ingresso. I due ingressi vanno valutati separatamente.
+
+**Client.** Su dieci fotogrammi di `confirm-pef-03` con sessione a tutto schermo simulata e sei di `edge-pef-04` con monitor intero, `BPERCaptureWorker` conferma le otto acquisizioni e gli otto rifiuti previsti per ciascuna testa. Tre letture della stessa immagine con orologio simulato controllano l’accodamento senza duplicati. Immagini, geometria di sistema e coda sono simulate. Restano da verificare su Windows la sessione remota reale, la compressione, il ridimensionamento e il percorso completo fino a OCR e LiLT.
+
+### Come ripetere il confronto
+
+Usare Python 3.12 con i pesi locali e i token ottenuti al passo `embed` della [riproduzione precedente](#riproduzione). Per il solo confronto sono già disponibili entrambe le candidate. Il file `screen-head-preserve.json` ha SHA-256 `d94e4d3a3cd8571d83b7a0fd4307cc7ee2822d92c91f6664c56f4bfc6fd5cc1c`. L’impronta dell’asset del client rimane `7f0730d588894d73c85f23250c039f64ee02625989402afbab2cfd4fcf76bb24`.
+
+```sh
+python -m tools.train_compact_readout --embeddings outputs/compact-tokens --out outputs/new-fit/screen-head-preserve.json
+```
+
+Per confrontare due revisioni, usare due copie del repository e lo stesso percorso assoluto dei PNG. Dalla radice della copia aggiornata, impostare `OLD` sulla copia di `e05acf3`. Entrambe devono avere accesso al backbone DINOv3.
+
+```sh
+PROBE="$PWD/data/pef-beta/preserve-probe"
+OUT="$PWD/outputs/paired"
+(cd "$OLD" && python -m tools.capture_gate --candidate models/pef-beta/compact/screen-head-patch.json --mode heads --source fresh --fresh "$PROBE" --out "$OUT/before.json")
+python -m tools.capture_gate --candidate models/pef-beta/compact/screen-head-preserve.json --mode heads --source fresh --fresh "$PROBE" --out "$OUT/after.json"
+python -m tools.capture_preservation --before "$OUT/before.json" --after "$OUT/after.json" --out "$OUT/comparison.json"
+```
+
+Cambiare cartella di uscita a ogni prova. Ripetere per `capture-probe`, `compact-probe`, `confirm-probe` e `panel-probe`. Per `list-probe` specificare `--route monitor` in entrambe le misure. Per i 111 precedenti sostituire `--source fresh --fresh "$PROBE"` con `--source holdout`, per la validazione con `--source validation --route monitor`. Se si vogliono rigenerare i quattro nuovi lotti, eseguire separatamente `python bper-emulator/desktop/capture_probe.py --preserve-check --out outputs/preserve-probe` e le varianti con `--confirm-check`, `--panel-check` e `--list-check`, ciascuna in una cartella diversa. La misura pubblicata usa i PNG versionati.
+
+Nel [rapporto dei confronti](preservation.json), `lots` distingue le 13 combinazioni di lotto e ingresso. `summary` raggruppa le osservazioni. `old_installed` e `installed` indicano i pesi del client prima e dopo le correzioni. `old_previous` e `previous` indicano la candidata originaria prima e dopo le sole modifiche del client. `candidate` aggiunge la seconda lettura. `preserved` richiede zero perdite, zero cambi di ritaglio valido e zero nuovi errori nel confronto temporale di ciascuna testa. `vs_installed` confronta invece le due teste sul client aggiornato. `supplemental_monitor` contiene la prova finale separata. La [decisione 0078](../../../docs/adr/0078-verifica-cattura-pef.md) mantiene distinti conservazione e rilascio.

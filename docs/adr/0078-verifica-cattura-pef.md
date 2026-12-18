@@ -17,6 +17,28 @@ Nel confronto iniziale sei schermate massimizzate di Gestione fidi venivano ferm
 - Il localizzatore valuta la finestra estesa all’area di lavoro prima delle tabelle interne. Tiene conto di una patch di incertezza, di una barra laterale, del bordo di una barra chiara e di un dock centrale. Controlla se un divisore o angoli sfalsati indicano due finestre. Per recuperare bordi superiori discordanti una barra interna interrotta non basta.
 - Il consenso allo scatto richiede sia un’intersezione su unione di almeno 0,50 sia la copertura di almeno il 75% del riquadro stimato dalla testa. La seconda misura usa la soglia già prevista per la concordanza dei bordi sottili. Resta distinto il controllo sul 100% del contenuto annotato, disponibile solo in valutazione. Una scheda visibile può precisare un dettaglio già ammesso. Il controllo di visibilità, la stabilità e il blocco al cambio di pratica restano attivi.
 
+## Conservazione delle acquisizioni valide · 18 dicembre 2026
+
+Per la verifica successiva a `e05acf3` si confrontano separatamente la testa distribuita prima e dopo la correzione e la candidata con e senza la lettura aggiuntiva. Sullo stesso fotogramma, perdere una pagina valida, modificarne il ritaglio o introdurre un esito rischioso blocca la modifica. Un recupero su un’altra schermata non compensa la perdita. Il [confronto temporale](../../tools/capture_preservation.py) rifiuta lotti, etichette, ingressi o pesi installati diversi. La promozione richiede anche il confronto fra le due teste e tutte le prove di rilascio.
+
+### Recupero del bordo
+
+Il localizzatore conserva il risultato di ogni percorso già valido. Se il pannello laterale ha il colore della barra in basso, la barra può essere invisibile su un lato. Anche il confine fra pannello e testata può essere visibile solo a basso contrasto. Quando il percorso ordinario ha già scartato la finestra per un solo lato tagliato, il localizzatore verifica la continuità del divisore dal bordo comune in alto al piede della pagina. La sensibilità maggiore riguarda solo quella colonna. Il divisore deve essere unico, lasciare un pannello largo meno di un sesto dello schermo e concordare con il riquadro della testa entro una patch. Ulteriori coperture, un pannello troppo largo o bordi discordanti impediscono il recupero.
+
+Con il tema scuro il bordo del pannello e quello della barra comune in alto possono sembrare coperture. Il recupero richiede che il bordo superiore della pagina, l’inizio del divisore e il bordo già trovato coincidano. Il lato opposto al pannello deve essere l’unico indicato come tagliato. Si misura lo scarto del divisore rispetto alla linea più vicina sulla griglia delle patch. Il divisore deve terminare sul bordo inferiore confermato e interrompersi per i sei pixel successivi, così un’icona staccata nella barra delle applicazioni non estende la pagina.
+
+### Esclusioni nell’Elenco
+
+Il [controllo visivo dell’Elenco](../../src/edge-agent/list_visibility.py) opera dopo il consenso della testa e dell’inquadratura. Può solo fermare uno scatto. La dicitura isolata «Nessun risultato» può riguardare la prima o la seconda tabella. Per fermare lo scatto occorrono due righe isolate con la stessa forma e posizione orizzontale, separate verticalmente. Per il menu contestuale si cercano i due bordi con ombra, la riga evidenziata e le voci equidistanti allineate a sinistra. Sono previste la versione da sei comandi e quella da due. Il controllo si applica al solo Elenco PEF, senza OCR. Un aspetto diverso o un messaggio fuori dalla parte visibile possono sfuggire al controllo.
+
+Nella vista iniziale si ferma anche un Elenco con denominazione abbreviata. La barra di scorrimento orizzontale deve trovarsi all’inizio e i tre puntini devono seguire una parola nella colonna del nome, con uno spazio prima del valore successivo. La casella di selezione non determina la linea di base del testo. Dopo lo scorrimento la data e il dettaglio al passaggio del mouse restano utili anche se il nome è abbreviato.
+
+### Seconda lettura sperimentale
+
+La [candidata separata](../../models/pef-beta/compact/screen-head-preserve.json) conserva i pesi per patch e la soglia del seme 0. Solo se la testa indica un’applicazione senza pagina e **sia la superficie stimata sia la quota di patch sono inferiori al 45%**, una regressione lineare regolarizzata valuta il vettore medio delle patch del processo. Una sola classe deve superare o raggiungere il punteggio 0,55 e coincidere con la seconda scelta univoca delle patch nella stessa applicazione. Sono ammesse soltanto le classi addestrate per questo recupero, Elenco e Gestione fidi. Il punteggio non è una probabilità. Una pagina già assegnata conserva nome, quota e riquadro. Restano attivi i controlli di visibilità, geometria e scheda. Nessun secondo passaggio del backbone.
+
+La testa distribuita non contiene i parametri aggiuntivi. Il [protocollo e le misure](../../models/pef-beta/compact/README.md#conservazione-delle-finestre-medie-e-grandi) documentano i risultati della prova e i motivi per mantenere separata la candidata.
+
 ## Elenco e codici
 
 Il [decoder condiviso](../../src/training/evaluation.py) confronta ogni cella con l’intestazione più vicina sopra la riga. Se lo scorrimento nasconde Denom., la combinazione ABI, Stato, Fase e Creazione identifica ancora la tabella. Una colonna assente non viene cercata nella tabella precedente. Evidenze rimane ancorata a destra.

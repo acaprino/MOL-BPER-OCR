@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from PIL import Image
 
 from header_signature import INSTRUCTION_TAB, visible_detail_page
+from list_visibility import blocked_list
 from screen_head import ScreenReading
 from window_finder import contains_content, iou
 
@@ -60,6 +61,9 @@ def decide_screen(reading: ScreenReading | None, size: tuple[int, int], framed: 
 def decide_page(frame: Image.Image, reading: ScreenReading | None, rect: Rect | None) -> ScreenDecision:
     """Apply the same agreement and visible-tab checks in the client and on saved frames."""
     decision = decide_screen(reading, frame.size, rect)
+    if decision.page == "screen 1" and reading.identity.application == "bper-pef":
+        if blocked_list(frame.crop(rect) if rect is not None else frame):
+            return ScreenDecision(None, decision.score, OUTSIDE_PROCESS)
     # Only disambiguate an accepted PEF detail. A visible tab cannot admit
     # an unknown application, a missing head or a disagreement on framing.
     if (rect is not None and decision.page in ("screen 4", "screen 5", "screen 9")
