@@ -1,6 +1,8 @@
-# Beta PEF · candidati del 17 dicembre 2026
+# Beta PEF · candidati del 17 e 18 dicembre 2026
 
 Questa prova riguarda la raccolta dei campi PEF sulle tipologie già note. Word, AS/400 e Q-Task compaiono solo come schermate da ignorare. I pesi in questa cartella sono separati dagli asset del client. Restano attivi la [testa distribuita](../../src/edge-agent/assets/templates/bper/screen-head.json) e il [LiLT di base](../lilt/).
+
+**LiLT, 18 dicembre.** Il [candidato P2 per finestre diverse](lilt-layout-v2/README.md) recupera 12 valori sulle pagine PEF native e uno sul gruppo precedente, senza perdite sui tre confronti di validazione. Su Gestione Fidi con i filtri del client mantiene 356 valori corretti su 361. Il test indipendente rimane riservato.
 
 **Finestre piccole.** Il [nuovo esperimento](compact/README.md) usa 2.301 immagini per addestrare la sola testa sulle patch, 832 per scegliere i pesi e la soglia e 100 monitor indipendenti per la verifica. La sezione storica qui sotto descrive il corpus prima delle 420 aggiunte. Per riprodurla usare il codice e i dati di `d6da08f`.
 

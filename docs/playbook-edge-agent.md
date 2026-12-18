@@ -4,6 +4,13 @@
 
 ## Controlli ripetibili per la beta PEF
 
+Per [EA-19](problemi-edge-agent.md#ea-19) ripetere la [prova sulle pagine native](../data/pef-beta/lilt-layout-v2/README.md) usando una cache OCR vuota. Confrontare `common` e `comparison.by_shape` del [riscontro di validazione](../data/pef-beta/lilt-layout-v2/val/probe-results.json). Esaminare ogni perdita indicata in `comparison.losses` prima di approvare il candidato.
+
+1. Partire da `pef-1026-ATT-p5-1912x1012-100` con due linee e da `pef-1025-LAV-p6-2560x1440-100` con tooltip. Controllare numero, rapporto su due righe, descrizione, scadenza, importo e tipo operazione. La scadenza della seconda linea non deve diventare la data di creazione.
+2. Ripetere dopo i filtri predefiniti e confrontare il [riscontro sui 37 casi](../data/pef-beta/lilt-layout-v2/val/client-fidi.json). A 2586 × 1349 verificare anche la seconda parte del rapporto. Per il tooltip della garanzia a 2560 × 1440 richiedere il numero sulla riga giusta. Se manca, tenere il testo fuori dal risultato.
+3. Invertire le due linee di `pef-1003-ATT`. Verificare che F2, F3 e F10 siano letti quando compaiono per primi e che una E o una casella vuota richiedano verifica. F1 in seconda posizione non deve sostituire il numero mancante. Ripetere sul desktop remoto con lo ZIP candidato e riscontrare i valori nell'Excel.
+4. Dopo ogni cambio di pesi, ripetere la verifica di `pef-1025-LAV-p7` con i [dati OCR del client](../data/pef-beta/lilt-layout-v2/val/client-inputs.jsonl.gz). A 1912 × 1012 al 90% e 2560 × 1440 al 100% il collegamento al fido manca. Anche se LiLT legge il testo atteso, il client deve lasciare vuota la descrizione estesa. A 1912 × 1012 al 100% verificare che mantenga il testo associato al fido.
+
 Prima di confrontare due versioni del client, conservare i rapporti `heads` della versione di partenza e le impronte delle teste. Ripetere sugli stessi PNG con gli stessi ingressi. Controllare prima il riferimento 1912 × 1012, poi seguire le [priorità dei layout PEF](riconoscimento-schermo-intero.md#riconoscimento-dei-layout-pef) nell’ordine **P0** massimizzate e grandi, **P1** medie, **P2** piccole e con pannello laterale.
 
 Usare la [verifica di conservazione](../tools/capture_preservation.py) per ogni layout. Fermare la modifica se si perde anche una sola acquisizione valida, se ne cambia il ritaglio o se compare un nuovo errore. Registrare separatamente gli errori già presenti e i falsi scatti su schermate da ignorare. Tenere distinti i risultati sul monitor intero e sulla sola finestra.

@@ -20,7 +20,7 @@ from training.schema import field_role, vocabulary
 IGNORED_LABELS = {"IGNORE", -100, None}
 SUBJECT_ROLES = {"sogg_ndg", "sogg_denominazione", "sogg_ruolo"}
 FIDI_ROLES = ("n_fido", "rapporto", "descrizione", "scadenza", "importo_euro", "tipo_op")
-METRIC_VERSION = "strict-v7-list-headers-and-codes"
+METRIC_VERSION = "strict-v8-fidi-header-band"
 # How close a word must read to a table header. Lower, and "Importo" reads as "Tipo" (ADR 0028).
 HEADER_MATCH = 0.8
 # The Elenco columns the model's roles must stay in (cells within 0.6 word heights of their header), and the other
@@ -37,6 +37,7 @@ LIST_OTHER_MARGIN = 2.0
 SUBJECT_CELL_REACH = 0.75
 # The words of a Fidi row stay within 0.61 word heights of its number, a tooltip or the next row start from 1.18 (ADR 0028).
 FIDI_CELL_REACH = 0.9
+FIDO_ID = re.compile(r"F\s*\d{1,3}", re.I)
 FIDI_HEADERS = (("rapporto", "rapporto"), ("descrizione", "descrizione"), ("scadenza", "scadenza"),
                 ("importo", "importo_euro"), ("tipo", "tipo_op"))
 QUANTITY_FIELDS = {
@@ -198,18 +199,37 @@ def _is_header(word: dict[str, Any], name: str) -> bool:
     return SequenceMatcher(None, plain[:len(name)], name).ratio() >= HEADER_MATCH
 
 
-def _fidi_columns(words: list[dict[str, Any]], anchor: dict[str, Any]) -> list[tuple[str, float, float]]:
+def _existing_credit_header(line: list[dict[str, Any]], start: int) -> int | None:
+    """Find the start of the second number heading, including OCR-fused labels."""
+    for index in range(start, len(line)):
+        text = str(line[index]["text"]).strip()
+        if re.fullmatch(r"N[°º]*Fido", text, re.I):
+            return index
+        if _is_header(line[index], "fido"):
+            return max(start, index - 1)
+        # With one damaged letter in "Fido", require the number mark and
+        # the repeated Rapporto / Descrizione headings beyond the NDG column.
+        if (re.fullmatch(r"N[°º]+", text, re.I) and index + 4 < len(line)
+                and SequenceMatcher(None, str(line[index + 1]["text"]).casefold(), "fido").ratio() >= 0.75
+                and _is_header(line[index + 3], "rapporto") and _is_header(line[index + 4], "descrizione")):
+            return index
+    return None
+
+
+def _fidi_columns(
+    words: list[dict[str, Any]], anchor: dict[str, Any], header: dict[str, Any],
+) -> list[tuple[str, float, float]]:
     """Each Fidi role with the span of its column, from the table header above the row; empty if not read whole.
 
     The cells are centered under their header, so a column ends halfway to the next header. Two tables sit side by
     side: the columns are those of the left one, the proposed loans, between the fido number of the row and the
     number column of the right table. An account can be wider than its header, so its column starts at the number.
     """
-    above = [w for w in words if _center_y(w) < _center_y(anchor) and _is_header(w, "rapporto")]
-    if not above:
-        return []
-    level = _center_y(max(above, key=_center_y))
-    line = sorted((w for w in words if abs(_center_y(w) - level) <= _height(anchor)), key=lambda w: _box(w)[0])
+    # A boxed link can be as tall as the distance between rows. Only the
+    # Rapporto heading sets the band for its peers, never the link below it.
+    level = _center_y(header)
+    line = sorted((w for w in words if abs(_center_y(w) - level) <= _height(header) / 2),
+                  key=lambda w: _box(w)[0])
     index = next(i for i, w in enumerate(line) if _is_header(w, "rapporto"))
     if _box(anchor)[2] > _box(line[index])[0]:
         return []
@@ -221,29 +241,85 @@ def _fidi_columns(words: list[dict[str, Any]], anchor: dict[str, Any]) -> list[t
             return []
         found.append((role, index))
         index += 1
-    while index < len(line) and not _is_header(line[index], "fido"):
-        index += 1
-    if index == len(line):
+    boundary = _existing_credit_header(line, index)
+    if boundary is None:
         return []
 
     def gap_before(position: int) -> float:
         return (_box(line[position - 1])[2] + _box(line[position])[0]) / 2
 
     lefts = [_box(anchor)[2], *[gap_before(position) for _, position in found[1:]]]
-    rights = [*lefts[1:], gap_before(index - 1)]
+    rights = [*lefts[1:], gap_before(boundary)]
     return [(role, left, right) for (role, _), left, right in zip(found, lefts, rights)]
 
 
-def _fidi_cells(words: list[dict[str, Any]], by_role: dict[str, list[dict[str, Any]]]) -> None:
-    """Read the first row by column: the model finds the row, the header says what each word in it is (ADR 0028)."""
-    anchors = by_role.get("n_fido", [])
-    if not anchors:
+def _first_credit_button(
+    words: list[dict[str, Any]], header: dict[str, Any], anchors: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Read the number column even when LiLT assigned the link to the adjacent account."""
+    level, height = _center_y(header), _height(header)
+    labels = [w for w in words if abs(_center_y(w) - level) <= height / 2 and _box(w)[2] < _box(header)[0]
+              and _is_header(w, "fido")]
+    if not labels:
+        return []
+    label = min(labels, key=_center_x)
+    left, right = _box(label)[0] - 3 * height, _box(label)[2]
+    buttons = [w for w in words if left <= _center_x(w) <= right and
+               level + height / 2 < _center_y(w) <= level + 2.5 * height and len(str(w["text"]).strip()) <= 4]
+    if not buttons:
+        return []
+    first = min(buttons, key=lambda w: (_center_y(w), _center_x(w)))
+    # OCR may split "F 12". Keep competing codes together too, so that
+    # validation rejects the whole cell instead of choosing one of them.
+    return [w for w in buttons if abs(_center_y(w) - _center_y(first)) <= height / 2
+            and (w is first or w in anchors or FIDO_ID.fullmatch(str(w["text"]).strip()))]
+
+
+def _fidi_cells(
+    words: list[dict[str, Any]], by_role: dict[str, list[dict[str, Any]]], review: set[str] | None,
+) -> None:
+    """Read the first proposed credit under its own column headings (ADR 0028)."""
+    marked = [w for role in FIDI_ROLES for w in by_role.get(role, [])]
+    if not marked:
         return
-    anchor = min(anchors, key=_center_y)
-    columns = _fidi_columns(words, anchor)
+    anchors = by_role.get("n_fido", [])
+    seed = min(anchors or marked, key=_center_y)
+    above = [w for w in words if _center_y(w) < _center_y(seed) and _is_header(w, "rapporto")]
+    if not above:
+        return
+    header = max(above, key=_center_y)
+    level, height = _center_y(header), _height(header)
+    button = _first_credit_button(words, header, anchors)
+    if not button and not anchors:
+        return
+    anchor = max(button, key=_center_x) if button else seed
+    distance = _center_y(anchor) - level
+    columns = _fidi_columns(words, anchor, header)
     if not columns:
         return
-    reach = FIDI_CELL_REACH * _height(anchor)
+    # A later credit can be tagged as list metadata (e.g. the maturity as
+    # the creation date). Preserve actual header fields above this table.
+    end = min((_center_y(w) for w in words if _center_y(w) > level and
+               str(w["text"]).casefold() in {"aggiungi", "garanzie"}), default=float("inf"))
+    for role in LIST_ROLES:
+        kept = [w for w in by_role.pop(role, []) if not (
+            level < _center_y(w) < end and columns[0][1] <= _center_x(w) < columns[-1][2]
+        )]
+        if kept:
+            by_role[role] = kept
+    # A missing first button cannot promote a later credit.
+    if not button and distance > 2.5 * height:
+        earlier = [w for w in marked if level + height / 2 < _center_y(w) < level + distance / 2]
+        if earlier:
+            for role in FIDI_ROLES:
+                kept = [w for w in by_role.pop(role, []) if w in earlier]
+                if kept:
+                    by_role[role] = kept
+            if review is not None:
+                review.add("n_fido")
+            return
+    by_role["n_fido"] = button or [anchor]
+    reach = min(FIDI_CELL_REACH * _height(anchor), distance / 2)
     top, bottom = _center_y(anchor) - reach, min(_center_y(anchor) + reach, _fido_row_bottom(words, anchor))
     for role, left, right in columns:
         cell = [w for w in words
@@ -379,11 +455,19 @@ def decode_fields(
         if role not in IGNORED_LABELS and role != "O":
             by_role[role].append(word)
     _first_fido_row(words, by_role)
-    _fidi_cells(words, by_role)
+    _fidi_cells(words, by_role, review)
     _header_line(words, by_role)
     is_list = _list_columns(words, by_role)
     fields = {role: _join(ws) for role, ws in by_role.items() if role not in SUBJECT_ROLES}
+    if "n_fido" in fields and not FIDO_ID.fullmatch(fields["n_fido"]):
+        del fields["n_fido"]
+        if review is not None:
+            review.add("n_fido")
     if is_list:
+        # The PEF 2.0 badge is a separate button next to the channel mark.
+        evidence = re.fullmatch(r"(BM|BC|B|V)\s*2\.0", fields.get("evidenze", ""))
+        if evidence:
+            fields["evidenze"] = evidence[1]
         for role, allowed in LIST_CODES.items():
             if role in fields and fields[role].upper() not in allowed:
                 del fields[role]

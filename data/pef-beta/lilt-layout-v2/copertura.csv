@@ -1,0 +1,44 @@
+﻿Gruppo,Pratica,Contesto,Esempio,Riferimento elenco,Tabella nel video,Tipo,Evidenza,Stato,Fase,Terna nel train precedente,Viste,PNG distinti,PNG per addestramento,Campi visibili
+train,pef-1001,C01,Prima casa CONSAP Under 36,V01@00:01:22.750,alta,BMB,B,LAV,VEP,sì,hover instruction note_open p1 p2 p3 p4 p5 p6 p7 p8 p9,92,75,26
+train,pef-1002,C02,Prima casa con presentatore,V02@00:00:34.250,bassa,BMS,,ATT,IST,sì,instruction note_open p1 p2 p4 p5 p6 p8 p9,59,45,18
+train,pef-1003,C03,Ristrutturazione seconda casa · SAL mancante,V03@00:00:33.688,bassa,BMS,,ATT,IST,sì,instruction note_open p1 p2 p4 p5 p6 p8 p9,60,41,27
+train,pef-1004,C04,BStore mediatore · redditi esenti,V04@00:00:36.500,alta,BMB,BM,LAV,VEP,sì,hover instruction note_open p1 p2 p3 p4 p5 p6 p8 p9,72,42,26
+train,pef-1005,C05,Riesame · prima casa e box,V05@00:01:02.375,bassa,BMB,B,ATT,IST,sì,hover instruction note_open p1 p2 p3 p4 p5 p6 p8 p9,74,59,21
+train,pef-1006,C06,CONSAP abbandonata · linea errata,V05@00:06:16.625,alta,BMB,B,ABB,IST,sì,hover instruction note_open p1 p2 p3 p4 p5 p6 p8 p9,84,66,25
+train,pef-1007,C07,Prima casa assicurata,V05@00:12:51.500,alta,BMB,B,APP,,no,hover instruction note_open p1 p2 p3 p4 p5 p6 p8 p9,75,61,20
+train,pef-1008,C08,Ripristino liquidità entro un anno,V05@00:20:38.938,alta,BMS,,LAV,PRO,no,instruction note_open p1 p2 p4 p5 p6 p8 p9,60,46,18
+train,pef-1009,C09,Seconda casa · forfettario,V05@00:37:43.938,alta,BMS,,LAV,DEL,no,instruction note_open p1 p2 p4 p5 p6 p8 p9,59,45,18
+train,pef-1010,C10,Surroga sospesa,V05@00:46:44.100,alta,BMS,,SOS,IST,no,instruction note_open p1 p2 p4 p5 p6 p8 p9,59,45,18
+train,pef-1011,C11,Promo Green IV edizione,V05@00:51:15.938,alta,BMS,,APP,,no,instruction note_open p1 p2 p4 p5 p6 p8 p9,61,46,17
+train,pef-1012,C12,CONSAP con presentatore,V05@00:55:09.700,alta,BMS,,APP,,no,instruction note_open p1 p2 p4 p5 p6 p7 p8 p9,77,60,22
+train,pef-1013,C13,Mediatore · CONSAP con ipoteca 150%,V06@00:01:02.562,alta,BMM,,APP,,no,instruction note_open p1 p2 p4 p5 p6 p7 p8 p9,67,53,22
+train,pef-1014,C14,Rinuncia cliente · incarico ancora aperto,V06@00:11:24.312,alta,BMM,,ABB,IST,sì,instruction note_open p1 p2 p4 p5 p6 p8 p9,58,44,18
+train,pef-1015,C15,Mediatore con garante pensionato,V06@00:15:54.312,alta,BMM,,APP,,no,instruction note_open p1 p2 p4 p5 p6 p8 p9,60,41,26
+train,pef-1016,C16,BStore · lavori con due garanti,V06@00:21:36.500,bassa,BMB,B,ATT,IST,sì,hover p1 p2 p3 p4,32,31,19
+train,pef-1017,C17,Ristrutturazione Green · ipoteca II grado,V06@00:30:00.625,bassa,BMB,B,ATT,IST,sì,hover p1 p2 p3 p4,32,20,22
+train,pef-1018,C18,Surroga anomala · GetCopertina,V06@00:38:05.125,alta,BMB,B,ABB,IST,sì,hover instruction note_open p1 p2 p3 p4 p5 p6 p8 p9,73,49,27
+train,pef-1019,C19,Prima casa · autonomo semplificato,V07@00:02:07.750,bassa,BMM,,ATT,IST,sì,instruction note_open p1 p2 p4 p5 p6 p8 p9,58,44,18
+train,pef-1020,C20,CONSAP di un forfettario,V08@00:00:46.625,bassa,BMM,,ATT,IST,sì,instruction note_open p1 p2 p4 p5 p6 p7 p8 p9,66,52,23
+train,pef-1020,C20,CONSAP di un forfettario,V08@00:16:58.312,alta,BMM,,LAV,IST,no,instruction note_open p1 p2 p4 p5 p6 p7 p8 p9,66,52,23
+train,pef-1021,C21,Prima casa · richiesta perizia da integrare,V09@00:01:03.250,bassa,BMS,,ATT,IST,sì,instruction note_open p1 p2 p4 p5 p6 p8 p9,59,44,18
+train,pef-1022,C22,Surroga attiva · terzo datore d’ipoteca,V10@00:00:51.000,bassa,BMS,,ATT,IST,sì,instruction note_open p1 p2 p4 p5 p6 p8 p9,59,42,27
+train,pef-1023,C23,Seconda casa assicurata · impresa agricola,V11@00:01:07.812,alta,BMB,B,LAV,VEP,sì,hover instruction note_open p1 p2 p3 p4 p5 p6 p8 p9,73,59,21
+train,pef-1024,P_V12,Sostituzione + liquidità · sola PEF,V12@00:01:08.812,alta,BMB,B,ABB,IST,sì,hover instruction note_open p1 p2 p3 p4 p5 p6 p8 p9,72,49,30
+val,pef-1025,C01,Prima casa CONSAP Under 36,V01@00:01:22.750,alta,BMB,B,LAV,VEP,sì,home hover instruction note_open p1 p2 p3 p4 p5 p6 p7 p8 p9 search,108,0,26
+val,pef-1026,C03,Ristrutturazione seconda casa · SAL mancante,V03@00:00:33.688,bassa,BMS,,ATT,IST,sì,instruction note_open p1 p2 p4 p5 p6 p8 p9,59,0,27
+val,pef-1027,C04,BStore mediatore · redditi esenti,V04@00:00:36.500,alta,BMB,BM,LAV,VEP,sì,hover instruction note_open p1 p2 p3 p4 p5 p6 p8 p9,73,0,26
+val,pef-1028,C08,Ripristino liquidità entro un anno,V05@00:20:38.938,alta,BMS,,LAV,PRO,no,instruction note_open p1 p2 p4 p5 p6 p8 p9,60,0,18
+val,pef-1029,C10,Surroga sospesa,V05@00:46:44.100,alta,BMS,,SOS,IST,no,instruction note_open p1 p2 p4 p5 p6 p8 p9,60,0,18
+val,pef-1030,C13,Mediatore · CONSAP con ipoteca 150%,V06@00:01:02.562,alta,BMM,,APP,,no,instruction note_open p1 p2 p4 p5 p6 p7 p8 p9,67,0,22
+val,pef-1031,C20,CONSAP di un forfettario,V08@00:00:46.625,bassa,BMM,,ATT,IST,sì,instruction note_open p1 p2 p4 p5 p6 p7 p8 p9,67,0,23
+val,pef-1031,C20,CONSAP di un forfettario,V08@00:16:58.312,alta,BMM,,LAV,IST,no,instruction note_open p1 p2 p4 p5 p6 p7 p8 p9,67,0,23
+val,pef-1032,P_V12,Sostituzione + liquidità · sola PEF,V12@00:01:08.812,alta,BMB,B,ABB,IST,sì,hover instruction note_open p1 p2 p3 p4 p5 p6 p8 p9,74,0,30
+test,pef-1033,C02,Prima casa con presentatore,V02@00:00:34.250,bassa,BMS,,ATT,IST,sì,instruction note_open p1 p2 p4 p5 p6 p8 p9,59,0,18
+test,pef-1034,C06,CONSAP abbandonata · linea errata,V05@00:06:16.625,alta,BMB,B,ABB,IST,sì,hover instruction note_open p1 p2 p3 p4 p5 p6 p8 p9,85,0,25
+test,pef-1035,C09,Seconda casa · forfettario,V05@00:37:43.938,alta,BMS,,LAV,DEL,no,instruction note_open p1 p2 p4 p5 p6 p8 p9,60,0,18
+test,pef-1036,C12,CONSAP con presentatore,V05@00:55:09.700,alta,BMS,,APP,,no,instruction note_open p1 p2 p4 p5 p6 p7 p8 p9,76,0,22
+test,pef-1037,C14,Rinuncia cliente · incarico ancora aperto,V06@00:11:24.312,alta,BMM,,ABB,IST,sì,instruction note_open p1 p2 p4 p5 p6 p8 p9,59,0,18
+test,pef-1038,C17,Ristrutturazione Green · ipoteca II grado,V06@00:30:00.625,bassa,BMB,B,ATT,IST,sì,hover p1 p2 p3 p4,31,0,22
+test,pef-1039,C20,CONSAP di un forfettario,V08@00:00:46.625,bassa,BMM,,ATT,IST,sì,instruction note_open p1 p2 p4 p5 p6 p7 p8 p9,66,0,23
+test,pef-1039,C20,CONSAP di un forfettario,V08@00:16:58.312,alta,BMM,,LAV,IST,no,instruction note_open p1 p2 p4 p5 p6 p7 p8 p9,66,0,23
+test,pef-1040,C22,Surroga attiva · terzo datore d’ipoteca,V10@00:00:51.000,bassa,BMS,,ATT,IST,sì,instruction note_open p1 p2 p4 p5 p6 p8 p9,59,0,27

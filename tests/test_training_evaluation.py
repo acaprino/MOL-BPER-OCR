@@ -670,3 +670,99 @@ def test_unconfirmed_type_and_state_are_not_silently_admitted_or_corrected():
                            review=review)
     assert values == {"fase": "VEP"}
     assert review == {"tipo", "stato"}
+
+
+def test_tall_fido_button_cannot_pull_headers_or_a_popup_into_the_row() -> None:
+    example = _fidi_example([
+        ("F2", 10, 124, "n_fido"), ("034", 90, 117, "rapporto"), ("0017", 90, 131, "rapporto"),
+        ("CASA", 190, 117, "descrizione"), ("28/09/2056", 290, 124, "scadenza"),
+        ("133.000", 390, 124, "importo_euro"), ("In", 470, 124, "tipo_op"),
+        ("Lavoraz.", 515, 124, "tipo_op"), ("340176", 290, 143, "O"),
+    ])
+    example["words"][len(FIDI_HEADER)]["bbox"] = [10, 114, 40, 144]
+    assert decode_fields(example, example["labels"]) == {
+        "n_fido": "F2", "rapporto": "034 0017", "descrizione": "CASA", "scadenza": "28/09/2056",
+        "importo_euro": "133.000", "tipo_op": "In Lavoraz.",
+    }
+
+
+def test_fido_read_under_the_number_heading_recovers_a_misplaced_role() -> None:
+    example = _fidi_example([("F12", 10, 123, "rapporto"), ("034", 90, 123, "rapporto"),
+                             ("CASA", 190, 123, "descrizione"), ("F7", 600, 123, "O")])
+    assert decode_fields(example, example["labels"]) == {"n_fido": "F12", "rapporto": "034", "descrizione": "CASA"}
+
+
+def test_unreadable_first_fido_is_withheld_even_if_the_next_one_is_clear() -> None:
+    example = _fidi_example([("E", 10, 122, "n_fido"), ("034", 90, 122, "rapporto"),
+                             ("F2", 10, 153, "n_fido"), ("035", 90, 153, "rapporto")])
+    review: set[str] = set()
+    assert decode_fields(example, example["labels"], review=review) == {"rapporto": "034"}
+    assert review == {"n_fido"}
+
+
+def test_unassigned_top_link_takes_precedence_over_a_later_fido_prediction() -> None:
+    example = _fidi_example([("F12", 10, 122, "O"), ("034", 90, 122, "rapporto"),
+                             ("F1", 10, 153, "n_fido"), ("035", 90, 153, "rapporto")])
+    assert decode_fields(example, example["labels"]) == {"rapporto": "034", "n_fido": "F12"}
+
+
+def test_missing_first_button_does_not_promote_the_second_fido() -> None:
+    example = _fidi_example([("034", 90, 122, "rapporto"), ("CASA", 190, 122, "descrizione"),
+                             ("F1", 10, 153, "n_fido"), ("035", 90, 153, "rapporto")])
+    review: set[str] = set()
+    assert decode_fields(example, example["labels"], review=review) == {"rapporto": "034", "descrizione": "CASA"}
+    assert review == {"n_fido"}
+
+
+def test_empty_button_read_as_zero_cannot_join_the_two_accounts() -> None:
+    example = _fidi_example([("0", 10, 123, "rapporto"), ("034", 90, 123, "rapporto"),
+                             ("E", 10, 154, "O"), ("035", 90, 154, "rapporto")])
+    review: set[str] = set()
+    assert decode_fields(example, example["labels"], review=review) == {"rapporto": "034"}
+    assert review == {"n_fido"}
+
+
+@pytest.mark.parametrize(("evidence", "expected"), [("BM2.0", "BM"), ("BC 2.0", "BC"), ("B2.0", "B"), ("B20", "B20")])
+def test_list_keeps_the_channel_separate_from_the_adjacent_pef_version(evidence: str, expected: str) -> None:
+    assert _list_row([(evidence, 800, "evidenze")])["evidenze"] == expected
+
+
+def test_split_link_identifier_does_not_leak_digits_into_the_account() -> None:
+    example = _fidi_example([("F", 10, 123, "n_fido"), ("12", 44, 123, "n_fido"), ("034", 90, 123, "rapporto")])
+    assert decode_fields(example, example["labels"]) == {"n_fido": "F 12", "rapporto": "034"}
+
+
+def test_conflicting_links_in_the_first_cell_require_review() -> None:
+    example = _fidi_example([("F2", 10, 123, "n_fido"), ("F1", 44, 123, "n_fido"), ("034", 90, 123, "rapporto")])
+    review: set[str] = set()
+    assert decode_fields(example, example["labels"], review=review) == {"rapporto": "034"}
+    assert review == {"n_fido"}
+
+
+def test_repeated_credit_headings_confirm_a_damaged_right_number_label() -> None:
+    header = FIDI_HEADER[:-1] + (("Hido", 635), ("NDC", 680), ("Rapporto", 720), ("Descrizione", 840))
+    example = _fidi_example([("F1", 10, 130, "n_fido"), ("034", 90, 124, "rapporto"),
+                             ("97120261", 90, 136, "O"), ("F9", 600, 130, "tipo_op")], header)
+    assert decode_fields(example, example["labels"]) == {"n_fido": "F1", "rapporto": "034 97120261"}
+
+
+def test_damaged_right_number_label_alone_cannot_confirm_a_second_table() -> None:
+    header = FIDI_HEADER[:-1] + (("Hido", 635),)
+    example = _fidi_example([("F1", 10, 130, "n_fido"), ("034", 90, 124, "rapporto"),
+                             ("97120261", 90, 136, "O")], header)
+    assert decode_fields(example, example["labels"]) == {"n_fido": "F1", "rapporto": "034"}
+
+
+def test_fused_right_number_heading_keeps_the_last_proposed_operation() -> None:
+    header = FIDI_HEADER[:-2] + (("N°Fido", 600),)
+    example = _fidi_example([("F1", 10, 130, "n_fido"), ("Nuova", 530, 130, "O"),
+                             ("F9", 600, 130, "tipo_op")], header)
+    assert decode_fields(example, example["labels"]) == {"n_fido": "F1", "tipo_op": "Nuova"}
+
+
+def test_second_credit_cells_cannot_become_list_metadata() -> None:
+    example = _fidi_example([
+        ("F2", 10, 125, "n_fido"), ("034", 90, 125, "rapporto"), ("F1", 10, 154, "O"),
+        ("SAL", 190, 154, "fase"), ("28/09/2036", 290, 154, "creazione"), ("APP", 190, 60, "stato"),
+    ])
+    assert decode_fields(example, example["labels"]) == {"n_fido": "F2", "rapporto": "034", "stato": "APP"}

@@ -911,3 +911,96 @@ def test_invalid_list_code_is_reviewed_even_when_identity_is_known():
     assert result["fields"]["stato"]["value"] is None
     assert result["_missing_required_fields"] == ["stato", "tipo"]
     assert LocalExtractionClient._assigned_state(result) == "incomplete"
+
+
+@pytest.mark.parametrize(("initial", "reread", "ink", "expected"), [
+    ("E", "F2", True, "F2"), ("E", "F10", True, "F10"), ("E", "FI", True, "E"),
+    ("E", "F2", False, "E"), ("F7", "F2", True, "F7"),
+])
+def test_offline_ocr_rereads_only_damaged_credit_links(
+    initial: str, reread: str, ink: bool, expected: str,
+) -> None:
+    chars = list("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz °")
+    boxes = [
+        [[10, 36], [40, 36], [40, 66], [10, 66]],
+        [[10, 10], [60, 10], [60, 30], [10, 30]],
+    ]
+    pipeline = oe.OfflineExtractionPipeline(
+        detector=lambda _rgb, **_kwargs: SimpleNamespace(boxes=boxes),
+        rec_session=_StubRecSession(chars, [initial, "N° Fido", reread]),
+        lilt_model=object(), tokenizer=object(), roles=["O"], chars=chars, stretch=1.5,
+    )
+    image = Image.new("RGB", (100, 80), "white")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((15, 41, 35, 61), outline="grey", width=2)
+    if ink:
+        draw.text((18, 42), "F2", fill="blue")
+        draw.line((18, 56, 32, 56), fill="blue")
+    lines = pipeline._recognize_lines(np.asarray(image), np.asarray(image.convert("L")))
+    assert [line["text"] for line in lines] == [expected, "N° Fido"]
+
+
+@pytest.mark.parametrize(("color", "expected"), [("blue", ["N° Fido", "F2"]), ("white", ["N° Fido"])])
+def test_credit_link_below_heading_can_survive_a_missing_detection(color: str, expected: list[str]) -> None:
+    chars = list("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz °")
+    header = [[10, 10], [60, 10], [60, 30], [10, 30]]
+    pipeline = oe.OfflineExtractionPipeline(
+        detector=lambda _rgb, **_kwargs: SimpleNamespace(boxes=[header]),
+        rec_session=_StubRecSession(chars, ["N° Fido", "F2"]),
+        lilt_model=object(), tokenizer=object(), roles=["O"], chars=chars, stretch=1.5,
+    )
+    image = Image.new("RGB", (110, 110), "white")
+    draw = ImageDraw.Draw(image)
+    for y, ink in ((42, color), (78, "blue")):
+        draw.text((18, y), "F2", fill=ink)
+        draw.line((18, y + 14, 32, y + 14), fill=ink)
+    lines = pipeline._recognize_lines(np.asarray(image), np.asarray(image.convert("L")))
+    assert [line["text"] for line in lines] == expected
+
+
+def test_native_wide_page_keeps_small_labels_without_changing_the_next_reading() -> None:
+    class Detector:
+        max_side_len = 2000
+
+        def __call__(self, rgb: np.ndarray, **kwargs: Any) -> Any:
+            boxes = [[[10, 10], [80, 10], [80, 30], [10, 30]]]
+            return SimpleNamespace(boxes=boxes if rgb.shape[1] <= self.max_side_len else [])
+
+    chars = list("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz °")
+    detector = Detector()
+    pipeline = oe.OfflineExtractionPipeline(
+        detector=detector, rec_session=_StubRecSession(chars, ["Scadenza"]),
+        lilt_model=object(), tokenizer=object(), roles=["O"], chars=chars, stretch=1.5,
+    )
+    image = Image.new("RGB", (2880, 100), "white")
+    lines = pipeline._recognize_lines(np.asarray(image), np.asarray(image.convert("L")))
+    assert [line["text"] for line in lines] == ["Scadenza"]
+    assert detector.max_side_len == 2000
+
+
+def test_credit_link_with_a_darkened_underline_after_contrast_stretch() -> None:
+    chars = list("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz °")
+    boxes = [
+        [[10, 36], [40, 36], [40, 66], [10, 66]],
+        [[10, 10], [60, 10], [60, 30], [10, 30]],
+    ]
+    pipeline = oe.OfflineExtractionPipeline(
+        detector=lambda _rgb, **_kwargs: SimpleNamespace(boxes=boxes),
+        rec_session=_StubRecSession(chars, ["E", "N° Fido", "F2"]),
+        lilt_model=object(), tokenizer=object(), roles=["O"], chars=chars, stretch=1.5,
+    )
+    image = Image.new("RGB", (100, 80), "white")
+    draw = ImageDraw.Draw(image)
+    draw.text((18, 42), "F2", fill="blue")
+    draw.line((18, 56, 32, 56), fill="blue")
+    draw.line((19, 56, 31, 56), fill="black")
+    lines = pipeline._recognize_lines(np.asarray(image), np.asarray(image.convert("L")))
+    assert lines[0]["text"] == "F2"
+
+
+def test_credit_hover_recovered_from_ocr_keeps_its_reading_score() -> None:
+    key = "tooltip_descrizione_consap_dr_bis"
+    result = oe.build_extraction_result("screen 7", {key: "457 - CONSAP DR BIS"}, {},
+                                        ocr_tips={key: 0.81})
+    assert result["fields"][key]["confidence"] == 0.81
+    assert result["_field_sources"][key] == "OFFLINE_OCR_TOOLTIP"

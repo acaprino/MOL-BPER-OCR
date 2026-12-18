@@ -37,7 +37,7 @@
     const walker=doc.createTreeWalker(doc.body,NodeFilter.SHOW_TEXT);
     while(walker.nextNode()){
       const text=walker.currentNode,el=text.parentElement,value=text.nodeValue;
-      if(!value.trim() || el.closest("script,style,select,textarea,button:not([data-field],.pd-description,[data-record],[data-proposal],[data-price]),#controls,#mut-guide,svg") ||
+      if(!value.trim() || el.closest("script,style,select,textarea,button:not([data-field],[data-credit],.pd-description,[data-record],[data-proposal],[data-price]),#controls,#mut-guide,svg") ||
          !visible(el) || hiddenBehind(el))continue;
       const near=el.closest("[data-bind],[data-field],[data-key]"),cell=el.closest("td");
       let field=near?.dataset.field||near?.dataset.bind||near?.dataset.key;

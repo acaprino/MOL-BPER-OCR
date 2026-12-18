@@ -96,6 +96,16 @@ Nella [prova con archivio cifrato](https://modal.com/apps/alfio-caprino/main/ap-
 
 ### EA-19
 
+Nel [confronto dei classificatori P2](../models/pef-beta/lilt-layout-v2/README.md) LiLT poteva annettere alla descrizione breve parole di una garanzia vicina, per esempio GR. o IPOTECA. Il client scarta i frammenti isolati e per la dicitura breve accetta soltanto la riga OCR completa con il fido verificato. Le prove coprono anche la conservazione del testo lungo originale. Nei due casi privi di collegamento il campo rimane vuoto.
+
+**Controllo del collegamento dopo l'addestramento di LiLT, 18 dicembre 2026.** Il controllo sul testo breve `457 - CONSAP DR BIS` richiedeva il fido accanto alla descrizione quando il lettore ricostruiva il tooltip dalle righe OCR. Se LiLT assegnava direttamente il ruolo al testo, bastava invece un solo F1 visibile altrove nella pagina. La [prova con e senza F1 sulla riga della garanzia](../tests/test_text_views.py) riproduce il secondo caso. Ora anche il testo assegnato da LiLT richiede un collegamento univoco. Restano da verificare il consolidamento e il file Excel su Windows.
+
+**Lettura del riferimento del fido, 18 dicembre 2026. Correzione nei sorgenti, verifica Windows aperta.** Sui 37 PNG di [validazione](../data/pef-beta/lilt-layout-v2/README.md) delle viste 5–8 il lettore originario restituiva E trenta volte e lasciava il numero vuoto sette volte. Il pulsante non era annotato nel generatore precedente. Il suo bordo disturbava l'OCR e la sua altezza allargava la fascia delle intestazioni fino alle righe dei dati. A volte la scadenza confluiva nella descrizione, oppure la scadenza della seconda linea veniva letta come data di creazione.
+
+Il generatore verifica il riferimento della prima riga. Il lettore isola il testo del pulsante, ripete l'OCR e separa le colonne in base alle intestazioni. Una lettura incompleta del numero richiede verifica. Per recuperare un tooltip CONSAP DR BIS occorrono il testo esteso letto, la descrizione breve e il numero del fido accanto alla garanzia. Con i filtri del client su Linux si passa da 263 a 356 valori corretti su 361, con F1 corretto in 37 casi su 37. Restano tre errori OCR e due tooltip senza collegamento leggibile. Le [prove della lettura](../tests/test_offline_extraction.py), [delle colonne](../tests/test_training_evaluation.py) e [dei tooltip](../tests/test_text_views.py) coprono anche i casi ambigui. Il [riscontro per campo](../data/pef-beta/lilt-layout-v2/val/client-fidi.json) conserva i cinque scostamenti.
+
+La prova si ferma alla ricostruzione dei campi. Non dimostra uno scambio di garanzie dopo il consolidamento. Verificare [la lettura di F1 e F2](playbook-edge-agent.md#controlli-ripetibili-per-la-beta-pef) nel client e ripetere sullo ZIP Windows prima di chiudere il rischio.
+
 **Il testo esteso di F2 può finire su F1** · P0 · Riprodotto su letture sintetiche il 17 dicembre 2026, base `b5c51cd`. Corretto in `d8decf1`, collaudo Windows aperto.
 
 Con F1 completo e una lettura parziale più sicura di F2 si poteva ottenere l’importo di F1 insieme al testo dell’ipoteca di F2. L’export per NDG poteva anche cambiare il numero di fido. Il consolidamento della pratica proteggeva i sei campi della linea e sceglieva separatamente le descrizioni estese. Nel simulatore l’ordine delle garanzie poteva decidere il testo atteso.

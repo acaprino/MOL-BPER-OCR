@@ -1,0 +1,210 @@
+{
+  "classifier_sha256": "f908989403bd2da04aba4b29f67bb8662a9b897b0aa11bdc3766e8df78d5df93",
+  "base_sha256": "30ccba87993f22b5f9df663a63210dc844c9fe40b51b67c8d4d1e390d921bf14",
+  "device": "Linux CPU",
+  "source": "preprocess_for_ocr + OfflineExtractionPipeline.extract_from_image; local PyTorch subprocess",
+  "detector": "PP-OCRv6_det_small.onnx",
+  "detector_sha256": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
+  "unchanged_classifier_rows": 32,
+  "results": [
+    {
+      "id": "pef-1025-LAV-p7-1912x1012-100",
+      "sha256": "5cf0d6211193d1e39108c1c7b9dd62c81fc30b4b8ed801bde262f7fc3cfeb90e",
+      "number": "F1",
+      "review": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "correct"
+      }
+    },
+    {
+      "id": "pef-1025-LAV-p7-1912x1012-90",
+      "sha256": "9dff31f5276fe792f1a4c5f67d9c88a59216b97d29f782e02ba688427e76c735",
+      "number": "F1",
+      "review": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      }
+    },
+    {
+      "id": "pef-1025-LAV-p7-2560x1440-100",
+      "sha256": "b8cf8e0c307c4ab759daac35dc9b7fb87d5b166aaba9b7e405116ee534b8ad95",
+      "number": "F1",
+      "review": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      }
+    },
+    {
+      "id": "pef-1026-ATT-p5-2586x1349-100",
+      "sha256": "224466af649d7315786208331b8e5ebef1e78476ef264a60c49b75989981fdfe",
+      "number": "F1",
+      "review": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      }
+    },
+    {
+      "id": "pef-1030-APP-p6-1912x1012-100",
+      "sha256": "3b66054952ad3fb614ee9cb96eae70c0d7577aed3a897866013550dcb04cef78",
+      "number": "F1",
+      "review": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      }
+    },
+    {
+      "id": "pef-1029-SOS-p8-2880x1620-100",
+      "sha256": "ebd25ab89b8b53db6fae08facf8597dcc7883de332ce0d5be51a785b3e173d8b",
+      "number": "F1",
+      "review": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      }
+    },
+    {
+      "id": "pef-1030-APP-p6-1280x1025-100",
+      "sha256": "1f93a306c4caf8a4bb32334d6b492317d4e9dec1b4828f2587577ee05783b8dc",
+      "number": "F1",
+      "review": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      }
+    },
+    {
+      "id": "pef-stress-F2",
+      "sha256": "8283d5cf37a8ee0611515c93e342a30de3e6072e8e068b5ebaaca9e1d1a335e6",
+      "number": "F2",
+      "review": [],
+      "account_and_amount_ok": true
+    },
+    {
+      "id": "pef-stress-F3",
+      "sha256": "844f8a110e21b8aa8e6789cb2f52b04970395b120e242ae877def65b2b2ab690",
+      "number": "F3",
+      "review": [],
+      "account_and_amount_ok": true
+    },
+    {
+      "id": "pef-stress-F10",
+      "sha256": "9e8ce0b9e2ef38826959f8ca6442d187b85bbcbfb44a8e440295a20cc3c73760",
+      "number": "F10",
+      "review": [],
+      "account_and_amount_ok": true
+    },
+    {
+      "id": "pef-stress-E",
+      "sha256": "9dbeb9c6f93cab49359eec51c067e53e379151ef9e182c1fb79de3cb090a8bec",
+      "number": null,
+      "review": [
+        "n_fido"
+      ],
+      "account_and_amount_ok": true
+    },
+    {
+      "id": "pef-stress-blank",
+      "sha256": "292f0d99b8553b68e2d29066b723ddf3730edff78de8aa82dc3137e6c60950a5",
+      "number": null,
+      "review": [
+        "n_fido"
+      ],
+      "account_and_amount_ok": true
+    }
+  ],
+  "direct_inference": {
+    "val": {
+      "screens": 125,
+      "words": 23036,
+      "field_counts": {
+        "correct": 944,
+        "wrong": 2,
+        "missing": 3
+      },
+      "role_differences": 0,
+      "max_abs_confidence_difference": 0.0
+    },
+    "prep": {
+      "screens": 37,
+      "words": 12926,
+      "field_counts": {
+        "correct": 356,
+        "wrong": 3,
+        "missing": 2
+      },
+      "role_differences": 0,
+      "max_abs_confidence_difference": 0.0
+    },
+    "legacy": {
+      "screens": 48,
+      "words": 11241,
+      "field_counts": {
+        "correct": 376,
+        "wrong": 1,
+        "missing": 3
+      },
+      "role_differences": 0,
+      "max_abs_confidence_difference": 0.0
+    }
+  }
+}

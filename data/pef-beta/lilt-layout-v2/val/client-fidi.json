@@ -1,0 +1,1584 @@
+{
+  "source": "lilt-layout-v2/val",
+  "baseline": "546da0e",
+  "preprocessing": "preprocess_for_ocr (defaults)",
+  "scope": "Fidi (p5-p8), fields after unverified_credit_tips and build_extraction_result",
+  "groups": {
+    "all": {
+      "before_correct": 263,
+      "after_correct": 356,
+      "lost": 0,
+      "gained": 93,
+      "before_wrong": 73,
+      "before_missing": 25,
+      "after_wrong": 3,
+      "after_missing": 2
+    },
+    "ndg": {
+      "before_correct": 37,
+      "after_correct": 37,
+      "lost": 0,
+      "gained": 0
+    },
+    "shape:1280x1025@100": {
+      "before_correct": 26,
+      "after_correct": 30,
+      "lost": 0,
+      "gained": 4,
+      "before_wrong": 3,
+      "before_missing": 1
+    },
+    "other": {
+      "before_correct": 132,
+      "after_correct": 139,
+      "lost": 0,
+      "gained": 7,
+      "before_missing": 8,
+      "after_missing": 2,
+      "before_wrong": 1
+    },
+    "denominazione": {
+      "before_correct": 36,
+      "after_correct": 37,
+      "lost": 0,
+      "gained": 1,
+      "before_wrong": 1
+    },
+    "filiale_relazione": {
+      "before_correct": 37,
+      "after_correct": 37,
+      "lost": 0,
+      "gained": 0
+    },
+    "n_fido": {
+      "before_wrong": 31,
+      "after_correct": 37,
+      "lost": 0,
+      "gained": 37,
+      "before_missing": 6
+    },
+    "credit": {
+      "before_wrong": 72,
+      "after_correct": 217,
+      "lost": 0,
+      "gained": 86,
+      "before_correct": 131,
+      "before_missing": 17,
+      "after_wrong": 3
+    },
+    "rapporto": {
+      "before_correct": 31,
+      "after_correct": 37,
+      "lost": 0,
+      "gained": 6,
+      "before_wrong": 6
+    },
+    "descrizione": {
+      "before_correct": 24,
+      "after_correct": 35,
+      "lost": 0,
+      "gained": 11,
+      "before_wrong": 12,
+      "after_wrong": 2,
+      "before_missing": 1
+    },
+    "tooltip_descrizione_m_consap": {
+      "before_correct": 15,
+      "after_correct": 15,
+      "lost": 0,
+      "gained": 0
+    },
+    "scadenza": {
+      "before_correct": 26,
+      "after_correct": 36,
+      "lost": 0,
+      "gained": 10,
+      "before_missing": 10
+    },
+    "importo_euro": {
+      "before_correct": 25,
+      "after_correct": 36,
+      "lost": 0,
+      "gained": 11,
+      "before_wrong": 11
+    },
+    "tipo_op": {
+      "before_correct": 25,
+      "after_correct": 36,
+      "lost": 0,
+      "gained": 11,
+      "before_wrong": 12,
+      "after_wrong": 1
+    },
+    "shape:1536x864@100-dpr1.25": {
+      "before_correct": 15,
+      "after_correct": 18,
+      "lost": 0,
+      "gained": 3,
+      "before_wrong": 2,
+      "before_missing": 1
+    },
+    "shape:1912x1012@100": {
+      "before_correct": 42,
+      "after_correct": 49,
+      "lost": 0,
+      "gained": 7,
+      "before_wrong": 5,
+      "before_missing": 2
+    },
+    "shape:1912x1012@110": {
+      "before_correct": 34,
+      "after_correct": 49,
+      "lost": 0,
+      "gained": 15,
+      "before_wrong": 11,
+      "before_missing": 4
+    },
+    "shape:1912x1012@90": {
+      "before_correct": 27,
+      "after_correct": 46,
+      "lost": 0,
+      "gained": 19,
+      "before_wrong": 16,
+      "after_wrong": 2,
+      "before_missing": 6,
+      "after_missing": 1
+    },
+    "shape:2171x1357@100": {
+      "before_correct": 17,
+      "after_correct": 20,
+      "lost": 0,
+      "gained": 3,
+      "before_wrong": 2,
+      "before_missing": 1
+    },
+    "shape:2560x1440@100": {
+      "before_correct": 23,
+      "after_correct": 47,
+      "lost": 0,
+      "gained": 24,
+      "before_wrong": 20,
+      "before_missing": 6,
+      "after_missing": 1,
+      "after_wrong": 1
+    },
+    "shape:2880x1620@100": {
+      "before_correct": 37,
+      "after_correct": 49,
+      "lost": 0,
+      "gained": 12,
+      "before_wrong": 10,
+      "before_missing": 2
+    },
+    "tooltip_descrizione_consap_dr_bis": {
+      "before_missing": 8,
+      "after_correct": 6,
+      "lost": 0,
+      "gained": 6,
+      "after_missing": 2
+    },
+    "shape:1920x1053@100": {
+      "before_correct": 8,
+      "after_correct": 9,
+      "lost": 0,
+      "gained": 1,
+      "before_missing": 1
+    },
+    "shape:2586x1349@100": {
+      "before_correct": 8,
+      "after_correct": 9,
+      "lost": 0,
+      "gained": 1,
+      "before_wrong": 1
+    },
+    "shape:1475x705@100": {
+      "before_correct": 9,
+      "after_correct": 10,
+      "lost": 0,
+      "gained": 1,
+      "before_wrong": 1
+    },
+    "tooltip_descrizione_ipoteca": {
+      "before_correct": 7,
+      "after_correct": 7,
+      "lost": 0,
+      "gained": 0
+    },
+    "shape:1536x940@100": {
+      "before_correct": 9,
+      "after_correct": 10,
+      "lost": 0,
+      "gained": 1,
+      "before_wrong": 1
+    },
+    "shape:2971x1825@100": {
+      "before_correct": 8,
+      "after_correct": 10,
+      "lost": 0,
+      "gained": 2,
+      "before_missing": 1,
+      "before_wrong": 1
+    }
+  },
+  "results": [
+    {
+      "id": "pef-1025-LAV-p6-1280x1025-100",
+      "sha256": "013256d9ac232f8e27f595d7b43f69a3a39a2f600694b4b3f87775eed1060a36",
+      "shape": "1280x1025@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1025-LAV-p6-1536x864-100-dpr1.25",
+      "sha256": "677d95e760c32a8c55980e9d1dacbe6e6ba1cf43612e047efab2c2ace679293f",
+      "shape": "1536x864@100-dpr1.25",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1025-LAV-p6-1912x1012-100",
+      "sha256": "49633ddd360912c1aed8c5bce7fb16b3111c1e9c6160a32d975b4d3a6944bbbd",
+      "shape": "1912x1012@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1025-LAV-p6-1912x1012-110",
+      "sha256": "365d32bb46f7e2f15d42c4fc21587561ee337fc0b059719104841029f763a5c6",
+      "shape": "1912x1012@110",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1025-LAV-p6-1912x1012-90",
+      "sha256": "1bc7af5e3e4f430e51f974bd4d354680bf8c3632b9f01039500ee9d4479e94b8",
+      "shape": "1912x1012@90",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {
+        "descrizione": {
+          "expected": "M.CONSAP >=80%",
+          "actual": "M.CONSAP >=809%"
+        }
+      }
+    },
+    {
+      "id": "pef-1025-LAV-p6-2171x1357-100",
+      "sha256": "9f654aadf47177b92488d7175a1e5a78978b8643bd397d3d6039d29c4facf2b5",
+      "shape": "2171x1357@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1025-LAV-p6-2560x1440-100",
+      "sha256": "2b15466626055262a9756e0e15096eefbcba9ee871899798a29b5b688f9fe4a7",
+      "shape": "2560x1440@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1025-LAV-p6-2880x1620-100",
+      "sha256": "db1d1a1198d5c0f050b20080d792e5489816ad0e261877ec1c769a9fd9b60500",
+      "shape": "2880x1620@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1025-LAV-p7-1280x1025-100",
+      "sha256": "ffdcad14000a0c2ff6da0d2f9dfeb4d61cb6eaa6fee8160beec982cd543602ac",
+      "shape": "1280x1025@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1025-LAV-p7-1536x864-100-dpr1.25",
+      "sha256": "85cd41f87504c45f62884351e3e8a7587771530e19cff61ae9bac14f21e19501",
+      "shape": "1536x864@100-dpr1.25",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1025-LAV-p7-1912x1012-100",
+      "sha256": "5cf0d6211193d1e39108c1c7b9dd62c81fc30b4b8ed801bde262f7fc3cfeb90e",
+      "shape": "1912x1012@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1025-LAV-p7-1912x1012-110",
+      "sha256": "49f9b9f19722de7fee47b50147fabce8d4f825c5513fc71d748c942fe5ef7dbe",
+      "shape": "1912x1012@110",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1025-LAV-p7-1912x1012-90",
+      "sha256": "9dff31f5276fe792f1a4c5f67d9c88a59216b97d29f782e02ba688427e76c735",
+      "shape": "1912x1012@90",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {
+        "descrizione": {
+          "expected": "M.CONSAP >=80%",
+          "actual": "M.CONSAP >=809%"
+        },
+        "tooltip_descrizione_consap_dr_bis": {
+          "expected": "457 - CONSAP DR BIS",
+          "actual": null
+        }
+      }
+    },
+    {
+      "id": "pef-1025-LAV-p7-2171x1357-100",
+      "sha256": "5e309d93900d60436883228dc61dd39610bc78f31a8f8e0c125509cbfbdfc689",
+      "shape": "2171x1357@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1025-LAV-p7-2560x1440-100",
+      "sha256": "b8cf8e0c307c4ab759daac35dc9b7fb87d5b166aaba9b7e405116ee534b8ad95",
+      "shape": "2560x1440@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {
+        "tooltip_descrizione_consap_dr_bis": {
+          "expected": "457 - CONSAP DR BIS",
+          "actual": null
+        }
+      }
+    },
+    {
+      "id": "pef-1025-LAV-p7-2880x1620-100",
+      "sha256": "ead4d880aaa3d869649dc3f3b5f4dc959be62dd102759261b33d6de2102d1c85",
+      "shape": "2880x1620@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1026-ATT-p5-1912x1012-100",
+      "sha256": "cd92d4cc4b75632e4812c9cd35feedd8ddacc6882f0cdfb319069dff5ed5e163",
+      "shape": "1912x1012@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "wrong",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1026-ATT-p5-1912x1012-110",
+      "sha256": "8635158917af2787ecab3d6d7c3e9acf11599adcd0a277046afb48ebadff1ed1",
+      "shape": "1912x1012@110",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1026-ATT-p5-1912x1012-90",
+      "sha256": "911b7986e749b16c1c6f93a5256b14afa2be8f0b460034397a06ec7c7024074c",
+      "shape": "1912x1012@90",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "wrong",
+        "descrizione": "missing",
+        "scadenza": "correct",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1026-ATT-p5-1920x1053-100",
+      "sha256": "2831ad985350d3bdc59ad60a570bfdd9fca00636c1a414f5c7dbd09be735b694",
+      "shape": "1920x1053@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1026-ATT-p5-2560x1440-100",
+      "sha256": "023e8078630739831cf293f7426820a83614c3b8d5fa088b9595575edd24a513",
+      "shape": "2560x1440@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "wrong",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1026-ATT-p5-2586x1349-100",
+      "sha256": "224466af649d7315786208331b8e5ebef1e78476ef264a60c49b75989981fdfe",
+      "shape": "2586x1349@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1026-ATT-p5-2880x1620-100",
+      "sha256": "755dc158ff9db19ef61766ad2f3d4f89526114ca2e3e665dab1eb7a7ca8aaeb9",
+      "shape": "2880x1620@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "wrong",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1029-SOS-p8-1475x705-100",
+      "sha256": "f0c45dbced42067a2cbb543af9526ee373e111f924c2bf6a62b73bda1308b704",
+      "shape": "1475x705@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1029-SOS-p8-1536x940-100",
+      "sha256": "f191d72b91c214b9563577e46f70caf0d945c5b468cf04f95ae027dedac865c1",
+      "shape": "1536x940@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1029-SOS-p8-1912x1012-100",
+      "sha256": "727173d97c11e137d17acf9df9a1c81ba16d1401da9203ece3b24d148463d65d",
+      "shape": "1912x1012@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1029-SOS-p8-1912x1012-110",
+      "sha256": "7fbc252fdeb55117e4d630e77fb39c03ec78ff723692ced22e8f010567b013f3",
+      "shape": "1912x1012@110",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1029-SOS-p8-1912x1012-90",
+      "sha256": "fbdc7e46bac41460e9862d3eaf21ebcb0ca701cc9ae355e6d4509223cd7f9fbc",
+      "shape": "1912x1012@90",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "wrong",
+        "descrizione": "wrong",
+        "scadenza": "correct",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1029-SOS-p8-2560x1440-100",
+      "sha256": "3bd3cc46af413c0978d529338911a0394f23199aac47ca81417dbb296fa25b89",
+      "shape": "2560x1440@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1029-SOS-p8-2880x1620-100",
+      "sha256": "ebd25ab89b8b53db6fae08facf8597dcc7883de332ce0d5be51a785b3e173d8b",
+      "shape": "2880x1620@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "wrong",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1030-APP-p6-1280x1025-100",
+      "sha256": "1f93a306c4caf8a4bb32334d6b492317d4e9dec1b4828f2587577ee05783b8dc",
+      "shape": "1280x1025@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1030-APP-p6-1912x1012-100",
+      "sha256": "3b66054952ad3fb614ee9cb96eae70c0d7577aed3a897866013550dcb04cef78",
+      "shape": "1912x1012@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1030-APP-p6-1912x1012-110",
+      "sha256": "c70d9186e0b58bd80ac1c004898e3244bfe1ce946e7e4640466161f5a7788a33",
+      "shape": "1912x1012@110",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1030-APP-p6-1912x1012-90",
+      "sha256": "d59264e6906905aeafaa21b29a7d3ab021b1870f16fd7d308beb39d0a22a1d37",
+      "shape": "1912x1012@90",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1030-APP-p6-2560x1440-100",
+      "sha256": "4330d9067e9e0fed2a5ef34df7cc6850d67ceca2c9961a36b6bbbc64d415150b",
+      "shape": "2560x1440@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "missing",
+        "importo_euro": "correct",
+        "tipo_op": "wrong"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "wrong"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {
+        "tipo_op": {
+          "expected": "Attivo",
+          "actual": "Ativo"
+        }
+      }
+    },
+    {
+      "id": "pef-1030-APP-p6-2880x1620-100",
+      "sha256": "bbef5031159ba2a0cd7a644878a09cc875f2ebeb946cf191e6856629b5920bc3",
+      "shape": "2880x1620@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": true,
+      "differences": {}
+    },
+    {
+      "id": "pef-1030-APP-p6-2971x1825-100",
+      "sha256": "3276b53d5e245c89d1df4c253d9bede8c73de6c7de038666a75dc2d6b40933f4",
+      "shape": "2971x1825@100",
+      "before": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "wrong",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "after": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "correct",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "review": [],
+      "practice_ok": true,
+      "previous_practice_ok": false,
+      "differences": {}
+    }
+  ],
+  "model_sha256": "30ccba87993f22b5f9df663a63210dc844c9fe40b51b67c8d4d1e390d921bf14",
+  "inputs": {
+    "models/lilt/tokenizer.json": "3a56def25aa40facc030ea8b0b87f3688e4b3c39eb8b45d5702b3a1300fe2a20",
+    "models/lilt/labelmap.json": "5d278eee16e19449e0e44eabea1cd0ee9d2caa84e74fcd7186c2924546a39b17",
+    "models/lilt/config.json": "0961e0fa0c46453307ff6a5dcd7e9beaf76af7d9a72ec514fb9b03cfbf577f3f",
+    "models/ocria-nano-rec/rec_latin.onnx": "b3945f42182935bcf98f05ef910c6130eebb4bc3c3a4e64882221e4e9e010c47",
+    "src/training/evaluation.py": "854df5235be4574de7659cb906c14537df126ef9dacbf5560b4b585d3165708f",
+    "src/edge-agent/offline_extraction.py": "b5f796b95d41828578b88c460f44e5609cfafc45d6c3877014bba77e2164543e",
+    "bper-emulator/desktop/layout_fields.py": "747235d394db1d52556a8a726957f471d8e0923188ac210d2b77fdb81101ca5d",
+    "src/edge-agent/text_views.py": "71c4890b9107fab08ce958e3dc596598f4d65c4c19da8f6ca8e980db58805b97",
+    "src/edge-agent/image_ops.py": "09565335d03177b1a98cbb5d5bd5b7e8724111d8eba4edd2d93d24174260e485"
+  },
+  "stress": [
+    {
+      "mode": "native",
+      "practice": "pef-1003-ATT",
+      "first": "F2",
+      "second": "F1",
+      "read": "F2",
+      "review": [],
+      "account_match": true,
+      "amount_match": true,
+      "sha256": "8283d5cf37a8ee0611515c93e342a30de3e6072e8e068b5ebaaca9e1d1a335e6"
+    },
+    {
+      "mode": "native",
+      "practice": "pef-1003-ATT",
+      "first": "F3",
+      "second": "F1",
+      "read": "F3",
+      "review": [],
+      "account_match": true,
+      "amount_match": true,
+      "sha256": "844f8a110e21b8aa8e6789cb2f52b04970395b120e242ae877def65b2b2ab690"
+    },
+    {
+      "mode": "native",
+      "practice": "pef-1003-ATT",
+      "first": "F10",
+      "second": "F1",
+      "read": "F10",
+      "review": [],
+      "account_match": true,
+      "amount_match": true,
+      "sha256": "9e8ce0b9e2ef38826959f8ca6442d187b85bbcbfb44a8e440295a20cc3c73760"
+    },
+    {
+      "mode": "native",
+      "practice": "pef-1003-ATT",
+      "first": "E",
+      "second": "F1",
+      "read": null,
+      "review": [
+        "n_fido"
+      ],
+      "account_match": true,
+      "amount_match": true,
+      "sha256": "9dbeb9c6f93cab49359eec51c067e53e379151ef9e182c1fb79de3cb090a8bec"
+    },
+    {
+      "mode": "native",
+      "practice": "pef-1003-ATT",
+      "first": "blank",
+      "second": "F1",
+      "read": null,
+      "review": [
+        "n_fido"
+      ],
+      "account_match": true,
+      "amount_match": true,
+      "sha256": "292f0d99b8553b68e2d29066b723ddf3730edff78de8aa82dc3137e6c60950a5"
+    },
+    {
+      "mode": "preprocessed",
+      "practice": "pef-1003-ATT",
+      "first": "F2",
+      "second": "F1",
+      "read": "F2",
+      "review": [],
+      "account_match": true,
+      "amount_match": true,
+      "sha256": "8283d5cf37a8ee0611515c93e342a30de3e6072e8e068b5ebaaca9e1d1a335e6"
+    },
+    {
+      "mode": "preprocessed",
+      "practice": "pef-1003-ATT",
+      "first": "F3",
+      "second": "F1",
+      "read": "F3",
+      "review": [],
+      "account_match": true,
+      "amount_match": true,
+      "sha256": "844f8a110e21b8aa8e6789cb2f52b04970395b120e242ae877def65b2b2ab690"
+    },
+    {
+      "mode": "preprocessed",
+      "practice": "pef-1003-ATT",
+      "first": "F10",
+      "second": "F1",
+      "read": "F10",
+      "review": [],
+      "account_match": true,
+      "amount_match": true,
+      "sha256": "9e8ce0b9e2ef38826959f8ca6442d187b85bbcbfb44a8e440295a20cc3c73760"
+    },
+    {
+      "mode": "preprocessed",
+      "practice": "pef-1003-ATT",
+      "first": "E",
+      "second": "F1",
+      "read": null,
+      "review": [
+        "n_fido"
+      ],
+      "account_match": true,
+      "amount_match": true,
+      "sha256": "9dbeb9c6f93cab49359eec51c067e53e379151ef9e182c1fb79de3cb090a8bec"
+    },
+    {
+      "mode": "preprocessed",
+      "practice": "pef-1003-ATT",
+      "first": "blank",
+      "second": "F1",
+      "read": null,
+      "review": [
+        "n_fido"
+      ],
+      "account_match": true,
+      "amount_match": true,
+      "sha256": "292f0d99b8553b68e2d29066b723ddf3730edff78de8aa82dc3137e6c60950a5"
+    }
+  ]
+}

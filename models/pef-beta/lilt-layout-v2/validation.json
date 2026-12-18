@@ -1,0 +1,2468 @@
+{
+  "classifier_sha256": "f908989403bd2da04aba4b29f67bb8662a9b897b0aa11bdc3766e8df78d5df93",
+  "encoder": {
+    "config.json": "0961e0fa0c46453307ff6a5dcd7e9beaf76af7d9a72ec514fb9b03cfbf577f3f",
+    "labelmap.json": "5d278eee16e19449e0e44eabea1cd0ee9d2caa84e74fcd7186c2924546a39b17",
+    "model.py": "3df4f66989b03ec3cb2724817faf6d51913d4c6fb18c1f05a5a3a3b8b7e38843",
+    "model.safetensors": "30ccba87993f22b5f9df663a63210dc844c9fe40b51b67c8d4d1e390d921bf14",
+    "tokenizer.json": "3a56def25aa40facc030ea8b0b87f3688e4b3c39eb8b45d5702b3a1300fe2a20",
+    "tokenizer_config.json": "0f078f36a89267073a1e44353823c663117b1e6dfbbda07680cdca9bbe94ba61",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0"
+  },
+  "guarantee_strength": 1.0,
+  "inputs": {
+    "data/pef-beta/lilt-layout-v2/train/manifest.jsonl": "d9c36c35aa1deb76e798a38e1488d95df5a6c86ddcf9f10b82f659ca7b37ed5a",
+    "data/pef-beta/lilt-layout-v2/train/samples.jsonl.gz": "73b6e337def415455872e34243789177b5499641e74bd9ade1d492a08ae82abc",
+    "data/pef-beta/lilt-layout-v2/val/client-fidi.json": "eaf60427649ee93a8135558ce00d9f094c4d9f00332e0eab6f0cd9cfad84ec93",
+    "data/pef-beta/lilt-layout-v2/val/client-inputs.jsonl.gz": "d5ae7c28c4a5c48305930b5d684571c429e3e6a7e4587be560cdc1d2e38f61c5",
+    "data/pef-beta/lilt-layout-v2/val/manifest.jsonl": "bcd71af8b4b9c54d7a9f553d8e61ec7f046367061d215125445c53263b8fcd78",
+    "data/pef-beta/lilt-layout-v2/val/probe-results.json": "135bf65e7077d0984b04e892ee0b81efeed184a0ab86c5d7ea30e031622ed4ca",
+    "data/pef-beta/lilt-layout-v2/val/probe.jsonl.gz": "e59b65cfa0ebe69a9b785b4bb7e7b12389a21ea3c644867d7664351ac97935a6",
+    "data/pef-beta/lilt/train/manifest.jsonl": "26a8e2c6240467e9e851fbfca474d8c90a6192c4005ce16a57c7ab656d7412d6",
+    "data/pef-beta/lilt/train/samples.jsonl.gz": "325f910df12993937ffc3c2ad38d505b35d4bf1ae53f430fd388774654ae0a52",
+    "data/pef-beta/lilt/val/samples.jsonl.gz": "d5d6e350afc52a1cc8a04732966bbf288aaad87a6a85f6421d222e0cf4dc5651",
+    "src/edge-agent/image_ops.py": "09565335d03177b1a98cbb5d5bd5b7e8724111d8eba4edd2d93d24174260e485",
+    "src/edge-agent/text_views.py": "5b53ad6d11a069963e531533e5bd04d62350c081e4f8ed1fc505a3062f0faa0c",
+    "tools/train_pef_lilt_head.py": "8775699c9e82ce4224eafa9ba25722804f78bf4866a0533070a28c0921bda1eb"
+  },
+  "legacy": {
+    "after": {
+      "1280x1025@100": {
+        "correct": 57
+      },
+      "1536x940@100": {
+        "correct": 55,
+        "missing": 3
+      },
+      "1912x1012@100": {
+        "correct": 86
+      },
+      "1912x1030@100": {
+        "correct": 62,
+        "wrong": 1
+      },
+      "1920x1053@100": {
+        "correct": 66
+      },
+      "2160x1200@100": {
+        "correct": 50
+      },
+      "all": {
+        "correct": 376,
+        "missing": 3,
+        "wrong": 1
+      },
+      "key:creazione": {
+        "correct": 16
+      },
+      "key:denominazione": {
+        "correct": 48
+      },
+      "key:denominazione_1": {
+        "correct": 6
+      },
+      "key:denominazione_2": {
+        "correct": 4
+      },
+      "key:denominazione_3": {
+        "correct": 3
+      },
+      "key:denominazione_4": {
+        "correct": 2
+      },
+      "key:descrizione": {
+        "correct": 20
+      },
+      "key:evidenze": {
+        "correct": 9,
+        "missing": 2
+      },
+      "key:fase": {
+        "correct": 15,
+        "missing": 1
+      },
+      "key:filiale_relazione": {
+        "correct": 32
+      },
+      "key:importo_euro": {
+        "correct": 20
+      },
+      "key:n_fido": {
+        "correct": 20
+      },
+      "key:ndg": {
+        "correct": 48
+      },
+      "key:ndg_1": {
+        "correct": 6
+      },
+      "key:ndg_2": {
+        "correct": 4
+      },
+      "key:ndg_3": {
+        "correct": 3
+      },
+      "key:ndg_4": {
+        "correct": 2
+      },
+      "key:note_della_richiesta": {
+        "correct": 5,
+        "wrong": 1
+      },
+      "key:rapporto": {
+        "correct": 20
+      },
+      "key:ruolo_1": {
+        "correct": 6
+      },
+      "key:ruolo_2": {
+        "correct": 4
+      },
+      "key:ruolo_3": {
+        "correct": 3
+      },
+      "key:ruolo_4": {
+        "correct": 2
+      },
+      "key:scadenza": {
+        "correct": 20
+      },
+      "key:stato": {
+        "correct": 14
+      },
+      "key:tipo": {
+        "correct": 9
+      },
+      "key:tipo_op": {
+        "correct": 20
+      },
+      "key:tooltip_descrizione_bmb": {
+        "correct": 3
+      },
+      "key:tooltip_descrizione_consap_dr_bis": {
+        "correct": 2
+      },
+      "key:tooltip_descrizione_ipoteca": {
+        "correct": 6
+      },
+      "key:tooltip_descrizione_m_consap": {
+        "correct": 2
+      },
+      "key:tooltip_evidenze_b": {
+        "correct": 2
+      },
+      "view:note_open": {
+        "correct": 23,
+        "wrong": 1
+      },
+      "view:p1": {
+        "correct": 61,
+        "missing": 2
+      },
+      "view:p2": {
+        "correct": 25,
+        "missing": 1
+      },
+      "view:p3": {
+        "correct": 14
+      },
+      "view:p4": {
+        "correct": 63
+      },
+      "view:p5": {
+        "correct": 54
+      },
+      "view:p6": {
+        "correct": 56
+      },
+      "view:p7": {
+        "correct": 20
+      },
+      "view:p8": {
+        "correct": 60
+      },
+      "width:1400-1999": {
+        "correct": 269,
+        "missing": 3,
+        "wrong": 1
+      },
+      "width:2000-2799": {
+        "correct": 50
+      },
+      "width:<1400": {
+        "correct": 57
+      }
+    },
+    "before": {
+      "1280x1025@100": {
+        "correct": 57
+      },
+      "1536x940@100": {
+        "correct": 54,
+        "missing": 3,
+        "wrong": 1
+      },
+      "1912x1012@100": {
+        "correct": 86
+      },
+      "1912x1030@100": {
+        "correct": 62,
+        "wrong": 1
+      },
+      "1920x1053@100": {
+        "correct": 66
+      },
+      "2160x1200@100": {
+        "correct": 50
+      },
+      "all": {
+        "correct": 375,
+        "missing": 3,
+        "wrong": 2
+      },
+      "key:creazione": {
+        "correct": 16
+      },
+      "key:denominazione": {
+        "correct": 47,
+        "wrong": 1
+      },
+      "key:denominazione_1": {
+        "correct": 6
+      },
+      "key:denominazione_2": {
+        "correct": 4
+      },
+      "key:denominazione_3": {
+        "correct": 3
+      },
+      "key:denominazione_4": {
+        "correct": 2
+      },
+      "key:descrizione": {
+        "correct": 20
+      },
+      "key:evidenze": {
+        "correct": 9,
+        "missing": 2
+      },
+      "key:fase": {
+        "correct": 15,
+        "missing": 1
+      },
+      "key:filiale_relazione": {
+        "correct": 32
+      },
+      "key:importo_euro": {
+        "correct": 20
+      },
+      "key:n_fido": {
+        "correct": 20
+      },
+      "key:ndg": {
+        "correct": 48
+      },
+      "key:ndg_1": {
+        "correct": 6
+      },
+      "key:ndg_2": {
+        "correct": 4
+      },
+      "key:ndg_3": {
+        "correct": 3
+      },
+      "key:ndg_4": {
+        "correct": 2
+      },
+      "key:note_della_richiesta": {
+        "correct": 5,
+        "wrong": 1
+      },
+      "key:rapporto": {
+        "correct": 20
+      },
+      "key:ruolo_1": {
+        "correct": 6
+      },
+      "key:ruolo_2": {
+        "correct": 4
+      },
+      "key:ruolo_3": {
+        "correct": 3
+      },
+      "key:ruolo_4": {
+        "correct": 2
+      },
+      "key:scadenza": {
+        "correct": 20
+      },
+      "key:stato": {
+        "correct": 14
+      },
+      "key:tipo": {
+        "correct": 9
+      },
+      "key:tipo_op": {
+        "correct": 20
+      },
+      "key:tooltip_descrizione_bmb": {
+        "correct": 3
+      },
+      "key:tooltip_descrizione_consap_dr_bis": {
+        "correct": 2
+      },
+      "key:tooltip_descrizione_ipoteca": {
+        "correct": 6
+      },
+      "key:tooltip_descrizione_m_consap": {
+        "correct": 2
+      },
+      "key:tooltip_evidenze_b": {
+        "correct": 2
+      },
+      "view:note_open": {
+        "correct": 23,
+        "wrong": 1
+      },
+      "view:p1": {
+        "correct": 61,
+        "missing": 2
+      },
+      "view:p2": {
+        "correct": 24,
+        "missing": 1,
+        "wrong": 1
+      },
+      "view:p3": {
+        "correct": 14
+      },
+      "view:p4": {
+        "correct": 63
+      },
+      "view:p5": {
+        "correct": 54
+      },
+      "view:p6": {
+        "correct": 56
+      },
+      "view:p7": {
+        "correct": 20
+      },
+      "view:p8": {
+        "correct": 60
+      },
+      "width:1400-1999": {
+        "correct": 268,
+        "missing": 3,
+        "wrong": 2
+      },
+      "width:2000-2799": {
+        "correct": 50
+      },
+      "width:<1400": {
+        "correct": 57
+      }
+    },
+    "comparison": {
+      "all": {
+        "gained": 1,
+        "lost": 0,
+        "retained": 375,
+        "unresolved": 4
+      },
+      "by_shape": {
+        "1280x1025@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 57,
+          "unresolved": 0
+        },
+        "1536x940@100": {
+          "gained": 1,
+          "lost": 0,
+          "retained": 54,
+          "unresolved": 3
+        },
+        "1912x1012@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 86,
+          "unresolved": 0
+        },
+        "1912x1030@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 62,
+          "unresolved": 1
+        },
+        "1920x1053@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 66,
+          "unresolved": 0
+        },
+        "2160x1200@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 50,
+          "unresolved": 0
+        }
+      },
+      "gains": [
+        {
+          "after": "correct",
+          "before": "wrong",
+          "field": "denominazione",
+          "id": "val-probe-06-p2"
+        }
+      ],
+      "invented_phases": [],
+      "losses": [],
+      "safe": true,
+      "unresolved": [
+        {
+          "after": "wrong",
+          "before": "wrong",
+          "field": "note_della_richiesta",
+          "id": "val-probe-04-note_open"
+        },
+        {
+          "after": "missing",
+          "before": "missing",
+          "field": "evidenze",
+          "id": "val-probe-06-hover"
+        },
+        {
+          "after": "missing",
+          "before": "missing",
+          "field": "evidenze",
+          "id": "val-probe-06-p1"
+        },
+        {
+          "after": "missing",
+          "before": "missing",
+          "field": "fase",
+          "id": "val-probe-06-p2"
+        }
+      ],
+      "unsafe": []
+    },
+    "pages": 48
+  },
+  "metric": "strict-v8-fidi-header-band",
+  "optimizer": {
+    "l2": 3e-06,
+    "max_iter": 80,
+    "name": "LBFGS",
+    "name_confidence": 0.99,
+    "positive_weight": {
+      "creazione": 2.0,
+      "denominazione": 2.0,
+      "evidenze": 2.0,
+      "note_della_richiesta": 2.0,
+      "tooltip_descrizione_consap_dr_bis": 8.0
+    }
+  },
+  "prep": {
+    "after": {
+      "1280x1025@100": {
+        "correct": 30
+      },
+      "1475x705@100": {
+        "correct": 10
+      },
+      "1536x864@100-dpr1.25": {
+        "correct": 18
+      },
+      "1536x940@100": {
+        "correct": 10
+      },
+      "1912x1012@100": {
+        "correct": 49
+      },
+      "1912x1012@110": {
+        "correct": 49
+      },
+      "1912x1012@90": {
+        "correct": 46,
+        "missing": 1,
+        "wrong": 2
+      },
+      "1920x1053@100": {
+        "correct": 9
+      },
+      "2171x1357@100": {
+        "correct": 20
+      },
+      "2560x1440@100": {
+        "correct": 47,
+        "missing": 1,
+        "wrong": 1
+      },
+      "2586x1349@100": {
+        "correct": 9
+      },
+      "2880x1620@100": {
+        "correct": 49
+      },
+      "2971x1825@100": {
+        "correct": 10
+      },
+      "all": {
+        "correct": 356,
+        "missing": 2,
+        "wrong": 3
+      },
+      "key:denominazione": {
+        "correct": 37
+      },
+      "key:descrizione": {
+        "correct": 35,
+        "wrong": 2
+      },
+      "key:filiale_relazione": {
+        "correct": 37
+      },
+      "key:importo_euro": {
+        "correct": 36
+      },
+      "key:n_fido": {
+        "correct": 37
+      },
+      "key:ndg": {
+        "correct": 37
+      },
+      "key:rapporto": {
+        "correct": 37
+      },
+      "key:scadenza": {
+        "correct": 36
+      },
+      "key:tipo_op": {
+        "correct": 36,
+        "wrong": 1
+      },
+      "key:tooltip_descrizione_consap_dr_bis": {
+        "correct": 6,
+        "missing": 2
+      },
+      "key:tooltip_descrizione_ipoteca": {
+        "correct": 7
+      },
+      "key:tooltip_descrizione_m_consap": {
+        "correct": 15
+      },
+      "view:p5": {
+        "correct": 63
+      },
+      "view:p6": {
+        "correct": 146,
+        "wrong": 2
+      },
+      "view:p7": {
+        "correct": 77,
+        "missing": 2,
+        "wrong": 1
+      },
+      "view:p8": {
+        "correct": 70
+      },
+      "width:1400-1999": {
+        "correct": 191,
+        "missing": 1,
+        "wrong": 2
+      },
+      "width:2000-2799": {
+        "correct": 76,
+        "missing": 1,
+        "wrong": 1
+      },
+      "width:2800-3499": {
+        "correct": 59
+      },
+      "width:<1400": {
+        "correct": 30
+      }
+    },
+    "before": {
+      "1280x1025@100": {
+        "correct": 30
+      },
+      "1475x705@100": {
+        "correct": 10
+      },
+      "1536x864@100-dpr1.25": {
+        "correct": 18
+      },
+      "1536x940@100": {
+        "correct": 10
+      },
+      "1912x1012@100": {
+        "correct": 49
+      },
+      "1912x1012@110": {
+        "correct": 49
+      },
+      "1912x1012@90": {
+        "correct": 46,
+        "missing": 1,
+        "wrong": 2
+      },
+      "1920x1053@100": {
+        "correct": 9
+      },
+      "2171x1357@100": {
+        "correct": 20
+      },
+      "2560x1440@100": {
+        "correct": 47,
+        "missing": 1,
+        "wrong": 1
+      },
+      "2586x1349@100": {
+        "correct": 9
+      },
+      "2880x1620@100": {
+        "correct": 49
+      },
+      "2971x1825@100": {
+        "correct": 10
+      },
+      "all": {
+        "correct": 356,
+        "missing": 2,
+        "wrong": 3
+      },
+      "key:denominazione": {
+        "correct": 37
+      },
+      "key:descrizione": {
+        "correct": 35,
+        "wrong": 2
+      },
+      "key:filiale_relazione": {
+        "correct": 37
+      },
+      "key:importo_euro": {
+        "correct": 36
+      },
+      "key:n_fido": {
+        "correct": 37
+      },
+      "key:ndg": {
+        "correct": 37
+      },
+      "key:rapporto": {
+        "correct": 37
+      },
+      "key:scadenza": {
+        "correct": 36
+      },
+      "key:tipo_op": {
+        "correct": 36,
+        "wrong": 1
+      },
+      "key:tooltip_descrizione_consap_dr_bis": {
+        "correct": 6,
+        "missing": 2
+      },
+      "key:tooltip_descrizione_ipoteca": {
+        "correct": 7
+      },
+      "key:tooltip_descrizione_m_consap": {
+        "correct": 15
+      },
+      "view:p5": {
+        "correct": 63
+      },
+      "view:p6": {
+        "correct": 146,
+        "wrong": 2
+      },
+      "view:p7": {
+        "correct": 77,
+        "missing": 2,
+        "wrong": 1
+      },
+      "view:p8": {
+        "correct": 70
+      },
+      "width:1400-1999": {
+        "correct": 191,
+        "missing": 1,
+        "wrong": 2
+      },
+      "width:2000-2799": {
+        "correct": 76,
+        "missing": 1,
+        "wrong": 1
+      },
+      "width:2800-3499": {
+        "correct": 59
+      },
+      "width:<1400": {
+        "correct": 30
+      }
+    },
+    "comparison": {
+      "all": {
+        "gained": 0,
+        "lost": 0,
+        "retained": 356,
+        "unresolved": 5
+      },
+      "by_shape": {
+        "1280x1025@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 30,
+          "unresolved": 0
+        },
+        "1475x705@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 10,
+          "unresolved": 0
+        },
+        "1536x864@100-dpr1.25": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 18,
+          "unresolved": 0
+        },
+        "1536x940@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 10,
+          "unresolved": 0
+        },
+        "1912x1012@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 49,
+          "unresolved": 0
+        },
+        "1912x1012@110": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 49,
+          "unresolved": 0
+        },
+        "1912x1012@90": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 46,
+          "unresolved": 3
+        },
+        "1920x1053@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 9,
+          "unresolved": 0
+        },
+        "2171x1357@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 20,
+          "unresolved": 0
+        },
+        "2560x1440@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 47,
+          "unresolved": 2
+        },
+        "2586x1349@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 9,
+          "unresolved": 0
+        },
+        "2880x1620@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 49,
+          "unresolved": 0
+        },
+        "2971x1825@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 10,
+          "unresolved": 0
+        }
+      },
+      "gains": [],
+      "invented_phases": [],
+      "losses": [],
+      "safe": true,
+      "unresolved": [
+        {
+          "after": "wrong",
+          "before": "wrong",
+          "field": "descrizione",
+          "id": "pef-1025-LAV-p6-1912x1012-90"
+        },
+        {
+          "after": "wrong",
+          "before": "wrong",
+          "field": "descrizione",
+          "id": "pef-1025-LAV-p7-1912x1012-90"
+        },
+        {
+          "after": "missing",
+          "before": "missing",
+          "field": "tooltip_descrizione_consap_dr_bis",
+          "id": "pef-1025-LAV-p7-1912x1012-90"
+        },
+        {
+          "after": "missing",
+          "before": "missing",
+          "field": "tooltip_descrizione_consap_dr_bis",
+          "id": "pef-1025-LAV-p7-2560x1440-100"
+        },
+        {
+          "after": "wrong",
+          "before": "wrong",
+          "field": "tipo_op",
+          "id": "pef-1030-APP-p6-2560x1440-100"
+        }
+      ],
+      "unsafe": []
+    },
+    "guarantees": [
+      {
+        "client_after": "correct",
+        "client_before": "correct",
+        "id": "pef-1025-LAV-p7-1280x1025-100",
+        "raw_after": "correct",
+        "raw_before": "missing"
+      },
+      {
+        "client_after": "correct",
+        "client_before": "correct",
+        "id": "pef-1025-LAV-p7-1536x864-100-dpr1.25",
+        "raw_after": "wrong",
+        "raw_before": "missing"
+      },
+      {
+        "client_after": "correct",
+        "client_before": "correct",
+        "id": "pef-1025-LAV-p7-1912x1012-100",
+        "raw_after": "correct",
+        "raw_before": "missing"
+      },
+      {
+        "client_after": "correct",
+        "client_before": "correct",
+        "id": "pef-1025-LAV-p7-1912x1012-110",
+        "raw_after": "correct",
+        "raw_before": "missing"
+      },
+      {
+        "client_after": "missing",
+        "client_before": "missing",
+        "id": "pef-1025-LAV-p7-1912x1012-90",
+        "raw_after": "correct",
+        "raw_before": "missing"
+      },
+      {
+        "client_after": "correct",
+        "client_before": "correct",
+        "id": "pef-1025-LAV-p7-2171x1357-100",
+        "raw_after": "correct",
+        "raw_before": "missing"
+      },
+      {
+        "client_after": "missing",
+        "client_before": "missing",
+        "id": "pef-1025-LAV-p7-2560x1440-100",
+        "raw_after": "wrong",
+        "raw_before": "missing"
+      },
+      {
+        "client_after": "correct",
+        "client_before": "correct",
+        "id": "pef-1025-LAV-p7-2880x1620-100",
+        "raw_after": "correct",
+        "raw_before": "missing"
+      }
+    ],
+    "pages": 37,
+    "practice_ok": 37
+  },
+  "selected_rows": [
+    "tooltip_descrizione_consap_dr_bis",
+    "creazione",
+    "denominazione",
+    "evidenze",
+    "note_della_richiesta"
+  ],
+  "test_used": false,
+  "training": {
+    "excluded_name_fragments": 272,
+    "guarantee_rehearsal": {
+      "ids": [
+        "train-schermo-145-p7",
+        "train-schermo-148-p7",
+        "train-schermo-150-p7",
+        "train-schermo-153-p7",
+        "train-schermo-155-p7",
+        "train-schermo-158-p7",
+        "train-schermo-160-p7",
+        "train-schermo-163-p7"
+      ],
+      "positives": 56,
+      "words": 2806
+    },
+    "in_scope": 1211,
+    "labels": {
+      "IGNORE": 2262,
+      "O": 270461,
+      "creazione": 329,
+      "denominazione": 2766,
+      "descrizione": 738,
+      "evidenze": 192,
+      "fase": 263,
+      "filiale_relazione": 3033,
+      "importo_euro": 521,
+      "n_fido": 529,
+      "ndg": 1201,
+      "note_della_richiesta": 8451,
+      "rapporto": 2116,
+      "scadenza": 521,
+      "sogg_denominazione": 1045,
+      "sogg_ndg": 369,
+      "sogg_ruolo": 497,
+      "stato": 308,
+      "tipo": 245,
+      "tipo_op": 846,
+      "tooltip_descrizione_bmb": 176,
+      "tooltip_descrizione_consap_dr_bis": 185,
+      "tooltip_descrizione_ipoteca": 655,
+      "tooltip_descrizione_m_consap": 180,
+      "tooltip_evidenze_b": 130
+    },
+    "pages": 1211,
+    "practices": 24,
+    "shapes": {
+      "1280x1025@100": 33,
+      "1333x898@100": 5,
+      "1452x863@100": 2,
+      "1536x864@100-dpr1.25": 25,
+      "1536x940@100": 36,
+      "1689x1235@100": 7,
+      "1907x1283@100": 9,
+      "1912x1012@100": 180,
+      "1912x1012@110": 180,
+      "1912x1012@90": 169,
+      "1912x1030@100": 37,
+      "1920x1053@100": 33,
+      "2114x983@100": 7,
+      "2160x1200@100": 31,
+      "2163x1541@100": 6,
+      "2173x942@100": 8,
+      "2230x1819@100": 7,
+      "2431x1669@100": 6,
+      "2505x1609@100": 6,
+      "2560x1440@100": 162,
+      "2561x1428@100": 6,
+      "2576x991@100": 6,
+      "2642x1571@100": 8,
+      "2752x1141@100": 7,
+      "2758x1629@100": 6,
+      "2764x1466@100": 9,
+      "2879x1135@100": 6,
+      "2880x1620@100": 162,
+      "2950x1758@100": 7,
+      "3096x1987@100": 7,
+      "3139x1454@100": 8,
+      "3355x1543@100": 6,
+      "3537x1952@100": 4,
+      "3626x1615@100": 6,
+      "3816x1520@100": 14
+    },
+    "unmatched": {
+      "denominazione": 7,
+      "denominazione_1": 7,
+      "descrizione": 5,
+      "evidenze": 7,
+      "importo_euro": 5,
+      "ndg": 10,
+      "ndg_1": 1,
+      "note_della_richiesta": 77,
+      "ruolo_1": 1,
+      "ruolo_4": 7,
+      "scadenza": 5,
+      "stato": 8,
+      "tipo_op": 1
+    },
+    "words_used": 295485
+  },
+  "trials": [
+    {
+      "all": {
+        "gained": 7,
+        "lost": 0,
+        "retained": 932,
+        "unresolved": 10
+      },
+      "panels": {
+        "legacy": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 375,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "prep": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 356,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "val": {
+          "all": {
+            "gained": 7,
+            "lost": 0,
+            "retained": 932,
+            "unresolved": 10
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": false,
+          "unsafe": [
+            {
+              "after": "wrong",
+              "before": "missing",
+              "field": "tooltip_descrizione_consap_dr_bis",
+              "id": "pef-1025-LAV-p7-1536x864-100-dpr1.25"
+            }
+          ]
+        }
+      },
+      "rows": [
+        "tooltip_descrizione_consap_dr_bis"
+      ],
+      "safe": false,
+      "strength": 0.9,
+      "vetoes": [
+        "val"
+      ]
+    },
+    {
+      "all": {
+        "gained": 8,
+        "lost": 0,
+        "retained": 932,
+        "unresolved": 9
+      },
+      "panels": {
+        "legacy": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 375,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "prep": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 356,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "val": {
+          "all": {
+            "gained": 8,
+            "lost": 0,
+            "retained": 932,
+            "unresolved": 9
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        }
+      },
+      "rows": [
+        "tooltip_descrizione_consap_dr_bis"
+      ],
+      "safe": true,
+      "strength": 1.0,
+      "vetoes": []
+    },
+    {
+      "all": {
+        "gained": 1,
+        "lost": 0,
+        "retained": 932,
+        "unresolved": 16
+      },
+      "panels": {
+        "legacy": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 375,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "prep": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 356,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "val": {
+          "all": {
+            "gained": 1,
+            "lost": 0,
+            "retained": 932,
+            "unresolved": 16
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        }
+      },
+      "rows": [
+        "creazione"
+      ],
+      "safe": true,
+      "strength": 0.0,
+      "vetoes": []
+    },
+    {
+      "all": {
+        "gained": 2,
+        "lost": 0,
+        "retained": 932,
+        "unresolved": 15
+      },
+      "panels": {
+        "legacy": {
+          "all": {
+            "gained": 1,
+            "lost": 0,
+            "retained": 375,
+            "unresolved": 4
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "prep": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 356,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "val": {
+          "all": {
+            "gained": 2,
+            "lost": 0,
+            "retained": 932,
+            "unresolved": 15
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        }
+      },
+      "rows": [
+        "denominazione"
+      ],
+      "safe": true,
+      "strength": 0.0,
+      "vetoes": []
+    },
+    {
+      "all": {
+        "gained": 1,
+        "lost": 0,
+        "retained": 932,
+        "unresolved": 16
+      },
+      "panels": {
+        "legacy": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 375,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "prep": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 356,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "val": {
+          "all": {
+            "gained": 1,
+            "lost": 0,
+            "retained": 932,
+            "unresolved": 16
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        }
+      },
+      "rows": [
+        "note_della_richiesta"
+      ],
+      "safe": true,
+      "strength": 0.0,
+      "vetoes": []
+    },
+    {
+      "all": {
+        "gained": 2,
+        "lost": 0,
+        "retained": 932,
+        "unresolved": 15
+      },
+      "panels": {
+        "legacy": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 375,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "prep": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 356,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "val": {
+          "all": {
+            "gained": 2,
+            "lost": 0,
+            "retained": 932,
+            "unresolved": 15
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        }
+      },
+      "rows": [
+        "creazione",
+        "evidenze",
+        "note_della_richiesta"
+      ],
+      "safe": true,
+      "strength": 0.0,
+      "vetoes": []
+    },
+    {
+      "all": {
+        "gained": 4,
+        "lost": 0,
+        "retained": 932,
+        "unresolved": 13
+      },
+      "panels": {
+        "legacy": {
+          "all": {
+            "gained": 1,
+            "lost": 0,
+            "retained": 375,
+            "unresolved": 4
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "prep": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 356,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "val": {
+          "all": {
+            "gained": 4,
+            "lost": 0,
+            "retained": 932,
+            "unresolved": 13
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        }
+      },
+      "rows": [
+        "creazione",
+        "denominazione",
+        "evidenze",
+        "note_della_richiesta"
+      ],
+      "safe": true,
+      "strength": 0.0,
+      "vetoes": []
+    },
+    {
+      "all": {
+        "gained": 9,
+        "lost": 0,
+        "retained": 932,
+        "unresolved": 8
+      },
+      "panels": {
+        "legacy": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 375,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "prep": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 356,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "val": {
+          "all": {
+            "gained": 9,
+            "lost": 0,
+            "retained": 932,
+            "unresolved": 8
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": false,
+          "unsafe": [
+            {
+              "after": "wrong",
+              "before": "missing",
+              "field": "tooltip_descrizione_consap_dr_bis",
+              "id": "pef-1025-LAV-p7-1536x864-100-dpr1.25"
+            }
+          ]
+        }
+      },
+      "rows": [
+        "tooltip_descrizione_consap_dr_bis",
+        "creazione",
+        "evidenze",
+        "note_della_richiesta"
+      ],
+      "safe": false,
+      "strength": 0.9,
+      "vetoes": [
+        "val"
+      ]
+    },
+    {
+      "all": {
+        "gained": 10,
+        "lost": 0,
+        "retained": 932,
+        "unresolved": 7
+      },
+      "panels": {
+        "legacy": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 375,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "prep": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 356,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "val": {
+          "all": {
+            "gained": 10,
+            "lost": 0,
+            "retained": 932,
+            "unresolved": 7
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        }
+      },
+      "rows": [
+        "tooltip_descrizione_consap_dr_bis",
+        "creazione",
+        "evidenze",
+        "note_della_richiesta"
+      ],
+      "safe": true,
+      "strength": 1.0,
+      "vetoes": []
+    },
+    {
+      "all": {
+        "gained": 11,
+        "lost": 0,
+        "retained": 932,
+        "unresolved": 6
+      },
+      "panels": {
+        "legacy": {
+          "all": {
+            "gained": 1,
+            "lost": 0,
+            "retained": 375,
+            "unresolved": 4
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "prep": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 356,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "val": {
+          "all": {
+            "gained": 11,
+            "lost": 0,
+            "retained": 932,
+            "unresolved": 6
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": false,
+          "unsafe": [
+            {
+              "after": "wrong",
+              "before": "missing",
+              "field": "tooltip_descrizione_consap_dr_bis",
+              "id": "pef-1025-LAV-p7-1536x864-100-dpr1.25"
+            }
+          ]
+        }
+      },
+      "rows": [
+        "tooltip_descrizione_consap_dr_bis",
+        "creazione",
+        "denominazione",
+        "evidenze",
+        "note_della_richiesta"
+      ],
+      "safe": false,
+      "strength": 0.9,
+      "vetoes": [
+        "val"
+      ]
+    },
+    {
+      "all": {
+        "gained": 12,
+        "lost": 0,
+        "retained": 932,
+        "unresolved": 5
+      },
+      "panels": {
+        "legacy": {
+          "all": {
+            "gained": 1,
+            "lost": 0,
+            "retained": 375,
+            "unresolved": 4
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "prep": {
+          "all": {
+            "gained": 0,
+            "lost": 0,
+            "retained": 356,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        },
+        "val": {
+          "all": {
+            "gained": 12,
+            "lost": 0,
+            "retained": 932,
+            "unresolved": 5
+          },
+          "invented_phases": [],
+          "losses": [],
+          "safe": true,
+          "unsafe": []
+        }
+      },
+      "rows": [
+        "tooltip_descrizione_consap_dr_bis",
+        "creazione",
+        "denominazione",
+        "evidenze",
+        "note_della_richiesta"
+      ],
+      "safe": true,
+      "strength": 1.0,
+      "vetoes": []
+    }
+  ],
+  "val": {
+    "after": {
+      "1116x831@100": {
+        "correct": 14
+      },
+      "1280x1025@100": {
+        "correct": 53
+      },
+      "1475x705@100": {
+        "correct": 16
+      },
+      "1536x864@100-dpr1.25": {
+        "correct": 38
+      },
+      "1536x940@100": {
+        "correct": 16
+      },
+      "1804x782@100": {
+        "correct": 10
+      },
+      "1854x779@100": {
+        "correct": 22
+      },
+      "1912x1012@100": {
+        "correct": 134
+      },
+      "1912x1012@110": {
+        "correct": 134
+      },
+      "1912x1012@90": {
+        "correct": 123,
+        "missing": 3,
+        "unaligned": 3
+      },
+      "1912x1030@100": {
+        "correct": 20
+      },
+      "1920x1053@100": {
+        "correct": 31
+      },
+      "2160x1200@100": {
+        "correct": 10
+      },
+      "2171x1357@100": {
+        "correct": 43
+      },
+      "2560x1440@100": {
+        "correct": 124,
+        "unaligned": 2,
+        "wrong": 2
+      },
+      "2586x1349@100": {
+        "correct": 9
+      },
+      "2880x1620@100": {
+        "correct": 126
+      },
+      "2971x1825@100": {
+        "correct": 15
+      },
+      "3814x1861@100": {
+        "correct": 6
+      },
+      "all": {
+        "correct": 944,
+        "missing": 3,
+        "unaligned": 5,
+        "wrong": 2
+      },
+      "aspect:1.6-1.9": {
+        "correct": 771,
+        "missing": 3,
+        "unaligned": 5,
+        "wrong": 2
+      },
+      "aspect:<1.6": {
+        "correct": 110
+      },
+      "aspect:>1.9": {
+        "correct": 63
+      },
+      "key:creazione": {
+        "correct": 72
+      },
+      "key:denominazione": {
+        "correct": 118
+      },
+      "key:denominazione_1": {
+        "correct": 6,
+        "unaligned": 1,
+        "wrong": 1
+      },
+      "key:denominazione_2": {
+        "correct": 7
+      },
+      "key:denominazione_3": {
+        "correct": 7
+      },
+      "key:denominazione_4": {
+        "correct": 7
+      },
+      "key:descrizione": {
+        "correct": 37
+      },
+      "key:evidenze": {
+        "correct": 28,
+        "missing": 3,
+        "unaligned": 3
+      },
+      "key:fase": {
+        "correct": 65
+      },
+      "key:filiale_relazione": {
+        "correct": 50
+      },
+      "key:importo_euro": {
+        "correct": 36
+      },
+      "key:n_fido": {
+        "correct": 37
+      },
+      "key:ndg": {
+        "correct": 125
+      },
+      "key:ndg_1": {
+        "correct": 7
+      },
+      "key:ndg_2": {
+        "correct": 7
+      },
+      "key:ndg_3": {
+        "correct": 7
+      },
+      "key:ndg_4": {
+        "correct": 7
+      },
+      "key:note_della_richiesta": {
+        "correct": 7
+      },
+      "key:rapporto": {
+        "correct": 37
+      },
+      "key:ruolo_1": {
+        "correct": 7
+      },
+      "key:ruolo_2": {
+        "correct": 7
+      },
+      "key:ruolo_3": {
+        "correct": 7
+      },
+      "key:ruolo_4": {
+        "correct": 7
+      },
+      "key:scadenza": {
+        "correct": 36
+      },
+      "key:stato": {
+        "correct": 72
+      },
+      "key:tipo": {
+        "correct": 59
+      },
+      "key:tipo_op": {
+        "correct": 37
+      },
+      "key:tooltip_descrizione_bmb": {
+        "correct": 7,
+        "unaligned": 1,
+        "wrong": 1
+      },
+      "key:tooltip_descrizione_consap_dr_bis": {
+        "correct": 8
+      },
+      "key:tooltip_descrizione_ipoteca": {
+        "correct": 7
+      },
+      "key:tooltip_descrizione_m_consap": {
+        "correct": 15
+      },
+      "key:tooltip_evidenze_b": {
+        "correct": 8
+      },
+      "view:hover": {
+        "correct": 62,
+        "missing": 1,
+        "unaligned": 2,
+        "wrong": 1
+      },
+      "view:note_open": {
+        "correct": 28
+      },
+      "view:p1": {
+        "correct": 257,
+        "missing": 1,
+        "unaligned": 1
+      },
+      "view:p2": {
+        "correct": 40
+      },
+      "view:p3": {
+        "correct": 93,
+        "missing": 1,
+        "unaligned": 1
+      },
+      "view:p4": {
+        "correct": 103,
+        "unaligned": 1,
+        "wrong": 1
+      },
+      "view:p5": {
+        "correct": 63
+      },
+      "view:p6": {
+        "correct": 148
+      },
+      "view:p7": {
+        "correct": 80
+      },
+      "view:p8": {
+        "correct": 70
+      },
+      "width:1400-1999": {
+        "correct": 544,
+        "missing": 3,
+        "unaligned": 3
+      },
+      "width:2000-2799": {
+        "correct": 186,
+        "unaligned": 2,
+        "wrong": 2
+      },
+      "width:2800-3499": {
+        "correct": 141
+      },
+      "width:<1400": {
+        "correct": 67
+      },
+      "width:>=3500": {
+        "correct": 6
+      }
+    },
+    "before": {
+      "1116x831@100": {
+        "correct": 14
+      },
+      "1280x1025@100": {
+        "correct": 52,
+        "missing": 1,
+        "recovered_from_roles": 1
+      },
+      "1475x705@100": {
+        "correct": 16
+      },
+      "1536x864@100-dpr1.25": {
+        "correct": 36,
+        "missing": 2,
+        "recovered_from_roles": 2
+      },
+      "1536x940@100": {
+        "correct": 16
+      },
+      "1804x782@100": {
+        "correct": 10
+      },
+      "1854x779@100": {
+        "correct": 22
+      },
+      "1912x1012@100": {
+        "correct": 132,
+        "missing": 1,
+        "recovered_from_roles": 2,
+        "wrong": 1
+      },
+      "1912x1012@110": {
+        "correct": 133,
+        "missing": 1,
+        "recovered_from_roles": 1
+      },
+      "1912x1012@90": {
+        "correct": 122,
+        "missing": 4,
+        "recovered_from_roles": 1,
+        "unaligned": 3
+      },
+      "1912x1030@100": {
+        "correct": 20
+      },
+      "1920x1053@100": {
+        "correct": 30,
+        "recovered_from_roles": 1,
+        "wrong": 1
+      },
+      "2160x1200@100": {
+        "correct": 10
+      },
+      "2171x1357@100": {
+        "correct": 42,
+        "missing": 1,
+        "recovered_from_roles": 1
+      },
+      "2560x1440@100": {
+        "correct": 122,
+        "missing": 1,
+        "recovered_from_roles": 2,
+        "unaligned": 2,
+        "wrong": 3
+      },
+      "2586x1349@100": {
+        "correct": 9
+      },
+      "2880x1620@100": {
+        "correct": 125,
+        "missing": 1,
+        "recovered_from_roles": 1
+      },
+      "2971x1825@100": {
+        "correct": 15
+      },
+      "3814x1861@100": {
+        "correct": 6
+      },
+      "all": {
+        "correct": 932,
+        "missing": 12,
+        "recovered_from_roles": 12,
+        "unaligned": 5,
+        "wrong": 5
+      },
+      "aspect:1.6-1.9": {
+        "correct": 761,
+        "missing": 10,
+        "recovered_from_roles": 10,
+        "unaligned": 5,
+        "wrong": 5
+      },
+      "aspect:<1.6": {
+        "correct": 108,
+        "missing": 2,
+        "recovered_from_roles": 2
+      },
+      "aspect:>1.9": {
+        "correct": 63
+      },
+      "key:creazione": {
+        "correct": 71,
+        "missing": 1,
+        "recovered_from_roles": 1
+      },
+      "key:denominazione": {
+        "correct": 116,
+        "recovered_from_roles": 2,
+        "wrong": 2
+      },
+      "key:denominazione_1": {
+        "correct": 6,
+        "unaligned": 1,
+        "wrong": 1
+      },
+      "key:denominazione_2": {
+        "correct": 7
+      },
+      "key:denominazione_3": {
+        "correct": 7
+      },
+      "key:denominazione_4": {
+        "correct": 7
+      },
+      "key:descrizione": {
+        "correct": 37
+      },
+      "key:evidenze": {
+        "correct": 28,
+        "missing": 3,
+        "unaligned": 3
+      },
+      "key:fase": {
+        "correct": 65
+      },
+      "key:filiale_relazione": {
+        "correct": 50
+      },
+      "key:importo_euro": {
+        "correct": 36
+      },
+      "key:n_fido": {
+        "correct": 37
+      },
+      "key:ndg": {
+        "correct": 125
+      },
+      "key:ndg_1": {
+        "correct": 7
+      },
+      "key:ndg_2": {
+        "correct": 7
+      },
+      "key:ndg_3": {
+        "correct": 7
+      },
+      "key:ndg_4": {
+        "correct": 7
+      },
+      "key:note_della_richiesta": {
+        "correct": 6,
+        "recovered_from_roles": 1,
+        "wrong": 1
+      },
+      "key:rapporto": {
+        "correct": 37
+      },
+      "key:ruolo_1": {
+        "correct": 7
+      },
+      "key:ruolo_2": {
+        "correct": 7
+      },
+      "key:ruolo_3": {
+        "correct": 7
+      },
+      "key:ruolo_4": {
+        "correct": 7
+      },
+      "key:scadenza": {
+        "correct": 36
+      },
+      "key:stato": {
+        "correct": 72
+      },
+      "key:tipo": {
+        "correct": 59
+      },
+      "key:tipo_op": {
+        "correct": 37
+      },
+      "key:tooltip_descrizione_bmb": {
+        "correct": 7,
+        "unaligned": 1,
+        "wrong": 1
+      },
+      "key:tooltip_descrizione_consap_dr_bis": {
+        "missing": 8,
+        "recovered_from_roles": 8
+      },
+      "key:tooltip_descrizione_ipoteca": {
+        "correct": 7
+      },
+      "key:tooltip_descrizione_m_consap": {
+        "correct": 15
+      },
+      "key:tooltip_evidenze_b": {
+        "correct": 8
+      },
+      "view:hover": {
+        "correct": 62,
+        "missing": 1,
+        "unaligned": 2,
+        "wrong": 1
+      },
+      "view:note_open": {
+        "correct": 27,
+        "recovered_from_roles": 1,
+        "wrong": 1
+      },
+      "view:p1": {
+        "correct": 257,
+        "missing": 1,
+        "unaligned": 1
+      },
+      "view:p2": {
+        "correct": 38,
+        "recovered_from_roles": 2,
+        "wrong": 2
+      },
+      "view:p3": {
+        "correct": 92,
+        "missing": 2,
+        "recovered_from_roles": 1,
+        "unaligned": 1
+      },
+      "view:p4": {
+        "correct": 103,
+        "unaligned": 1,
+        "wrong": 1
+      },
+      "view:p5": {
+        "correct": 63
+      },
+      "view:p6": {
+        "correct": 148
+      },
+      "view:p7": {
+        "correct": 72,
+        "missing": 8,
+        "recovered_from_roles": 8
+      },
+      "view:p8": {
+        "correct": 70
+      },
+      "width:1400-1999": {
+        "correct": 537,
+        "missing": 8,
+        "recovered_from_roles": 7,
+        "unaligned": 3,
+        "wrong": 2
+      },
+      "width:2000-2799": {
+        "correct": 183,
+        "missing": 2,
+        "recovered_from_roles": 3,
+        "unaligned": 2,
+        "wrong": 3
+      },
+      "width:2800-3499": {
+        "correct": 140,
+        "missing": 1,
+        "recovered_from_roles": 1
+      },
+      "width:<1400": {
+        "correct": 66,
+        "missing": 1,
+        "recovered_from_roles": 1
+      },
+      "width:>=3500": {
+        "correct": 6
+      }
+    },
+    "blank_phase": {
+      "checked": 7,
+      "invented": 0
+    },
+    "common": {
+      "by_view": {
+        "hover": {
+          "correct": 38,
+          "missing": 1,
+          "wrong": 1
+        },
+        "note_open": {
+          "correct": 20
+        },
+        "p1": {
+          "correct": 179,
+          "missing": 1
+        },
+        "p3": {
+          "correct": 59,
+          "missing": 1
+        },
+        "p4": {
+          "correct": 74,
+          "wrong": 1
+        },
+        "p5": {
+          "correct": 45
+        },
+        "p6": {
+          "correct": 100
+        },
+        "p7": {
+          "correct": 50
+        },
+        "p8": {
+          "correct": 50
+        }
+      },
+      "diagnostics": {
+        "unaligned": 5
+      },
+      "fields": 124,
+      "pairs": 16,
+      "scores": {
+        "1912x1012@100": {
+          "correct": 124
+        },
+        "1912x1012@110": {
+          "correct": 124
+        },
+        "1912x1012@90": {
+          "correct": 121,
+          "missing": 3
+        },
+        "2560x1440@100": {
+          "correct": 122,
+          "wrong": 2
+        },
+        "2880x1620@100": {
+          "correct": 124
+        }
+      }
+    },
+    "comparison": {
+      "all": {
+        "gained": 12,
+        "lost": 0,
+        "retained": 932,
+        "unresolved": 5
+      },
+      "by_shape": {
+        "1116x831@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 14,
+          "unresolved": 0
+        },
+        "1280x1025@100": {
+          "gained": 1,
+          "lost": 0,
+          "retained": 52,
+          "unresolved": 0
+        },
+        "1475x705@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 16,
+          "unresolved": 0
+        },
+        "1536x864@100-dpr1.25": {
+          "gained": 2,
+          "lost": 0,
+          "retained": 36,
+          "unresolved": 0
+        },
+        "1536x940@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 16,
+          "unresolved": 0
+        },
+        "1804x782@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 10,
+          "unresolved": 0
+        },
+        "1854x779@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 22,
+          "unresolved": 0
+        },
+        "1912x1012@100": {
+          "gained": 2,
+          "lost": 0,
+          "retained": 132,
+          "unresolved": 0
+        },
+        "1912x1012@110": {
+          "gained": 1,
+          "lost": 0,
+          "retained": 133,
+          "unresolved": 0
+        },
+        "1912x1012@90": {
+          "gained": 1,
+          "lost": 0,
+          "retained": 122,
+          "unresolved": 3
+        },
+        "1912x1030@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 20,
+          "unresolved": 0
+        },
+        "1920x1053@100": {
+          "gained": 1,
+          "lost": 0,
+          "retained": 30,
+          "unresolved": 0
+        },
+        "2160x1200@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 10,
+          "unresolved": 0
+        },
+        "2171x1357@100": {
+          "gained": 1,
+          "lost": 0,
+          "retained": 42,
+          "unresolved": 0
+        },
+        "2560x1440@100": {
+          "gained": 2,
+          "lost": 0,
+          "retained": 122,
+          "unresolved": 2
+        },
+        "2586x1349@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 9,
+          "unresolved": 0
+        },
+        "2880x1620@100": {
+          "gained": 1,
+          "lost": 0,
+          "retained": 125,
+          "unresolved": 0
+        },
+        "2971x1825@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 15,
+          "unresolved": 0
+        },
+        "3814x1861@100": {
+          "gained": 0,
+          "lost": 0,
+          "retained": 6,
+          "unresolved": 0
+        }
+      },
+      "gains": [
+        {
+          "after": "correct",
+          "before": "missing",
+          "field": "tooltip_descrizione_consap_dr_bis",
+          "id": "pef-1025-LAV-p7-1912x1012-100"
+        },
+        {
+          "after": "correct",
+          "before": "missing",
+          "field": "tooltip_descrizione_consap_dr_bis",
+          "id": "pef-1025-LAV-p7-2560x1440-100"
+        },
+        {
+          "after": "correct",
+          "before": "missing",
+          "field": "tooltip_descrizione_consap_dr_bis",
+          "id": "pef-1025-LAV-p7-2880x1620-100"
+        },
+        {
+          "after": "correct",
+          "before": "missing",
+          "field": "tooltip_descrizione_consap_dr_bis",
+          "id": "pef-1025-LAV-p7-1912x1012-90"
+        },
+        {
+          "after": "correct",
+          "before": "missing",
+          "field": "tooltip_descrizione_consap_dr_bis",
+          "id": "pef-1025-LAV-p7-1912x1012-110"
+        },
+        {
+          "after": "correct",
+          "before": "missing",
+          "field": "tooltip_descrizione_consap_dr_bis",
+          "id": "pef-1025-LAV-p7-1280x1025-100"
+        },
+        {
+          "after": "correct",
+          "before": "missing",
+          "field": "tooltip_descrizione_consap_dr_bis",
+          "id": "pef-1025-LAV-p7-2171x1357-100"
+        },
+        {
+          "after": "correct",
+          "before": "missing",
+          "field": "creazione",
+          "id": "pef-1025-LAV-p3-1536x864-100-dpr1.25"
+        },
+        {
+          "after": "correct",
+          "before": "missing",
+          "field": "tooltip_descrizione_consap_dr_bis",
+          "id": "pef-1025-LAV-p7-1536x864-100-dpr1.25"
+        },
+        {
+          "after": "correct",
+          "before": "wrong",
+          "field": "note_della_richiesta",
+          "id": "pef-1028-LAV-note_open-2560x1440-100"
+        },
+        {
+          "after": "correct",
+          "before": "wrong",
+          "field": "denominazione",
+          "id": "pef-1031-LAV-p2-1912x1012-100"
+        },
+        {
+          "after": "correct",
+          "before": "wrong",
+          "field": "denominazione",
+          "id": "pef-1031-LAV-p2-1920x1053-100"
+        }
+      ],
+      "invented_phases": [],
+      "losses": [],
+      "safe": true,
+      "unresolved": [
+        {
+          "after": "wrong",
+          "before": "wrong",
+          "field": "tooltip_descrizione_bmb",
+          "id": "pef-1025-LAV-hover-2560x1440-100"
+        },
+        {
+          "after": "missing",
+          "before": "missing",
+          "field": "evidenze",
+          "id": "pef-1025-LAV-p1-1912x1012-90"
+        },
+        {
+          "after": "missing",
+          "before": "missing",
+          "field": "evidenze",
+          "id": "pef-1025-LAV-hover-1912x1012-90"
+        },
+        {
+          "after": "missing",
+          "before": "missing",
+          "field": "evidenze",
+          "id": "pef-1025-LAV-p3-1912x1012-90"
+        },
+        {
+          "after": "wrong",
+          "before": "wrong",
+          "field": "denominazione_1",
+          "id": "pef-1032-ABB-p4-2560x1440-100"
+        }
+      ],
+      "unsafe": []
+    },
+    "extras_after": {
+      "denominazione": 7,
+      "di_cui_percepiscono_reddito": 2,
+      "filiale_relazione": 1,
+      "importo_euro": 1,
+      "scadenza": 1,
+      "tipo": 51,
+      "tooltip_evidenze_b": 5
+    },
+    "extras_before": {
+      "denominazione": 7,
+      "di_cui_percepiscono_reddito": 2,
+      "filiale_relazione": 1,
+      "importo_euro": 1,
+      "scadenza": 1,
+      "tipo": 51,
+      "tooltip_evidenze_b": 5
+    },
+    "pages": 125
+  },
+  "validation_passed": true
+}

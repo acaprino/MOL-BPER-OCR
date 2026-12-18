@@ -138,6 +138,70 @@ def unverified_credit_tips(lines: Sequence[Line], decoded: dict[str, str]) -> se
     return rejected
 
 
+def _linked_guarantee(lines: Sequence[Line], selected: str, label: str) -> bool:
+    """Require one short guarantee caption and its own visible Fido on the same row."""
+    def left(line: Line) -> float:
+        point = line["box"][0]
+        return float(point[0] if isinstance(point, Sequence) else point)
+
+    cells = [line for line in lines if not TOOLTIP.match(line["text"])]
+    captions = [line for line in cells if line["text"].strip().casefold() == label.casefold()]
+    if len(captions) == 1:
+        first = last = captions[0]
+    else:
+        # A short caption can wrap under the first word of the same column.
+        head, _, tail = label.partition(" ")
+        heads = [line for line in cells if line["text"].strip().casefold() == head.casefold()]
+        tails = [line for line in cells if line["text"].strip().casefold() == tail.casefold()]
+        if captions or len(heads) != 1 or len(tails) != 1:
+            return False
+        first, last = heads[0], tails[0]
+        height = line_bottom(first) - line_top(first)
+        if abs(left(first) - left(last)) > height / 2 or not 0 < line_top(last) - line_top(first) <= 1.5 * height:
+            return False
+    links = [match[1] for line in cells if (match := CREDIT_ID.fullmatch(line["text"].strip()))
+             and left(line) > left(first)
+             and line_top(first) <= (line_top(line) + line_bottom(line)) / 2 <= line_bottom(last)]
+    return links == [selected]
+
+
+def verify_credit_tips(lines: Sequence[Line], decoded: dict[str, str]) -> dict[str, float]:
+    """Recover only a corroborated, verbatim OCR line and return its score for attribution."""
+    credit = "tooltip_descrizione_m_consap"
+    guarantee = "tooltip_descrizione_consap_dr_bis"
+    partial = re.fullmatch(r"(\d{6})\s*[-–—]", decoded.get(credit, "").strip())
+    if partial:
+        del decoded[credit]
+    selected = CREDIT_ID.fullmatch(decoded.get("n_fido", "").strip())
+    tips = [line for line in lines if TOOLTIP.match(line["text"])]
+    # Stray words from nearby cells must not become a guarantee. Short 457
+    # captions need the verbatim popup and its credit even with a model tag.
+    tagged = decoded.get(guarantee, "").strip()
+    short = re.match(DR_BIS_CODE + r"\s*[-–—]\s*CONSAP\b", tagged, re.I)
+    if tagged and (short or (not TOOLTIP.match(tagged) and not DR_BIS.search(tagged.upper()))):
+        del decoded[guarantee]
+    recovered = {}
+    if selected and len(tips) == 1:
+        tip = tips[0]["text"].strip()
+        description = decoded.get("descrizione", "").strip()
+        links = {match[1] for line in lines if (match := CREDIT_ID.fullmatch(line["text"].strip()))}
+        if (partial and selected[1] in links and CREDIT_LABELS[credit].search(description)
+                and re.fullmatch(partial[1] + r"\s*[-–—]\s*" + re.escape(description), tip)):
+            recovered[credit] = tip
+        match = re.fullmatch(DR_BIS_CODE + r"\s*[-–—]\s*(.+)", tip)
+        if (match and not any(decoded.get(key) for key in CREDIT_LABELS)
+                and CREDIT_LABELS[guarantee].fullmatch(match[1])
+                and _linked_guarantee(lines, selected[1], match[1])):
+            if tagged == tip:
+                decoded[guarantee] = tip
+            else:
+                recovered[guarantee] = tip
+    decoded.update(recovered)
+    for field in unverified_credit_tips(lines, decoded):
+        decoded.pop(field)
+    return {key: float(tips[0].get("score", 0.0)) for key in recovered if key in decoded}
+
+
 def _list_header(lines: Sequence[Line]) -> list[Line]:
     """The header row of the results table: the topmost row that reads two column labels. The table below the
     results, which never scrolls, comes after it; the identity columns may have scrolled out of a narrow window."""

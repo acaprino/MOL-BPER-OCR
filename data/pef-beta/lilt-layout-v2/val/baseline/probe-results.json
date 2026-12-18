@@ -1,0 +1,5961 @@
+{
+  "metric": "strict-v7-list-headers-and-codes",
+  "groups": {
+    "all": {
+      "correct": 792,
+      "wrong": 108,
+      "unaligned": 53,
+      "missing": 49,
+      "recovered_from_roles": 93,
+      "still_wrong_with_roles": 11
+    },
+    "1912x1012@100": {
+      "correct": 126,
+      "wrong": 6,
+      "unaligned": 5,
+      "missing": 2,
+      "recovered_from_roles": 3
+    },
+    "view:p1": {
+      "correct": 247,
+      "missing": 9,
+      "still_wrong_with_roles": 8,
+      "unaligned": 3,
+      "wrong": 2
+    },
+    "key:ndg": {
+      "correct": 121,
+      "wrong": 4,
+      "unaligned": 4
+    },
+    "width:1400-1999": {
+      "correct": 477,
+      "wrong": 50,
+      "unaligned": 23,
+      "missing": 20,
+      "recovered_from_roles": 47
+    },
+    "aspect:1.6-1.9": {
+      "correct": 637,
+      "wrong": 96,
+      "unaligned": 46,
+      "missing": 43,
+      "recovered_from_roles": 82,
+      "still_wrong_with_roles": 11
+    },
+    "key:denominazione": {
+      "correct": 115,
+      "wrong": 3,
+      "unaligned": 1,
+      "recovered_from_roles": 2
+    },
+    "key:tipo": {
+      "correct": 53,
+      "missing": 6,
+      "still_wrong_with_roles": 6
+    },
+    "key:stato": {
+      "correct": 72
+    },
+    "key:fase": {
+      "correct": 61,
+      "missing": 4,
+      "still_wrong_with_roles": 4
+    },
+    "key:creazione": {
+      "correct": 70,
+      "missing": 2,
+      "recovered_from_roles": 1,
+      "still_wrong_with_roles": 1
+    },
+    "key:evidenze": {
+      "correct": 27,
+      "missing": 3,
+      "unaligned": 4,
+      "wrong": 1
+    },
+    "view:hover": {
+      "correct": 61,
+      "wrong": 1,
+      "unaligned": 2,
+      "missing": 2,
+      "still_wrong_with_roles": 1
+    },
+    "key:tooltip_descrizione_bmb": {
+      "correct": 7,
+      "wrong": 1,
+      "unaligned": 1
+    },
+    "view:p3": {
+      "correct": 89,
+      "missing": 4,
+      "still_wrong_with_roles": 2,
+      "unaligned": 2,
+      "recovered_from_roles": 1,
+      "wrong": 1
+    },
+    "key:tooltip_evidenze_b": {
+      "correct": 8
+    },
+    "view:p6": {
+      "correct": 101,
+      "wrong": 36,
+      "unaligned": 20,
+      "recovered_from_roles": 27,
+      "missing": 11
+    },
+    "key:filiale_relazione": {
+      "correct": 50
+    },
+    "key:n_fido": {
+      "wrong": 30,
+      "unaligned": 37,
+      "missing": 7
+    },
+    "key:rapporto": {
+      "correct": 27,
+      "wrong": 10,
+      "recovered_from_roles": 10
+    },
+    "key:descrizione": {
+      "correct": 15,
+      "wrong": 22,
+      "recovered_from_roles": 21,
+      "unaligned": 1
+    },
+    "key:tooltip_descrizione_m_consap": {
+      "correct": 15
+    },
+    "key:scadenza": {
+      "correct": 16,
+      "missing": 18,
+      "recovered_from_roles": 19,
+      "unaligned": 1,
+      "wrong": 2
+    },
+    "key:importo_euro": {
+      "correct": 20,
+      "wrong": 16,
+      "recovered_from_roles": 15,
+      "unaligned": 1
+    },
+    "key:tipo_op": {
+      "correct": 20,
+      "wrong": 16,
+      "recovered_from_roles": 16,
+      "missing": 1,
+      "unaligned": 1
+    },
+    "view:p7": {
+      "correct": 42,
+      "wrong": 25,
+      "unaligned": 9,
+      "missing": 13,
+      "recovered_from_roles": 29
+    },
+    "key:tooltip_descrizione_consap_dr_bis": {
+      "missing": 8,
+      "recovered_from_roles": 8
+    },
+    "2560x1440@100": {
+      "correct": 102,
+      "wrong": 18,
+      "unaligned": 7,
+      "recovered_from_roles": 17,
+      "missing": 6
+    },
+    "width:2000-2799": {
+      "correct": 159,
+      "wrong": 21,
+      "unaligned": 10,
+      "recovered_from_roles": 19,
+      "missing": 8
+    },
+    "2880x1620@100": {
+      "correct": 85,
+      "missing": 14,
+      "still_wrong_with_roles": 10,
+      "wrong": 27,
+      "unaligned": 14,
+      "recovered_from_roles": 17
+    },
+    "width:2800-3499": {
+      "correct": 95,
+      "missing": 17,
+      "still_wrong_with_roles": 11,
+      "wrong": 29,
+      "unaligned": 17,
+      "recovered_from_roles": 18
+    },
+    "1912x1012@90": {
+      "correct": 96,
+      "missing": 9,
+      "unaligned": 8,
+      "wrong": 21,
+      "recovered_from_roles": 22
+    },
+    "1912x1012@110": {
+      "correct": 115,
+      "wrong": 13,
+      "unaligned": 5,
+      "recovered_from_roles": 14,
+      "missing": 6
+    },
+    "1280x1025@100": {
+      "correct": 41,
+      "wrong": 8,
+      "unaligned": 3,
+      "recovered_from_roles": 9,
+      "missing": 4
+    },
+    "width:<1400": {
+      "correct": 55,
+      "wrong": 8,
+      "unaligned": 3,
+      "recovered_from_roles": 9,
+      "missing": 4
+    },
+    "aspect:<1.6": {
+      "correct": 95,
+      "wrong": 10,
+      "unaligned": 5,
+      "recovered_from_roles": 10,
+      "missing": 5
+    },
+    "2171x1357@100": {
+      "correct": 40,
+      "wrong": 2,
+      "unaligned": 2,
+      "missing": 1,
+      "recovered_from_roles": 1
+    },
+    "1536x864@100-dpr1.25": {
+      "correct": 34,
+      "missing": 2,
+      "recovered_from_roles": 2,
+      "wrong": 2,
+      "unaligned": 2
+    },
+    "view:p5": {
+      "correct": 38,
+      "missing": 7,
+      "unaligned": 8,
+      "wrong": 18,
+      "recovered_from_roles": 17
+    },
+    "1920x1053@100": {
+      "correct": 24,
+      "wrong": 6,
+      "unaligned": 1,
+      "recovered_from_roles": 6,
+      "missing": 1
+    },
+    "2586x1349@100": {
+      "correct": 7,
+      "missing": 1,
+      "unaligned": 1,
+      "wrong": 1,
+      "recovered_from_roles": 1
+    },
+    "aspect:>1.9": {
+      "correct": 60,
+      "missing": 1,
+      "unaligned": 2,
+      "wrong": 2,
+      "recovered_from_roles": 1
+    },
+    "1912x1030@100": {
+      "correct": 20
+    },
+    "3814x1861@100": {
+      "correct": 6
+    },
+    "width:>=3500": {
+      "correct": 6
+    },
+    "view:note_open": {
+      "correct": 27,
+      "wrong": 1,
+      "recovered_from_roles": 1
+    },
+    "key:note_della_richiesta": {
+      "correct": 6,
+      "wrong": 1,
+      "recovered_from_roles": 1
+    },
+    "2160x1200@100": {
+      "correct": 10
+    },
+    "1804x782@100": {
+      "correct": 10
+    },
+    "view:p8": {
+      "correct": 47,
+      "wrong": 20,
+      "unaligned": 7,
+      "missing": 3,
+      "recovered_from_roles": 16
+    },
+    "key:tooltip_descrizione_ipoteca": {
+      "correct": 7
+    },
+    "1536x940@100": {
+      "correct": 15,
+      "wrong": 1,
+      "unaligned": 1
+    },
+    "1475x705@100": {
+      "correct": 15,
+      "wrong": 1,
+      "unaligned": 1
+    },
+    "2971x1825@100": {
+      "correct": 10,
+      "missing": 3,
+      "still_wrong_with_roles": 1,
+      "wrong": 2,
+      "unaligned": 3,
+      "recovered_from_roles": 1
+    },
+    "view:p2": {
+      "correct": 38,
+      "wrong": 2,
+      "recovered_from_roles": 2
+    },
+    "1854x779@100": {
+      "correct": 22
+    },
+    "view:p4": {
+      "correct": 102,
+      "wrong": 2,
+      "unaligned": 2
+    },
+    "key:ndg_1": {
+      "correct": 7
+    },
+    "key:denominazione_1": {
+      "correct": 5,
+      "wrong": 2,
+      "unaligned": 2
+    },
+    "key:ruolo_1": {
+      "correct": 7
+    },
+    "key:ndg_2": {
+      "correct": 7
+    },
+    "key:denominazione_2": {
+      "correct": 7
+    },
+    "key:ruolo_2": {
+      "correct": 7
+    },
+    "key:ndg_3": {
+      "correct": 7
+    },
+    "key:denominazione_3": {
+      "correct": 7
+    },
+    "key:ruolo_3": {
+      "correct": 7
+    },
+    "key:ndg_4": {
+      "correct": 7
+    },
+    "key:denominazione_4": {
+      "correct": 7
+    },
+    "key:ruolo_4": {
+      "correct": 7
+    },
+    "1116x831@100": {
+      "correct": 14
+    }
+  },
+  "extra_fields": {
+    "tipo": 51,
+    "importo_euro": 1,
+    "scadenza": 1,
+    "fase": 2,
+    "creazione": 5,
+    "stato": 1,
+    "tooltip_evidenze_b": 5,
+    "denominazione": 7,
+    "di_cui_percepiscono_reddito": 2,
+    "filiale_relazione": 1
+  },
+  "blank_phase": {
+    "checked": 7,
+    "invented": 0
+  },
+  "common": {
+    "pairs": 16,
+    "fields": 124,
+    "scores": {
+      "1912x1012@100": {
+        "correct": 117,
+        "wrong": 5,
+        "missing": 2
+      },
+      "2560x1440@100": {
+        "correct": 100,
+        "wrong": 18,
+        "missing": 6
+      },
+      "2880x1620@100": {
+        "correct": 84,
+        "missing": 13,
+        "wrong": 27
+      },
+      "1912x1012@90": {
+        "correct": 94,
+        "missing": 9,
+        "wrong": 21
+      },
+      "1912x1012@110": {
+        "correct": 105,
+        "wrong": 13,
+        "missing": 6
+      }
+    },
+    "by_view": {
+      "p1": {
+        "correct": 170,
+        "missing": 8,
+        "wrong": 2
+      },
+      "hover": {
+        "correct": 37,
+        "wrong": 1,
+        "missing": 2
+      },
+      "p3": {
+        "correct": 57,
+        "missing": 2,
+        "wrong": 1
+      },
+      "p6": {
+        "correct": 65,
+        "wrong": 28,
+        "missing": 7
+      },
+      "p7": {
+        "correct": 22,
+        "wrong": 19,
+        "missing": 9
+      },
+      "p5": {
+        "correct": 28,
+        "missing": 5,
+        "wrong": 12
+      },
+      "note_open": {
+        "correct": 19,
+        "wrong": 1
+      },
+      "p8": {
+        "correct": 29,
+        "wrong": 18,
+        "missing": 3
+      },
+      "p4": {
+        "correct": 73,
+        "wrong": 2
+      }
+    },
+    "diagnostics": {
+      "unaligned": 39,
+      "recovered_from_roles": 72,
+      "still_wrong_with_roles": 9
+    }
+  },
+  "paired": {
+    "1116x831@100": {
+      "pairs": 1,
+      "fields": 14,
+      "control": 14,
+      "current": 14,
+      "lost": 0,
+      "gained": 0
+    },
+    "1280x1025@100": {
+      "pairs": 7,
+      "fields": 53,
+      "control": 49,
+      "current": 41,
+      "lost": 8,
+      "gained": 0
+    },
+    "1475x705@100": {
+      "pairs": 2,
+      "fields": 16,
+      "control": 15,
+      "current": 15,
+      "lost": 0,
+      "gained": 0
+    },
+    "1536x864@100-dpr1.25": {
+      "pairs": 5,
+      "fields": 38,
+      "control": 35,
+      "current": 34,
+      "lost": 1,
+      "gained": 0
+    },
+    "1536x940@100": {
+      "pairs": 2,
+      "fields": 16,
+      "control": 15,
+      "current": 15,
+      "lost": 0,
+      "gained": 0
+    },
+    "1804x782@100": {
+      "pairs": 2,
+      "fields": 10,
+      "control": 10,
+      "current": 10,
+      "lost": 0,
+      "gained": 0
+    },
+    "1854x779@100": {
+      "pairs": 4,
+      "fields": 22,
+      "control": 21,
+      "current": 22,
+      "lost": 0,
+      "gained": 1
+    },
+    "1912x1012@100": {
+      "pairs": 18,
+      "fields": 134,
+      "control": 126,
+      "current": 126,
+      "lost": 0,
+      "gained": 0
+    },
+    "1912x1012@110": {
+      "pairs": 18,
+      "fields": 134,
+      "control": 126,
+      "current": 115,
+      "lost": 13,
+      "gained": 2
+    },
+    "1912x1012@90": {
+      "pairs": 16,
+      "fields": 124,
+      "control": 117,
+      "current": 94,
+      "lost": 23,
+      "gained": 0
+    },
+    "1912x1030@100": {
+      "pairs": 2,
+      "fields": 20,
+      "control": 20,
+      "current": 20,
+      "lost": 0,
+      "gained": 0
+    },
+    "1920x1053@100": {
+      "pairs": 5,
+      "fields": 31,
+      "control": 28,
+      "current": 24,
+      "lost": 4,
+      "gained": 0
+    },
+    "2160x1200@100": {
+      "pairs": 2,
+      "fields": 10,
+      "control": 10,
+      "current": 10,
+      "lost": 0,
+      "gained": 0
+    },
+    "2171x1357@100": {
+      "pairs": 5,
+      "fields": 42,
+      "control": 39,
+      "current": 39,
+      "lost": 0,
+      "gained": 0
+    },
+    "2560x1440@100": {
+      "pairs": 16,
+      "fields": 124,
+      "control": 117,
+      "current": 100,
+      "lost": 17,
+      "gained": 0
+    },
+    "2586x1349@100": {
+      "pairs": 1,
+      "fields": 9,
+      "control": 7,
+      "current": 7,
+      "lost": 1,
+      "gained": 1
+    },
+    "2880x1620@100": {
+      "pairs": 16,
+      "fields": 124,
+      "control": 117,
+      "current": 84,
+      "lost": 34,
+      "gained": 1
+    },
+    "2971x1825@100": {
+      "pairs": 2,
+      "fields": 15,
+      "control": 14,
+      "current": 10,
+      "lost": 4,
+      "gained": 0
+    },
+    "3814x1861@100": {
+      "pairs": 1,
+      "fields": 5,
+      "control": 5,
+      "current": 5,
+      "lost": 0,
+      "gained": 0
+    }
+  },
+  "results": [
+    {
+      "id": "pef-1025-LAV-p1-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1025-LAV-p1",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-hover-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1025-LAV-hover",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct",
+        "tooltip_descrizione_bmb": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p3-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1025-LAV-p3",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_evidenze_b": "Origination BSTORE"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct",
+        "tooltip_evidenze_b": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_evidenze_b": "Origination BSTORE",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p6-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1025-LAV-p6",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "n_fido": "E",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p7-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1025-LAV-p7",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_consap_dr_bis": "457 - CONSAP DR BIS"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned",
+        "tooltip_descrizione_consap_dr_bis": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "E",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p1-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1025-LAV-p1",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-hover-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1025-LAV-hover",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct",
+        "tooltip_descrizione_bmb": "wrong"
+      },
+      "diagnostics": {
+        "tooltip_descrizione_bmb": "unaligned"
+      },
+      "unmatched": [
+        "tooltip_descrizione_bmb"
+      ],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_descrizione_bmb": "BPI Mutui Originaion Bstore",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p3-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1025-LAV-p3",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_evidenze_b": "Origination BSTORE"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct",
+        "tooltip_evidenze_b": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_evidenze_b": "Origination BSTORE",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p6-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1025-LAV-p6",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "E",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP 28/09/2056 >=80%",
+        "importo_euro": "123.000 In",
+        "tipo_op": "Lavoraz.",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p7-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1025-LAV-p7",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_consap_dr_bis": "457 - CONSAP DR BIS"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles",
+        "tooltip_descrizione_consap_dr_bis": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "E",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP 28/09/2056 >=80%",
+        "importo_euro": "123.000 In",
+        "tipo_op": "Lavoraz."
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p1-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1025-LAV-p1",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "missing",
+        "stato": "correct",
+        "fase": "missing",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {
+        "fase": "still_wrong_with_roles",
+        "tipo": "still_wrong_with_roles"
+      },
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "stato": "LAV",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-hover-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1025-LAV-hover",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "missing",
+        "creazione": "correct",
+        "evidenze": "correct",
+        "tooltip_descrizione_bmb": "correct"
+      },
+      "diagnostics": {
+        "fase": "still_wrong_with_roles"
+      },
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p3-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1025-LAV-p3",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_evidenze_b": "Origination BSTORE"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "missing",
+        "creazione": "correct",
+        "evidenze": "correct",
+        "tooltip_evidenze_b": "correct"
+      },
+      "diagnostics": {
+        "fase": "still_wrong_with_roles"
+      },
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_evidenze_b": "Origination BSTORE",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p6-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1025-LAV-p6",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "wrong",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "diagnostics": {
+        "importo_euro": "unaligned",
+        "n_fido": "unaligned",
+        "ndg": "unaligned",
+        "scadenza": "unaligned",
+        "tipo_op": "recovered_from_roles"
+      },
+      "unmatched": [
+        "importo_euro",
+        "n_fido",
+        "ndg",
+        "scadenza"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "95210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "n_fido": "E",
+        "tipo_op": "Lavoraz.",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "importo_euro": "In"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p7-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1025-LAV-p7",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_consap_dr_bis": "457 - CONSAP DR BIS"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "wrong",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "ndg": "unaligned",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles",
+        "tooltip_descrizione_consap_dr_bis": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido",
+        "ndg"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "95210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "E",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP 28/09/2056 >=80%",
+        "importo_euro": "123.000 In",
+        "tipo_op": "Lavoraz."
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p1-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1025-LAV-p1",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "missing"
+      },
+      "diagnostics": {
+        "evidenze": "unaligned"
+      },
+      "unmatched": [
+        "evidenze"
+      ],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-hover-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1025-LAV-hover",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "missing",
+        "tooltip_descrizione_bmb": "correct"
+      },
+      "diagnostics": {
+        "evidenze": "unaligned"
+      },
+      "unmatched": [
+        "evidenze"
+      ],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p3-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1025-LAV-p3",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_evidenze_b": "Origination BSTORE"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "missing",
+        "tooltip_evidenze_b": "correct"
+      },
+      "diagnostics": {
+        "evidenze": "unaligned"
+      },
+      "unmatched": [
+        "evidenze"
+      ],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_evidenze_b": "Origination BSTORE",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p6-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1025-LAV-p6",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "wrong",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "rapporto": "recovered_from_roles",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "E",
+        "rapporto": "Rapporto 034 9102 0017 97120251",
+        "descrizione": "M.CONSAP 28/09/2056 >=80%",
+        "importo_euro": "Importo(€) 123.000 In",
+        "tipo_op": "Tipo Op. Lavoraz.",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p7-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1025-LAV-p7",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_consap_dr_bis": "457 - CONSAP DR BIS"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "wrong",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "rapporto": "recovered_from_roles",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles",
+        "tooltip_descrizione_consap_dr_bis": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "rapporto": "Rapporto 034 9102 0017 97120251",
+        "descrizione": "M.CONSAP 28/09/2056 >=80%",
+        "n_fido": "E",
+        "importo_euro": "Importo(€) 123.000 In",
+        "tipo_op": "Tipo Op. Lavoraz."
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p1-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1025-LAV-p1",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-hover-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1025-LAV-hover",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct",
+        "tooltip_descrizione_bmb": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p3-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1025-LAV-p3",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_evidenze_b": "Origination BSTORE"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct",
+        "tooltip_evidenze_b": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_evidenze_b": "Origination BSTORE",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p6-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1025-LAV-p6",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "missing",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "scadenza": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "E",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP 28/09/2056 >=80%",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p7-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1025-LAV-p7",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_consap_dr_bis": "457 - CONSAP DR BIS"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles",
+        "tooltip_descrizione_consap_dr_bis": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "E",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP 28/09/2056 >=80%",
+        "importo_euro": "123.000 In",
+        "tipo_op": "Lavoraz."
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p1-1280x1025-100",
+      "shape": "1280x1025@100",
+      "pair": "pef-1025-LAV-p1",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-hover-1280x1025-100",
+      "shape": "1280x1025@100",
+      "pair": "pef-1025-LAV-hover",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct",
+        "tooltip_descrizione_bmb": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p3-1280x1025-100",
+      "shape": "1280x1025@100",
+      "pair": "pef-1025-LAV-p3",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "evidenze": "B",
+        "tooltip_evidenze_b": "Origination BSTORE"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "evidenze": "correct",
+        "tooltip_evidenze_b": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_evidenze_b": "Origination BSTORE",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p6-1280x1025-100",
+      "shape": "1280x1025@100",
+      "pair": "pef-1025-LAV-p6",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP 28/09/2056 >=80%",
+        "n_fido": "E",
+        "importo_euro": "123.000 In",
+        "tipo_op": "Lavoraz.",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p7-1280x1025-100",
+      "shape": "1280x1025@100",
+      "pair": "pef-1025-LAV-p7",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_consap_dr_bis": "457 - CONSAP DR BIS"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles",
+        "tooltip_descrizione_consap_dr_bis": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP 28/09/2056 >=80%",
+        "n_fido": "E",
+        "importo_euro": "123.000 In",
+        "tipo_op": "Lavoraz."
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p1-2171x1357-100",
+      "shape": "2171x1357@100",
+      "pair": "pef-1025-LAV-p1",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-hover-2171x1357-100",
+      "shape": "2171x1357@100",
+      "pair": "pef-1025-LAV-hover",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct",
+        "tooltip_descrizione_bmb": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p3-2171x1357-100",
+      "shape": "2171x1357@100",
+      "pair": "pef-1025-LAV-p3",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_evidenze_b": "Origination BSTORE"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct",
+        "tooltip_evidenze_b": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_evidenze_b": "Origination BSTORE",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p6-2171x1357-100",
+      "shape": "2171x1357@100",
+      "pair": "pef-1025-LAV-p6",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "n_fido": "E",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p7-2171x1357-100",
+      "shape": "2171x1357@100",
+      "pair": "pef-1025-LAV-p7",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_consap_dr_bis": "457 - CONSAP DR BIS"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned",
+        "tooltip_descrizione_consap_dr_bis": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "n_fido": "E",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p1-1536x864-100-dpr1.25",
+      "shape": "1536x864@100-dpr1.25",
+      "pair": "pef-1025-LAV-p1",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-hover-1536x864-100-dpr1.25",
+      "shape": "1536x864@100-dpr1.25",
+      "pair": "pef-1025-LAV-hover",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct",
+        "tooltip_descrizione_bmb": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_descrizione_bmb": "BPI Mutui Origination Bstore",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "18/09/2026",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p3-1536x864-100-dpr1.25",
+      "shape": "1536x864@100-dpr1.25",
+      "pair": "pef-1025-LAV-p3",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "creazione": "18/09/2026",
+        "evidenze": "B",
+        "tooltip_evidenze_b": "Origination BSTORE"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "creazione": "missing",
+        "evidenze": "correct",
+        "tooltip_evidenze_b": "correct"
+      },
+      "diagnostics": {
+        "creazione": "recovered_from_roles"
+      },
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "tooltip_evidenze_b": "Origination BSTORE",
+        "evidenze": "B"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p6-1536x864-100-dpr1.25",
+      "shape": "1536x864@100-dpr1.25",
+      "pair": "pef-1025-LAV-p6",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "importo_euro",
+        "scadenza",
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "n_fido": "E",
+        "scadenza": "28/09/2056 340176 - M.CONSAP",
+        "importo_euro": "123.000 >=80%",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1025-LAV-p7-1536x864-100-dpr1.25",
+      "shape": "1536x864@100-dpr1.25",
+      "pair": "pef-1025-LAV-p7",
+      "values": {
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "n_fido": "F1",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_consap_dr_bis": "457 - CONSAP DR BIS"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_consap_dr_bis": "missing"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned",
+        "tooltip_descrizione_consap_dr_bis": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210250",
+        "denominazione": "RONDINI LUCA",
+        "filiale_relazione": "9102 - SARAGOZZA",
+        "rapporto": "034 9102 0017 97120251",
+        "descrizione": "M.CONSAP >=80%",
+        "n_fido": "E",
+        "scadenza": "28/09/2056",
+        "importo_euro": "123.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1026-ATT-p5-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1026-ATT-p5",
+      "values": {
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "n_fido": "F1",
+        "rapporto": "034 9107 0017 97120261",
+        "descrizione": "M.FOND.PRIVATI",
+        "scadenza": "28/09/2036",
+        "importo_euro": "105.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "creazione",
+        "fase",
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "wrong",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned",
+        "rapporto": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "rapporto": "E 034 9107 0017 97120261",
+        "descrizione": "M.FOND.PRIVATI",
+        "scadenza": "28/09/2036",
+        "importo_euro": "105.000",
+        "tipo_op": "In Lavoraz.",
+        "fase": "SAL",
+        "creazione": "28/09/2036"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1026-ATT-p5-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1026-ATT-p5",
+      "values": {
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "n_fido": "F1",
+        "rapporto": "034 9107 0017 97120261",
+        "descrizione": "M.FOND.PRIVATI",
+        "scadenza": "28/09/2036",
+        "importo_euro": "105.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "creazione",
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "wrong",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "rapporto": "recovered_from_roles",
+        "scadenza": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "n_fido": "E",
+        "rapporto": "034 9107 0017 M.FOND.PRIVATI 97120261",
+        "descrizione": "28/09/2036",
+        "importo_euro": "105.000",
+        "tipo_op": "In Lavoraz.",
+        "creazione": "28/09/2036"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1026-ATT-p5-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1026-ATT-p5",
+      "values": {
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "n_fido": "F1",
+        "rapporto": "034 9107 0017 97120261",
+        "descrizione": "M.FOND.PRIVATI",
+        "scadenza": "28/09/2036",
+        "importo_euro": "105.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "wrong",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "ndg": "unaligned"
+      },
+      "unmatched": [
+        "n_fido",
+        "ndg"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "95101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "rapporto": "034 9107 0017 97120261",
+        "descrizione": "E M.FOND.PRIVATI",
+        "scadenza": "28/09/2036",
+        "importo_euro": "105.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1026-ATT-p5-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1026-ATT-p5",
+      "values": {
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "n_fido": "F1",
+        "rapporto": "034 9107 0017 97120261",
+        "descrizione": "M.FOND.PRIVATI",
+        "scadenza": "28/09/2036",
+        "importo_euro": "105.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "creazione",
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "wrong",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "rapporto": "recovered_from_roles",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "rapporto": "Rapporto Descrizione 034 9107 0017 M.FOND.PRIVATI 97120261",
+        "n_fido": "E",
+        "descrizione": "28/09/2036",
+        "importo_euro": "Importo(€) 105.000 In",
+        "tipo_op": "Tipo op. Lavoraz.",
+        "creazione": "28/09/2036"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1026-ATT-p5-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1026-ATT-p5",
+      "values": {
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "n_fido": "F1",
+        "rapporto": "034 9107 0017 97120261",
+        "descrizione": "M.FOND.PRIVATI",
+        "scadenza": "28/09/2036",
+        "importo_euro": "105.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "creazione",
+        "fase",
+        "stato",
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "n_fido": "unaligned"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "rapporto": "034 9107 0017 97120261",
+        "descrizione": "E M.FOND.PRIVATI",
+        "scadenza": "28/09/2036",
+        "importo_euro": "105.000",
+        "tipo_op": "In Lavoraz.",
+        "stato": "LAVORI A",
+        "fase": "SAL",
+        "creazione": "28/09/2036"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1026-ATT-p5-1920x1053-100",
+      "shape": "1920x1053@100",
+      "pair": "pef-1026-ATT-p5",
+      "values": {
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "n_fido": "F1",
+        "rapporto": "034 9107 0017 97120261",
+        "descrizione": "M.FOND.PRIVATI",
+        "scadenza": "28/09/2036",
+        "importo_euro": "105.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "creazione",
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "wrong",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "rapporto": "recovered_from_roles",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "rapporto": "034 9107 0017 M.FOND.PRIVATI 97120261",
+        "n_fido": "E",
+        "descrizione": "28/09/2036",
+        "importo_euro": "105.000 In",
+        "tipo_op": "Lavoraz.",
+        "creazione": "28/09/2036"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1026-ATT-p5-2586x1349-100",
+      "shape": "2586x1349@100",
+      "pair": "pef-1026-ATT-p5",
+      "values": {
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "n_fido": "F1",
+        "rapporto": "034 9107 0017 97120261",
+        "descrizione": "M.FOND.PRIVATI",
+        "scadenza": "28/09/2036",
+        "importo_euro": "105.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "n_fido": "unaligned"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101026",
+        "denominazione": "VILLA GIULIA, ZORZI ENRICO",
+        "filiale_relazione": "9107 - STAMPACE",
+        "rapporto": "034 9107 0017 97120261",
+        "descrizione": "E M.FOND.PRIVATI",
+        "scadenza": "28/09/2036",
+        "importo_euro": "105.000",
+        "tipo_op": "In Lavoraz."
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1027-LAV-p3-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1027-LAV-p3",
+      "values": {
+        "ndg": "85101027",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "extra_fields": [
+        "denominazione",
+        "tooltip_evidenze_b"
+      ],
+      "status": {
+        "ndg": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85101027",
+        "denominazione": "BARATTI...",
+        "tooltip_evidenze_b": "Origination BSTORE",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1027-LAV-p3-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1027-LAV-p3",
+      "values": {
+        "ndg": "85101027",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "extra_fields": [
+        "denominazione",
+        "tooltip_evidenze_b"
+      ],
+      "status": {
+        "ndg": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85101027",
+        "denominazione": "BARATT...",
+        "tooltip_evidenze_b": "Origination",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1027-LAV-p3-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1027-LAV-p3",
+      "values": {
+        "ndg": "85101027",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "extra_fields": [
+        "denominazione"
+      ],
+      "status": {
+        "ndg": "correct",
+        "tipo": "missing",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "wrong"
+      },
+      "diagnostics": {
+        "evidenze": "unaligned",
+        "tipo": "still_wrong_with_roles"
+      },
+      "unmatched": [
+        "evidenze"
+      ],
+      "predictions": {
+        "ndg": "85101027",
+        "denominazione": "BARATTI.",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM2.0"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1027-LAV-p3-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1027-LAV-p3",
+      "values": {
+        "ndg": "85101027",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "extra_fields": [
+        "denominazione",
+        "tooltip_evidenze_b"
+      ],
+      "status": {
+        "ndg": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85101027",
+        "denominazione": "BARATT.",
+        "tooltip_evidenze_b": "Origination BSTORE",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1027-LAV-p3-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1027-LAV-p3",
+      "values": {
+        "ndg": "85101027",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "extra_fields": [
+        "denominazione",
+        "tooltip_evidenze_b"
+      ],
+      "status": {
+        "ndg": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85101027",
+        "denominazione": "BARATTI..",
+        "tooltip_evidenze_b": "Origination BSTORE",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1027-LAV-p3-1912x1030-100",
+      "shape": "1912x1030@100",
+      "pair": "pef-1027-LAV-p3",
+      "values": {
+        "ndg": "85101027",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "extra_fields": [
+        "denominazione",
+        "tooltip_evidenze_b"
+      ],
+      "status": {
+        "ndg": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85101027",
+        "denominazione": "BARATTI..",
+        "tooltip_evidenze_b": "Origination BSTORE",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1027-LAV-p3-3814x1861-100",
+      "shape": "3814x1861@100",
+      "pair": "pef-1027-LAV-p3",
+      "values": {
+        "ndg": "85101027",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "extra_fields": [
+        "denominazione"
+      ],
+      "status": {
+        "ndg": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct",
+        "evidenze": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85101027",
+        "denominazione": "BARATTI.",
+        "tipo": "BMB",
+        "stato": "LAV",
+        "fase": "VEP",
+        "creazione": "20/09/2026",
+        "evidenze": "BM"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-p1-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1028-LAV-p1",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-note_open-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1028-LAV-note_open",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028.\nRIPRISTINO LIQUIDITÀ ENTRO UN ANNO\nImporto richiesto € 162.000,00 in 240 mesi. FISSO IC0003.\nRete esterna Facile.it. Accordo P001.\nImmobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1.\nRichiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "note_della_richiesta": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028. RIPRISTINO LIQUIDITÀ ENTRO UN ANNO Importo richiesto € 162.000,00 in 240 mesi. FISSO IC0003. Rete esterna Facile.it. Accordo P001. Immobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1. Richiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-p1-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1028-LAV-p1",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-note_open-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1028-LAV-note_open",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028.\nRIPRISTINO LIQUIDITÀ ENTRO UN ANNO\nImporto richiesto € 162.000,00 in 240 mesi. FISSO IC0003.\nRete esterna Facile.it. Accordo P001.\nImmobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1.\nRichiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "note_della_richiesta": "wrong"
+      },
+      "diagnostics": {
+        "note_della_richiesta": "recovered_from_roles"
+      },
+      "unmatched": [],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028. RIPRISTINO LIQUIDITÀ ENTRO UN ANNO Importo richiesto € 162.000,00 in 240 mesi. FISSO IC0003. Rete esterna Facile.it. Accordo P001. Fase Immobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1. Richiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-p1-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1028-LAV-p1",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "missing",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {
+        "tipo": "still_wrong_with_roles"
+      },
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-note_open-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1028-LAV-note_open",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028.\nRIPRISTINO LIQUIDITÀ ENTRO UN ANNO\nImporto richiesto € 162.000,00 in 240 mesi. FISSO IC0003.\nRete esterna Facile.it. Accordo P001.\nImmobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1.\nRichiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "note_della_richiesta": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028. RIPRISTINO LIQUIDITÀ ENTRO UN ANNO Importo richiesto € 162.000,00 in 240 mesi. FISSO IC0003. Rete esterna Facile.it. Accordo P001. Immobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1. Richiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-p1-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1028-LAV-p1",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-note_open-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1028-LAV-note_open",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028.\nRIPRISTINO LIQUIDITÀ ENTRO UN ANNO\nImporto richiesto € 162.000,00 in 240 mesi. FISSO IC0003.\nRete esterna Facile.it. Accordo P001.\nImmobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1.\nRichiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "note_della_richiesta": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028. RIPRISTINO LIQUIDITÀ ENTRO UN ANNO Importo richiesto € 162.000,00 in 240 mesi. FISSO IC0003. Rete esterna Facile.it. Accordo P001. Immobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1. Richiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-p1-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1028-LAV-p1",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-note_open-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1028-LAV-note_open",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028.\nRIPRISTINO LIQUIDITÀ ENTRO UN ANNO\nImporto richiesto € 162.000,00 in 240 mesi. FISSO IC0003.\nRete esterna Facile.it. Accordo P001.\nImmobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1.\nRichiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "note_della_richiesta": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028. RIPRISTINO LIQUIDITÀ ENTRO UN ANNO Importo richiesto € 162.000,00 in 240 mesi. FISSO IC0003. Rete esterna Facile.it. Accordo P001. Immobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1. Richiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-p1-2160x1200-100",
+      "shape": "2160x1200@100",
+      "pair": "pef-1028-LAV-p1",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-note_open-2160x1200-100",
+      "shape": "2160x1200@100",
+      "pair": "pef-1028-LAV-note_open",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028.\nRIPRISTINO LIQUIDITÀ ENTRO UN ANNO\nImporto richiesto € 162.000,00 in 240 mesi. FISSO IC0003.\nRete esterna Facile.it. Accordo P001.\nImmobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1.\nRichiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "note_della_richiesta": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028. RIPRISTINO LIQUIDITÀ ENTRO UN ANNO Importo richiesto € 162.000,00 in 240 mesi. FISSO IC0003. Rete esterna Facile.it. Accordo P001. Immobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1. Richiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-p1-1804x782-100",
+      "shape": "1804x782@100",
+      "pair": "pef-1028-LAV-p1",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "tipo": "BMS",
+        "stato": "LAV",
+        "fase": "PRO",
+        "creazione": "21/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1028-LAV-note_open-1804x782-100",
+      "shape": "1804x782@100",
+      "pair": "pef-1028-LAV-note_open",
+      "values": {
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028.\nRIPRISTINO LIQUIDITÀ ENTRO UN ANNO\nImporto richiesto € 162.000,00 in 240 mesi. FISSO IC0003.\nRete esterna Facile.it. Accordo P001.\nImmobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1.\nRichiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "note_della_richiesta": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210280",
+        "denominazione": "FABBRINI GUIDO",
+        "filiale_relazione": "9105 - MOMPIANO",
+        "note_della_richiesta": "Finanziamento FICS 017/6931028. Proposta 8941028. RIPRISTINO LIQUIDITÀ ENTRO UN ANNO Importo richiesto € 162.000,00 in 240 mesi. FISSO IC0003. Rete esterna Facile.it. Accordo P001. Immobile a Brescia. Perizia € 217.000,00. Unità A7 sub. 1. Richiedente FABBRINI GUIDO (Lavoro dipendente e autonomo), netto € 3.356"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p1-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1029-SOS-p1",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p8-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1029-SOS-p8",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "F1",
+        "rapporto": "034 9110 0017 97120291",
+        "descrizione": "SURROGA ATTIVA",
+        "scadenza": "28/09/2046",
+        "importo_euro": "175.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "E",
+        "rapporto": "034 9110 0017 97120291",
+        "descrizione": "SURROGA ATTIVA",
+        "scadenza": "28/09/2046",
+        "importo_euro": "175.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p1-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1029-SOS-p1",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p8-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1029-SOS-p8",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "F1",
+        "rapporto": "034 9110 0017 97120291",
+        "descrizione": "SURROGA ATTIVA",
+        "scadenza": "28/09/2046",
+        "importo_euro": "175.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "wrong",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "diagnostics": {
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "rapporto": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "rapporto": "□ 034 9110 0017 97120291",
+        "descrizione": "SURROGA ATTIVA",
+        "scadenza": "28/09/2046",
+        "importo_euro": "175.000 85210290 90610290 estinzione 30/09/2038 175.000",
+        "tipo_op": "In Lavoraz. Mutuo in",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p1-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1029-SOS-p1",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "missing",
+        "stato": "correct",
+        "fase": "missing",
+        "creazione": "correct"
+      },
+      "diagnostics": {
+        "fase": "still_wrong_with_roles",
+        "tipo": "still_wrong_with_roles"
+      },
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "stato": "SOS",
+        "creazione": "01/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p8-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1029-SOS-p8",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "F1",
+        "rapporto": "034 9110 0017 97120291",
+        "descrizione": "SURROGA ATTIVA",
+        "scadenza": "28/09/2046",
+        "importo_euro": "175.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "wrong",
+        "descrizione": "wrong",
+        "scadenza": "wrong",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "rapporto": "recovered_from_roles",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido",
+        "ndg"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "E",
+        "rapporto": "Fido Rapporto 034 9110 0017 97120291",
+        "descrizione": "Descrizione SURROGA ATTIVA 28/09/2046",
+        "scadenza": "Scadenza",
+        "importo_euro": "Importo(€) 175.000 In",
+        "tipo_op": "Tipo Op. N° Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p1-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1029-SOS-p1",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p8-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1029-SOS-p8",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "F1",
+        "rapporto": "034 9110 0017 97120291",
+        "descrizione": "SURROGA ATTIVA",
+        "scadenza": "28/09/2046",
+        "importo_euro": "175.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "E",
+        "rapporto": "034 9110 0017 97120291",
+        "descrizione": "SURROGA 28/09/2046 ATTIVA",
+        "importo_euro": "175.000 In",
+        "tipo_op": "Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p1-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1029-SOS-p1",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "extra_fields": [
+        "di_cui_percepiscono_reddito"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "di_cui_percepiscono_reddito": "1",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p8-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1029-SOS-p8",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "F1",
+        "rapporto": "034 9110 0017 97120291",
+        "descrizione": "SURROGA ATTIVA",
+        "scadenza": "28/09/2046",
+        "importo_euro": "175.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "scadenza": "missing",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "E",
+        "rapporto": "034 9110 0017 97120291",
+        "descrizione": "SURROGA 28/09/2046 ATTIVA",
+        "importo_euro": "175.000 In",
+        "tipo_op": "Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p1-1536x940-100",
+      "shape": "1536x940@100",
+      "pair": "pef-1029-SOS-p1",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p8-1536x940-100",
+      "shape": "1536x940@100",
+      "pair": "pef-1029-SOS-p8",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "F1",
+        "rapporto": "034 9110 0017 97120291",
+        "descrizione": "SURROGA ATTIVA",
+        "scadenza": "28/09/2046",
+        "importo_euro": "175.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "E",
+        "rapporto": "034 9110 0017 97120291",
+        "descrizione": "SURROGA ATTIVA",
+        "scadenza": "28/09/2046",
+        "importo_euro": "175.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p1-1475x705-100",
+      "shape": "1475x705@100",
+      "pair": "pef-1029-SOS-p1",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "tipo": "BMS",
+        "stato": "SOS",
+        "fase": "IST",
+        "creazione": "01/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1029-SOS-p8-1475x705-100",
+      "shape": "1475x705@100",
+      "pair": "pef-1029-SOS-p8",
+      "values": {
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "F1",
+        "rapporto": "034 9110 0017 97120291",
+        "descrizione": "SURROGA ATTIVA",
+        "scadenza": "28/09/2046",
+        "importo_euro": "175.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct",
+        "tooltip_descrizione_ipoteca": "correct"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85210290",
+        "denominazione": "MARCONI MARA",
+        "filiale_relazione": "9110 - CATANIA NORD",
+        "n_fido": "E",
+        "rapporto": "034 9110 0017 97120291",
+        "descrizione": "SURROGA ATTIVA",
+        "scadenza": "28/09/2046",
+        "importo_euro": "175.000",
+        "tipo_op": "In Lavoraz.",
+        "tooltip_descrizione_ipoteca": "55-IPOTECA DI PRIMO GRADO"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p1-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1030-APP-p1",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "tipo": "BMM",
+        "stato": "APP",
+        "creazione": "02/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "tipo": "BMM",
+        "stato": "APP",
+        "creazione": "02/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p6-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1030-APP-p6",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "n_fido": "F1",
+        "rapporto": "034 9103 0017 97120301",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "188.000",
+        "tipo_op": "Attivo"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui / Med. Creditizi",
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "n_fido": "E",
+        "rapporto": "034 9103 0017 97120301",
+        "descrizione": "M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "188.000",
+        "tipo_op": "Attivo",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p1-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1030-APP-p1",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "tipo": "BMM",
+        "stato": "APP",
+        "creazione": "02/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "tipo": "BMM",
+        "stato": "APP",
+        "creazione": "02/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p6-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1030-APP-p6",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "n_fido": "F1",
+        "rapporto": "034 9103 0017 97120301",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "188.000",
+        "tipo_op": "Attivo"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "wrong",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned",
+        "rapporto": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui / Med. Creditizi",
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "rapporto": "□ 034 9103 0017 97120301",
+        "descrizione": "M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "188.000",
+        "tipo_op": "Attivo",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p1-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1030-APP-p1",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "tipo": "BMM",
+        "stato": "APP",
+        "creazione": "02/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "missing",
+        "stato": "correct",
+        "creazione": "missing"
+      },
+      "diagnostics": {
+        "creazione": "still_wrong_with_roles",
+        "tipo": "still_wrong_with_roles"
+      },
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "stato": "APP"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p6-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1030-APP-p6",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "n_fido": "F1",
+        "rapporto": "034 9103 0017 97120301",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "188.000",
+        "tipo_op": "Attivo"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "wrong",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "wrong",
+        "importo_euro": "wrong",
+        "tipo_op": "wrong"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "importo_euro": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "rapporto": "recovered_from_roles",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui / Med. Creditizi",
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "n_fido": "E",
+        "rapporto": "Fido Rapporto 034 9103 0017 97120301",
+        "descrizione": "Descrizione M.CONSAP 28/09/2056 >=80%",
+        "scadenza": "Scadenza",
+        "importo_euro": "Importo(€) 188.000",
+        "tipo_op": "Tipo Op. Attivo",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p1-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1030-APP-p1",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "tipo": "BMM",
+        "stato": "APP",
+        "creazione": "02/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "tipo": "BMM",
+        "stato": "APP",
+        "creazione": "02/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p6-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1030-APP-p6",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "n_fido": "F1",
+        "rapporto": "034 9103 0017 97120301",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "188.000",
+        "tipo_op": "Attivo"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "missing",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "scadenza": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui / Med. Creditizi",
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "n_fido": "E",
+        "rapporto": "034 9103 0017 97120301",
+        "descrizione": "M.CONSAP 28/09/2056 >=80%",
+        "importo_euro": "188.000",
+        "tipo_op": "Attivo",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p1-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1030-APP-p1",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "tipo": "BMM",
+        "stato": "APP",
+        "creazione": "02/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "tipo": "BMM",
+        "stato": "APP",
+        "creazione": "02/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p6-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1030-APP-p6",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "n_fido": "F1",
+        "rapporto": "034 9103 0017 97120301",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "188.000",
+        "tipo_op": "Attivo"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "missing",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "descrizione": "recovered_from_roles",
+        "n_fido": "unaligned",
+        "scadenza": "recovered_from_roles"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui / Med. Creditizi",
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "n_fido": "E",
+        "rapporto": "034 9103 0017 97120301",
+        "descrizione": "M.CONSAP 28/09/2056 >=80%",
+        "importo_euro": "188.000",
+        "tipo_op": "Attivo",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p1-1280x1025-100",
+      "shape": "1280x1025@100",
+      "pair": "pef-1030-APP-p1",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "tipo": "BMM",
+        "stato": "APP"
+      },
+      "extra_fields": [
+        "di_cui_percepiscono_reddito"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "di_cui_percepiscono_reddito": "1",
+        "tipo": "BMM",
+        "stato": "APP"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p6-1280x1025-100",
+      "shape": "1280x1025@100",
+      "pair": "pef-1030-APP-p6",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "n_fido": "F1",
+        "rapporto": "034 9103 0017 97120301",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "188.000",
+        "tipo_op": "Attivo"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "missing",
+        "rapporto": "correct",
+        "descrizione": "correct",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "correct",
+        "importo_euro": "correct",
+        "tipo_op": "correct"
+      },
+      "diagnostics": {
+        "n_fido": "unaligned"
+      },
+      "unmatched": [
+        "n_fido"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui / Med. Creditizi",
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "rapporto": "034 9103 0017 97120301",
+        "descrizione": "M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "188.000",
+        "tipo_op": "Attivo",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p1-2971x1825-100",
+      "shape": "2971x1825@100",
+      "pair": "pef-1030-APP-p1",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "tipo": "BMM",
+        "stato": "APP",
+        "creazione": "02/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "missing",
+        "stato": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {
+        "tipo": "still_wrong_with_roles"
+      },
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "stato": "APP",
+        "creazione": "02/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1030-APP-p6-2971x1825-100",
+      "shape": "2971x1825@100",
+      "pair": "pef-1030-APP-p6",
+      "values": {
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "n_fido": "F1",
+        "rapporto": "034 9103 0017 97120301",
+        "descrizione": "M.CONSAP >=80%",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%",
+        "scadenza": "28/09/2056",
+        "importo_euro": "188.000",
+        "tipo_op": "Attivo"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "n_fido": "wrong",
+        "rapporto": "correct",
+        "descrizione": "wrong",
+        "tooltip_descrizione_m_consap": "correct",
+        "scadenza": "missing",
+        "importo_euro": "correct",
+        "tipo_op": "missing"
+      },
+      "diagnostics": {
+        "descrizione": "unaligned",
+        "n_fido": "unaligned",
+        "scadenza": "recovered_from_roles",
+        "tipo_op": "unaligned"
+      },
+      "unmatched": [
+        "descrizione",
+        "n_fido",
+        "tipo_op"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui / Med. Creditizi",
+        "ndg": "85210300",
+        "denominazione": "PIRANI ENRICO",
+        "filiale_relazione": "9103 - NOMENTANA",
+        "n_fido": "E",
+        "rapporto": "034 9103 0017 97120301",
+        "descrizione": "M.CONSAP 28/09/2056",
+        "importo_euro": "188.000",
+        "tooltip_descrizione_m_consap": "340176 - M.CONSAP >=80%"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-ATT-p1-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1031-ATT-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-ATT-p2-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1031-ATT-p2",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-ATT-p1-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1031-ATT-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-ATT-p1-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1031-ATT-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "wrong",
+        "denominazione": "wrong",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {
+        "denominazione": "unaligned",
+        "ndg": "unaligned"
+      },
+      "unmatched": [
+        "denominazione",
+        "ndg"
+      ],
+      "predictions": {
+        "ndg": "85210310TANZI",
+        "denominazione": "IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-ATT-p1-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1031-ATT-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-ATT-p1-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1031-ATT-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-ATT-p2-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1031-ATT-p2",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-ATT-p1-1920x1053-100",
+      "shape": "1920x1053@100",
+      "pair": "pef-1031-ATT-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-ATT-p2-1920x1053-100",
+      "shape": "1920x1053@100",
+      "pair": "pef-1031-ATT-p2",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-ATT-p1-1854x779-100",
+      "shape": "1854x779@100",
+      "pair": "pef-1031-ATT-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-ATT-p2-1854x779-100",
+      "shape": "1854x779@100",
+      "pair": "pef-1031-ATT-p2",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "ATT",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-LAV-p1-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1031-LAV-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-LAV-p2-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1031-LAV-p2",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "wrong",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {
+        "denominazione": "recovered_from_roles"
+      },
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE IM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-LAV-p1-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1031-LAV-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-LAV-p1-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1031-LAV-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-LAV-p1-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1031-LAV-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-LAV-p1-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1031-LAV-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-LAV-p2-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1031-LAV-p2",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-LAV-p1-1920x1053-100",
+      "shape": "1920x1053@100",
+      "pair": "pef-1031-LAV-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-LAV-p2-1920x1053-100",
+      "shape": "1920x1053@100",
+      "pair": "pef-1031-LAV-p2",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "wrong",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {
+        "denominazione": "recovered_from_roles"
+      },
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE M",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-LAV-p1-1854x779-100",
+      "shape": "1854x779@100",
+      "pair": "pef-1031-LAV-p1",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "tipo": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "tipo": "BMM",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1031-LAV-p2-1854x779-100",
+      "shape": "1854x779@100",
+      "pair": "pef-1031-LAV-p2",
+      "values": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "extra_fields": [],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "stato": "correct",
+        "fase": "correct",
+        "creazione": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "ndg": "85210310",
+        "denominazione": "TANZI IRENE",
+        "stato": "LAV",
+        "fase": "IST",
+        "creazione": "03/09/2026"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1032-ABB-p4-1912x1012-100",
+      "shape": "1912x1012@100",
+      "pair": "pef-1032-ABB-p4",
+      "values": {
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PROVA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "ndg_1": "correct",
+        "denominazione_1": "correct",
+        "ruolo_1": "correct",
+        "ndg_2": "correct",
+        "denominazione_2": "correct",
+        "ruolo_2": "correct",
+        "ndg_3": "correct",
+        "denominazione_3": "correct",
+        "ruolo_3": "correct",
+        "ndg_4": "correct",
+        "denominazione_4": "correct",
+        "ruolo_4": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PROVA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1032-ABB-p4-2560x1440-100",
+      "shape": "2560x1440@100",
+      "pair": "pef-1032-ABB-p4",
+      "values": {
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PROVA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "ndg_1": "correct",
+        "denominazione_1": "wrong",
+        "ruolo_1": "correct",
+        "ndg_2": "correct",
+        "denominazione_2": "correct",
+        "ruolo_2": "correct",
+        "ndg_3": "correct",
+        "denominazione_3": "correct",
+        "ruolo_3": "correct",
+        "ndg_4": "correct",
+        "denominazione_4": "correct",
+        "ruolo_4": "correct"
+      },
+      "diagnostics": {
+        "denominazione_1": "unaligned"
+      },
+      "unmatched": [
+        "denominazione_1"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PROVA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA. CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1032-ABB-p4-2880x1620-100",
+      "shape": "2880x1620@100",
+      "pair": "pef-1032-ABB-p4",
+      "values": {
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PROVA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "ndg_1": "correct",
+        "denominazione_1": "wrong",
+        "ruolo_1": "correct",
+        "ndg_2": "correct",
+        "denominazione_2": "correct",
+        "ruolo_2": "correct",
+        "ndg_3": "correct",
+        "denominazione_3": "correct",
+        "ruolo_3": "correct",
+        "ndg_4": "correct",
+        "denominazione_4": "correct",
+        "ruolo_4": "correct"
+      },
+      "diagnostics": {
+        "denominazione_1": "unaligned"
+      },
+      "unmatched": [
+        "denominazione_1"
+      ],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PROVA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA. CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1032-ABB-p4-1912x1012-90",
+      "shape": "1912x1012@90",
+      "pair": "pef-1032-ABB-p4",
+      "values": {
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PROVA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "ndg_1": "correct",
+        "denominazione_1": "correct",
+        "ruolo_1": "correct",
+        "ndg_2": "correct",
+        "denominazione_2": "correct",
+        "ruolo_2": "correct",
+        "ndg_3": "correct",
+        "denominazione_3": "correct",
+        "ruolo_3": "correct",
+        "ndg_4": "correct",
+        "denominazione_4": "correct",
+        "ruolo_4": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PROVA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1032-ABB-p4-1912x1012-110",
+      "shape": "1912x1012@110",
+      "pair": "pef-1032-ABB-p4",
+      "values": {
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PROVA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "ndg_1": "correct",
+        "denominazione_1": "correct",
+        "ruolo_1": "correct",
+        "ndg_2": "correct",
+        "denominazione_2": "correct",
+        "ruolo_2": "correct",
+        "ndg_3": "correct",
+        "denominazione_3": "correct",
+        "ruolo_3": "correct",
+        "ndg_4": "correct",
+        "denominazione_4": "correct",
+        "ruolo_4": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PROVA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1032-ABB-p4-1912x1030-100",
+      "shape": "1912x1030@100",
+      "pair": "pef-1032-ABB-p4",
+      "values": {
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PROVA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "extra_fields": [
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "filiale_relazione": "correct",
+        "ndg_1": "correct",
+        "denominazione_1": "correct",
+        "ruolo_1": "correct",
+        "ndg_2": "correct",
+        "denominazione_2": "correct",
+        "ruolo_2": "correct",
+        "ndg_3": "correct",
+        "denominazione_3": "correct",
+        "ruolo_3": "correct",
+        "ndg_4": "correct",
+        "denominazione_4": "correct",
+        "ruolo_4": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PROVA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    },
+    {
+      "id": "pef-1032-ABB-p4-1116x831-100",
+      "shape": "1116x831@100",
+      "pair": "pef-1032-ABB-p4",
+      "values": {
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "extra_fields": [
+        "filiale_relazione",
+        "tipo"
+      ],
+      "status": {
+        "ndg": "correct",
+        "denominazione": "correct",
+        "ndg_1": "correct",
+        "denominazione_1": "correct",
+        "ruolo_1": "correct",
+        "ndg_2": "correct",
+        "denominazione_2": "correct",
+        "ruolo_2": "correct",
+        "ndg_3": "correct",
+        "denominazione_3": "correct",
+        "ruolo_3": "correct",
+        "ndg_4": "correct",
+        "denominazione_4": "correct",
+        "ruolo_4": "correct"
+      },
+      "diagnostics": {},
+      "unmatched": [],
+      "predictions": {
+        "tipo": "BPI Mutui",
+        "ndg": "85101032",
+        "denominazione": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "filiale_relazione": "9001 - FIL DI PRO",
+        "ndg_1": "85101032",
+        "denominazione_1": "ALBINI EMILIA, BARATTI LUCA, CAVALLERI MARA",
+        "ruolo_1": "Cointestazione",
+        "ndg_2": "85210320",
+        "denominazione_2": "ALBINI EMILIA",
+        "ruolo_2": "Richiedente",
+        "ndg_3": "85210321",
+        "denominazione_3": "BARATTI LUCA",
+        "ruolo_3": "Richiedente",
+        "ndg_4": "85210322",
+        "denominazione_4": "CAVALLERI MARA",
+        "ruolo_4": "Richiedente"
+      },
+      "in_scope": true,
+      "blank_phase_reported": false
+    }
+  ],
+  "probe_sha256": "048ef36deee5405ab38323c1631cafe7b888ac20be8e6bf756abf51e55008a28",
+  "model_sha256": "30ccba87993f22b5f9df663a63210dc844c9fe40b51b67c8d4d1e390d921bf14",
+  "inputs": {
+    "models/lilt/tokenizer.json": "3a56def25aa40facc030ea8b0b87f3688e4b3c39eb8b45d5702b3a1300fe2a20",
+    "models/lilt/labelmap.json": "5d278eee16e19449e0e44eabea1cd0ee9d2caa84e74fcd7186c2924546a39b17",
+    "models/lilt/config.json": "0961e0fa0c46453307ff6a5dcd7e9beaf76af7d9a72ec514fb9b03cfbf577f3f",
+    "models/ocria-nano-rec/rec_latin.onnx": "b3945f42182935bcf98f05ef910c6130eebb4bc3c3a4e64882221e4e9e010c47",
+    "src/training/evaluation.py": "97bd24edbb5e6218ec170a94496f8a43fe25035164741f0c411c5b77c215ab04",
+    "src/edge-agent/offline_extraction.py": "8e8494789cc541dbd8f9c57178df5286abe204ceb7a6f7038dfe41d461972e47",
+    "bper-emulator/desktop/layout_fields.py": "ad71323777dd2ceb3787e8e592aac58da3e6ce57070815cf93191009d5043279"
+  }
+}

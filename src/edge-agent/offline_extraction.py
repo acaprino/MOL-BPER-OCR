@@ -51,7 +51,7 @@ from training.schema import field_role  # noqa: E402
 
 from screen_identity import ApplicationRule, identify  # noqa: E402
 from screen_workflow import load_installed_workflow  # noqa: E402
-from text_views import elenco_screen, fidi_screen, unverified_credit_tips  # noqa: E402
+from text_views import CREDIT_ID, elenco_screen, fidi_screen, verify_credit_tips  # noqa: E402
 
 # ============================================================
 # Constants & artifact integrity contract
@@ -268,6 +268,29 @@ def validate_offline_models(
 # ============================================================
 # OCRia-nano line preprocessing & CTC decoding (pure)
 # ============================================================
+
+
+_CREDIT_HEADING = re.compile(r"N[°º]*\s*Fido\b", re.I)
+
+
+def _credit_link_bounds(rgb: np.ndarray, grey: np.ndarray) -> tuple[int, int, int, int] | None:
+    """Locate blue glyphs inside a neutral button, excluding its frame and underline."""
+    ink = rgb[:, :, 2].astype(np.int16) - rgb[:, :, 0] >= 25
+    y, x = np.nonzero(ink)
+    if not x.size:
+        return None
+    left, right = int(x.min()), int(x.max()) + 1
+    top, bottom = int(y.min()), int(y.max()) + 1
+    # Contrast stretching can turn the center of the underline black. Test
+    # its continuity in luminance, keeping the original glyph strokes for OCR.
+    band = grey[top:bottom, left:right]
+    rules = np.flatnonzero((band < 185).mean(axis=1) >= 0.86)
+    if not rules.size or rules[0] < 0.65 * len(band):
+        return None
+    y, x = np.nonzero(ink[top:top + rules[0], left:right])
+    if not x.size or y.max() - y.min() < 3 or x.max() - x.min() < y.max() - y.min():
+        return None
+    return left + int(x.min()), top + int(y.min()), left + int(x.max()) + 1, top + int(y.max()) + 1
 
 
 def line_preprocess(grey: np.ndarray, stretch: float = 1.5) -> np.ndarray:
@@ -692,6 +715,7 @@ def build_extraction_result(
     status: str | None = None,
     note_from_ocr: bool = False,
     code_review: set[str] | None = None,
+    ocr_tips: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """Format decoded LiLT fields into the exact dict contract expected by LocalExtractionClient."""
     fields: dict[str, dict[str, Any]] = {}
@@ -704,8 +728,11 @@ def build_extraction_result(
         if value is not None:
             role = field_role(key)
             conf = float(role_confidences.get(role, DEFAULT_DECODED_CONFIDENCE))
-            conf = max(0.0, min(1.0, conf)) if math.isfinite(conf) else DEFAULT_DECODED_CONFIDENCE
             field_sources[key] = "OFFLINE_OCR_NOTE" if note_from_ocr and key == "note_della_richiesta" else "OFFLINE_LILT"
+            if ocr_tips and key in ocr_tips:
+                conf = ocr_tips[key]
+                field_sources[key] = "OFFLINE_OCR_TOOLTIP"
+            conf = max(0.0, min(1.0, conf)) if math.isfinite(conf) else DEFAULT_DECODED_CONFIDENCE
         else:
             conf = 0.0
         fields[key] = {
@@ -883,8 +910,70 @@ class OfflineExtractionPipeline:
             return []
         return list(boxes)
 
-    def _recognize_lines(self, rgb: np.ndarray, grey: np.ndarray) -> list[dict[str, Any]]:
-        return self._recognize_boxes(self._detect_boxes(rgb), grey)
+    def _recognize_lines(
+        self, rgb: np.ndarray, grey: np.ndarray, *, native_width: int | None = None,
+    ) -> list[dict[str, Any]]:
+        # The default 2000 px cap loses small labels on wide pages and note lines (ADR 0064).
+        limit = getattr(self._detector, "max_side_len", None)
+        if (native_width or rgb.shape[1]) >= 2800 and limit is not None and limit < 4096:
+            try:
+                self._detector.max_side_len = 4096
+                boxes = self._detect_boxes(rgb)
+            finally:
+                self._detector.max_side_len = limit
+        else:
+            boxes = self._detect_boxes(rgb)
+        lines = self._recognize_boxes(boxes, grey)
+        headers = [line for line in lines if _CREDIT_HEADING.match(line["text"].strip())]
+        if headers:
+            self._reread_credit_link(lines, rgb, grey, min(headers, key=lambda line: line["box"][0][0]))
+        return lines
+
+    def _reread_credit_link(
+        self, lines: list[dict[str, Any]], rgb: np.ndarray, grey: np.ndarray, header: dict[str, Any],
+    ) -> None:
+        """Retry short damaged links directly below the proposed credit heading."""
+        left, top = header["box"][0]
+        right, bottom = header["box"][2]
+        stop = bottom + 1.8 * (bottom - top)
+        candidates = []
+        for line in lines:
+            (x0, y0), _, (x1, y1), _ = line["box"]
+            if left <= (x0 + x1) / 2 <= right and bottom < (y0 + y1) / 2 < stop:
+                candidates.append(line)
+        if len(candidates) > 1:
+            return
+        if candidates:
+            target = candidates[0]
+            text = target["text"].strip()
+            if len(text) > 4 or CREDIT_ID.fullmatch(text):
+                return
+            (x0, y0), _, (x1, y1), _ = target["box"]
+        else:
+            # The detector sometimes misses the entire button. Read only the
+            # first cell of an isolated heading, never a fused pair of columns.
+            if not _CREDIT_HEADING.fullmatch(header["text"].strip()):
+                return
+            x0, y0, x1, y1 = left, bottom, right, stop
+        x0, y0 = max(0, int(x0)), max(0, int(y0))
+        region = np.s_[y0:int(y1), x0:int(x1)]
+        bounds = _credit_link_bounds(rgb[region], grey[region])
+        if bounds is None:
+            return
+        x, y, end_x, end_y = bounds
+        glyphs = grey[region][y:end_y, x:end_x]
+        crop = np.pad(glyphs, 2, constant_values=255)
+        h, w = crop.shape
+        retry = self._recognize_boxes([[[0, 0], [w, 0], [w, h], [0, h]]], crop)
+        if not retry or not CREDIT_ID.fullmatch(retry[0]["text"].strip()):
+            return
+        if not candidates:
+            x0, x1 = x0 + x, x0 + end_x
+            middle = y0 + (y + end_y) / 2
+            y0, y1 = middle - (bottom - top) / 2, middle + (bottom - top) / 2
+            target = {"box": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]}
+            lines.append(target)
+        target.update(text=retry[0]["text"].strip(), score=retry[0]["score"])
 
     def _recognize_boxes(self, boxes: list[Any], grey: np.ndarray) -> list[dict[str, Any]]:
         if not boxes:
@@ -947,16 +1036,7 @@ class OfflineExtractionPipeline:
 
         with self._infer_lock:
             ocr_started = time.perf_counter()
-            if source is not None and source.width >= 2800:
-                # The default 2000 px cap loses note lines on wide windows (ADR 0064).
-                previous = self._detector.max_side_len
-                try:
-                    self._detector.max_side_len = 4096
-                    lines = self._recognize_lines(rgb, grey)
-                finally:
-                    self._detector.max_side_len = previous
-            else:
-                lines = self._recognize_lines(rgb, grey)
+            lines = self._recognize_lines(rgb, grey, native_width=source.width if source is not None else None)
             ocr_ms = round((time.perf_counter() - ocr_started) * 1000)
 
             words = build_ocr_words(lines, rgb)
@@ -1002,8 +1082,7 @@ class OfflineExtractionPipeline:
             )
             code_review: set[str] = set()
             decoded = decode_fields(example, predicted_roles, probabilities, review=code_review)
-            for key in unverified_credit_tips(lines, decoded):
-                decoded.pop(key)
+            ocr_tips = verify_credit_tips(lines, decoded)
             lilt_ms = round((time.perf_counter() - lilt_started) * 1000)
 
         confidences = _role_confidences(predicted_roles, probabilities)
@@ -1032,6 +1111,7 @@ class OfflineExtractionPipeline:
             model_name=self._model_name,
             note_from_ocr=note_from_ocr,
             code_review=code_review,
+            ocr_tips=ocr_tips,
         )
         # The application, page and phase the text shows (ADR 0050); the client reads each view only for a frame
         # of that page (ADR 0050).

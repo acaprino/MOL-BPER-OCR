@@ -173,3 +173,105 @@ def test_names_the_elenco_view_from_corpus_boxes() -> None:
              {"text": "Origination BSTORE", "box": [2144, 508, 2313, 532]}]
 
     assert elenco_screen(lines) == "screen 3"
+
+
+@pytest.mark.parametrize(("selected", "popup", "expected"), [
+    ("F1", "340176 - M.CONSAP >=80%", "340176 - M.CONSAP >=80%"),
+    ("F1", "340176 - M.CONSAP <80%", None),
+    ("F1", "340170 - M.CONSAP >=80%", None),
+    ("F2", "340176 - M.CONSAP >=80%", None),
+])
+def test_credit_hover_code_alone_needs_the_entire_matching_ocr_line(
+    selected: str, popup: str, expected: str | None,
+) -> None:
+    from text_views import verify_credit_tips
+    key = "tooltip_descrizione_m_consap"
+    fields = {"n_fido": selected, "descrizione": "M.CONSAP >=80%", key: "340176 -"}
+    lines = [_line("F1", 10, 20, 40, 35), _line("M.CONSAP", 100, 20, 170, 35),
+             _line(popup, 140, 38, 300, 58)]
+    verify_credit_tips(lines, fields)
+    assert fields.get(key) == expected
+
+
+def test_partial_hover_has_no_owner_with_two_plausible_credit_rows() -> None:
+    from text_views import verify_credit_tips
+    key = "tooltip_descrizione_m_consap"
+    fields = {"n_fido": "F1", "descrizione": "M.CONSAP >=80%", key: "340176 -"}
+    lines = [_line("F1", 10, 20, 40, 35), _line("M.CONSAP", 100, 20, 170, 35),
+             _line("F2", 10, 70, 40, 85), _line("M.CONSAP", 100, 70, 170, 85),
+             _line("340176 - M.CONSAP >=80%", 140, 38, 300, 58)]
+    verify_credit_tips(lines, fields)
+    assert key not in fields
+
+
+def _read_wrapped_guarantee(tooltip: str, links: list[dict[str, Any]]) -> str | None:
+    from text_views import verify_credit_tips
+    fields = {"n_fido": "F1"}
+    lines = [_line("F1", 10, 10, 30, 25), _line("CONSAP", 40, 100, 92, 118),
+             _line("DR BIS", 40, 116, 95, 134), _line(tooltip, 100, 123, 245, 139), *links]
+    verify_credit_tips(lines, fields)
+    return fields.get("tooltip_descrizione_consap_dr_bis")
+
+
+def test_a_complete_guarantee_hover_can_be_read_from_its_linked_wrapped_cell() -> None:
+    tooltip = "457 - CONSAP DR BIS"
+    assert _read_wrapped_guarantee(tooltip, [_line("F1", 131, 109, 150, 125)]) == tooltip
+
+
+@pytest.mark.parametrize("links", [
+    [], [_line("F2", 131, 109, 150, 125)], [_line("F1", 131, 149, 150, 165)],
+    [_line("F1", 131, 109, 150, 125), _line("F2", 290, 109, 308, 125)],
+])
+def test_unassigned_guarantee_hover_requires_a_unique_credit_in_its_own_row(links: list[dict[str, Any]]) -> None:
+    assert _read_wrapped_guarantee("457 - CONSAP DR BIS", links) is None
+
+
+@pytest.mark.parametrize("tooltip", ["457 - CONSAP", "457 - ALTRO", "4579 - CONSAP DR BIS", "455 - CONSAP DR BIS"])
+def test_a_guarantee_label_alone_does_not_supply_the_hover(tooltip: str) -> None:
+    assert _read_wrapped_guarantee(tooltip, [_line("F1", 131, 109, 150, 125)]) is None
+
+
+@pytest.mark.parametrize("linked", [True, False])
+def test_model_tag_for_short_guarantee_still_needs_its_credit_row(linked: bool) -> None:
+    from text_views import verify_credit_tips
+    key = "tooltip_descrizione_consap_dr_bis"
+    popup = "457 - CONSAP DR BIS"
+    fields = {"n_fido": "F1", key: popup}
+    lines = [_line("F1", 10, 10, 30, 25), _line("CONSAP DR BIS", 40, 100, 145, 118),
+             _line(popup, 100, 123, 245, 139)]
+    if linked:
+        lines.append(_line("F1", 155, 101, 175, 117))
+    verify_credit_tips(lines, fields)
+    assert fields.get(key) == (popup if linked else None)
+
+
+@pytest.mark.parametrize("tag", ["GR.", "IPOTECA", "457 - CONSAP DR BIS IPOTECA", "457 - CONSAP BIS"])
+def test_a_stray_classified_word_is_not_a_guarantee_hover(tag: str) -> None:
+    from text_views import verify_credit_tips
+    key = "tooltip_descrizione_consap_dr_bis"
+    fields = {"n_fido": "F1", key: tag}
+    lines = [_line("F1", 10, 10, 30, 25), _line("IPOTECA I GR.", 40, 100, 145, 118),
+             _line("340176 - M.CONSAP >=80%", 100, 123, 245, 139)]
+    verify_credit_tips(lines, fields)
+    assert key not in fields
+
+
+def test_contaminated_short_hover_uses_only_the_verified_ocr_line() -> None:
+    from text_views import verify_credit_tips
+    key = "tooltip_descrizione_consap_dr_bis"
+    popup = "457 - CONSAP DR BIS"
+    fields = {"n_fido": "F1", key: popup + " GR."}
+    lines = [_line("CONSAP DR BIS", 40, 100, 145, 118), _line("F1", 155, 101, 175, 117),
+             _line(popup, 100, 123, 245, 139)]
+    assert verify_credit_tips(lines, fields) == {key: 0.97}
+    assert fields[key] == popup
+
+
+def test_complete_long_guarantee_tag_is_preserved() -> None:
+    from text_views import verify_credit_tips
+    key = "tooltip_descrizione_consap_dr_bis"
+    popup = "457-IMP. FID. F.DO 1 CASA DR SOSTEGNI BIS"
+    fields = {"n_fido": "F1", key: popup}
+    lines = [_line("F1", 10, 10, 30, 25), _line(popup, 100, 123, 245, 139)]
+    assert verify_credit_tips(lines, fields) == {}
+    assert fields[key] == popup
