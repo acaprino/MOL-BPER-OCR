@@ -4,6 +4,24 @@ Per confrontare le teste usare la [verifica appaiata della cattura](adr/0078-ver
 
 Il client osserva la finestra indicata dal sistema o il monitor intero. La [decisione sullo scatto](adr/0071-la-testa-decide-lo-scatto.md) distingue la testa attiva dagli esempi in osservazione. Per i nuovi candidati seguire il [contratto desktop-multiapp](adr/0077-desktop-multiapp.md) e i [comandi di training](../src/training/README.md#testa-dello-schermo-su-desktop-multiapp).
 
+## Riconoscimento dei layout PEF
+
+Per la beta MOL, dare precedenza alle finestre massimizzate o grandi e stabili, anche dentro un desktop remoto. Questo è l’ordine di intervento e di collaudo per ogni modifica alla testa DINOv3 o all’inquadratura. Tutti i layout restano supportati.
+
+| Priorità | Layout PEF | Scatti corretti della candidata | Obiettivo sullo stesso campione |
+|---|---|---:|---|
+| **P0** | Finestra massimizzata | 236/236 | Mantenere il 100% |
+| **P0** | Finestra grande, almeno il 75% del monitor | 394/394 | Mantenere il 100% |
+| **P1** | Finestra media, dal 45% a meno del 75% | 80/85 | Recuperare le 5 viste affiancate e raggiungere il 100% |
+| **P2** | Finestra piccola, meno del 45% | 116/116 | Mantenere il 100% |
+| **P2** | Finestra con pannello laterale | 66/66 | Mantenere il 100% |
+
+Le fasce misurano la superficie visibile della pagina PEF annotata rispetto al monitor intero. In una sessione remota a tutto schermo, PEF può occupare solo metà del monitor. In quel caso la pagina rientra nella fascia media. Massimizzazione e pannello laterale si rilevano anche per le finestre già contate per dimensione. I conteggi delle cinque righe quindi non si sommano.
+
+**Zero regressioni in ogni layout.** Confrontare gli stessi fotogrammi prima e dopo la modifica. Ogni scatto valido deve conservare la pagina e il ritaglio completo. Un solo scatto perso, un ritaglio valido cambiato o un nuovo errore blocca la modifica, anche se il totale migliora. Ridurre i falsi scatti verso zero in tutte le fasce.
+
+I [risultati del 18 dicembre 2026](../models/pef-beta/compact/README.md#conservazione-delle-finestre-medie-e-grandi) riguardano la **candidata sperimentale** su 1.426 fotogrammi sintetici del monitor intero. I falsi scatti sono scesi da 34 a 9 su 831 schermate da ignorare. La testa distribuita resta invariata. Il [collaudo sul dispositivo MOL](playbook-edge-agent.md#controlli-ripetibili-per-la-beta-pef) resta aperto.
+
 ## In breve
 
 1. Il fotogramma dello schermo intero entra **una volta** in DINOv3 ViT-S/16, il modello a immagini che il desktop usa già per il router, largo 512 px e alle sue proporzioni.
