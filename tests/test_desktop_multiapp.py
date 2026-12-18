@@ -286,3 +286,21 @@ def test_preservation_probe_has_separate_practices_and_exercises_all_window_size
         assert {"p1", "p4", "p9", "empty", "menu", "word_case", "qcase"} <= {j["key"] for j in scenes}
         assert {"outside", "overlap"} <= {j["mode"] for j in scenes}
     assert {"reference", "panel", "maximized", "large", "medium", "small"} <= shapes
+
+
+def test_followup_profiles_use_new_identities_for_panel_and_list_controls() -> None:
+    from capture_probe import confirmation_profiles, profiles
+    from tools.desktop_multiapp import CASES, identity_keys
+
+    seen = {key for practice in CASES.values() for key in identity_keys(practice)}
+    for options in ({}, {"session_check": True}, {"compact_check": True}, {"preserve_check": True}):
+        for practice, *_ in profiles(**options):
+            seen.update(identity_keys(practice))
+    modes = []
+    for practice, mode, *_ in confirmation_profiles():
+        assert practice["flow"]["split"] == "test"
+        assert not seen.intersection(identity_keys(practice))
+        seen.update(identity_keys(practice))
+        modes.append(mode)
+    assert modes.count("panel") >= 2
+    assert {"reference", "maximized", "free"} <= set(modes)

@@ -1,4 +1,4 @@
-"""Generate an independent synthetic capture test. No fitting or tuning on these cases."""
+"""Generate native synthetic controls, always excluded from training and calibration."""
 import argparse
 from collections.abc import Iterator
 import json
@@ -24,6 +24,58 @@ PROFILES = (
 
 
 Profile = tuple[dict, str, tuple[int, int], int, tuple[int, int, int, int] | None]
+
+
+def list_profiles() -> Iterator[Profile]:
+    """Final list controls, held out until the detector and client were frozen."""
+    shots = (
+        ("reference", (1920, 1080), 1261, "BORGHI ALMA", None),
+        ("free", (2160, 1200), 1138, "LANDI DARIO", (135, 84, 1725, 1113)),
+        ("panel", (1920, 1152), 1050, "FERRETTI LARA", None),
+        ("free", (2560, 1440), 1265, "VINCI CARLO", (390, 132, 1740, 1182)),
+    )
+    for i, (mode, size, seed, name, bounds) in enumerate(shots):
+        practice = case(1320 + i, split="test")
+        practice.update(key=f"blind-pef-{i+1:02d}", number=str(87969600+i))
+        practice["name"] = practice["subjects"][0]["name"] = name
+        for subject in practice["subjects"][1:]:
+            subject["name"] = ("FORNARI LIA", "MORI GASPARO", "SAINI INES", "TRENTO ELIO")[i]
+        yield practice, mode, size, seed, bounds
+
+
+def panel_profiles() -> Iterator[Profile]:
+    """Final sidebar controls, including two initial lists with an abbreviated name."""
+    shots = (
+        (0, 1050, "LUNARDINI SANCRISTOFORO PAOLO", (1920, 1200)),
+        (3, 1050, "LAPI LISA", (1920, 1152)),
+        (7, 1057, "BARBIERI PIETRO", (1920, 1080)),
+        (9, 994, "CAVALLARO DELLA TORRE LUCIA", (1792, 1200)),
+    )
+    for i, (kind, seed, name, size) in enumerate(shots):
+        practice = case(1200 + kind, split="test")
+        practice.update(key=f"edge-pef-{i+1:02d}", number=str(87969500+i))
+        practice["name"] = practice["subjects"][0]["name"] = name
+        yield practice, "panel", size, seed, None
+
+
+def confirmation_profiles() -> Iterator[Profile]:
+    """Follow-up cases for the sidebar and list regression tests."""
+    shots = (
+        (1, "reference", (1920, 1080), 1051, None),
+        (4, "maximized", (1920, 1200), 1054, None),
+        (0, "panel", (1920, 1080), 1050, None),
+        (7, "panel", (2160, 1280), 1057, None),
+        (2, "free", (2048, 1152), 1052, (95, 52, 1685, 1072)),
+        (3, "free", (2560, 1440), 1053, (196, 128, 1556, 1168)),
+        (9, "free", (2880, 1620), 1061, (1102, 402, 2552, 1492)),
+    )
+    for i, (kind, mode, size, seed, window) in enumerate(shots):
+        practice = case(1080 + kind, split="test")
+        practice.update(key=f"confirm-pef-{i+1:02d}", number=str(87969400+i))
+        practice["name"] = practice["subjects"][0]["name"] = (
+            "LANFRANCHI FERRAGUTI BUONAVENTURA BELLETTI TORRISI MANETTI LODI".split()[i]
+            + " " + "MATTEO ARIANNA ALDO RENATA STEFANO ANNA LIA".split()[i])
+        yield practice, mode, size, seed, window
 
 
 def profiles(session_check: bool = False, compact_check: bool = False, *,
@@ -107,12 +159,20 @@ def jobs(profile: Profile, *, compact_check: bool = False, preserve_check: bool 
 
 
 def render(out: Path, chromium: str, session_check: bool = False, compact_check: bool = False,
-           *, preserve_check: bool = False) -> None:
+           *, check: str | None = None) -> None:
     from playwright.sync_api import sync_playwright
     import capture
 
     out.mkdir(parents=True, exist_ok=True)
-    cases = [p for p, *_ in profiles(session_check, compact_check, preserve_check=preserve_check)]
+    if check == "list":
+        selected = list(list_profiles())
+    elif check == "panel":
+        selected = list(panel_profiles())
+    elif check == "confirm":
+        selected = list(confirmation_profiles())
+    else:
+        selected = list(profiles(session_check, compact_check, preserve_check=check == "preserve"))
+    cases = [p for p, *_ in selected]
     capture.CASES.update({p["key"]: p for p in cases})
     capture.LocalSite.assets = capture.capture_assets(out)
     capture.LocalSite.assets["/api/mutui.json"] = (
@@ -128,8 +188,16 @@ def render(out: Path, chromium: str, session_check: bool = False, compact_check:
             page = browser.new_page(locale="it-IT", device_scale_factor=1)
             page.set_default_timeout(10000)
             page.goto(capture.BASE + "/?percorso=home&fermo=1")
-            for profile in profiles(session_check, compact_check, preserve_check=preserve_check):
-                for job in jobs(profile, compact_check=compact_check, preserve_check=preserve_check):
+            for profile in selected:
+                for job in jobs(profile, compact_check=compact_check, preserve_check=check is not None):
+                    if check == "list" and (job["mode"] in ("overlap", "outside") or job["key"] not in
+                                            {"p1", "p2", "menu", "empty"}):
+                        continue
+                    if check == "panel" and (job["mode"] != "panel" or job["key"] not in
+                                             {"p1", "p2", "p3", "p4", "menu", "empty"}):
+                        continue
+                    if check == "confirm" and job["key"] not in {"p1", "p2", "p3", "p4", "p5", "p9", "empty", "menu"}:
+                        continue
                     if session_check and job["key"] != "p1":
                         continue
                     uid = job["id"]
@@ -159,6 +227,8 @@ if __name__ == "__main__":
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--compact-check", action="store_true", help="Render the separate small-window benchmark")
     group.add_argument("--session-check", action="store_true", help="Render only the independent fullscreen host checks")
-    group.add_argument("--preserve-check", action="store_true", help="Render independent controls across window sizes")
+    for check in ("preserve", "confirm", "panel", "list"):
+        group.add_argument(f"--{check}-check", action="store_const", const=check, dest="check",
+                           help=f"Render the independent {check} controls")
     args = parser.parse_args()
-    render(args.out, args.chromium, args.session_check, args.compact_check, preserve_check=args.preserve_check)
+    render(args.out, args.chromium, args.session_check, args.compact_check, check=args.check)
