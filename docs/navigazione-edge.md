@@ -15,7 +15,9 @@ flowchart LR
     F <--> N["Note da Richiesta"]
 ```
 
-Le frecce indicano i passaggi tra le tappe, compresi i ritorni. In **Mappa** la schermata sul monitor indica la vista precisa. La **Cronologia** conserva ogni visita. Se l’OCR identifica un tooltip o le colonne finali, aggiorna il nome della stessa visita. Accanto a un dettaglio verificato compaiono il numero pratica e gli ultimi stato e fase PEF disponibili. Per decidere cosa mostrare adesso segui **Cattura → Guida alla pratica**.
+Le frecce indicano i passaggi tra le tappe, compresi i ritorni. **Mostra singole viste** apre il dettaglio delle nove viste PEF. Il cambio di rappresentazione conserva la posizione e la cronologia. Il [criterio di raggruppamento](adr/0079-mappa-operatore-e-grafo-operativo.md) dipende dalla posizione della vista nell’applicativo.
+
+In **Mappa** la schermata sul monitor indica la vista precisa. La **Cronologia** conserva ogni visita. Se l’OCR identifica un tooltip o le colonne finali, aggiorna il nome della stessa visita. Accanto a un dettaglio verificato compaiono il numero pratica e gli ultimi stato e fase PEF disponibili. Il suggerimento è lo stesso di **Cattura → Guida alla pratica**.
 
 ### Grafo operativo per il programma
 

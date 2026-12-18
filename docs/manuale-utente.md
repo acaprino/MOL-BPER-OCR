@@ -356,12 +356,13 @@ Leggi la **Mappa** come un percorso di quattro tappe. Puoi tornare su una tappa 
 
 Quando scorri fino alla colonna **Creazione** rimani in **Risultato ricerca**. Quando apri la descrizione dell’ipoteca rimani in **Gestione Fidi e Garanzie**. Il programma tiene il conto delle singole viste. Per sapere quale manca, guarda **Cattura → Guida alla pratica**.
 
-![Scheda Mappa del processo con stato delle viste e cronologia oraria](img/manuale-utente/06-mappa-processo.png)
+In alto trovi la schermata precisa e la stessa indicazione che ricevi in **Guida alla pratica**. Il bordo evidenzia la tappa corrente. Il pallino pieno indica che hai acquisito le viste di base di quella tappa. Controlla in **Coda** le letture da verificare prima di esportare.
 
-*La scheda **Mappa**: in alto la vista attualmente sul monitor con numero pratica, stato e fase PEF; a sinistra il diagramma dei passi obbligatori e facoltativi; a destra la **Cronologia** oraria di ogni visita.*
+Seleziona **Mostra singole viste** per distinguere le nove viste, comprese le descrizioni che compaiono passando il mouse su un dato. Togli la spunta per tornare alla sintesi. La pratica e la cronologia rimangono invariate.
 
-- **Schermata sul monitor:** mostra a caratteri grandi la vista riconosciuta in questo istante, accompagnata da `Pratica <N>`, stato della vista (`Acquisita`, `Da acquisire`, ecc.) e ultimi valori di `Stato PEF` e `Fase` rilevati.
-- **Diagramma BPER PEF:** raggruppa le viste di *Risultato ricerca* (colonna sinistra) e del dettaglio *Gestione Fidi e Garanzie / Soggetti / Note* (colonna destra). Il nodo attualmente a schermo è evidenziato con un bordo colorato. I pallini pieni indicano le viste già acquisite.
+![Esempio del diagramma dettagliato delle viste PEF e della cronologia](img/manuale-utente/06-mappa-processo.png)
+
+- **Schermata sul monitor** mostra la vista riconosciuta e lo stato della lettura. Quando il dettaglio è verificato compaiono anche il numero pratica e gli ultimi valori disponibili di **Stato PEF** e **Fase**.
 - **Cronologia** registra l’ora di ogni visita. Tornare su una pagina crea una nuova riga. Se la lettura del testo precisa la vista, per esempio riconoscendo un tooltip, il programma aggiorna la stessa riga.
 
 Per vedere come il programma distingue i passaggi all’interno di una tappa, consulta [la mappa e il grafo operativo della stessa pratica](navigazione-edge.md#i-due-grafi-della-pratica).

@@ -7,7 +7,7 @@ from typing import Any
 from PyQt6 import QtCore, QtWidgets
 
 from . import icons
-from .widgets import Card, VIEW_STATUS_LABELS
+from .widgets import Card, VIEW_STATUS_LABELS, navigation_hint
 
 
 _VIEW_GROUPS = {
@@ -94,11 +94,8 @@ class NavigationCard(Card):
             identity += " (dalla cattura precedente)"
         status = VIEW_STATUS_LABELS.get(progress.get("status"), "In pausa" if paused else "")
         self.current.setText(" · ".join(filter(None, (identity, page, status.lower()))))
-        target = progress.get("next_page")
-        action = progress.get("action") or ""
-        if not progress:
-            action = "Porta in primo piano la finestra PEF con la pratica aperta."
-        self.next_step.setText(f"Prossima vista · {target}\n{action}".rstrip() if target else action)
+        self.next_step.setText(navigation_hint(progress) if progress else
+                               "Porta in primo piano la finestra PEF con la pratica aperta.")
         self.next_step.setVisible(bool(self.next_step.text()))
         number = progress.get("screen_practice_number")
         notes = []

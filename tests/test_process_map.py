@@ -1,5 +1,7 @@
 """The process map follows observed screens while extraction is still pending."""
 
+from dataclasses import replace
+
 from PyQt6 import QtWidgets
 
 import app_paths
@@ -99,3 +101,104 @@ def test_process_map_shows_pef_status_and_phase_for_the_verified_practice(qapp: 
 
     context = view.findChild(QtWidgets.QLabel, "processContext").text()
     assert "Pratica 31" in context and "Stato PEF LAV" in context and "Fase PRO" in context
+
+
+def _pef_catalog():
+    pages = PageRegistry.load(app_paths.templates_dir() / "prompts.json").acquirable("ml")
+    return load_installed_workflow(), tuple(pages)
+
+
+def _diagram(view: ProcessMap) -> set[str]:
+    graph = view.findChild(QtWidgets.QGraphicsView)
+    return {item.toolTip() for item in graph.scene().items()}
+
+
+def test_operator_path_collapses_only_intra_stage_transitions(qapp: QtWidgets.QApplication) -> None:
+    view = ProcessMap()
+    view.set_running(True)
+    workflow, pages = _pef_catalog()
+    view.show_progress("session", {"map_catalog": (workflow, pages)})
+    links = {s for s in _diagram(view) if "↔" in s or "→" in s}
+    assert links == {
+        "Risultato ricerca ↔ Elenco Soggetti",
+        "Elenco Soggetti ↔ Gestione Fidi e Garanzie",
+        "Gestione Fidi e Garanzie ↔ Note da Richiesta",
+    }
+    assert len(workflow.transitions) == 16
+
+
+def test_one_way_walk_remains_one_way_after_grouping(qapp: QtWidgets.QApplication) -> None:
+    view = ProcessMap()
+    view.set_running(True)
+    workflow, pages = _pef_catalog()
+    workflow = replace(workflow, transitions=(
+        ("screen 1", "screen 2"), ("screen 2", "screen 4"), ("screen 3", "screen 4"),
+    ))
+    view.show_progress("session", {"map_catalog": (workflow, pages)})
+    graph = view.findChild(QtWidgets.QGraphicsView)
+    assert graph.accessibleDescription() == "Risultato ricerca → Elenco Soggetti"
+
+
+def test_pending_step_has_no_premature_acquisition_label(qapp: QtWidgets.QApplication) -> None:
+    view = ProcessMap()
+    view.set_running(True)
+    catalog = _pef_catalog()
+    view.show_progress("session", {"map_catalog": catalog, "current_page": catalog[1][3].name,
+                                   "status": "pending", "captured": []})
+    assert "Ora · In coda" in _diagram(view)
+
+
+def test_list_needs_both_required_views_even_when_a_tooltip_is_captured(qapp: QtWidgets.QApplication) -> None:
+    view = ProcessMap()
+    view.set_running(True)
+    catalog = _pef_catalog()
+    first, extended, evidence = [p.name for p in catalog[1]][:3]
+    view.show_progress("session", {"map_catalog": catalog, "current_page": evidence, "status": "captured",
+                                   "captured": [first, evidence], "missing": [extended], "next_page": extended})
+    assert "Ora · 1 di 2 viste di base" in _diagram(view)
+    assert view.findChild(QtWidgets.QLabel, "processCurrent").text() == evidence
+    assert extended in view.findChild(QtWidgets.QLabel, "processAction").text()
+
+
+def test_optional_views_do_not_hold_back_base_coverage(qapp: QtWidgets.QApplication) -> None:
+    view = ProcessMap()
+    view.set_running(True)
+    catalog = _pef_catalog()
+    first, extended, evidence = [p.name for p in catalog[1]][:3]
+    view.show_progress("session", {"map_catalog": catalog, "current_page": extended, "status": "captured",
+                                   "captured": [first, extended], "optional": [evidence]})
+    assert "Ora · Viste di base acquisite" in _diagram(view)
+    view.show_progress("session", {"captured": [first], "unavailable": [evidence], "missing": [extended]})
+    assert "1 di 2 viste di base" in _diagram(view)
+
+
+def test_detailed_view_preserves_the_visit_when_switching_back(qapp: QtWidgets.QApplication) -> None:
+    view = ProcessMap()
+    view.set_running(True)
+    catalog = _pef_catalog()
+    fidi, mortgage = [catalog[1][i].name for i in (4, 7)]
+    view.show_progress("session", {"map_catalog": catalog, "current_page": fidi, "status": "pending", "visit_id": 1})
+    toggle = view.findChild(QtWidgets.QCheckBox, "processDetails")
+    assert toggle is not None
+    toggle.setChecked(True)
+    assert f"{fidi} ↔ {mortgage}" in _diagram(view)
+    view.show_progress("session", {"current_page": mortgage, "status": "captured", "visit_id": 1,
+                                   "captured": [mortgage]})
+    toggle.setChecked(False)
+    assert "Ora · Da acquisire" in _diagram(view)
+    assert f"{fidi} ↔ {mortgage}" not in _diagram(view)
+    visits = view.findChild(QtWidgets.QTreeWidget, "processVisits")
+    assert visits.topLevelItemCount() == 1
+    assert visits.topLevelItem(0).text(1) == mortgage
+
+
+def test_map_drops_stale_next_step_during_pause(qapp: QtWidgets.QApplication) -> None:
+    view = ProcessMap()
+    view.set_running(True)
+    view.show_progress("session", {"map_catalog": _pef_catalog(), "status": "captured", "next_page": "Note"})
+    prompt = view.findChild(QtWidgets.QLabel, "processAction")
+    assert prompt is not None and "Note" in prompt.text()
+    view.show_progress("session", {"status": "paused", "action": "Verifica la pratica."})
+    assert prompt.text() == "Verifica la pratica."
+    view.set_running(False)
+    assert not prompt.text()

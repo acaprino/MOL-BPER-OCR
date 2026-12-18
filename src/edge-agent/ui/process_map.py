@@ -1,4 +1,4 @@
-"""Read-only map of the configured screens and the live visits observed by the router."""
+"""Project the configured workflow onto operator stages without changing navigation or visits."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import theme
 from page_registry import PageDef
 from screen_workflow import WorkflowDefinition, WorkflowLocation
 
-from .widgets import Card, CollapsiblePanel, VIEW_STATUS_LABELS
+from .widgets import Card, CollapsiblePanel, VIEW_STATUS_LABELS, navigation_hint
 
 
 _CAPTURE_STATUS = {
@@ -44,11 +44,13 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
         self._catalog: tuple[WorkflowDefinition, tuple[PageDef, ...]] | None = None
         self._groups: list[tuple[str, list[list[tuple[str, bool]]]]] = []
         self._transitions: list[tuple[str, str, bool]] = []
+        self._stage_for: dict[str, str] = {}
+        self._detailed = False
         self._current: str | None = None
         self._current_status = ""
         self._states: dict[str, str] = {}
         self.setScene(QtWidgets.QGraphicsScene(self))
-        self.setAccessibleName("Schermate configurate del processo")
+        self.setAccessibleName("Tappe della pratica")
         self.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)
         self.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft | QtCore.Qt.AlignmentFlag.AlignTop)
         self.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
@@ -58,14 +60,14 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
     def update_map(self, progress: dict[str, Any]) -> None:
         catalog = progress.get("map_catalog", self._catalog)
         current = progress.get("current_page")
-        current_status = VIEW_STATUS_LABELS.get(progress.get("status"), "") if current else ""
+        current_status = progress.get("status", "") if current else ""
         states = {name: key for key in _STATE_LABEL for name in progress.get(key, ())}
         if (catalog, current, current_status, states) == (self._catalog, self._current, self._current_status, self._states):
             return
         if catalog != self._catalog:
             self._catalog = catalog
             self._groups.clear()
-            self._transitions.clear()
+            self._stage_for.clear()
             if catalog:
                 workflow, pages = catalog
                 names = {page.template.casefold(): page.name for page in pages if page.template}
@@ -76,17 +78,61 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
                         if name:
                             by_location.setdefault(step.location, []).append((name, step.optional))
                     self._groups.append((application.name, list(by_location.values())))
-                links = {(source.casefold(), target.casefold()) for source, target in workflow.transitions}
-                for source, target in sorted(links):
-                    both_ways = (target, source) in links
-                    if source in names and target in names and (not both_ways or source < target):
-                        self._transitions.append((names[source], names[target], both_ways))
-                self.setAccessibleDescription(". ".join(
-                    f"{source} {'↔' if both_ways else '→'} {target}"
-                    for source, target, both_ways in self._transitions
-                ))
+                    for items in by_location.values():
+                        self._stage_for.update((name, items[0][0]) for name, _ in items)
+            self._project_links()
         self._current, self._current_status, self._states = current, current_status, states
         self._draw()
+
+    def set_detailed(self, detailed: bool) -> None:
+        self._detailed = detailed
+        self.setAccessibleName("Viste della pratica" if detailed else "Tappe della pratica")
+        self._project_links()
+        self._draw()
+
+    def _node_for(self, name: str | None) -> str | None:
+        return name if self._detailed or name is None else self._stage_for.get(name, name)
+
+    def _project_links(self) -> None:
+        self._transitions.clear()
+        if self._catalog:
+            workflow, pages = self._catalog
+            names = {p.template.casefold(): self._node_for(p.name) for p in pages if p.template}
+            # Keep directed edges in workflow order. A tooltip and its parent
+            # can become the same stage, or lead to the same destination.
+            links: dict[tuple[str, str], None] = {}
+            for source, target in workflow.transitions:
+                start, end = names.get(source.casefold()), names.get(target.casefold())
+                if start and end and start != end:
+                    links[start, end] = None
+            seen = set()
+            for start, end in links:
+                if (end, start) in seen:
+                    continue
+                self._transitions.append((start, end, (end, start) in links))
+                seen.add((start, end))
+        self.setAccessibleDescription(". ".join(
+            f"{source} {'↔' if both_ways else '→'} {target}"
+            for source, target, both_ways in self._transitions
+        ))
+
+    def _coverage(self, items: list[tuple[str, bool]]) -> tuple[str, bool]:
+        required = [name for name, optional in items if not optional]
+        if not required:
+            states = {self._states.get(name) for name, _ in items}
+            if states == {"unavailable"}:
+                return "Non applicabile", False
+            if "captured" in states and states <= {"captured", "unavailable"}:
+                return "Acquisita", True
+            return "Se presente", False
+        count = sum(self._states.get(name) == "captured" for name in required)
+        if count == len(required):
+            return ("Viste di base acquisite" if count > 1 else "Vista di base acquisita"), True
+        if count:
+            return f"{count} di {len(required)} viste di base", False
+        if self._current in required and self._current_status != "captured":
+            return VIEW_STATUS_LABELS.get(self._current_status, "Da acquisire"), False
+        return "Da acquisire", False
 
     def resizeEvent(self, event: QtGui.QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -116,11 +162,10 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
         label.setBrush(QtGui.QBrush(QtGui.QColor(color)))
         label.setToolTip(text)
 
-    def _node(self, x: float, y: float, width: float, name: str, title: str, optional: bool) -> None:
+    def _node(self, x: float, y: float, width: float, name: str, title: str,
+              subtitle: str, acquired: bool) -> None:
         tokens = theme.current_tokens()
-        active = name == self._current
-        state = self._states.get(name)
-        subtitle = _STATE_LABEL.get(state, "Se presente" if optional else "Da acquisire")
+        active = name == self._node_for(self._current)
         radius = 9
         outline = QtGui.QPainterPath()
         outline.addRoundedRect(QtCore.QRectF(x, y, width, 47), radius, radius)
@@ -129,11 +174,11 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
         card = self.scene().addPath(outline, QtGui.QPen(QtGui.QBrush(border), 2 if active else 1),
                                     QtGui.QBrush(surface))
         card.setToolTip(name)
-        marker = QtGui.QColor(tokens.primary if active or state == "captured" else tokens.input_border)
-        fill = QtGui.QBrush(marker) if active or state == "captured" else QtGui.QBrush()
+        marker = QtGui.QColor(tokens.primary if active or acquired else tokens.input_border)
+        fill = QtGui.QBrush(marker) if acquired else QtGui.QBrush()
         self.scene().addEllipse(x + 11, y + 13, 7, 7, QtGui.QPen(QtGui.QBrush(marker), 1.3), fill)
         self._text(x + 27, y + 6, title, width - 36, tokens.text, _font(13, True))
-        caption = f"Ora · {self._current_status or subtitle}" if active else subtitle
+        caption = f"Ora · {subtitle}" if active else subtitle
         self._text(x + 27, y + 26, caption, width - 36, tokens.text if active else tokens.text_muted, _font(11))
 
     def _draw_transitions(self, nodes: dict[str, QtCore.QRectF]) -> None:
@@ -162,7 +207,8 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
                 path.moveTo(shoulder, y - 4)
                 path.lineTo(x, y)
                 path.lineTo(shoulder, y + 4)
-            active = self._current == source or (both_ways and self._current == target)
+            current = self._node_for(self._current)
+            active = current == source or (both_ways and current == target)
             color = QtGui.QColor(tokens.primary if active else tokens.text_muted)
             item = scene.addPath(path, QtGui.QPen(color, 1.8 if active else 1.1))
             item.setZValue(-1)
@@ -173,7 +219,7 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
         scene.clear()
         tokens = theme.current_tokens()
         width = max(180, self.maximumViewportSize().width() - self.verticalScrollBar().sizeHint().width())
-        columns = 2 if width >= 480 else 1
+        columns = 2 if self._detailed and width >= 480 else 1
         column_width = (width - 30) / columns
         top = 18
         nodes: dict[str, QtCore.QRectF] = {}
@@ -188,6 +234,13 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
                 x = 32 + column_width * (index // per_column)
                 y = top + 8
                 for items in groups[index:index + per_column]:
+                    node_width = column_width - 32
+                    if not self._detailed:
+                        name = items[0][0]
+                        self._node(x, y, node_width, name, name, *self._coverage(items))
+                        nodes[name] = QtCore.QRectF(x, y, node_width, 47)
+                        y += 68
+                        continue
                     if len(items) > 1:
                         group_title = items[0][0].split(" - ", 1)[0]
                         self._text(x, y, group_title, column_width - 32, tokens.text_muted, _font(12, True))
@@ -196,8 +249,11 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
                         title = name
                         if len(items) > 1:
                             title = name.partition(" - ")[2] or ("Vista principale" if position == 0 else name)
-                        node_width = column_width - 32
-                        self._node(x, y, node_width, name, title, optional)
+                        state = self._states.get(name)
+                        subtitle = _STATE_LABEL.get(state, "Se presente" if optional else "Da acquisire")
+                        if name == self._current:
+                            subtitle = VIEW_STATUS_LABELS.get(self._current_status, subtitle)
+                        self._node(x, y, node_width, name, title, subtitle, state == "captured")
                         nodes[name] = QtCore.QRectF(x, y, node_width, 47)
                         y += 58
                     y += 11
@@ -208,8 +264,9 @@ class _ProcessCanvas(QtWidgets.QGraphicsView):
             message = "La mappa si popola all’avvio della cattura." if self._catalog is None else "Nessuna vista configurata."
             self._text(18, 19, message, width - 34, tokens.text_muted, _font(13))
         scene.setSceneRect(0, 0, width, max(top, 65))
-        if self._current in nodes:
-            self.ensureVisible(nodes[self._current], 0, 24)
+        current = self._node_for(self._current)
+        if current in nodes:
+            self.ensureVisible(nodes[current], 0, 24)
         self.viewport().update()
 
 
@@ -227,9 +284,14 @@ class ProcessMap(QtWidgets.QWidget):
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(22, 18, 22, 20)
         layout.setSpacing(14)
+        heading = QtWidgets.QHBoxLayout()
         title = _label("Mappa del processo", self)
         title.setFont(_font(26, True))
-        layout.addWidget(title)
+        heading.addWidget(title, 1)
+        details_toggle = QtWidgets.QCheckBox("Mostra singole viste", self)
+        details_toggle.setObjectName("processDetails")
+        heading.addWidget(details_toggle)
+        layout.addLayout(heading)
 
         banner = Card(parent=self)
         banner.content.setSpacing(5)
@@ -241,7 +303,10 @@ class ProcessMap(QtWidgets.QWidget):
         self._context = _label("", banner, muted=True)
         self._context.setObjectName("processContext")
         self._context.setMinimumHeight(18)
-        for label in (caption, self._current, self._context):
+        self._action = _label("", banner)
+        self._action.setObjectName("processAction")
+        self._action.hide()
+        for label in (caption, self._current, self._context, self._action):
             banner.content.addWidget(label)
         layout.addWidget(banner)
 
@@ -249,6 +314,7 @@ class ProcessMap(QtWidgets.QWidget):
         panes.setChildrenCollapsible(False)
         panes.setHandleWidth(12)
         self._canvas = _ProcessCanvas(panes)
+        details_toggle.toggled.connect(self._canvas.set_detailed)
         timeline = Card("Cronologia", panes)
         timeline.setMinimumWidth(210)
         self._visits = QtWidgets.QTreeWidget(timeline)
@@ -284,6 +350,8 @@ class ProcessMap(QtWidgets.QWidget):
 
     def set_running(self, running: bool) -> None:
         self._running = running
+        self._action.clear()
+        self._action.hide()
         self._show_current(None, "Riconoscimento in corso" if running else "Cattura terminata", None)
         self._canvas.update_map({**self._progress, "current_page": None})
         self._last_entry = None
@@ -313,6 +381,8 @@ class ProcessMap(QtWidgets.QWidget):
         if progress.get("manual_route"):
             details.append("Vista impostata manualmente")
         self._show_current(page, _CAPTURE_STATUS.get(status, "Riconoscimento in corso"), practice, " · ".join(filter(None, details)))
+        self._action.setText(navigation_hint(progress))
+        self._action.setVisible(bool(self._action.text()))
         self._canvas.update_map(progress)
         if page or status in ("unrecognized", "paused", "error"):
             self._record_visit(page or _CAPTURE_STATUS[status], practice, progress)

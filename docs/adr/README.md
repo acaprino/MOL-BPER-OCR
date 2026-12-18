@@ -1,6 +1,7 @@
 # Decisioni architetturali di MOL-BPER-OCR
 
-**25 decisioni su `develop` · 17 dicembre 2026**  
+**26 decisioni su `develop` · 18 dicembre 2026**
+
 Il riferimento prima del consolidamento è `0097149`. I numeri mancanti restano riservati. [Corrispondenza degli ID](#corrispondenza-degli-id) · [Questioni aperte](#questioni-aperte) · [Guide operative](../INDEX.md)
 
 ## Architettura in breve
@@ -39,6 +40,7 @@ Lo stato formale si riferisce alla decisione originaria. Le estensioni proposte 
 | ADR | Stato formale | Implementazione e confine |
 |---|---|---|
 | [0043 · Numero PEF, blocchi e copertura](0043-stato-pratica-e-blocco-cattura.md) | Accettata | Contesto per scatto, firma ausiliaria e Mappa. |
+| [0079 · Mappa dell’operatore e grafo operativo](0079-mappa-operatore-e-grafo-operativo.md) | Decisione per la beta PEF | Quattro tappe per orientarsi, nove viste nel client e grafo completo per simulatore e registro. |
 | [0046 · Processo e ordine dei risultati](0046-processo-locale-di-estrazione.md) | Accettata | Un lavoro offline alla volta, timeout e pubblicazione per sessione. |
 | [0022 · OCR e addestramento LiLT](0022-addestramento-lilt-da-revisione-umana.md) | Accettata | OCRia-nano attivo. RapidOCR come detector e percorso storico di confronto. |
 | [0028 · Tabelle e colonne](0028-tabelle-elenco-e-soggetti-lette-per-colonna.md) | Accettata | Decoder geometrico, metrica `strict-v6-table-columns`. |

@@ -24,6 +24,13 @@ VIEW_STATUS_LABELS = {
 }
 
 
+def navigation_hint(progress: dict) -> str:
+    """Display the worker's exact next view or recovery instruction in both tabs."""
+    target = progress.get("next_page")
+    action = progress.get("action") or ""
+    return f"Prossima vista · {target}\n{action}".rstrip() if target else action
+
+
 def default_export_name() -> str:
     """File name proposed when exporting: readable, unlike a session id."""
     return f"pratiche_{datetime.now():%Y%m%d_%H%M}.xlsx"
